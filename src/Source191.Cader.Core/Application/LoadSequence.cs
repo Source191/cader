@@ -24,4 +24,7 @@ public sealed class LoadSequence
 
         return true;
     }
+
+    /// <summary>Whether a load still running may show what it has read so far.</summary>
+    public bool AcceptPartial(int ticket) => ticket > lastBegun;
 }
