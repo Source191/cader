@@ -8,9 +8,9 @@ Every worktrees scan re-reads every repository under the roots from scratch: its
 
 - A scan re-reads a repository's layout (its worktree listing, branch listing, origin's default branch, unused branches' commits and leftovers) only when that repository's git folder recorded a change since the last read, F5 was pressed, an action was taken, or five minutes have passed; every other repository's layout comes from the previous scan.
 - Every scan still reads each live worktree's changed files and unpushed commits, so the CHANGES and UNPUSHED cells stay as fresh as today.
-- A reference changing in a repository (a commit, a fetch, a branch made or deleted) marks that repository's layout for re-reading by the next scan but still starts no scan, so git's everyday work never makes the worktrees rescan.
-- A watch that overflows marks every repository for re-reading.
-- A merged pull request's "commits after its head" count is reused while neither the branch's tip nor the pull request's head has moved.
+- A reference changing in a repository (a commit, a fetch, a branch made or deleted), its config (an upstream set) or a worktree's lock marks that repository's layout for re-reading by the next scan but still starts no scan, so git's everyday work never makes the worktrees rescan.
+- A repository's watch that overflows marks every repository for re-reading; a linked worktree's folder or `.git` file coming or going on disc, and a read that failed, have that repository read again.
+- A merged pull request's "commits after its head" count is reused while the repository's layout is unchanged and the pull request's head has not moved.
 
 ## Capabilities
 
@@ -35,9 +35,8 @@ None.
 
 ## Impact
 
-- `Application\WorktreeInventory`: a per-repository layout cache with a stale set, read per scan; counts per live worktree every scan.
-- `Application\ChangeFilter` and `ChangeWatches`: a change in a repository's git folder is reported with its repository, as either "rescan" (as today) or "stale only" (references, `packed-refs`, `FETCH_HEAD`); an overflow marks every repository.
-- `Application\ConsoleLoads` and `Tui\ConsoleScreen`: F5 and an action's reload mark every repository stale before their scan.
-- `Adapters\Git\GitBranchListing`: the tip's commit id (`%(objectname)`) for the merged-count key.
+- `Application\WorktreeInventory`: a per-repository layout cache judged against `Application\StaleRepositories` (numbered marks) per scan; counts per live worktree every scan.
+- `Application\ChangeFilter` and `ChangeWatches`: a change in a repository's git folder is answered as a `ChangeEffect`, either "rescan" (as today) or "stale only" (references, `packed-refs`, `FETCH_HEAD`, `config`, a worktree's `locked` or `gitdir`), and marks its repository; an overflow marks every repository.
+- `Application\ConsoleLoads`, `Tui\TableBody` and `Tui\ConsoleScreen`: F5 and an action's reload pass `LoadScope.Everything`, which marks every repository stale before their scan.
 - `CHANGELOG.md` and `Version` in `src\Source191.Cader\Source191.Cader.csproj`; `.claude\rules\console-refreshing.md`.
 - **Implement with:** Opus 5.5 at high effort (reason above).
