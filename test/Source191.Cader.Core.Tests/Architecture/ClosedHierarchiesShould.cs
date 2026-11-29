@@ -5,9 +5,10 @@ using System.Runtime.CompilerServices;
 namespace Source191.Cader.Core.Tests.Architecture;
 
 /// <summary>
-/// A closed hierarchy is an abstract record with its sealed cases nested inside it, so the cases are read as one
-/// type's alternatives and no other file can add one. Held for <c>Domain</c> and <c>Ports</c>; <c>Application</c>'s open
-/// hierarchies (<c>Outcome</c>, <c>DiagnosticEvent</c>, <c>StatusMessage</c>) have one top-level case per file by design.
+/// A closed hierarchy is a <c>closed</c> record with its sealed cases nested inside it, so the cases are read as one
+/// type's alternatives, no other file can add one and a switch over it needs no discard arm. Held for <c>Domain</c> and
+/// <c>Ports</c>, found by the compiler's <see cref="IsClosedTypeAttribute"/>; <c>Application</c>'s open hierarchies
+/// (<c>Outcome</c>, <c>DiagnosticEvent</c>, <c>ViewEffect</c>) have one top-level case per file by design.
 /// </summary>
 public sealed class ClosedHierarchiesShould
 {
@@ -22,6 +23,22 @@ public sealed class ClosedHierarchiesShould
     }
 
     [Fact]
+    public void FindTheHierarchyThatIsNotClosed()
+    {
+        Type[] probes = [typeof(ProbeShape), typeof(ProbeShape.Circle), typeof(ProbeOpen), typeof(ProbeOpen.Case)];
+
+        OpenHierarchiesIn(probes, _ => true).ShouldBe([typeof(ProbeOpen).FullName]);
+    }
+
+    [Fact]
+    public void MarkEveryHierarchyClosed()
+    {
+        Type[] types = typeof(Session).Assembly.GetTypes();
+
+        OpenHierarchiesIn(types, type => Namespaces.Contains(type.Namespace)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void NestEveryCaseInsideItsBase()
     {
         Type[] types = typeof(Session).Assembly.GetTypes();
@@ -29,22 +46,35 @@ public sealed class ClosedHierarchiesShould
         TopLevelCasesIn(types, type => Namespaces.Contains(type.Namespace)).ShouldBeEmpty();
     }
 
+    private static IEnumerable<string?> OpenHierarchiesIn(IEnumerable<Type> types, Func<Type, bool> bases) => Written(types)
+        .Where(type => type.IsAbstract && !type.IsSealed && IsRecord(type) && !IsClosed(type) && bases(type))
+        .Select(type => type.FullName);
+
     private static IEnumerable<string?> TopLevelCasesIn(IEnumerable<Type> types, Func<Type, bool> bases)
     {
-        Type[] written = [.. types.Where(type => type.GetCustomAttribute<CompilerGeneratedAttribute>() is null)];
-        Type[] hierarchies = [.. written.Where(type => type.IsAbstract && !type.IsSealed && IsRecord(type) && bases(type))];
+        Type[] written = [.. Written(types)];
+        Type[] hierarchies = [.. written.Where(type => IsClosed(type) && bases(type))];
 
         return written
             .Where(type => type.BaseType is Type parent && hierarchies.Contains(parent) && type.DeclaringType != parent)
             .Select(type => type.FullName);
     }
 
+    private static IEnumerable<Type> Written(IEnumerable<Type> types) => types.Where(type => type.GetCustomAttribute<CompilerGeneratedAttribute>() is null);
+
+    private static bool IsClosed(Type type) => type.GetCustomAttribute<IsClosedTypeAttribute>() is not null;
+
     private static bool IsRecord(Type type) => type.GetMethod("<Clone>$", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly) is not null;
 
-    private abstract record ProbeShape
+    private closed record ProbeShape
     {
         public sealed record Circle : ProbeShape;
     }
 
     private sealed record ProbeSquare : ProbeShape;
+
+    private abstract record ProbeOpen
+    {
+        public sealed record Case : ProbeOpen;
+    }
 }
