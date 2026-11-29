@@ -391,6 +391,75 @@ public sealed class SessionRowEnricherShould : IDisposable
         rows[1].Tab.ShouldBe(new LiveTab.None());
     }
 
+    [Fact]
+    public async Task AskAgainAfterAFailedFolderRead()
+    {
+        const string Directory = @"C:\repos\Northwind.Orders-fix-123";
+        AnswerRevParse(Directory, new ProcessResult(128, string.Empty, "fatal: detected dubious ownership in repository"), Located("C:/repos/Northwind.Orders-fix-123"));
+        AnswerBranch(Directory, "fix-123");
+        Session session = Session(Directory);
+        SessionRowEnricher enricher = Enricher;
+
+        SessionRow failed = (await enricher.EnrichAsync([session], CancellationToken.None)).Single();
+        clock.Advance(TimeSpan.FromSeconds(5));
+        SessionRow second = (await enricher.EnrichAsync([session], CancellationToken.None)).Single();
+
+        failed.Location.ShouldBe(new SessionLocation.Outside("Northwind.Orders-fix-123"));
+        second.Location.ShouldBe(new SessionLocation.InRepository("Northwind.Orders", FolderPath.From(@"C:\repos\Northwind.Orders")));
+        RevParseRuns.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task KeepAFolderOutsideARepositoryForTheWindow()
+    {
+        Session session = Session(@"C:\Users\me\scratch\notes");
+        SessionRowEnricher enricher = Enricher;
+
+        await enricher.EnrichAsync([session], CancellationToken.None);
+        clock.Advance(TimeSpan.FromSeconds(5));
+        await enricher.EnrichAsync([session], CancellationToken.None);
+        int withinTheWindow = RevParseRuns;
+        clock.Advance(TimeSpan.FromSeconds(30));
+        await enricher.EnrichAsync([session], CancellationToken.None);
+
+        withinTheWindow.ShouldBe(1);
+        RevParseRuns.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ShowTheLastGoodAnswerWhenAReadFails()
+    {
+        const string Directory = @"C:\repos\Northwind.Orders-fix-123";
+        AnswerRevParse(Directory, Located("C:/repos/Northwind.Orders-fix-123"), new ProcessResult(128, string.Empty, "fatal: detected dubious ownership in repository"), Located("C:/repos/Northwind.Orders-fix-123"));
+        AnswerBranch(Directory, "fix-123");
+        Session session = Session(Directory);
+        SessionRowEnricher enricher = Enricher;
+
+        await enricher.EnrichAsync([session], CancellationToken.None);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        SessionRow failed = (await enricher.EnrichAsync([session], CancellationToken.None)).Single();
+        clock.Advance(TimeSpan.FromSeconds(5));
+        SessionRow recovered = (await enricher.EnrichAsync([session], CancellationToken.None)).Single();
+
+        failed.Location.ShouldBe(new SessionLocation.InRepository("Northwind.Orders", FolderPath.From(@"C:\repos\Northwind.Orders")));
+        failed.Head.ShouldBe(new Head.OnBranch(BranchName.From("fix-123")));
+        recovered.Location.ShouldBe(failed.Location);
+        RevParseRuns.ShouldBe(3);
+    }
+
+    private int RevParseRuns => processes.CapturedRequests.Count(request => request.Arguments.Contains("--show-toplevel"));
+
+    private static ProcessResult Located(string root) => new(0, root + "\nC:/repos/Northwind.Orders/.git\n", string.Empty);
+
+    private void AnswerRevParse(string directory, params ProcessResult[] results)
+    {
+        processes.AnswerInTurn(request => request.WorkingDirectory == new WorkingFolder.At(directory) && request.Arguments.Contains("--show-toplevel"), results);
+    }
+
+    private void AnswerBranch(string directory, string branch)
+    {
+        processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(directory) && request.Arguments.Contains("--show-current"), new ProcessResult(0, branch + "\n", string.Empty));
+    }
     private void AnswerGit(string directory, string root, string commonDir, string branch)
     {
         folders.WithDirectory(directory);
