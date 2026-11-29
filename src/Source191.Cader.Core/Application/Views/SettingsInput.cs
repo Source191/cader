@@ -3,7 +3,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Views;
 
 /// <summary>What happened in a setting's dialog: each case is one control event or button, raised by the dialog that binds them.</summary>
-public abstract record SettingsInput
+public closed record SettingsInput
 {
     /// <summary>The repository roots, one per line, as typed.</summary>
     public sealed record RootsChanged(string Text) : SettingsInput;
