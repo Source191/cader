@@ -21,6 +21,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private ClaudeVersionRecord claudeVersion = new ClaudeVersionRecord.None();
     private IReadOnlyList<KnownAccount> accounts = [];
     private Exception? nextRecordFailure;
+    private Exception? nextClaudeVersionFailure;
     private Task nextAccountWrite = Task.CompletedTask;
     private Task nextConfigWrite = Task.CompletedTask;
     private Task nextCreatedRead = Task.CompletedTask;
@@ -201,10 +202,25 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         }
     }
 
+    /// <summary>Makes the next Claude version write throw, as a full disc or a locked file would.</summary>
+    public void FailNextClaudeVersionWrite(Exception exception)
+    {
+        lock (gate)
+        {
+            nextClaudeVersionFailure = exception;
+        }
+    }
+
     public Task WriteClaudeVersionAsync(ClaudeVersionRecord.Remembered record)
     {
         lock (gate)
         {
+            if (nextClaudeVersionFailure is Exception failure)
+            {
+                nextClaudeVersionFailure = null;
+                return Task.FromException(failure);
+            }
+
             claudeVersion = record;
         }
 
