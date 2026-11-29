@@ -4,7 +4,7 @@ namespace Source191.Cader.Application.Detail;
 /// The order of one tab's detail requests and which answers the pane shows: moving the selection asks once it has rested
 /// on a row, refreshing the rows or showing the tab asks at once, and at most one read runs, a request made meanwhile
 /// being held until it ends and then started only if its row is still selected. An answer is shown only while its row is
-/// still selected and no newer answer has been shown. Used on the UI thread only.
+/// still selected; reads never overlap, so no answer can be older than one already shown. Used on the UI thread only.
 /// </summary>
 public sealed class DetailRequests
 {
@@ -14,8 +14,6 @@ public sealed class DetailRequests
     /// <summary>The selection while no row is selected: no row's key equals it.</summary>
     private static readonly object NoRow = new();
 
-    private int asked;
-    private int shown;
     private object selected = NoRow;
     private int rests;
 
@@ -30,7 +28,7 @@ public sealed class DetailRequests
     /// <summary>The selection moved to this row: its detail is read once the selection has rested on it, and a rest or a request still waiting reads nothing.</summary>
     public DetailStep Moved(object key)
     {
-        Select(key);
+        selected = key;
         held = false;
         resting = ++rests;
 
@@ -43,7 +41,7 @@ public sealed class DetailRequests
     /// <summary>The rows were refreshed or the tab was shown again: the row is read at once, in place of a rest still waiting, or held while a read runs.</summary>
     public DetailStep Ask(object key)
     {
-        Select(key);
+        selected = key;
         resting = 0;
         if (reading)
         {
@@ -53,7 +51,7 @@ public sealed class DetailRequests
 
         reading = true;
 
-        return new DetailStep.Start(new DetailRequest(++asked, key));
+        return new DetailStep.Start(new DetailRequest(key));
     }
 
     /// <summary>The read started last has ended, answered or not: the request held meanwhile starts, if its row is still selected.</summary>
@@ -85,24 +83,7 @@ public sealed class DetailRequests
     }
 
     /// <summary>What the pane does once this answer arrives: shows it, or drops it.</summary>
-    public DetailAnswer Accept(DetailRequest request, DetailContent content)
-    {
-        if (!Equals(request.Key, selected) || request.Number <= shown)
-        {
-            return new DetailAnswer.Dropped();
-        }
-
-        shown = request.Number;
-
-        return new DetailAnswer.Show(content);
-    }
-
-    private void Select(object key)
-    {
-        if (!Equals(key, selected))
-        {
-            selected = key;
-            shown = 0;
-        }
-    }
+    public DetailAnswer Accept(DetailRequest request, DetailContent content) => Equals(request.Key, selected)
+        ? new DetailAnswer.Show(content)
+        : new DetailAnswer.Dropped();
 }

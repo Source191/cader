@@ -6,19 +6,6 @@ namespace Source191.Cader.Core.Tests.Application.Detail;
 public sealed class DetailRequestsShould
 {
     [Fact]
-    public void NumberEachRequestInTheOrderAsked()
-    {
-        DetailRequests requests = new();
-
-        DetailRequest first = Started(requests.Ask("fix-123"));
-        requests.Ended();
-        DetailRequest second = Started(requests.Ask("fix-123"));
-
-        (first.Number, second.Number).ShouldBe((1, 2));
-        second.Key.ShouldBe("fix-123");
-    }
-
-    [Fact]
     public void ShowAnAnswerForTheSelectedRow()
     {
         DetailRequests requests = new();
@@ -52,34 +39,12 @@ public sealed class DetailRequestsShould
     }
 
     [Fact]
-    public void DropAnAnswerOlderThanTheOneShown()
-    {
-        DetailRequests requests = new();
-        DetailRequest older = Started(requests.Ask("Northwind.Orders-fix-123"));
-        requests.Ended();
-        DetailRequest newer = Started(requests.Ask("Northwind.Orders-fix-123"));
-        requests.Accept(newer, Content("newer")).ShouldBeOfType<DetailAnswer.Show>();
-
-        requests.Accept(older, Content("older")).ShouldBeOfType<DetailAnswer.Dropped>();
-    }
-
-    [Fact]
     public void ShowNothingOnceNoRowIsSelected()
     {
         DetailRequests requests = new();
         DetailRequest asked = Started(requests.Ask("fix-123"));
 
         requests.Cleared();
-
-        requests.Accept(asked, Content("fix-123")).ShouldBeOfType<DetailAnswer.Dropped>();
-    }
-
-    [Fact]
-    public void DropAnAnswerThatArrivesTwice()
-    {
-        DetailRequests requests = new();
-        DetailRequest asked = Started(requests.Ask("fix-123"));
-        requests.Accept(asked, Content("fix-123")).ShouldBeOfType<DetailAnswer.Show>();
 
         requests.Accept(asked, Content("fix-123")).ShouldBeOfType<DetailAnswer.Dropped>();
     }
@@ -146,7 +111,7 @@ public sealed class DetailRequestsShould
 
         DetailRequest first = Started(requests.Ask("fix-123"));
 
-        first.ShouldBe(new DetailRequest(1, "fix-123"));
+        first.ShouldBe(new DetailRequest("fix-123"));
     }
 
     [Fact]
@@ -183,7 +148,7 @@ public sealed class DetailRequestsShould
 
         requests.Ended().ShouldBeOfType<DetailStep.Wait>();
 
-        Started(requests.Ask("fix-123")).Number.ShouldBe(2);
+        Started(requests.Ask("fix-123")).Key.ShouldBe("fix-123");
     }
 
     [Fact]

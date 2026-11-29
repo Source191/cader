@@ -12,8 +12,8 @@ namespace Source191.Cader.Tui;
 /// A tab's detail pane under its table and the lifecycle of what it shows: the selected row's detail is asked for while the tab
 /// is shown (a hidden tab draws nothing of its own, or it lands on top of the shown one), once the selection has rested on a row
 /// (a timeout on the UI thread, removed when the selection moves again, the tab is hidden or disposed) or at once for every
-/// refresh, one read at a time as <see cref="DetailRequests"/> answers, read off the UI thread and shown there unless a newer
-/// answer or another row came first. A tab with no pane has the <see cref="None"/> reader, which does nothing; the pane's has
+/// refresh, one read at a time as <see cref="DetailRequests"/> answers, read off the UI thread and shown there unless another
+/// row is selected by then. A tab with no pane has the <see cref="None"/> reader, which does nothing; the pane's has
 /// its source, the order of its requests and the token that drops a read still running when the tab is disposed, the only
 /// thing that stops one.
 /// </summary>
@@ -199,7 +199,7 @@ internal abstract class DetailReader<TRow>
         }
 
         /// <summary>
-        /// Reads one request's detail off the UI thread and shows it there, unless a newer answer or another row came first;
+        /// Reads one request's detail off the UI thread and shows it there, unless another row is selected by then;
         /// its end, answered or not, starts the request held meanwhile.
         /// </summary>
         private void Read(TRow row, DetailRequest request)
