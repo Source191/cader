@@ -7,7 +7,7 @@ namespace Source191.Cader.Application.Views;
 /// names a root the console cannot read as a folder), in a repository, named by and looked up at its main checkout, or in
 /// a folder that no longer exists, named by the folder and never asked of git.
 /// </summary>
-public abstract record SessionLocation
+public closed record SessionLocation
 {
     public sealed record Outside(string Folder) : SessionLocation;
 
