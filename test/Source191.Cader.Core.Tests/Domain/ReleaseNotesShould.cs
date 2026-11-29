@@ -76,10 +76,57 @@ public sealed class ReleaseNotesShould
     [InlineData("Release notes: https://github.com/Source191/cader/releases/tag/v0.16.1")]
     [InlineData("")]
     [InlineData(null)]
-    [InlineData("## Unreleased\n\n### Added\n\n- A key that is not released yet (#175)")]
+    [InlineData("## Unreleased\n\n### Added\n\nNo entries yet.")]
     public void AnswerFalseForTextWithNoVersionSection(string? text)
     {
         ReleaseNotes.TryParse(text, out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ReadTheUnreleasedEntries()
+    {
+        string text = string.Join('\n',
+            "## Unreleased",
+            "Some prose about what is coming.",
+            "### Added",
+            "- A key that is not released yet (#175)",
+            "- The title \u001b]2;owned\u0007stays put (#176)",
+            "### Thanks",
+            "- Under a heading of an unknown kind (#2)",
+            "### Internal",
+            "- The order files are split again (#177)",
+            "### Fixed",
+            "- The supplier column keeps its width (#178)",
+            "## 0.21.0",
+            "### Added",
+            "- A key that opens the Northwind order (#171)");
+
+        ReleaseNotes notes = Parsed(text);
+
+        notes.Unreleased.ShouldBe(
+        [
+            new ReleaseEntry(ChangeKind.Added, "A key that is not released yet (#175)"),
+            new ReleaseEntry(ChangeKind.Added, "The title ]2;ownedstays put (#176)"),
+            new ReleaseEntry(ChangeKind.Internal, "The order files are split again (#177)"),
+            new ReleaseEntry(ChangeKind.Fixed, "The supplier column keeps its width (#178)"),
+        ]);
+        notes.Sections.Single().Entries.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A key that opens the Northwind order (#171)")]);
+    }
+
+    [Fact]
+    public void ReadAChangelogWithOnlyUnreleasedEntries()
+    {
+        ReleaseNotes notes = Parsed("## Unreleased\n\n### Added\n\n- A key that is not released yet (#175)");
+
+        notes.Sections.ShouldBeEmpty();
+        notes.Unreleased.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A key that is not released yet (#175)")]);
+    }
+
+    [Fact]
+    public void HaveNoUnreleasedEntriesWhenThereAreNone()
+    {
+        ReleaseNotes.None.Unreleased.ShouldBeEmpty();
+        Parsed("## 0.21.0\n### Added\n- A key (#171)").Unreleased.ShouldBeEmpty();
     }
 
     [Fact]
