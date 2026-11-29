@@ -5,7 +5,7 @@ namespace Source191.Cader.Ports;
 /// installed tool), or nothing learned (the request failed, timed out, the file is missing or the reply is unreadable),
 /// which the caller treats as no notes and never explains.
 /// </summary>
-public abstract record PackageNotes
+public closed record PackageNotes
 {
     public sealed record Read(string Text) : PackageNotes;
 
