@@ -4,7 +4,7 @@ namespace Source191.Cader.Domain;
 /// What the file system and git say about one worktree folder, before any judgement is made about it: a folder git
 /// lists, or one it does not.
 /// </summary>
-public abstract record WorktreeObservation
+public closed record WorktreeObservation
 {
     /// <summary>A folder that appears in the repository's worktree listing.</summary>
     /// <param name="FolderExists">The folder exists on disc.</param>
