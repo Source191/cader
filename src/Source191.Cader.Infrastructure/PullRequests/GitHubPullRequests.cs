@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace Source191.Cader.Adapters.PullRequests;
 
 /// <summary>
-/// Lists one branch's pull requests in a GitHub repository with
+/// Lists a GitHub repository's latest pull requests, or one branch's, with
 /// <see href="https://cli.github.com/manual/gh_pr_list">gh pr list</see>, run by the full path of gh.exe (missing when
 /// it is not on the PATH, which reads as the CLI missing). The only place gh's words are read:
 /// <see href="https://cli.github.com/manual/gh_help_exit-codes">exit code 4</see> (and its gh auth login hint) is not
@@ -16,6 +16,7 @@ namespace Source191.Cader.Adapters.PullRequests;
 public sealed class GitHubPullRequests(IProcessRunner processes, ProgramLocation gh)
 {
     private const int NotSignedInExitCode = 4;
+    private const string Fields = "number,url,state,isDraft,headRefName,headRefOid,createdAt,closedAt";
 
     public Task<PullRequestListing> ListAsync(RemoteRepository.GitHub repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken) => gh switch
     {
@@ -24,15 +25,19 @@ public sealed class GitHubPullRequests(IProcessRunner processes, ProgramLocation
         _ => throw new UnreachableException(),
     };
 
-    public Task<PullRequestListing> ListRepositoryAsync(RemoteRepository.GitHub repository, FolderPath checkout, CancellationToken cancellationToken) =>
-        Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(gh is ProgramLocation.Missing ? PullRequestGap.CliMissing : PullRequestGap.Failed));
-
-    private Task<PullRequestListing> ListAsync(string executable, RemoteRepository.GitHub repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken)
+    /// <summary>The repository's latest pull requests in every state, each row carrying its own branch.</summary>
+    public Task<PullRequestListing> ListRepositoryAsync(RemoteRepository.GitHub repository, FolderPath checkout, CancellationToken cancellationToken) => gh switch
     {
-        ProcessRequest request = new(executable, ["pr", "list", "--repo", $"{repository.Owner}/{repository.Name}", "--head", branch.Value, "--state", "all", "--limit", "20", "--json", "number,url,state,isDraft,headRefName,headRefOid,createdAt,closedAt"], new WorkingFolder.At(checkout.Value));
+        ProgramLocation.Found found => RunAsync(found.Path, checkout, ["pr", "list", "--repo", $"{repository.Owner}/{repository.Name}", "--state", "all", "--limit", IPullRequests.RepositoryListingSize.ToString(CultureInfo.InvariantCulture), "--json", Fields], cancellationToken),
+        ProgramLocation.Missing => Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(PullRequestGap.CliMissing)),
+        _ => throw new UnreachableException(),
+    };
 
-        return CliListing.RunAsync(processes, request, Read, cancellationToken);
-    }
+    private Task<PullRequestListing> ListAsync(string executable, RemoteRepository.GitHub repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken) =>
+        RunAsync(executable, checkout, ["pr", "list", "--repo", $"{repository.Owner}/{repository.Name}", "--head", branch.Value, "--state", "all", "--limit", "20", "--json", Fields], cancellationToken);
+
+    private Task<PullRequestListing> RunAsync(string executable, FolderPath checkout, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        CliListing.RunAsync(processes, new ProcessRequest(executable, arguments, new WorkingFolder.At(checkout.Value)), Read, cancellationToken);
 
     private static PullRequestListing Read(ProcessResult result) => result switch
     {
