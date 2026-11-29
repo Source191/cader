@@ -25,7 +25,7 @@ The console SHALL show the sessions view, the worktrees view and the Config tab 
 
 #### Scenario: The w key
 - **WHEN** the user presses w on any tab
-- **THEN** no tab changes and nothing else happens
+- **THEN** no tab changes; on the Sessions tab w moves the selection to the next session that needs input, and on the other tabs nothing happens
 
 #### Scenario: The digit keys
 - **WHEN** the Sessions tab is shown and the user presses 1, 2 or 3
