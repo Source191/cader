@@ -4,7 +4,7 @@ using Source191.Cader.Ports;
 namespace Source191.Cader.Application.Launch;
 
 /// <summary>Where Pull fast-forwards the local default branch, read from git's worktree listing: in the main checkout, nowhere because a linked worktree has it checked out, or as a branch no worktree has.</summary>
-public abstract record FastForwardPlace
+public closed record FastForwardPlace
 {
     /// <summary>The main checkout has the branch checked out, so its files move with it.</summary>
     public sealed record MainCheckout : FastForwardPlace;
