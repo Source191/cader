@@ -11,8 +11,11 @@ public static class WorktreesView
     {
         return input switch
         {
-            WorktreeRowsLoaded loaded => Unchanged(state with { List = state.List.Load(loaded.Rows), Banner = new LoadBanner.None() }),
-            LoadFailed failed => Unchanged(state with { Banner = new LoadBanner.Failed(failed.Message) }),
+            WorktreeRowsLoaded loaded => Unchanged(state with { List = state.List.Load(loaded.Rows), Banner = new LoadBanner.None(), Scanning = ScanCount.None }),
+            // Rows on screen stay until the scan returns, so a rescan never makes them vanish and come back; only its count shows.
+            WorktreeRowsPartial soFar when state.List.Loaded => Unchanged(state with { Scanning = soFar.Count }),
+            WorktreeRowsPartial soFar => Unchanged(state with { List = state.List.LoadSoFar(soFar.Rows), Scanning = soFar.Count }),
+            LoadFailed failed => Unchanged(state with { Banner = new LoadBanner.Failed(failed.Message), Scanning = ScanCount.None }),
             MessageDismissed dismissed when ReferenceEquals(state.Message, dismissed.Message) => Unchanged(state with { Message = StatusMessage.None }),
             MessageDismissed => Unchanged(state),
             ForceConfirmed confirmed => Force(state, confirmed),

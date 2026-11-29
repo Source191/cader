@@ -36,25 +36,30 @@ public sealed record ListSelection<TRow>(
     /// New rows keep the selected key when it is still visible, otherwise the selectable row nearest its position; the
     /// first load selects the first selectable row.
     /// </summary>
-    public ListSelection<TRow> Load(IReadOnlyList<TRow> rows)
+    public ListSelection<TRow> Load(IReadOnlyList<TRow> rows) => WithRows(rows, loaded: true);
+
+    /// <summary>The rows a load still running has read so far, the selection kept as <see cref="Load"/> keeps it, and whether the list is loaded left as it was.</summary>
+    public ListSelection<TRow> LoadSoFar(IReadOnlyList<TRow> rows) => WithRows(rows, Loaded);
+
+    private ListSelection<TRow> WithRows(IReadOnlyList<TRow> rows, bool loaded)
     {
         int previousIndex = IndexOfSelected();
-        ListSelection<TRow> loaded = this with { Rows = rows, Loaded = true };
-        if (loaded.Selected is not null)
+        ListSelection<TRow> withRows = this with { Rows = rows, Loaded = loaded };
+        if (withRows.Selected is not null)
         {
-            return loaded;
+            return withRows;
         }
 
-        IReadOnlyList<TRow> visible = loaded.Visible;
+        IReadOnlyList<TRow> visible = withRows.Visible;
         List<int> choosable = [.. Enumerable.Range(0, visible.Count).Where(index => Policy.Selectable(visible[index]))];
         if (choosable.Count == 0)
         {
-            return loaded with { SelectedKey = null };
+            return withRows with { SelectedKey = null };
         }
 
         int nearest = choosable.MinBy(index => Math.Abs(index - previousIndex));
 
-        return loaded with { SelectedKey = Policy.KeyOf(visible[nearest]) };
+        return withRows with { SelectedKey = Policy.KeyOf(visible[nearest]) };
     }
 
     /// <summary>Moves the selection by this many selectable rows, stepping over the rest and staying put at either end.</summary>
