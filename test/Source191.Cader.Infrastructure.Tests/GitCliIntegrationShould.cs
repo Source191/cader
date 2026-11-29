@@ -61,6 +61,33 @@ public sealed class GitCliIntegrationShould : IDisposable
     }
 
     [Fact]
+    public async Task LeaveTheIndexUnwrittenByStatus()
+    {
+        await CreateRepositoryWithOneCommitAsync();
+        string readme = Path.Combine(Repository, "README.md");
+        string index = Path.Combine(Repository, ".git", "index");
+        File.SetLastWriteTimeUtc(readme, DateTime.UtcNow.AddMinutes(5));
+        await File.WriteAllTextAsync(Path.Combine(Repository, "new.txt"), "untracked", TestContext.Current.CancellationToken);
+        DateTime before = File.GetLastWriteTimeUtc(index);
+        long size = new FileInfo(index).Length;
+        await Task.Delay(1100, TestContext.Current.CancellationToken);
+
+        (await git.CountChangedFilesAsync(Repository, TestContext.Current.CancellationToken)).ShouldBe(1);
+
+        File.GetLastWriteTimeUtc(index).ShouldBe(before);
+        new FileInfo(index).Length.ShouldBe(size);
+    }
+
+    [Fact]
+    public async Task NotCountATouchedUnchangedFile()
+    {
+        await CreateRepositoryWithOneCommitAsync();
+        File.SetLastWriteTimeUtc(Path.Combine(Repository, "README.md"), DateTime.UtcNow.AddMinutes(5));
+
+        (await git.CountChangedFilesAsync(Repository, TestContext.Current.CancellationToken)).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task ListTheUnpushedCommitsNewestFirstUpToTheLimit()
     {
         await CreateRepositoryWithOneCommitAsync();
