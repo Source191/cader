@@ -134,8 +134,7 @@ internal static class ConsoleComposition
 
     private static ScreenContext Context(SharedParts parts, ClaudeVersionReport claudeVersionReport, UpdateCheck updates, ScreenClipboard clipboard)
     {
-        ClaudeCodeVersion claudeCode = ClaudeCodeSupport.Check(claudeVersionReport);
-        HeaderSettingsRow header = new(parts.Version, claudeCode, updates, parts.ProcessRegistry, Environment.ProcessId);
+        HeaderSettingsRow header = new(parts.Version, new ClaudeVersionWatch(Task.FromResult(claudeVersionReport)), updates, parts.ProcessRegistry, Environment.ProcessId);
 
         Heartbeat heartbeat = new(TimeProvider.System, GC.GetTotalPauseDuration, parts.Counts.Stalls, parts.Log);
 

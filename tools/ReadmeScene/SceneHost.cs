@@ -99,7 +99,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, deleteSession, removeWorktree, reports, processRegistry,
             new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches);
 
-        HeaderSettingsRow header = new(version, ClaudeCodeSupport.Check(claudeVersion), updates, processRegistry, Environment.ProcessId);
+        HeaderSettingsRow header = new(version, new ClaudeVersionWatch(Task.FromResult(claudeVersion)), updates, processRegistry, Environment.ProcessId);
         ScreenContext context = new(Wording.TabTitle, header.Rows, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
         FolderLabels folderLabels = new(settings, home);
         SessionRowEnricher enricher = new(gitCli, fileFolders, store, processRegistry, clock, transcripts, pullRequests, accounts);

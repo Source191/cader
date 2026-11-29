@@ -151,6 +151,14 @@ public sealed class WordingOfScreensShould
     }
 
     [Fact]
+    public void WriteTheClaudeVersionAsBeingReadUntilItArrives()
+    {
+        IReadOnlyList<TextPart> row = Wording.SettingsRow(new ToolVersion("0.18.0"), new ClaudeCodeVersion.BeingRead(), new UpdateStatus.UpToDate(), MemorySize.FromMegabytes(35));
+
+        row.ShouldBe([new TextPart("Cader ", TextTone.Orange), new TextPart("0.18.0 (35 MB)", TextTone.Plain), new TextPart(" · ", TextTone.Grey), new TextPart("Claude ", TextTone.Orange), new TextPart("reading", TextTone.Plain)]);
+    }
+
+    [Fact]
     public void DrawTheUpdateNoticeInAmber()
     {
         UpdateStatus update = new UpdateStatus.Available(ReleaseVersions.Version("0.18.0"), ReleaseVersions.Version("0.19.0"));

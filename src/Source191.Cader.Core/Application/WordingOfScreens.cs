@@ -74,6 +74,7 @@ public static partial class Wording
     /// <summary>The settings row's Claude Code value: the version as the CLI printed it, and the minimum with a prompt to update when it is older.</summary>
     private static string ClaudeVersion(ClaudeCodeVersion claude) => claude switch
     {
+        ClaudeCodeVersion.BeingRead => UnknownVersion,
         ClaudeCodeVersion.Unknown => UnknownVersion,
         ClaudeCodeVersion.Reported reported => reported.Text,
         ClaudeCodeVersion.BelowMinimum old => $"{old.Installed} (below {old.Minimum}, update Claude Code)",
