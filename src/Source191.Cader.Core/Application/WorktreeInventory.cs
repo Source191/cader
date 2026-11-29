@@ -245,14 +245,16 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         }
 
         RemoteBranch? originDefault = RemoteBranch.TryParse(await slots.InSlotAsync(() => git.DefaultRemoteBranchAsync(repository.Value, cancellationToken), cancellationToken), out RemoteBranch? parsed) ? parsed : null;
+        // Counted together, each in a slot, and kept in the listing's order whichever answers first.
+        IReadOnlyList<GitBranch.Local> unused = [.. free.Where(branch => !(branch.Upstream is Upstream.Tracking tracking && tracking.Branch == originDefault))];
+        int?[] atRisk = await Task.WhenAll(unused.Select(branch => uncountableBranches.RunAsync<int?>(repository, async () => await slots.InSlotAsync(() => git.CountCommitsOnNoRemoteAsync(repository, branch.Name, cancellationToken), cancellationToken), IsGitFailure, _ => null)));
         List<WorktreeRow> rows = [];
-        foreach (GitBranch.Local branch in free.Where(branch => !(branch.Upstream is Upstream.Tracking tracking && tracking.Branch == originDefault)))
+        foreach ((GitBranch.Local branch, int? counted) in unused.Zip(atRisk))
         {
-            int? atRisk = await uncountableBranches.RunAsync<int?>(repository, async () => await slots.InSlotAsync(() => git.CountCommitsOnNoRemoteAsync(repository, branch.Name, cancellationToken), cancellationToken), IsGitFailure, _ => null);
-            rows.AddRange(atRisk is int count ? [BranchRow(repository, branch, WorktreeHealth.CheckedOutNowhere) with { UnpushedCommits = count }] : []);
+            rows.AddRange(counted is int count ? [BranchRow(repository, branch, WorktreeHealth.CheckedOutNowhere) with { UnpushedCommits = count }] : []);
         }
 
-        return new RepositoryBranches(rows, [.. yours.Where(branch => branch.Name != originDefault?.Branch).Select(branch => BranchRow(repository, branch, WorktreeHealth.OnlyOnOrigin))], locals);
+        return new RepositoryBranches(rows,[.. yours.Where(branch => branch.Name != originDefault?.Branch).Select(branch => BranchRow(repository, branch, WorktreeHealth.OnlyOnOrigin))], locals);
     }
 
     private static WorktreeRow BranchRow(FolderPath repository, GitBranch branch, WorktreeHealth health) =>
