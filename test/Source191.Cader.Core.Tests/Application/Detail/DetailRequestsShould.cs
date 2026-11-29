@@ -136,6 +136,16 @@ public sealed class DetailRequestsShould
         requests.Rested(rest.Ticket).ShouldBeOfType<DetailStep.Wait>();
     }
 
+    [Fact]
+    public void StartTheFirstReadAtOnce()
+    {
+        DetailRequests requests = new();
+
+        DetailRequest first = Started(requests.Ask("fix-123"));
+
+        first.ShouldBe(new DetailRequest(1, "fix-123"));
+    }
+
     private static DetailRequest Started(DetailStep step) => step.ShouldBeOfType<DetailStep.Start>().Request;
 
     private static DetailContent Content(string title) => new(title, [], []);
