@@ -7,7 +7,7 @@ namespace Source191.Cader.Application.Actions;
 /// What removing a worktree did, and in one case the branch the user is asked about. FolderLeft on a removal: git
 /// removed the worktree but its folder is still held open by a tab or program, so it was left behind, empty.
 /// </summary>
-public abstract record RemoveWorktreeOutcome : Outcome
+public closed record RemoveWorktreeOutcome : Outcome
 {
     public sealed record Refused(RemovalReason Reason) : RemoveWorktreeOutcome;
 
