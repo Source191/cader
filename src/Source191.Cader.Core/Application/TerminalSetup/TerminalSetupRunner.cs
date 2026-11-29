@@ -347,7 +347,7 @@ public sealed class TerminalSetupRunner(
     private Task ReportProblemAsync(TerminalSetupProblem problem) => error.WriteLineAsync(Wording.DescribeSetupProblem(problem));
 
     /// <summary>A given sound accepted, or the problem that refuses it; an omitted one is always accepted.</summary>
-    private abstract record SoundCheck
+    private closed record SoundCheck
     {
         public sealed record Accepted : SoundCheck;
 
