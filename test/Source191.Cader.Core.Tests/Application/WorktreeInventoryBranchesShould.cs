@@ -56,6 +56,20 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     private WorktreeInventory Inventory => new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, pruner, stale, new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
 
     [Fact]
+    public async Task CountCommitsAfterAMergedHeadOnceWhileItsRepositoryIsUnchanged()
+    {
+        await MergedBranchesAsync(["spike-a"]);
+        AnswerWorkAfterTheMergedHead("refs/heads/spike-a", commits: 2);
+        WorktreeInventory inventory = Inventory;
+
+        await inventory.ScanAsync(CancellationToken.None);
+        WorktreeRow row = (await inventory.ScanAsync(CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
+
+        processes.CapturedRequests.Count(IsMergedHeadCount).ShouldBe(1);
+        (row.Flag, row.CommitsAfterMerge).ShouldBe((BranchFlagKind.LeftBehind, 2));
+    }
+
+    [Fact]
     public async Task CountCommitsAfterAMergedHeadAgainOnceItsRepositoryIsMarked()
     {
         await MergedBranchesAsync(["spike-a"]);
