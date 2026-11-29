@@ -196,7 +196,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         FakeFolderChanges changes = new();
         changes.Refused.Add(FolderPath.From(Repository).Combine(".git"));
         RefreshSchedule schedule = new(() => RefreshInterval.Off, clock, new LaunchHold());
-        using ChangeWatches watches = new(changes, schedule, schedule, log);
+        using ChangeWatches watches = new(changes, schedule, schedule, new StaleRepositories(), log);
 
         watches.Follow(WatchPlan.For(TestSettings.For(RepositoryRoot), TestSettings.DefaultClaudeFolder, [FolderPath.From(Repository)]));
         changes.Raise(FolderPath.From(RepositoryRoot), new FolderChange("Northwind.Billing", FolderChangeKind.Created));

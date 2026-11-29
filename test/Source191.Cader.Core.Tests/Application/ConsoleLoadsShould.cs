@@ -44,6 +44,7 @@ public sealed class ConsoleLoadsShould : IDisposable
     private readonly DiagnosticLog log;
     private readonly RefreshCounts refreshes;
     private readonly FakeFolderChanges changes = new();
+    private readonly StaleRepositories stale = new();
     private readonly ChangeWatches watches;
 
     public ConsoleLoadsShould()
@@ -51,7 +52,7 @@ public sealed class ConsoleLoadsShould : IDisposable
         log = new DiagnosticLog(clock, [sink]);
         refreshes = new RefreshCounts(clock, log);
         RefreshSchedule schedule = new(() => RefreshInterval.Off, clock, new LaunchHold());
-        watches = new ChangeWatches(changes, schedule, schedule, log);
+        watches = new ChangeWatches(changes, schedule, schedule, stale, log);
         accounts = new AccountCatalogue(new ClaudeCli(new FakeProcessRunner(), Claude), store, clock);
         catalogue = new PullRequestCatalogue(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git", TimeProvider.System), new FakePullRequests(), clock, new RefreshCounts(clock, new DiagnosticLog(clock, [])));
     }

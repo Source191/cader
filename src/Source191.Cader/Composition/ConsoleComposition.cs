@@ -71,8 +71,11 @@ internal static class ConsoleComposition
         RefreshSchedule sessionsRefresh = new(() => settings.Value.SessionsRefresh, TimeProvider.System, launch.Hold);
         RefreshSchedule worktreesRefresh = new(() => settings.Value.WorktreesRefresh, TimeProvider.System, launch.Hold);
 
+        // The watches mark the repositories whose layouts changed and the scan reads only those again.
+        StaleRepositories stale = new();
+
         // Disposed as this returns, after the console has closed; changes reach the schedules on pool threads until then.
-        using ChangeWatches watches = new(new FolderChanges(), sessionsRefresh, worktreesRefresh, parts.Log);
+        using ChangeWatches watches = new(new FolderChanges(), sessionsRefresh, worktreesRefresh, stale, parts.Log);
         ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, watches);
         loads.FollowChanges();
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
