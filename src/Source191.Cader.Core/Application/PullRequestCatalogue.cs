@@ -250,7 +250,7 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         created[KeyOf(checkout, branch)] = await git.BranchCreatedAtAsync(checkout, branch, CancellationToken.None) is DateTimeOffset when ? new RecordedTime.At(when) : new RecordedTime.NotRecorded();
 
     /// <summary>A repository's last answer: its latest pull requests, or why the host could not list them.</summary>
-    private abstract record RepositoryAnswer(DateTimeOffset At)
+    private closed record RepositoryAnswer(DateTimeOffset At)
     {
         public abstract TimeSpan Kept { get; }
 
