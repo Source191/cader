@@ -145,15 +145,31 @@ public sealed class PullRequestCatalogueShould : IDisposable
     }
 
     [Fact]
-    public async Task KeepAnUnavailableAnswerForThreeMinutes()
+    public async Task KeepAnUnavailableRepositoryAnswerThreeMinutes()
     {
         hosts.Answer(Orders, new PullRequestListing.Unavailable(PullRequestGap.NotSignedIn));
-        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
 
         clock.Advance(TimeSpan.FromMinutes(2));
-        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
-
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
         hosts.Calls.Count.ShouldBe(1);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NotSignedIn, new LookupHost.Known(PullRequestHost.GitHub)), "every branch of the repository shares its answer");
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+
+        hosts.Listings.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ReadTheOriginOncePerRepositoryLookup()
+    {
+        hosts.Answer(Orders, Others(100));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike), (Checkout, BranchName.From("refund-retry"))]);
+
+        hosts.Requests.Count.ShouldBe(3, "each branch is missing from the full listing");
+        processes.CapturedRequests.Count(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"])).ShouldBe(1, "the branches' own lookups reuse the repository's remote");
     }
 
     [Fact]
