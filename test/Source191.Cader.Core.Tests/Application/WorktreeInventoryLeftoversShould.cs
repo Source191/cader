@@ -524,6 +524,82 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         thrown.ShouldBeAssignableTo<OperationCanceledException>();
     }
 
+    [Fact]
+    public async Task ListTheSameOrphansWhenReadsFinishInReverseOrder()
+    {
+        // Billing registers a worktree under Orders' .claude\worktrees, and Orders one under Billing's: a repository's
+        // orphans are judged against its own registrations and those before it, so Billing's later one is its orphan.
+        string billingClaude = Path.Combine(Billing, ".claude", "worktrees");
+        string ordersClaude = Path.Combine(Repository, ".claude", "worktrees");
+        string shared = Path.Combine(ordersClaude, "fix-shared");
+        string later = Path.Combine(billingClaude, "fix-later");
+        string billingOrphan = Path.Combine(billingClaude, "fix-old");
+        string ordersOrphan = Path.Combine(ordersClaude, "fix-gone");
+        folders.WithDirectory(Path.Combine(Billing, ".git", "objects")).WithDirectory(shared).WithDirectory(later)
+            .WithFile(Path.Combine(billingOrphan, "Program.cs")).WithFile(Path.Combine(ordersOrphan, "Program.cs"));
+        processes.Answer(request => IsListingOf(request, Billing), new ProcessResult(0, Listing(Billing, shared), string.Empty));
+        processes.Answer(request => IsListingOf(request, Repository), new ProcessResult(0, Listing(Repository, later), string.Empty));
+        AnswerCounts(dirty: string.Empty, unpushed: "0\n");
+        HeldRuns runs = new(IsListing);
+        runs.Attach(processes);
+
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        try
+        {
+            await runs.WhenStarted(IsListing, 2).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            runs.Open(Repository);
+            await runs.WhenEnded(request => IsStatus(request) && request.WorkingDirectory == new WorkingFolder.At(later), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            runs.Open(Billing);
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        (await scan).Select(row => (row.Path.Value, row.Health.Kind)).ShouldBe(
+            [(shared, WorktreeHealthKind.Ok), (later, WorktreeHealthKind.Orphan), (billingOrphan, WorktreeHealthKind.Orphan), (later, WorktreeHealthKind.Ok), (ordersOrphan, WorktreeHealthKind.Orphan)],
+            "Orders' reads returned first, yet the rows and orphans are those of a scan in name order");
+    }
+
+    [Fact]
+    public async Task StartNoReadAfterTheScanIsCancelled()
+    {
+        string[] worktrees = [.. Enumerable.Range(1, 10).Select(number => Path.Combine(Root, $"Northwind.Orders-fix-{number:00}"))];
+        processes.Answer(request => IsListingOf(request, Repository), new ProcessResult(0, Listing(Repository, worktrees), string.Empty));
+        AnswerCounts(dirty: string.Empty, unpushed: "0\n");
+        foreach (string worktree in worktrees)
+        {
+            folders.WithDirectory(worktree);
+        }
+
+        HeldRuns runs = new(IsCount);
+        runs.Attach(processes);
+        using CancellationTokenSource cancellation = new();
+
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], cancellation.Token);
+        int startedBeforeCancelling;
+        try
+        {
+            await runs.WhenStarted(IsCount, 8).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            startedBeforeCancelling = runs.CountStarted(_ => true);
+            await cancellation.CancelAsync();
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        Exception? thrown = await Record.ExceptionAsync(() => scan);
+
+        thrown.ShouldBeAssignableTo<OperationCanceledException>();
+        runs.CountStarted(_ => true).ShouldBe(startedBeforeCancelling, "the twelve counts still waiting for a slot never start");
+    }
+
+    private static bool IsCount(ProcessRequest request)
+    {
+        return request.Arguments[0] is "status" or "rev-list";
+    }
+
     /// <summary>Ten repositories under the root, each listing one worktree whose folder is gone, so each gives one row and no read beyond its listing.</summary>
     private string[] TenRepositories()
     {
