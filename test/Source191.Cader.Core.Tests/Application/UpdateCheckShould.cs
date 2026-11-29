@@ -13,9 +13,12 @@ public sealed class UpdateCheckShould
     private static readonly ReleaseVersion Current = ReleaseVersions.Version("0.9.0");
     private static readonly ReleaseVersion Newer = ReleaseVersions.Version("0.10.0");
     private const string NewerNotes = "## 0.10.0\n### Added\n- A key that opens the Northwind order (#171)\n";
+    private const string PreviewNotes = "## Unreleased\n### Added\n- A key that opens the Northwind order (#171)\n- A filter for suppliers (#180)\n";
+    private const string OwnNotes = "## Unreleased\n### Added\n- A key that opens the Northwind order (#171)\n";
 
     private readonly InMemoryState state = new();
     private readonly FakePackageVersions packages = new(["0.8.0", "0.9.0"]);
+    private readonly FakePackagedReleaseNotes packaged = new(OwnNotes);
     private readonly FakeTimeProvider clock = new(Fixtures.Noon);
 
     [Fact]
@@ -140,7 +143,7 @@ public sealed class UpdateCheckShould
     {
         packages.Answer = new VersionListing.Listed(["0.10.0"]);
         bool enabled = true;
-        UpdateCheck check = new(Running, UpdateChannel.Stable, () => enabled, state, packages, clock);
+        UpdateCheck check = new(Running, UpdateChannel.Stable, () => enabled, state, packages, packaged, clock);
         await check.RunAsync(TestContext.Current.CancellationToken);
 
         enabled = false;
@@ -336,5 +339,53 @@ public sealed class UpdateCheckShould
         check.Status.ShouldBe(new UpdateStatus.LocalBuild());
     }
 
-    private UpdateCheck Check(ToolVersion running, bool enabled = true, UpdateChannel channel = UpdateChannel.Stable) => new(running, channel, () => enabled, state, packages, clock);
+    [Fact]
+    public async Task ReadTheOwnNotesWhenARecordedPreviewIsOffered()
+    {
+        await state.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(Fixtures.Noon.AddHours(-1), NewestRelease.Recorded("0.22.0-preview.73"), Notes(PreviewNotes)));
+        UpdateCheck check = Check(new ToolVersion("0.22.0-preview.72"), channel: UpdateChannel.Preview);
+
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        packaged.Reads.ShouldBe(1);
+        check.OwnNotes.ShouldBe(Notes(OwnNotes));
+    }
+
+    [Fact]
+    public async Task ReadTheOwnNotesWhenACheckFindsAPreview()
+    {
+        packages.Answer = new VersionListing.Listed(["0.22.0-preview.73"]);
+        packages.Notes["0.22.0-preview.73"] = PreviewNotes;
+        UpdateCheck check = Check(new ToolVersion("0.22.0-preview.72"), channel: UpdateChannel.Preview);
+
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        check.Notes.ShouldBe(Notes(PreviewNotes));
+        check.OwnNotes.ShouldBe(Notes(OwnNotes));
+    }
+
+    [Fact]
+    public async Task NotReadTheOwnNotesForAStableOffer()
+    {
+        await state.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(Fixtures.Noon.AddHours(-1), new NewestRelease.Found(Newer), Notes(NewerNotes)));
+        UpdateCheck check = Check(Running);
+
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        packaged.Reads.ShouldBe(0);
+        check.OwnNotes.ShouldBe(ReleaseNotes.None);
+    }
+
+    [Fact]
+    public async Task HaveNoOwnNotesWhenTheyCannotBeRead()
+    {
+        await state.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(Fixtures.Noon.AddHours(-1), NewestRelease.Recorded("0.22.0-preview.73"), Notes(PreviewNotes)));
+        UpdateCheck check = new(new ToolVersion("0.22.0-preview.72"), UpdateChannel.Preview, () => true, state, packages, new FakePackagedReleaseNotes(), clock);
+
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        check.OwnNotes.ShouldBe(ReleaseNotes.None);
+    }
+
+    private UpdateCheck Check(ToolVersion running, bool enabled = true, UpdateChannel channel = UpdateChannel.Stable) => new(running, channel, () => enabled, state, packages, packaged, clock);
 }
