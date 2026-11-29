@@ -1,6 +1,6 @@
 namespace Source191.Cader.Application.Views;
 
-public abstract record ProblemReportInput
+public closed record ProblemReportInput
 {
     public sealed record TitleChanged(string Text) : ProblemReportInput;
 
