@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>What the console makes of the Claude Code version: still being read, nothing read, a version to show as it is, or one older than the minimum.</summary>
-public abstract record ClaudeCodeVersion
+public closed record ClaudeCodeVersion
 {
     public sealed record BeingRead : ClaudeCodeVersion;
 
