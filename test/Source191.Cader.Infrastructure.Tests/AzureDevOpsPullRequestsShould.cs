@@ -50,6 +50,37 @@ public sealed class AzureDevOpsPullRequestsShould
         ]);
     }
 
+    [Fact]
+    public async Task ListARepositorysLatestHundred()
+    {
+        PullRequestListing listing = await Hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None);
+
+        processes.CapturedRequests.Single().ShouldSatisfyAllConditions(
+            request => request.FileName.ShouldBe(Az),
+            request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Checkout.Value)),
+            request => request.Arguments.ShouldBe(["repos", "pr", "list", "--org", "https://dev.azure.com/northwind", "--project", "Northwind Trading", "--repository", "Northwind.Orders", "--status", "all", "--top", "100", "--output", "json"]));
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Select(row => row.Branch.Value).ShouldBe(["fix-123", "feature/refund-retry", "tidy-logging", "spike-cache"]);
+    }
+
+    [Fact]
+    public async Task GiveNoBranchToAzForARepositoryListing()
+    {
+        await Hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None);
+
+        processes.CapturedRequests.Single().Arguments.ShouldSatisfyAllConditions(
+            arguments => arguments.ShouldNotContain("--source-branch"),
+            arguments => arguments.ShouldAllBe(argument => BatchFileArgument.IsSafe(argument) || argument == "https://dev.azure.com/northwind"));
+    }
+
+    [Fact]
+    public async Task AnswerCliMissingForARepositoryListingWhenAzIsMissing()
+    {
+        AzureDevOpsPullRequests hosts = new(processes, new ProgramLocation.Missing());
+
+        (await hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None)).ShouldBe(new PullRequestListing.Unavailable(PullRequestGap.CliMissing));
+        processes.CapturedRequests.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("feature/x&calc")]
     [InlineData("say\"hi\"")]

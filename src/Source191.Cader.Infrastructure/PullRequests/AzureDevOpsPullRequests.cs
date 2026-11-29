@@ -25,6 +25,9 @@ public sealed class AzureDevOpsPullRequests(IProcessRunner processes, ProgramLoc
         _ => throw new UnreachableException(),
     };
 
+    public Task<PullRequestListing> ListRepositoryAsync(RemoteRepository.AzureDevOps repository, FolderPath checkout, CancellationToken cancellationToken) =>
+        Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(az is ProgramLocation.Missing ? PullRequestGap.CliMissing : PullRequestGap.Failed));
+
     private async Task<PullRequestListing> ListAsync(string executable, RemoteRepository.AzureDevOps repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken)
     {
         if (!BatchFileArgument.IsSafe(branch.Value))
