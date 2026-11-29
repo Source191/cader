@@ -74,6 +74,42 @@ public sealed class PullRequestCatalogueShould : IDisposable
     }
 
     [Fact]
+    public async Task LookUpABranchMissingFromAFullListing()
+    {
+        PullRequest older = Open with { Number = 12, CreatedAt = Open.CreatedAt.AddYears(-1) };
+        hosts.Answer(Orders, new PullRequestListing.Listed([.. Others(100).PullRequests, new BranchPullRequest(Spike, older)])).Hold();
+
+        Task refresh = catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+        await hosts.WhenCalledAsync(1).WaitAsync(Deadline, TestContext.Current.CancellationToken);
+        hosts.ReleaseOne();
+        await hosts.WhenCalledAsync(2).WaitAsync(Deadline, TestContext.Current.CancellationToken);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking), "spike's own lookup is still running");
+        hosts.Release();
+        await refresh;
+
+        hosts.Requests.ShouldBe([(Orders, Spike)]);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Found(older));
+    }
+
+    [Fact]
+    public async Task KeepThatBranchAnswerFifteenMinutes()
+    {
+        hosts.Answer(Orders, Others(100));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        clock.Advance(TimeSpan.FromSeconds(61));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+        hosts.Listings.Count.ShouldBe(2);
+        hosts.Requests.Count.ShouldBe(1, "an old branch's pull request seldom changes");
+
+        clock.Advance(TimeSpan.FromMinutes(14));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        hosts.Requests.Count.ShouldBe(2);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+    }
+
+    [Fact]
     public async Task LookUpARepositoryOnceForSeveralBranches()
     {
         await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"c:\users\me\source\repos\Northwind.Orders\"), Spike), (Checkout, BranchName.From("refund-retry"))]);
@@ -322,9 +358,9 @@ public sealed class PullRequestCatalogueShould : IDisposable
 
     private static PullRequestListing.Listed Listing(PullRequest pullRequest) => new([new BranchPullRequest(Fix, pullRequest)]);
 
-    /// <summary>A listing of that many pull requests, each of another branch than fix-123 and spike-cache.</summary>
+    /// <summary>A listing of that many pull requests, each of another branch than fix-123 and spike-cache and newer than Open.</summary>
     private static PullRequestListing.Listed Others(int count) =>
-        new([.. Enumerable.Range(1, count).Select(number => new BranchPullRequest(BranchName.From($"feature-{number}"), Merged with { Number = 1000 + number }))]);
+        new([.. Enumerable.Range(1, count).Select(number => new BranchPullRequest(BranchName.From($"feature-{number}"), Merged with { Number = 1000 + number, CreatedAt = Merged.CreatedAt.AddMinutes(number) }))]);
 
     public void Dispose()
     {

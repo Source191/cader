@@ -46,10 +46,22 @@ public sealed class FakePullRequestsShould
         PullRequestListing listing = await hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None);
         await hosts.ListAsync(Orders, Checkout, BranchName.From("fix-1"), CancellationToken.None);
 
-        listing.ShouldBe(listed);
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldBe(listed.PullRequests);
         hosts.Listings.ShouldBe([(Orders, Checkout)]);
         hosts.Requests.ShouldBe([(Orders, BranchName.From("fix-1"))], "a repository listing is not a branch lookup");
         hosts.Calls.ShouldBe([Orders, Orders]);
+    }
+
+    [Fact]
+    public async Task ListOnlyTheLatestHundredOfARepository()
+    {
+        PullRequest open = new(PullRequestHost.GitHub, 1, new Uri("https://github.com/northwind/Northwind.Orders/pull/1"), PullRequestState.Open, new DateTimeOffset(2026, 10, 20, 9, 0, 0, TimeSpan.Zero), new HeadCommit.NotRecorded(), new RecordedTime.NotRecorded());
+        FakePullRequests hosts = new FakePullRequests().Answer(Orders, new PullRequestListing.Listed([.. Enumerable.Range(1, 101).Select(number => new BranchPullRequest(BranchName.From($"fix-{number}"), open with { Number = number, CreatedAt = open.CreatedAt.AddMinutes(number) }))]));
+
+        PullRequestListing listing = await hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None);
+
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Select(row => row.PullRequest.Number).ShouldBe(Enumerable.Range(2, 100).Reverse(), "the oldest is left out, as the host leaves it out");
+        (await hosts.ListAsync(Orders, Checkout, BranchName.From("fix-1"), CancellationToken.None)).ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Single().PullRequest.Number.ShouldBe(1);
     }
 
     [Fact]

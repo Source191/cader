@@ -4,8 +4,8 @@ using Source191.Cader.Ports;
 namespace Source191.Cader.TestDoubles;
 
 /// <summary>
-/// Answers each repository with its canned listing (an empty one by default): whole for a repository listing, narrowed
-/// to the branch asked for, as a host narrows it, for a branch lookup. Calls records every call's repository, Listings
+/// Answers each repository from its canned pull requests (none by default) as a host does: the latest 100 by creation
+/// for a repository listing, those of the branch asked for for a branch lookup. Calls records every call's repository, Listings
 /// each repository listing and Requests each branch lookup. Hold keeps every call open until Release (or ReleaseOne,
 /// for the oldest), so a test can watch what happens while a lookup is still running; WhenCalledAsync completes once
 /// that many calls of either kind have been recorded.
@@ -68,7 +68,7 @@ public sealed class FakePullRequests : IPullRequests
         await wait.WaitAsync(cancellationToken);
         lock (gate)
         {
-            return listings.TryGetValue(repository, out PullRequestListing? listing) ? listing : new PullRequestListing.Listed([]);
+            return listings.TryGetValue(repository, out PullRequestListing? listing) ? Latest(listing) : new PullRequestListing.Listed([]);
         }
     }
 
@@ -169,6 +169,10 @@ public sealed class FakePullRequests : IPullRequests
 
         waiters.RemoveAll(waiter => waiter.Count <= calls.Count);
     }
+
+    private static PullRequestListing Latest(PullRequestListing listing) => listing is PullRequestListing.Listed listed
+        ? new PullRequestListing.Listed([.. listed.PullRequests.OrderByDescending(row => row.PullRequest.CreatedAt).Take(IPullRequests.RepositoryListingSize)])
+        : listing;
 
     private static PullRequestListing ForBranch(PullRequestListing listing, BranchName branch) => listing is PullRequestListing.Listed listed
         ? new PullRequestListing.Listed([.. listed.PullRequests.Where(row => row.Branch == branch)])
