@@ -1,5 +1,6 @@
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Source191.Cader.Core.Tests.Application.Actions;
 
@@ -26,4 +27,6 @@ internal sealed class FoldersThatCountWalks(FakeFolders inner) : IFolders
     public bool IsEmpty(string path) => inner.IsEmpty(path);
 
     public IEnumerable<string> Lines(string file) => inner.Lines(file);
+
+    public bool TryStampOf(string file, [MaybeNullWhen(false)] out FileStamp stamp) => inner.TryStampOf(file, out stamp);
 }

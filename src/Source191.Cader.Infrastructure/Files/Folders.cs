@@ -1,4 +1,5 @@
 using Source191.Cader.Ports;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Source191.Cader.Adapters.Files;
 
@@ -36,6 +37,13 @@ public sealed class Folders : IFolders, IFolderDeleter
     }
 
     public IEnumerable<string> Lines(string file) => File.ReadLines(file);
+
+    public bool TryStampOf(string file, [MaybeNullWhen(false)] out FileStamp stamp)
+    {
+        stamp = null;
+
+        return false;
+    }
 
     public void DeleteTree(string path) => FolderDeletion.DeleteTree(path);
 }

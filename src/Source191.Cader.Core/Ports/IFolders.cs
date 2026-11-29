@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Source191.Cader.Ports;
 
 /// <summary>
@@ -24,4 +26,7 @@ public interface IFolders
     bool IsEmpty(string path);
 
     IEnumerable<string> Lines(string file);
+
+    /// <summary>The file's length and last write time, read without opening it; false for a file that is missing or cannot be read.</summary>
+    bool TryStampOf(string file, [MaybeNullWhen(false)] out FileStamp stamp);
 }
