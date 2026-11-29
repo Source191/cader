@@ -760,6 +760,21 @@ public sealed class JsonFileStoreShould : IDisposable
         read.NewestNotes.Sections.Single().Entries.Single().Text.ShouldBe("A key that opens the Northwind order (#171)");
     }
 
+    [Theory]
+    [InlineData("## Unreleased\n### Added\n- A filter for suppliers (#180)\n## 0.21.0\n### Added\n- A key that opens the Northwind order (#171)")]
+    [InlineData("## Unreleased\r\n### Added\r\n- A filter for suppliers (#180)\r\n")]
+    public async Task KeepTheUnreleasedEntriesOfRecordedNotes(string changelog)
+    {
+        ReleaseNotes.TryParse(changelog, out ReleaseNotes? notes).ShouldBeTrue();
+        UpdateCheckRecord.Checked record = new(Noon, new NewestRelease.Found(ReleaseVersion.From("0.22.0-preview.73")), notes);
+
+        await Store.WriteUpdateCheckAsync(record);
+
+        UpdateCheckRecord.Checked read = (await Store.ReadUpdateCheckAsync()).ShouldBeOfType<UpdateCheckRecord.Checked>();
+        read.ShouldBe(record);
+        read.NewestNotes.Unreleased.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
+    }
+
     [Fact]
     public async Task ReadAnUpdateCheckFileWithoutNotesAsHavingNone()
     {
