@@ -334,6 +334,57 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     }
 
     [Fact]
+    public async Task CheckMergedPullRequestsInThePool()
+    {
+        string[] merged = [.. Enumerable.Range(1, 12).Select(number => $"spike-{number:00}")];
+        await MergedBranchesAsync(merged);
+        HeldRuns runs = new(IsMergedHeadCount);
+        runs.Attach(processes);
+
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        try
+        {
+            await runs.WhenStarted(IsMergedHeadCount, 8).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            runs.CountStarted(IsMergedHeadCount).ShouldBe(8, "the other four wait for a free slot");
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        (await scan).Count(row => row.Health.Kind == WorktreeHealthKind.Branch).ShouldBe(merged.Length);
+        runs.MostAtOnce.ShouldBe(8);
+    }
+
+    [Fact]
+    public async Task KeepTheShownOrder()
+    {
+        string[] merged = ["spike-a", "spike-b", "spike-c", "spike-d"];
+        await MergedBranchesAsync(merged);
+        foreach ((string branch, int index) in merged.Select((branch, index) => (branch, index)))
+        {
+            AnswerWorkAfterTheMergedHead($"refs/heads/{branch}", commits: index + 1);
+        }
+
+        HeldRuns runs = new(IsMergedHeadCount, request => request.Arguments[1]);
+        runs.Attach(processes);
+
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        try
+        {
+            await runs.WhenStarted(IsMergedHeadCount, merged.Length).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            await runs.OpenInTurn(IsMergedHeadCount, [.. merged.Reverse().Select(branch => $"refs/heads/{branch}")]);
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        (await scan).Where(row => row.Health.Kind == WorktreeHealthKind.Branch).Select(row => (row.Head, row.CommitsAfterMerge))
+            .ShouldBe([.. merged.Select((branch, index) => ((Head)new Head.OnBranch(BranchName.From(branch)), index + 1))], "the last branch was checked first, yet each row keeps its own count in the shown order");
+    }
+
+    [Fact]
     public async Task ListBranchesOncePerRepositoryAndNeverFetch()
     {
         Branches(Local("spike-refunds", string.Empty), Origin("c-new-bug"));
@@ -392,6 +443,16 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     }
 
     private static bool IsAtRiskCount(ProcessRequest request) => request.Arguments is ["rev-list", "--count", _, "--not", "--remotes"];
+
+    private static bool IsMergedHeadCount(ProcessRequest request) => request.Arguments.Count == 4 && request.Arguments[0] == "rev-list" && request.Arguments[2] == "--not" && request.Arguments[3] == MergedHead.Value;
+
+    /// <summary>Unused local branches, each with a merged pull request whose head is recorded, their lookups landed.</summary>
+    private async Task MergedBranchesAsync(string[] branches)
+    {
+        hosts.Answer(Orders, Listing([.. branches.Select(branch => (branch, PullRequestState.Merged, (HeadCommit)new HeadCommit.Known(MergedHead)))]));
+        Branches([.. branches.Select(branch => Local(branch, string.Empty))]);
+        await Landed(branches);
+    }
 
     private void MainCheckoutOnly() =>
         processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n", string.Empty));
