@@ -104,22 +104,32 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
         }
 
         DateTimeOffset now = clock.GetUtcNow();
-        if (locations.TryGetValue(directory, out (DateTimeOffset CachedAt, Located Located) cached) && now - cached.CachedAt < CacheWindow)
+        bool held = locations.TryGetValue(directory, out (DateTimeOffset CachedAt, Located Located) cached);
+        if (held && now - cached.CachedAt < CacheWindow)
         {
             return cached.Located;
         }
 
-        Located located = await AskGitAsync(directory, cancellationToken);
+        GitLocationRead read = await git.LocateAsync(directory.Value, cancellationToken);
+        if (read is GitLocationRead.Failed)
+        {
+            // Not stored, so the next refresh asks again; the last answer git gave, past its window or not, stands in meanwhile.
+            return held ? cached.Located : Outside(directory);
+        }
+
+        Located located = await ReadAsync(directory, read, cancellationToken);
         locations[directory] = (now, located);
 
         return located;
     }
 
-    private async Task<Located> AskGitAsync(FolderPath directory, CancellationToken cancellationToken)
+    private static Located Outside(FolderPath directory) => new(new SessionLocation.Outside(directory.Name), new Head.Unknown());
+
+    private async Task<Located> ReadAsync(FolderPath directory, GitLocationRead read, CancellationToken cancellationToken)
     {
-        if (await git.LocateAsync(directory.Value, cancellationToken) is not GitLocationRead.Located { Location: GitLocation located })
+        if (read is not GitLocationRead.Located { Location: GitLocation located })
         {
-            return new Located(new SessionLocation.Outside(directory.Name), new Head.Unknown());
+            return Outside(directory);
         }
 
         string? branch = await git.CurrentBranchAsync(directory.Value, cancellationToken);
