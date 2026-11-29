@@ -600,6 +600,26 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         runs.CountStarted(_ => true).ShouldBe(startedBeforeCancelling, "the twelve counts still waiting for a slot never start");
     }
 
+    [Fact]
+    public async Task JudgeOrphansAlikeFromCachedAndFreshLayouts()
+    {
+        string orphans = Path.Combine(Repository, ".claude", "worktrees");
+        string registered = Path.Combine(orphans, "fix-123");
+        folders.WithFile(Path.Combine(registered, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/fix-123\n").WithFile(Path.Combine(orphans, "fix-old", "Program.cs"));
+        processes.Answer(IsListing, new ProcessResult(0, Listing(Repository, registered), string.Empty));
+        AnswerCounts(string.Empty, "0\n");
+        WorktreeInventory inventory = Inventory;
+        await inventory.ScanAsync(CancellationToken.None);
+
+        folders.WithFile(Path.Combine(orphans, "fix-later", "Notes.md"));
+        IReadOnlyList<WorktreeRow> cached = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> fresh = await Inventory.ScanAsync(CancellationToken.None);
+
+        processes.CapturedRequests.Count(IsListing).ShouldBe(2, "the second scan took the listing it kept and only a new inventory read it again");
+        cached.Select(row => (row.FolderName, row.Health.Kind, row.LeftoverFileCount)).ShouldBe([("fix-123", WorktreeHealthKind.Ok, 0), ("fix-later", WorktreeHealthKind.Orphan, 1), ("fix-old", WorktreeHealthKind.Orphan, 1)]);
+        cached.Select(row => (row.FolderName, row.Health, row.LeftoverFileCount)).ShouldBe(fresh.Select(row => (row.FolderName, row.Health, row.LeftoverFileCount)));
+    }
+
     private static bool IsCount(ProcessRequest request)
     {
         return request.Arguments[0] is "status" or "rev-list";
