@@ -72,6 +72,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Internal
 
+- Core moves to C# 15 now that the mutation testing tool (Stryker.NET 5.2.0) compiles it: every type hierarchy with a fixed set of cases is a closed record, so a switch over one needs no fallback that throws and a new case fails the build instead of the console at run time; labelled break and continue are held as a style rule (#299)
 - The origin pruner no longer passes an unread true or false through its failure handling, which a mutation run flagged as untested (#368)
 - Each refresh allocates less: the process table names a process with one string and reads a parent's image name into a stack buffer, the worktree listing is parsed as spans, transcripts are read as bytes with Utf8JsonReader so a long message line is never decoded, the table paints and colour schemes are shared, and a table works each cell out once; allocation-budget facts hold each path (#369)
 - The nightly Claude Code contract check expects claude auth status to exit 1 when no one is logged in, as it does on the runner, instead of failing; the tab title rule and the new-session wizard's list drop a guard and a duplicate walk that mutation testing could not tell apart, and two new facts pin a glyph straight before a session's name and a heading clicked with nothing selected (#340)

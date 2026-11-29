@@ -1,6 +1,5 @@
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -51,7 +50,6 @@ public static partial class Wording
         LookupHost.Known { Host: PullRequestHost.GitHub } => "the GitHub CLI (gh)",
         LookupHost.Known { Host: PullRequestHost.AzureDevOps } => "the Azure CLI (az) with the azure-devops extension",
         LookupHost.NotRead => "the GitHub CLI (gh) or the Azure CLI (az)",
-        _ => throw new UnreachableException(),
     };
 
     private static string SignIn(LookupHost host) => host switch
@@ -59,7 +57,6 @@ public static partial class Wording
         LookupHost.Known { Host: PullRequestHost.GitHub } => "gh auth login",
         LookupHost.Known { Host: PullRequestHost.AzureDevOps } => "az login",
         LookupHost.NotRead => "gh auth login or az login",
-        _ => throw new UnreachableException(),
     };
 
     private static string Capitalised(string text) => string.Concat(char.ToUpperInvariant(text[0]).ToString(), text[1..]);

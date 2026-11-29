@@ -1,7 +1,6 @@
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -50,7 +49,6 @@ public sealed class UpdateCheck(ToolVersion running, UpdateChannel channel, Func
         {
             UpdateCheckRecord.Checked last => (new KnownRelease(last.Newest, last.NewestNotes), UpdateCheckRule.ShouldCheck(running, channel, enabled(), last.CheckedAt, now)),
             UpdateCheckRecord.Never => (new KnownRelease(new NewestRelease.None(), ReleaseNotes.None), UpdateCheckRule.ShouldCheck(running, channel, enabled())),
-            _ => throw new UnreachableException(),
         };
         known.Replace(recorded);
         if (!due)

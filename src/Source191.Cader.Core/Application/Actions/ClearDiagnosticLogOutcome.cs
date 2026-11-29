@@ -3,7 +3,7 @@ using Source191.Cader.Application.Effects;
 namespace Source191.Cader.Application.Actions;
 
 /// <summary>What clearing the diagnostic log did, so a clear that deleted nothing never reads as if it had.</summary>
-public abstract record ClearDiagnosticLogOutcome : Outcome
+public closed record ClearDiagnosticLogOutcome : Outcome
 {
     /// <summary>Every log file there was deleted.</summary>
     public sealed record Cleared(int Files, long Bytes) : ClearDiagnosticLogOutcome;

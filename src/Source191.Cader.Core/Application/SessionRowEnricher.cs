@@ -2,7 +2,6 @@ using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using System.Collections.Concurrent;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -70,7 +69,6 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
             Session.Background { Process: JobProcess.Running running } => MemoryUnder(running.Id, processTable),
             Session.Background => new SessionMemory.NothingToMeasure(),
             Session.Interactive interactive => MemoryUnder(interactive.ProcessId, processTable),
-            _ => throw new UnreachableException(),
         };
     }
 

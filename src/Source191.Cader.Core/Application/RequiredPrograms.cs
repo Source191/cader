@@ -1,5 +1,4 @@
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -7,7 +6,7 @@ namespace Source191.Cader.Application;
 /// The two programs the console and <c>cader here</c> cannot start without: both full paths, or the sentence that says
 /// why one cannot be run, which is printed once and answered with exit code 1.
 /// </summary>
-public abstract record RequiredPrograms
+public closed record RequiredPrograms
 {
     public static RequiredPrograms Check(ClaudeLocation claude, ProgramLocation git)
     {
@@ -18,7 +17,6 @@ public abstract record RequiredPrograms
             (ClaudeLocation.Missing, _) => new Missing(Wording.ClaudeNotFound),
             (ClaudeLocation.Found, ProgramLocation.Missing) => new Missing(Wording.GitNotFound),
             (ClaudeLocation.Found foundClaude, ProgramLocation.Found foundGit) => new Found(foundClaude.Path, foundGit.Path),
-            _ => throw new UnreachableException(),
         };
     }
 

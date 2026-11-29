@@ -2,7 +2,6 @@ using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Effects;
 using Source191.Cader.Application.Launch;
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -184,7 +183,6 @@ public static partial class Wording
             LaunchOutcome.Started started => $"Started {name} ({started.JobId}) in {directory}.",
             LaunchOutcome.WorkspaceNotTrusted => $"Could not start: {directory} is not trusted yet. Run claude here once and accept the prompt.",
             LaunchOutcome.Failed failed => $"Could not start: {failed.Message}",
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -286,7 +284,6 @@ public static partial class Wording
             ResumeNote.NeverSentAMessage => $"{Name(note.Name)}: never sent a message, so there is nothing to resume; d deletes it",
             ResumeNote.NotRemoved kept => $"{Name(note.Name)}: could not remove its job ({kept.Failure}), so it was not resumed",
             ResumeNote.Failed failed => $"{Name(note.Name)}: {failed.Failure}; resume it with claude --bg --resume {failed.SessionId.Value}",
-            _ => throw new UnreachableException(),
         });
         string suffix = outcome.Notes.Count == 0 ? string.Empty : $" Notes: {string.Join("; ", notes)}";
 
@@ -365,7 +362,6 @@ public static partial class Wording
             BaseUpdate.NotFetched notFetched => $" Could not fetch {notFetched.Base.Remote}, so the worktree branched from {notFetched.Base.Value} as last fetched: {OneLine(notFetched.Reason)}",
             BaseUpdate.NotFastForwarded { Refusal: FastForwardRefusal.CheckedOutElsewhere elsewhere } kept => $" {kept.Branch.Value} is checked out in {elsewhere.Folder.Name}, so it was not fast-forwarded.",
             BaseUpdate.NotFastForwarded { Refusal: FastForwardRefusal.Refused refused } kept => $" {kept.Branch.Value} could not be fast-forwarded: {OneLine(refused.Reason)}",
-            _ => throw new UnreachableException(),
         };
     }
 

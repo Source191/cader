@@ -5,7 +5,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Actions;
 
 /// <summary>What starting the wizard's session did, including its tab and whether its base was brought up to date first.</summary>
-public abstract record StartSessionOutcome : Outcome
+public closed record StartSessionOutcome : Outcome
 {
     public sealed record StartedAndOpened(string Name, JobId JobId, OpenTabOutcome Tab, BaseUpdate Update) : StartSessionOutcome;
 

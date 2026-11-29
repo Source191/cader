@@ -7,7 +7,7 @@ namespace Source191.Cader.Application.Views;
 /// Each case carries the facts its words are made from; <c>Wording</c> names the row and says its value.
 /// </summary>
 /// <param name="Key">The selection key, stable across a save so the row just edited stays selected.</param>
-public abstract record ConfigRow(string Key)
+public closed record ConfigRow(string Key)
 {
     public sealed record RepositoryRoot(int Index, FolderPath Path) : ConfigRow($"root:{Index}")
     {

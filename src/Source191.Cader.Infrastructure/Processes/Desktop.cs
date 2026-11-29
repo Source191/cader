@@ -1,7 +1,6 @@
 using Source191.Cader.Adapters.Terminal;
 using Source191.Cader.Ports;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Globalization;
 
 namespace Source191.Cader.Adapters.Processes;
@@ -65,7 +64,6 @@ public sealed class Desktop(IProcessRunner processes, ProgramLocation powerShell
     {
         ProgramLocation.Found found => found.Path,
         ProgramLocation.Missing => throw new ProgramNotStartedException("PowerShell 7 (pwsh.exe) was not found on the PATH, so nothing can be opened."),
-        _ => throw new UnreachableException(),
     };
 
     private Task<ProcessResult> RunAsync(string executable, string script, WorkingFolder folder, CancellationToken cancellationToken)

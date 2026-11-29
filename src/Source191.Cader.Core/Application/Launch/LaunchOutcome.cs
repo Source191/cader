@@ -3,7 +3,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Launch;
 
 /// <summary>What carrying out a launch plan came to.</summary>
-public abstract record LaunchOutcome
+public closed record LaunchOutcome
 {
     /// <summary>
     /// The session started under this job id, listed by the supervisor yet or not; <paramref name="Update"/> says whether

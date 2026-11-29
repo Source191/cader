@@ -3,7 +3,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Launch;
 
 /// <summary>What bringing the base up to date before a new worktree branched from it came to; only a case other than <see cref="Current"/> has words.</summary>
-public abstract record BaseUpdate
+public closed record BaseUpdate
 {
     /// <summary>Fetched, and fast-forwarded where Pull asked, or nothing was asked or needed.</summary>
     public sealed record Current : BaseUpdate;

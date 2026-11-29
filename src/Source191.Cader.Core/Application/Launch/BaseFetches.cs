@@ -73,7 +73,7 @@ public sealed class BaseFetches(IGit git, TimeProvider clock)
     }
 
     /// <summary>What an early fetch came to: the branch it fetched and when it finished, or nothing fetched.</summary>
-    private abstract record EarlyFetch
+    private closed record EarlyFetch
     {
         public sealed record Fetched(RemoteBranch Branch, DateTimeOffset At) : EarlyFetch;
 

@@ -1,7 +1,6 @@
 using Source191.Cader.Application;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
-using System.Diagnostics;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -65,7 +64,6 @@ internal sealed class SettingsControls
                 new Dictionary<SettingsField, View> { [SettingsField.WorktreesRefresh] = WorktreesRefresh },
                 [Caption(LeftColumn, 0, Wording.RefreshCaption), WorktreesRefresh, Placed(Problem, 3)],
                 10),
-            _ => throw new UnreachableException($"{state.Scope.GetType().Name} has no controls."),
         };
         (Fields, All, Height) = layout;
     }

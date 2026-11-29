@@ -5,7 +5,7 @@ namespace Source191.Cader.Domain;
 /// text that is not a version. A named case stands where a null would, because <see cref="UpdateCheckRule.Offer"/>
 /// offers only a <see cref="Found"/> one.
 /// </summary>
-public abstract record NewestRelease
+public closed record NewestRelease
 {
     /// <summary>Recorded text: <see cref="Found"/> when it reads as a version, <see cref="Unreadable"/> when it does not.</summary>
     public static NewestRelease Recorded(string text) => ReleaseVersion.TryParse(text, out ReleaseVersion? version) ? new Found(version) : new Unreadable(text);

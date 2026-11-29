@@ -3,7 +3,6 @@ using Source191.Cader.Application.TerminalSetup;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -274,7 +273,6 @@ public static partial class Wording
         {
             PresetSearch.Looked looked when preset is not (EditorPreset.Explorer or EditorPreset.Custom) && looked.Missing.Contains(preset) => $"{Describe(preset)} (not found)",
             PresetSearch.Looked or PresetSearch.NotYetLooked => Describe(preset),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -311,7 +309,6 @@ public static partial class Wording
         {
             LaunchBase.Remote remote => remote.Branch.Value,
             LaunchBase.None => "origin's default branch",
-            _ => throw new UnreachableException(),
         };
     }
     /// <summary>What the status line says, beside the busy spinner, while an effect runs off the UI thread.</summary>
@@ -358,7 +355,6 @@ public static partial class Wording
     {
         WizardOrigin.Anywhere => "New session",
         WizardOrigin.Fixed pinned => $"New session in {pinned.Choice.Name}",
-        _ => throw new UnreachableException(),
     };
 
     public static string WizardChosenCaption(WizardState wizard) => wizard.ShowsChooser ? "Repository" : "Directory";
@@ -368,7 +364,6 @@ public static partial class Wording
     {
         WizardRow.Heading heading => WizardHeading(heading.Group),
         WizardRow.Offered offered => $"  {offered.Choice.Name}",
-        _ => throw new UnreachableException(),
     };
 
     public static string WizardHeading(ChoiceGroup group) => group switch
@@ -382,7 +377,6 @@ public static partial class Wording
     {
         RepositoryPick.Picked picked => picked.Choice.Name,
         RepositoryPick.None => "(none)",
-        _ => throw new UnreachableException(),
     };
 
     public static string WizardHint(WizardState wizard)
@@ -417,7 +411,6 @@ public static partial class Wording
     {
         ListedName.Named named => named.Name.Value,
         ListedName.Unnamed => string.Empty,
-        _ => throw new UnreachableException(),
     };
 
     public static string RenamePrompt(ListedName name) => $"Rename {Name(name)}. The session restarts under the new name and keeps its conversation.";
@@ -586,7 +579,6 @@ public static partial class Wording
     {
         BellSound.File file => file.Path,
         BellSound.TerminalDefault => "is Windows Terminal's own",
-        _ => throw new UnreachableException(),
     };
 
     private static string DescribeWorktreesAndScreen(StatusMessage message)

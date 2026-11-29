@@ -4,7 +4,7 @@ namespace Source191.Cader.Domain;
 /// What an unregistered folder's .git file says: there is none, the gitdir it points at is gone, the gitdir exists, or
 /// the gitdir exists and its repository can be named from the gitdir's shape.
 /// </summary>
-public abstract record GitPointer
+public closed record GitPointer
 {
     public sealed record NoGitFile : GitPointer;
 

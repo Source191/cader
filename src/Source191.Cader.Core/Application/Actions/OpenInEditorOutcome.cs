@@ -4,7 +4,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Actions;
 
 /// <summary>What the editor key did.</summary>
-public abstract record OpenInEditorOutcome : Outcome
+public closed record OpenInEditorOutcome : Outcome
 {
     /// <summary>The editor was started on the folder.</summary>
     public sealed record Opened(string FolderName, EditorChoice Editor) : OpenInEditorOutcome;

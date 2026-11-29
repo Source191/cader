@@ -78,7 +78,6 @@ public static partial class Wording
         ClaudeCodeVersion.Unknown => UnknownVersion,
         ClaudeCodeVersion.Reported reported => reported.Text,
         ClaudeCodeVersion.BelowMinimum old => $"{old.Installed} (below {old.Minimum}, update Claude Code)",
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>The settings row's Cader value: the running version and its own process's memory, then, in amber inside the same brackets, the newer release with the update key when one is known.</summary>
@@ -243,7 +242,6 @@ public static partial class Wording
         DisplayState.Starting => "starting",
         DisplayState.Unknown unknown => unknown.RawWords,
         DisplayState.Known known => KnownStateWord(known.Kind),
-        _ => throw new UnreachableException(),
     };
 
     private static string KnownStateWord(DisplayStateKind kind) => kind switch

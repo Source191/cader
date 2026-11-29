@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Source191.Cader.Domain;
@@ -27,7 +26,6 @@ public sealed record TabRegistration(
     {
         TabClaim.Claimed => TryConfirmShell(processes, out ConfirmedProcess? shell) ? WindowOf(TerminalTab.TerminalOf(shell, processes)) : new TerminalWindow.Any(),
         TabClaim.Pending => new TerminalWindow.Any(),
-        _ => throw new UnreachableException(),
     };
 
     private static TerminalWindow WindowOf(int? terminal) => terminal is int processId ? new TerminalWindow.Owning(processId) : new TerminalWindow.Any();
@@ -36,7 +34,6 @@ public sealed record TabRegistration(
     {
         TabClaim.Pending => now - CreatedAt < PendingGracePeriod,
         TabClaim.Claimed => TryConfirmShell(processes, out _),
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>

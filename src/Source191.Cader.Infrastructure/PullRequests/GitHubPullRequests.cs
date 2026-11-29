@@ -1,6 +1,5 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -22,7 +21,6 @@ public sealed class GitHubPullRequests(IProcessRunner processes, ProgramLocation
     {
         ProgramLocation.Found found => ListAsync(found.Path, repository, checkout, branch, cancellationToken),
         ProgramLocation.Missing => Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(PullRequestGap.CliMissing)),
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>The repository's latest pull requests in every state, each row carrying its own branch.</summary>
@@ -30,7 +28,6 @@ public sealed class GitHubPullRequests(IProcessRunner processes, ProgramLocation
     {
         ProgramLocation.Found found => RunAsync(found.Path, checkout, ["pr", "list", "--repo", $"{repository.Owner}/{repository.Name}", "--state", "all", "--limit", IPullRequests.RepositoryListingSize.ToString(CultureInfo.InvariantCulture), "--json", Fields], cancellationToken),
         ProgramLocation.Missing => Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(PullRequestGap.CliMissing)),
-        _ => throw new UnreachableException(),
     };
 
     private Task<PullRequestListing> ListAsync(string executable, RemoteRepository.GitHub repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken) =>

@@ -36,7 +36,6 @@ public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updat
             StartResult.Started started => await StartedAsync(plan, started.JobId, prepared),
             StartResult.WorkspaceNotTrusted => new LaunchOutcome.WorkspaceNotTrusted(),
             StartResult.Failed failed => new LaunchOutcome.Failed(failed.Message),
-            _ => throw new UnreachableException(),
         };
     }
 

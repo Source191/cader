@@ -5,7 +5,7 @@ namespace Source191.Cader.Domain;
 /// when git recorded creating a branch. A named case stands where a null would, for a record that holds none or holds
 /// something unreadable.
 /// </summary>
-public abstract record RecordedTime
+public closed record RecordedTime
 {
     public sealed record At(DateTimeOffset When) : RecordedTime;
 

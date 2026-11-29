@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Views;
 
@@ -48,7 +47,6 @@ public sealed record SessionsViewState(
         SessionLocation.InRepository inRepository => (0, inRepository.Name, $"repository|{inRepository.Checkout.Key}"),
         SessionLocation.Outside => (1, row.Session.WorkingDirectory.Value, $"folder|{row.Session.WorkingDirectory.Key}"),
         SessionLocation.FolderGone => (1, row.Session.WorkingDirectory.Value, $"gone|{row.Session.WorkingDirectory.Key}"),
-        _ => throw new UnreachableException(),
     };
 
     private static IEnumerable<SessionRow> ByAttention(IEnumerable<SessionRow> rows)

@@ -4,7 +4,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Views;
 
 /// <summary>What the dialog does after a reduce: nothing, start fetching a repository's base early, start the plan, or close.</summary>
-public abstract record WizardEffect
+public closed record WizardEffect
 {
     /// <summary>Nothing: the dialog pushes the new state back to its controls.</summary>
     public sealed record None : WizardEffect;

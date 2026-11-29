@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>What a session is doing, as a kind the rules read; the words for it are <c>Wording.StateWord</c>'s, and only an unknown combination carries the CLI's own.</summary>
-public abstract record DisplayState(DisplayStateKind Kind)
+public closed record DisplayState(DisplayStateKind Kind)
 {
     public static readonly DisplayState Working = new Known(DisplayStateKind.Working);
     public static readonly DisplayState NeedsInput = new Known(DisplayStateKind.NeedsInput);

@@ -4,7 +4,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Actions;
 
 /// <summary>What renaming an account did: renamed and saved, or nothing to change.</summary>
-public abstract record RenameAccountOutcome : Outcome
+public closed record RenameAccountOutcome : Outcome
 {
     public sealed record Renamed(AccountLabel OldLabel, AccountLabel NewLabel) : RenameAccountOutcome;
 

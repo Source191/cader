@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Views;
 
@@ -30,7 +29,6 @@ public static class ProblemReportView
         {
             ReportTitleValidation.Valid valid => new ProblemReportUpdate(state with { Problem = new ReportTitleProblemLine.None() }, effect(valid.Title)),
             ReportTitleValidation.Refused refused => Changed(state with { Problem = new ReportTitleProblemLine.Shows(refused.Problem) }),
-            _ => throw new UnreachableException(),
         };
     }
 

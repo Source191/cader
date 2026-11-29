@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Views;
 
@@ -18,7 +17,6 @@ public sealed record SelfUpdate : ViewEffect, IDialogEffect
             UpdateStatus.UpToDate => new UpdateDecision.Refuse(new StatusMessage.UpToDate()),
             UpdateStatus.Off => new UpdateDecision.Refuse(new StatusMessage.UpdateCheckOff()),
             UpdateStatus.LocalBuild => new UpdateDecision.Refuse(new StatusMessage.LocalBuild()),
-            _ => throw new UnreachableException(),
         };
     }
 }

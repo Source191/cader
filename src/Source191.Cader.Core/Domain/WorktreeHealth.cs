@@ -1,4 +1,3 @@
-using System.Diagnostics;
 
 namespace Source191.Cader.Domain;
 
@@ -16,7 +15,6 @@ public sealed record WorktreeHealth(WorktreeHealthKind Kind, HealthReason Reason
         {
             WorktreeObservation.Registered registered => FromRegistered(registered),
             WorktreeObservation.Unregistered unregistered => FromUnregistered(unregistered),
-            _ => throw new UnreachableException(),
         };
     }
 

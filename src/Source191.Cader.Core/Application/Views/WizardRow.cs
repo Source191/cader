@@ -3,7 +3,7 @@ using Source191.Cader.Application.Launch;
 namespace Source191.Cader.Application.Views;
 
 /// <summary>One row of the wizard's list: a group's heading, which the selection never rests on, or a choice.</summary>
-public abstract record WizardRow
+public closed record WizardRow
 {
     /// <summary>Each group that has a choice, as its heading and then its choices, in the order the groups are listed.</summary>
     public static IReadOnlyList<WizardRow> For(RepositoryChoices choices) =>

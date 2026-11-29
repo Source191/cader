@@ -20,6 +20,11 @@ public sealed class SourceConventionsShould
         @"src\Source191.Cader.Infrastructure\Claude\ClaudeSettings.cs",
     ];
 
+    private static readonly string[] OpenHierarchies =
+    [
+        "Outcome", "DiagnosticEvent", "ViewEffect", "ViewInput", "StatusMessage", "LaunchProblem", "WizardProblem", "WizardInput",
+    ];
+
     private static readonly string[] StateFileRecords = ["UserConfig", "EditorSetting", "TabFile", "UpdateCheckFile", "LastRunFile"];
 
     private static readonly string[] AmericanWords =
@@ -105,23 +110,37 @@ public sealed class SourceConventionsShould
     }
 
     /// <summary>
-    /// A hierarchy outside Core is a <c>closed</c> record, so its switches need no discard arm. Core is held at C# 14 until
-    /// Stryker compiles C# 15 (its README), and its hierarchies stay abstract until then.
+    /// A hierarchy is a <c>closed</c> record, so its switches need no discard arm and a new case fails the build. The open
+    /// ones grow a case per feature, with one top-level case per file or a fallback arm the reflection facts rely on
+    /// (<c>effects-and-views.md</c>), and stay abstract.
     /// </summary>
     [Fact]
-    public void DeclareEveryHierarchyOutsideCoreClosed()
+    public void DeclareEveryHierarchyClosedButTheOpenOnes()
     {
-        List<string> offenders = [.. Find(["src", "tools"], IsAbstractRecordOutsideCore).Select(found => $"{Describe(found)}: {found.Text.Split('\n')[0].Trim()}")];
+        List<string> offenders = [.. Find(["src", "tools"], IsAbstractRecordNotNamedOpen).Select(found => $"{Describe(found)}: {found.Text.Split('\n')[0].Trim()}")];
 
-        offenders.ShouldBeEmpty($"{offenders.Count} abstract records outside Core:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+        offenders.ShouldBeEmpty($"{offenders.Count} abstract records not named open:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
     }
 
-    private static bool IsAbstractRecordOutsideCore(SyntaxNodeOrToken item)
+    [Fact]
+    public void KeepEveryOpenHierarchyAbstract()
+    {
+        List<string> open = [.. SourceFiles.Under(CoreFolder)
+            .SelectMany(relativePath => SourceFiles.Parse(SourceFiles.Read(relativePath), relativePath).GetRoot().DescendantNodes().OfType<RecordDeclarationSyntax>())
+            .Where(record => record.Modifiers.Any(SyntaxKind.AbstractKeyword))
+            .Select(record => record.Identifier.Text)
+            .Order(StringComparer.Ordinal)];
+
+        open.ShouldBe([.. OpenHierarchies.Order(StringComparer.Ordinal)]);
+    }
+
+    private static bool IsAbstractRecordNotNamedOpen(SyntaxNodeOrToken item)
     {
         bool isAbstractRecord = item.AsNode() is RecordDeclarationSyntax record && record.Modifiers.Any(SyntaxKind.AbstractKeyword);
         string file = item.SyntaxTree?.FilePath ?? string.Empty;
+        bool isOpen = file.StartsWith(CoreFolder, StringComparison.Ordinal) && item.AsNode() is RecordDeclarationSyntax named && OpenHierarchies.Contains(named.Identifier.Text);
 
-        return isAbstractRecord && !file.StartsWith(CoreFolder, StringComparison.Ordinal);
+        return isAbstractRecord && !isOpen;
     }
 
     [Fact]
@@ -135,7 +154,8 @@ public sealed class SourceConventionsShould
     /// <summary>
     /// The compiler knows every case of a closed type, so a switch expression over one needs no discard arm and a new case
     /// fails the build with CS8509 where an arm that throws would hide it until run time. A switch statement is not checked
-    /// by the compiler, so it keeps its throwing default.
+    /// by the compiler, so it keeps its throwing default, and so does a switch over a tuple, whose discard stands for pairs
+    /// the code never builds (CS8509 names one when it goes).
     /// </summary>
     [Fact]
     public void KeepNoThrowingDiscardInASwitchOverAClosedType()
@@ -173,6 +193,13 @@ public sealed class SourceConventionsShould
                 Open => 1,
                 _ => throw new System.Diagnostics.UnreachableException(),
             };
+
+            public static int Paired(Shape shape, bool flag) => (flag, shape) switch
+            {
+                (true, Shape.Circle) => 0,
+                (_, Shape.Square or Shape.Circle) => 1,
+                _ => throw new System.Diagnostics.UnreachableException(),
+            };
         }
         """;
 
@@ -185,6 +212,7 @@ public sealed class SourceConventionsShould
 
         return trees
             .SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<SwitchExpressionSyntax>())
+            .Where(switchExpression => switchExpression.GoverningExpression is not TupleExpressionSyntax)
             .Where(switchExpression => switchExpression.Arms.Any(arm => NamesACaseOf(arm.Pattern, closed)))
             .SelectMany(switchExpression => switchExpression.Arms.Where(IsThrowingDiscard))
             .Select(arm => $"{arm.SyntaxTree.FilePath}({arm.GetLocation().GetLineSpan().StartLinePosition.Line + 1})");

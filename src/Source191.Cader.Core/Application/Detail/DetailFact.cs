@@ -1,7 +1,7 @@
 namespace Source191.Cader.Application.Detail;
 
 /// <summary>One fact of a row's detail, read on its own: known, not applicable to this row, or unavailable because reading it failed.</summary>
-public abstract record DetailFact<T>
+public closed record DetailFact<T>
 {
     public sealed record Known(T Value) : DetailFact<T>;
 

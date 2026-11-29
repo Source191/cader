@@ -163,7 +163,6 @@ public sealed class TerminalSetupRunner(
             SoundArgument.Given given when !folders.FileExists(given.Path) => new SoundCheck.Refused(new TerminalSetupProblem.SoundNotFound(given.Path)),
             SoundArgument.Given given when !string.Equals(Path.GetExtension(given.Path), ".wav", StringComparison.OrdinalIgnoreCase) => new SoundCheck.Refused(new TerminalSetupProblem.SoundNotWav(given.Path)),
             SoundArgument.Given => new SoundCheck.Accepted(),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -347,7 +346,7 @@ public sealed class TerminalSetupRunner(
     private Task ReportProblemAsync(TerminalSetupProblem problem) => error.WriteLineAsync(Wording.DescribeSetupProblem(problem));
 
     /// <summary>A given sound accepted, or the problem that refuses it; an omitted one is always accepted.</summary>
-    private abstract record SoundCheck
+    private closed record SoundCheck
     {
         public sealed record Accepted : SoundCheck;
 

@@ -1,7 +1,7 @@
 namespace Source191.Cader.Ports;
 
 /// <summary>What Claude Code's settings file says about <c>preferredNotifChannel</c>.</summary>
-public abstract record NotificationChannelState
+public closed record NotificationChannelState
 {
     /// <summary>The <c>preferredNotifChannel</c> value that makes Claude Code ring the terminal bell.</summary>
     public const string TerminalBell = "terminal_bell";

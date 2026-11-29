@@ -5,7 +5,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Actions;
 
 /// <summary>What moving a terminal session under the supervisor did.</summary>
-public abstract record AdoptSessionOutcome : Outcome
+public closed record AdoptSessionOutcome : Outcome
 {
     public sealed record NoMessages(ListedName Name) : AdoptSessionOutcome;
 

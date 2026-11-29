@@ -1,7 +1,7 @@
 namespace Source191.Cader.Application.Views;
 
 /// <summary>Which one setting a dialog edits, and the field it opens on; the Config tab raises one per setting row.</summary>
-public abstract record SettingsScope(SettingsField Field)
+public closed record SettingsScope(SettingsField Field)
 {
     /// <summary>Every field the dialog shows, which is what focus may be on; Core's statement of what SettingsControls builds per scope.</summary>
     public virtual IReadOnlyList<SettingsField> Fields => [Field];
@@ -39,7 +39,7 @@ public abstract record SettingsScope(SettingsField Field)
             ConfigRow.BeforeBranching => new BeforeBranching(),
             ConfigRow.SessionsRefresh => new SessionsRefresh(),
             ConfigRow.WorktreesRefresh => new WorktreesRefresh(),
-            _ => throw new ArgumentException($"A {row.GetType().Name} row has no dialog.", nameof(row)),
+            ConfigRow.CheckForUpdates or ConfigRow.DiagnosticLog or ConfigRow.Heading or ConfigRow.Setup or ConfigRow.Account => throw new ArgumentException($"A {row.GetType().Name} row has no dialog.", nameof(row)),
         };
     }
 }

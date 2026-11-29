@@ -3,7 +3,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application;
 
 /// <summary>What the first start of a version shows before the console: the changes since the version that last ran, or nothing.</summary>
-public abstract record WhatsNewAtStart
+public closed record WhatsNewAtStart
 {
     public static readonly WhatsNewAtStart Nothing = new Silent();
 

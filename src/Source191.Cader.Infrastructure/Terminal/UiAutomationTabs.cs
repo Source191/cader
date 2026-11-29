@@ -39,7 +39,6 @@ internal static class UiAutomationTabs
     {
         TerminalWindow.Owning owning => [owning.ProcessId],
         TerminalWindow.Any => EveryTerminalProcess(),
-        _ => throw new UnreachableException(),
     };
 
     private static List<int> EveryTerminalProcess()

@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>Whose tab a registration is: a session's, a job's whose session is not listed yet, or the console's own.</summary>
-public abstract record TabOwner
+public closed record TabOwner
 {
     public static readonly TabOwner Console = new ForConsole();
 

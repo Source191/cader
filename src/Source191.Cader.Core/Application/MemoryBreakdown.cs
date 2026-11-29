@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -26,6 +25,5 @@ public sealed record MemoryBreakdown(ListedName SessionName, MemorySize ClaudeCo
     {
         ProcessMeasure.Measured { Usage.Label.Length: > 0 } measured => measured.Usage.Label,
         ProcessMeasure.Measured or ProcessMeasure.Unmeasured => child.Process.Name,
-        _ => throw new UnreachableException(),
     };
 }

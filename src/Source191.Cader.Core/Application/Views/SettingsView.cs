@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Views;
 
@@ -46,7 +45,6 @@ public static class SettingsView
         {
             SettingsValidation.Valid valid => new SettingsUpdate(state with { Problem = new SettingsProblemLine.None() }, new SettingsEffect.Save(valid.Settings)),
             SettingsValidation.Refused refused => Changed(state with { Problem = new SettingsProblemLine.Shows(refused.Problem), Focus = FocusAfter(state, refused.Problem) }),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -64,7 +62,6 @@ public static class SettingsView
             SettingsProblem.NoFolderPlaceholder => SettingsField.Arguments,
             SettingsProblem.RefreshIntervalNotWholeSeconds { Tab: RefreshedTab.Sessions } => SettingsField.SessionsRefresh,
             SettingsProblem.RefreshIntervalNotWholeSeconds => SettingsField.WorktreesRefresh,
-            _ => throw new UnreachableException(),
         };
     }
 
