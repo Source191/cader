@@ -6,7 +6,7 @@ namespace Source191.Cader.Ports;
 /// Who <c>claude auth status --json</c> says is logged in: an organisation with its email and name; LoggedOut when it
 /// says no one is, or names no email or organisation (an API key gives none); NotRead when it cannot be run or read.
 /// </summary>
-public abstract record ClaudeLogin
+public closed record ClaudeLogin
 {
     public sealed record LoggedIn(OrganisationId Organisation, string Email, string OrganisationName) : ClaudeLogin;
 
