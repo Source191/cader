@@ -29,6 +29,7 @@ public sealed class StartSessionHandlerShould
     private readonly FakeWindowsTerminal terminal = new();
     private readonly HeardProgress progress = new();
     private readonly LaunchHold hold = new();
+    private readonly InMemoryState store = new();
 
     private static LaunchPlan Plan => new(
         FolderPath.From(Repository), SessionName.From("Fix flaky tests"), new LaunchPlace.CurrentBranch(),
@@ -38,7 +39,6 @@ public sealed class StartSessionHandlerShould
     {
         get
         {
-            InMemoryState store = new();
             GitCli git = new(processes, "git", TimeProvider.System);
             FakeTimeProvider clock = new(Fixtures.Noon);
             LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, new WorktreeIncludeCopier(git), clock, progress, new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
@@ -73,14 +73,30 @@ public sealed class StartSessionHandlerShould
     }
 
     [Fact]
-    public async Task SayHowToOpenATabWhenTheNewSessionIsNotListedYet()
+    public async Task OpenTheTabFromTheJobId()
+    {
+        await Handler.HandleAsync(new StartSession(InANewWorktree), CancellationToken.None);
+
+        TabRegistration registration = (await store.ReadTabsAsync()).Single();
+        registration.Owner.ShouldBe(new TabOwner.ForJob(JobId.From("81cdb0f9")));
+        registration.Claim.ShouldBe(new TabClaim.Pending());
+        TabLaunch tab = terminal.Opened.Single();
+        tab.Title.ShouldBe("Fix flaky tests");
+        tab.StartingDirectory.ShouldBe(FolderPath.From(Worktree));
+        tab.Colour.ShouldBe(registration.Colour);
+        tab.Script.ShouldContain($"'claim-tab' '{registration.Id:N}'");
+        tab.Script.ShouldContain($"& '{Claude}' 'attach' '81cdb0f9'");
+    }
+
+    [Fact]
+    public async Task OpenTheTabWhenTheJobIsNotListedYet()
     {
         processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, "[]", string.Empty));
 
         Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
-        outcome.ShouldBe(new StartSessionOutcome.NotListedYet("Fix flaky tests", JobId.From("81cdb0f9"), new BaseUpdate.Current()));
-        terminal.Opened.ShouldBeEmpty();
+        outcome.ShouldBe(new StartSessionOutcome.StartedAndOpened("Fix flaky tests", JobId.From("81cdb0f9"), new OpenTabOutcome.Opened(Listed.As("Fix flaky tests"), "Red", ColourReused: false), new BaseUpdate.Current()));
+        terminal.Opened.ShouldHaveSingleItem().Script.ShouldContain($"& '{Claude}' 'attach' '81cdb0f9'");
     }
 
     [Fact]
