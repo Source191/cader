@@ -262,24 +262,6 @@ public sealed class GitCli(IProcessRunner processes, string executable, TimeProv
         return result.ExitCode == 0 && branch.Length > 0 ? branch : null;
     }
 
-    public async Task<string?> RepositoryRootAsync(string directory, CancellationToken cancellationToken)
-    {
-        ProcessResult result = await RunAsync(directory, ["rev-parse", "--show-toplevel"], cancellationToken);
-
-        return result.ExitCode == 0 ? ToWindowsPath(result.StandardOutput) : null;
-    }
-
-    public async Task<string?> MainCheckoutOfAsync(string directory, CancellationToken cancellationToken)
-    {
-        ProcessResult result = await RunAsync(directory, ["rev-parse", "--path-format=absolute", "--git-common-dir"], cancellationToken);
-        if (result.ExitCode != 0)
-        {
-            return null;
-        }
-
-        return Path.GetDirectoryName(ToWindowsPath(result.StandardOutput));
-    }
-
     /// <summary>
     /// One run asks for both answers; they come on two lines in the order asked
     /// (<see href="https://git-scm.com/docs/git-rev-parse">git rev-parse</see>). Anything but two lines is no answer.

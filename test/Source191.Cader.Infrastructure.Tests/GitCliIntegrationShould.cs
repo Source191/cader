@@ -50,7 +50,7 @@ public sealed class GitCliIntegrationShould : IDisposable
         (await git.CountUnpushedCommitsAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBe(1);
         (await git.LastCommitAtAsync(Worktree, TestContext.Current.CancellationToken)).ShouldNotBeNull();
         (await git.CurrentBranchAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBe("fix-123");
-        (await git.MainCheckoutOfAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBe(Repository, StringCompareShould.IgnoreCase);
+        (await git.LocateAsync(Worktree, TestContext.Current.CancellationToken))?.MainCheckout.ShouldBe(Repository, StringCompareShould.IgnoreCase);
         (await git.IsMergedAsync(Repository, "fix-123", "main", TestContext.Current.CancellationToken)).ShouldBeTrue();
 
         await git.RemoveWorktreeAsync(Repository, Worktree, force: true, TestContext.Current.CancellationToken);
@@ -184,8 +184,8 @@ public sealed class GitCliIntegrationShould : IDisposable
         string nested = Path.Combine(Repository, "src");
         Directory.CreateDirectory(nested);
 
-        (await git.RepositoryRootAsync(nested, TestContext.Current.CancellationToken)).ShouldBe(Repository, StringCompareShould.IgnoreCase);
-        (await git.RepositoryRootAsync(root, TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await git.LocateAsync(nested, TestContext.Current.CancellationToken))?.Root.ShouldBe(Repository, StringCompareShould.IgnoreCase);
+        (await git.LocateAsync(root, TestContext.Current.CancellationToken)).ShouldBeNull();
         (await git.DefaultRemoteBranchAsync(Repository, TestContext.Current.CancellationToken)).ShouldBeNull();
     }
 
@@ -207,8 +207,7 @@ public sealed class GitCliIntegrationShould : IDisposable
         await git.AddWorktreeAsync(Repository, Worktree, "fix-123", "main", TestContext.Current.CancellationToken);
         Directory.Delete(Worktree, recursive: true);
 
-        (await git.RepositoryRootAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBeNull();
-        (await git.MainCheckoutOfAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await git.LocateAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBeNull();
         (await git.CurrentBranchAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBeNull();
         (await git.OriginUrlAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBeNull();
         (await git.DefaultRemoteBranchAsync(Worktree, TestContext.Current.CancellationToken)).ShouldBeNull();

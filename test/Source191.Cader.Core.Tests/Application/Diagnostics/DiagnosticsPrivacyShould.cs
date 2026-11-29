@@ -166,7 +166,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
 
         foreach (int _ in Enumerable.Range(0, 2))
         {
-            (await git.RepositoryRootAsync(Worktree, CancellationToken.None)).ShouldBeNull();
+            (await git.LocateAsync(Worktree, CancellationToken.None)).ShouldBeNull();
         }
 
         sink.Lines.ShouldHaveSingleItem().ShouldContain("not started git rev-parse: Win32Exception (error 267)");
