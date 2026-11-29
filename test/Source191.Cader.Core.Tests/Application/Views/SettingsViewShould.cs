@@ -181,7 +181,7 @@ public sealed class SettingsViewShould
         Settings saved = SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Save>().Settings;
 
         saved.WorktreesRefresh.ShouldBe(RefreshInterval.From(60));
-        saved.SessionsRefresh.ShouldBe(RefreshInterval.From(5));
+        saved.SessionsRefresh.ShouldBe(RefreshInterval.From(30));
     }
 
     [Fact]

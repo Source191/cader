@@ -18,7 +18,7 @@ public sealed class SettingsShould
         Place: Settings.PlaceWhenUnset,
         DiagnosticLog: Settings.DiagnosticLogWhenUnset,
         BeforeBranching: Settings.BeforeBranchingWhenUnset,
-        SessionsRefresh: "5",
+        SessionsRefresh: "30",
         WorktreesRefresh: "15");
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class SettingsShould
     {
         Settings settings = Settings.Resolve([FolderPath.From(Root), FolderPath.From(@"D:\work")], new WorktreeRootChoice.At(FolderPath.From(@"E:\trees")), EditorChoice.Custom(@"C:\Tools\subl.exe", ["-n", "{folder}"]), WorktreeBase.Head, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: LaunchMode.CurrentBranch, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: Settings.SessionsRefreshWhenUnset, worktreesRefresh: Settings.WorktreesRefreshWhenUnset);
 
-        settings.ToText().ShouldBe(new SettingsText($"{Root}\nD:\\work", @"E:\trees", EditorPreset.Custom, @"C:\Tools\subl.exe", "-n {folder}", WorktreeBase.Head, CheckForUpdates: Settings.ChecksForUpdatesWhenUnset, Place: LaunchMode.CurrentBranch, DiagnosticLog: Settings.DiagnosticLogWhenUnset, BeforeBranching: Settings.BeforeBranchingWhenUnset, SessionsRefresh: "5", WorktreesRefresh: "15"));
+        settings.ToText().ShouldBe(new SettingsText($"{Root}\nD:\\work", @"E:\trees", EditorPreset.Custom, @"C:\Tools\subl.exe", "-n {folder}", WorktreeBase.Head, CheckForUpdates: Settings.ChecksForUpdatesWhenUnset, Place: LaunchMode.CurrentBranch, DiagnosticLog: Settings.DiagnosticLogWhenUnset, BeforeBranching: Settings.BeforeBranchingWhenUnset, SessionsRefresh: "30", WorktreesRefresh: "15"));
     }
 
     [Fact]
@@ -308,7 +308,7 @@ public sealed class SettingsShould
         Variant(defaultPlace: LaunchMode.CurrentBranch),
         Variant(diagnosticLog: !Settings.DiagnosticLogWhenUnset),
         Variant(beforeBranching: BeforeBranching.Pull),
-        Variant(sessionsRefresh: RefreshInterval.From(30)),
+        Variant(sessionsRefresh: RefreshInterval.From(5)),
         Variant(worktreesRefresh: RefreshInterval.Off),
     ];
 
@@ -345,13 +345,13 @@ public sealed class SettingsShould
     [Fact]
     public void CarryBothRefreshIntervals()
     {
-        Settings settings = Variant(sessionsRefresh: RefreshInterval.From(30), worktreesRefresh: RefreshInterval.Off);
+        Settings settings = Variant(sessionsRefresh: RefreshInterval.From(60), worktreesRefresh: RefreshInterval.Off);
 
-        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(30));
+        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(60));
         settings.WorktreesRefresh.ShouldBe(RefreshInterval.Off);
-        Variant().SessionsRefresh.ShouldBe(RefreshInterval.From(5));
+        Variant().SessionsRefresh.ShouldBe(RefreshInterval.From(30));
         Variant().WorktreesRefresh.ShouldBe(RefreshInterval.From(15));
-        settings.WithUpdateCheckToggled().SessionsRefresh.ShouldBe(RefreshInterval.From(30));
+        settings.WithUpdateCheckToggled().SessionsRefresh.ShouldBe(RefreshInterval.From(60));
         settings.WithDiagnosticLogToggled().WorktreesRefresh.ShouldBe(RefreshInterval.Off);
     }
 
@@ -376,7 +376,7 @@ public sealed class SettingsShould
         sessions.SessionsRefresh.ShouldBe(RefreshInterval.From(seconds));
         sessions.WorktreesRefresh.ShouldBe(RefreshInterval.From(15));
         worktrees.WorktreesRefresh.ShouldBe(RefreshInterval.From(seconds));
-        worktrees.SessionsRefresh.ShouldBe(RefreshInterval.From(5));
+        worktrees.SessionsRefresh.ShouldBe(RefreshInterval.From(30));
     }
 
     [Theory]

@@ -33,7 +33,7 @@ public sealed class ConfigRowsShould
             new ConfigRow.DefaultBase(WorktreeBase.RemoteDefault),
             new ConfigRow.BeforeBranching(BeforeBranching.Fetch),
             new ConfigRow.DefaultPlace(LaunchMode.NewWorktree),
-            new ConfigRow.SessionsRefresh(RefreshInterval.From(5)),
+            new ConfigRow.SessionsRefresh(RefreshInterval.From(30)),
             new ConfigRow.WorktreesRefresh(RefreshInterval.From(15)),
             new ConfigRow.CheckForUpdates(On: true),
             new ConfigRow.DiagnosticLog(On: false),
