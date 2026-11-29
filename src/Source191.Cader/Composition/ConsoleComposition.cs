@@ -63,7 +63,7 @@ internal static class ConsoleComposition
         OwnProcess own = new(Environment.ProcessId, home, installed, channel, program, parts.Programs.Locate("winget"), parts.Programs.Locate("pwsh"));
         EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, own, transcripts, folders, clipboard);
         ClaudeVersionReport claudeVersionReport = await claudeVersion;
-        Started start = parts.RecordStart(claudeVersionReport);
+        Started start = parts.StartFacts().Record(claudeVersionReport);
 
         DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, start);
         ScreenContext context = Context(parts, claudeVersionReport, updates, clipboard);

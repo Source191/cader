@@ -19,7 +19,7 @@ internal static class HereComposition
         CurrentSettings settings = await CurrentSettings.LoadAsync(parts.Store, FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
         parts.LogSwitch.PointAt(() => settings.Value.DiagnosticLog);
         // here does not ask Claude Code for its version, so as not to slow the attach down.
-        parts.RecordStart(new ClaudeVersionReport.NotRead());
+        parts.StartFacts().Record(new ClaudeVersionReport.NotRead());
         TerminalConsole hereConsole = new(Console.Out, Wording.TabTitle);
         HereCommandRunner runner = new(launchService, new TerminalEffects(claude, hereConsole), hereConsole, Console.Out, Console.Error);
 

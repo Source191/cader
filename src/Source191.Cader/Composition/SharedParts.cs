@@ -68,11 +68,5 @@ internal sealed record SharedParts(
     }
 
     // The start facts: versions and the terminal's size, never a path or a name.
-    public Started RecordStart(ClaudeVersionReport claudeVersionReport)
-    {
-        Started start = Started.From(Version, claudeVersionReport, Environment.OSVersion.Version, Environment.Version, Console.WindowWidth, Console.WindowHeight);
-        Log.Record(start);
-
-        return start;
-    }
+    public StartFacts StartFacts() => new(Version, Environment.OSVersion.Version, Environment.Version, Console.WindowWidth, Console.WindowHeight, Log);
 }
