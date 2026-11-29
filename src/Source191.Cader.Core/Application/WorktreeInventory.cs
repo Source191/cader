@@ -30,6 +30,9 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     // A git read is mostly process start-up (about 80 ms); eight at once brings a scan of about 120 reads under the 3-second slow line without crowding the machine.
     private const int ScanSlots = 8;
 
+    // The safety net for a change no watch reported: one full read of each repository in twenty scans at the 15-second default.
+    private static readonly TimeSpan LayoutLife = TimeSpan.FromMinutes(5);
+
     /// <summary>What a child of a repository root is: a repository, a worktree whose registration may be gone, an empty folder a tool left behind, or none of these.</summary>
     private enum FolderKind
     {
@@ -79,7 +82,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
 
         // Read together, merged in name order: a repository's orphans are judged against its own registrations and those before it, as a serial scan judged them.
         using ReadSlots slots = new(ScanSlots);
-        Registrations[] found = await Task.WhenAll(repositories.Select(repository => RegisteredRowsAsync(repository, Reusable(repository), start, slots, cancellationToken)));
+        Registrations[] found = await Task.WhenAll(repositories.Select(repository => RegisteredRowsAsync(repository, Reusable(repository, start), start, slots, cancellationToken)));
         HashSet<FolderPath> registered = [];
         List<WorktreeRow> originCandidates = [];
         Dictionary<(FolderPath, BranchName), Upstream> upstreams = [];
@@ -216,12 +219,12 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     {
         if (entries.Count == 0)
         {
-            return RepositoryBranches.None;
+            return RepositoryBranches.Unread;
         }
 
         HashSet<BranchName> checkedOut = [.. entries.Select(entry => entry.Head).OfType<Head.OnBranch>().Select(on => on.Branch)];
 
-        return await unreadableBranches.RunAsync(repository, () => ListedBranchesAsync(repository, checkedOut, slots, cancellationToken), IsGitFailure, _ => RepositoryBranches.None);
+        return await unreadableBranches.RunAsync(repository, () => ListedBranchesAsync(repository, checkedOut, slots, cancellationToken), IsGitFailure, _ => RepositoryBranches.Unread);
     }
 
     /// <summary>
@@ -237,7 +240,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         IReadOnlyList<GitBranch.OriginOnly> yours = [.. listed.OfType<GitBranch.OriginOnly>().Where(branch => branch.Mine)];
         if (free.Count == 0 && yours.Count == 0)
         {
-            return new RepositoryBranches([], [], locals);
+            return new RepositoryBranches([], [], locals, Complete: true);
         }
 
         RemoteBranch? originDefault = RemoteBranch.TryParse(await slots.InSlotAsync(() => git.DefaultRemoteBranchAsync(repository.Value, cancellationToken), cancellationToken), out RemoteBranch? parsed) ? parsed : null;
@@ -250,20 +253,27 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
             rows.AddRange(counted is int count ? [BranchRow(repository, branch, WorktreeHealth.CheckedOutNowhere) with { UnpushedCommits = count }] : []);
         }
 
-        return new RepositoryBranches(rows, [.. yours.Where(branch => branch.Name != originDefault?.Branch).Select(branch => BranchRow(repository, branch, WorktreeHealth.OnlyOnOrigin))], locals);
+        return new RepositoryBranches(rows, [.. yours.Where(branch => branch.Name != originDefault?.Branch).Select(branch => BranchRow(repository, branch, WorktreeHealth.OnlyOnOrigin))], locals, Complete: atRisk.All(counted => counted is not null));
     }
 
     private static WorktreeRow BranchRow(FolderPath repository, GitBranch branch, WorktreeHealth health) =>
         new(repository, repository, new Head.OnBranch(branch.Name), health, 0, 0, new LastCommit.Made(branch.TipAt), new WorktreeSession.None(), 0, OwnerExists: true, FolderExists: true);
 
-    /// <summary>One repository's branches as the scan uses them: the branch rows, the origin rows that wait on their lookup, and every local branch for its upstream.</summary>
-    private sealed record RepositoryBranches(IReadOnlyList<WorktreeRow> Rows, IReadOnlyList<WorktreeRow> OriginCandidates, IReadOnlyList<GitBranch.Local> Locals)
+    /// <summary>
+    /// One repository's branches as the scan uses them: the branch rows, the origin rows that wait on their lookup, and
+    /// every local branch for its upstream. Complete says no read behind them failed, so they may be kept for the next scan.
+    /// </summary>
+    private sealed record RepositoryBranches(IReadOnlyList<WorktreeRow> Rows, IReadOnlyList<WorktreeRow> OriginCandidates, IReadOnlyList<GitBranch.Local> Locals, bool Complete)
     {
-        public static readonly RepositoryBranches None = new([], [], []);
+        public static readonly RepositoryBranches Unread = new([], [], [], Complete: false);
     }
 
-    /// <summary>The layout the last scan that read this repository kept, while it may still be used.</summary>
-    private RepositoryLayout? Reusable(FolderPath repository) => layouts.GetValueOrDefault(repository);
+    /// <summary>
+    /// The layout a scan kept for this repository, unless it is five minutes old (the safety net for a change no watch
+    /// reported) or the repository was marked stale after its read began.
+    /// </summary>
+    private RepositoryLayout? Reusable(FolderPath repository, ScanStart start) =>
+        layouts.TryGetValue(repository, out RepositoryLayout? layout) && start.At - layout.Start.At < LayoutLife && !stale.MarkedSince(repository, layout.Start.Stamp) ? layout : null;
 
     /// <summary>Keeps a layout unless one read by a later scan is already held, so an earlier scan that ends last never puts back what it read before.</summary>
     private void Keep(FolderPath repository, RepositoryLayout layout) => layouts.AddOrUpdate(repository, layout, (_, held) => held.Start.Stamp > layout.Start.Stamp ? held : layout);
@@ -294,7 +304,8 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         InspectedRow[] inspected = await Task.WhenAll(rows);
         RepositoryBranches listed = await branches;
         RepositoryLayout layout = held ?? new RepositoryLayout(entries, listed, start);
-        if (held is null)
+        // An empty worktree listing is one git could not give; a read that failed anywhere is read again by the next scan.
+        if (held is null && entries.Count > 0 && listed.Complete)
         {
             Keep(repository, layout);
         }
