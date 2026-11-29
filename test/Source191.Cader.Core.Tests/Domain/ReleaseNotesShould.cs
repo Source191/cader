@@ -123,6 +123,35 @@ public sealed class ReleaseNotesShould
     }
 
     [Fact]
+    public void ListAPreviewsEntriesTheRunningCopyLacks()
+    {
+        ReleaseNotes newest = Parsed("## Unreleased\n### Added\n- A key that opens the Northwind order (#171)\n- A filter for suppliers (#180)\n### Fixed\n- Renaming an order keeps its history (#169)\n### Internal\n- The order files are split (#181)\n## 0.21.0\n### Fixed\n- An older fix (#150)");
+        ReleaseNotes running = Parsed("## Unreleased\n### Added\n- A key that opens the Northwind order (#171)\n### Fixed\n- Renaming an order keeps its history (#169)\n## 0.21.0\n### Fixed\n- An older fix (#150)");
+
+        ReleaseSection preview = newest.PreviewSection(ReleaseVersions.Version("0.22.0-preview.73"), running);
+
+        preview.Version.ShouldBe(ReleaseVersions.Version("0.22.0-preview.73"));
+        preview.Entries.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
+    }
+
+    [Fact]
+    public void MatchAnEntryOnlyUnderTheSameHeadingAndAnywhereInTheRunningCopy()
+    {
+        ReleaseNotes newest = Parsed("## Unreleased\n### Fixed\n- A filter for suppliers (#180)\n### Changed\n- The order list is sorted by date (#160)");
+        ReleaseNotes running = Parsed("## Unreleased\n### Added\n- A filter for suppliers (#180)\n## 0.21.0\n### Changed\n- The order list is sorted by date (#160)");
+
+        newest.PreviewSection(ReleaseVersions.Version("0.22.0-preview.2"), running).Entries.ShouldBe([new ReleaseEntry(ChangeKind.Fixed, "A filter for suppliers (#180)")]);
+    }
+
+    [Fact]
+    public void ListEveryPreviewEntryWithoutTheRunningCopysNotes()
+    {
+        ReleaseNotes newest = Parsed("## Unreleased\n### Added\n- A filter for suppliers (#180)\n### Internal\n- The order files are split (#181)");
+
+        newest.PreviewSection(ReleaseVersions.Version("0.22.0-preview.2"), ReleaseNotes.None).Entries.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
+    }
+
+    [Fact]
     public void HaveNoUnreleasedEntriesWhenThereAreNone()
     {
         ReleaseNotes.None.Unreleased.ShouldBeEmpty();
