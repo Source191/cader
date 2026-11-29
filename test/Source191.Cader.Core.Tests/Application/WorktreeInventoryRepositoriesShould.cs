@@ -149,6 +149,57 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         second.ShouldContain(row => row.Path == FolderPath.From(Fix123) && row.Health.Kind == WorktreeHealthKind.Ok);
     }
 
+    [Fact]
+    public async Task KeepAChangeHeardDuringAScanForTheNext()
+    {
+        ScriptOrdersWithFix123AndAnUnusedBranch();
+        ScriptBillingWithMainAlone();
+        HeldRuns runs = new(request => IsListingOf(request, Orders));
+        runs.Attach(processes);
+        Task<IReadOnlyList<WorktreeRow>> scan = inventory.ScanAsync(CancellationToken.None);
+        await runs.WhenStarted(request => IsListingOf(request, Orders), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        stale.Mark(FolderPath.From(Orders));
+        runs.OpenAll();
+        await scan;
+        int before = processes.CapturedRequests.Count;
+        await inventory.ScanAsync(CancellationToken.None);
+
+        LayoutReadsSince(before).ShouldBe([Orders, Orders], "the change may have come after the listing was read");
+    }
+
+    [Fact]
+    public async Task KeepTheLaterScansLayoutWhenAnEarlierScanEndsLast()
+    {
+        ScriptOrdersWithFix123AndAnUnusedBranch();
+        ScriptBillingWithMainAlone();
+        // Answered in the order the listings end: the reload's, begun after the removal, first; then the earlier scan's, begun before it.
+        processes.AnswerInTurn(request => IsListingOf(request, Orders), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n", string.Empty), new ProcessResult(0, MainOnMainAndFix123InItsWorktree, string.Empty));
+        int listings = 0;
+        HeldRuns runs = new(request => IsListingOf(request, Orders) && Interlocked.Increment(ref listings) == 1);
+        runs.Attach(processes);
+        Task<IReadOnlyList<WorktreeRow>> earlier = inventory.ScanAsync(CancellationToken.None);
+        await runs.WhenStarted(request => IsListingOf(request, Orders), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        // The worktree is removed and the reload after the removal reads every repository while the earlier scan still waits.
+        folders.DeleteTree(Fix123);
+        stale.MarkEvery();
+        IReadOnlyList<WorktreeRow> reload = await inventory.ScanAsync(CancellationToken.None);
+        runs.OpenAll();
+        await earlier;
+        int before = processes.CapturedRequests.Count;
+        IReadOnlyList<WorktreeRow> next = await inventory.ScanAsync(CancellationToken.None);
+
+        reload.ShouldNotContain(row => row.Path == FolderPath.From(Fix123));
+        next.ShouldNotContain(row => row.Path == FolderPath.From(Fix123), "the earlier scan's listing, read before the removal, never replaces the reload's");
+        LayoutReadsSince(before).ShouldBeEmpty();
+    }
+
+    private static bool IsListingOf(ProcessRequest request, string repository)
+    {
+        return request.Arguments[0] == "worktree" && request.WorkingDirectory == new WorkingFolder.At(repository);
+    }
+
     /// <summary>The repository of each worktree or branch listing run since that many runs, in the order they started.</summary>
     private List<string> LayoutReadsSince(int before)
     {
