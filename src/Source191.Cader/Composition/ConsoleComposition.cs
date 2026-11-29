@@ -118,9 +118,9 @@ internal static class ConsoleComposition
         ClaudeCodeVersion claudeCode = ClaudeCodeSupport.Check(claudeVersionReport);
         HeaderSettingsRow header = new(parts.Version, claudeCode, updates, parts.ProcessRegistry, Environment.ProcessId);
 
-        Heartbeat heartbeat = new(TimeProvider.System, parts.Counts.Stalls, parts.Log);
+        Heartbeat heartbeat = new(TimeProvider.System, GC.GetTotalPauseDuration, parts.Counts.Stalls, parts.Log);
 
-        return new ScreenContext(Wording.TabTitle, header.Rows, () => updates.Status is UpdateStatus.Available, updates.TakeAnnouncement, clipboard, parts.Log, heartbeat, new RunningEffects());
+        return new ScreenContext(Wording.TabTitle, header.Rows, () => updates.Status is UpdateStatus.Available, updates.TakeAnnouncement, clipboard, parts.Log, heartbeat, parts.Counts.Draws, new RunningEffects());
     }
 
     private static ConsoleLoads Loads(

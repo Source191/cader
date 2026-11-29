@@ -45,7 +45,7 @@ public sealed class DiagnosticLineShould
     {
         FakeTimeProvider clock = new(Fixtures.Noon);
         RefreshCounts refreshes = new(clock, new DiagnosticLog(clock, []));
-        PerformanceCounts counts = new(new ProcessCounts(), refreshes, new StallCounts(), new OwnProcessMeter(new FakeProcessRegistry().Holding(Environment.ProcessId, 1240).Using(Environment.ProcessId, Fixtures.Noon, MemorySize.FromMegabytes(96)), Environment.ProcessId));
+        PerformanceCounts counts = new(new ProcessCounts(), refreshes, new StallCounts(), new DurationSample(), new OwnProcessMeter(new FakeProcessRegistry().Holding(Environment.ProcessId, 1240).Using(Environment.ProcessId, Fixtures.Noon, MemorySize.FromMegabytes(96)), Environment.ProcessId));
         counts.Processes.Add(ChildCommand.For(new ProcessRequest("git", ["status"], WorkingFolder.Inherit)), 0, TimeSpan.FromMilliseconds(41));
         refreshes.Add(RefreshPart.WorktreesScan, TimeSpan.FromMilliseconds(800));
 
@@ -207,14 +207,14 @@ public sealed class DiagnosticLineShould
     [Fact]
     public void RenderAStallWithNoMarkedWork()
     {
-        Body(new UiThreadStalled(TimeSpan.FromMilliseconds(700))).ShouldBe("stalled ui thread for 700 ms, no marked work");
+        Body(new UiThreadStalled(TimeSpan.FromMilliseconds(700), TimeSpan.FromMilliseconds(550.4))).ShouldBe("stalled ui thread for 700 ms, no marked work, gc paused 550 ms");
     }
 
     [Fact]
     public void RenderAStallWithTheLongestMarkedWork()
     {
-        Body(new UiThreadStalledRunning(TimeSpan.FromMilliseconds(820), CodeName.For(typeof(WorktreeRowsLoaded)), TimeSpan.FromMilliseconds(610.6)))
-            .ShouldBe("stalled ui thread for 820 ms, longest marked work WorktreeRowsLoaded 610 ms");
+        Body(new UiThreadStalledRunning(TimeSpan.FromMilliseconds(820), CodeName.For(typeof(WorktreeRowsLoaded)), TimeSpan.FromMilliseconds(610.6), TimeSpan.Zero))
+            .ShouldBe("stalled ui thread for 820 ms, longest marked work WorktreeRowsLoaded 610 ms, gc paused 0 ms");
     }
     [Fact]
     public void RenderACountWithItsWriteTimeAndTypicalFigures()
@@ -235,7 +235,7 @@ public sealed class DiagnosticLineShould
     public void SayWhichFigureWindowsRefusedInTheProcessNowLine()
     {
         FakeProcessRegistry registry = new FakeProcessRegistry().Using(Environment.ProcessId, Fixtures.Noon, MemorySize.FromMegabytes(1500));
-        PerformanceCounts counts = new(new ProcessCounts(), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new StallCounts(), new OwnProcessMeter(registry, Environment.ProcessId));
+        PerformanceCounts counts = new(new ProcessCounts(), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new StallCounts(), new DurationSample(), new OwnProcessMeter(registry, Environment.ProcessId));
 
         DiagnosticLine.Render(counts, At).ShouldContain($"2026-10-29T14:03:12.345Z [{Environment.ProcessId}] process now: unknown handles, 1.5 GB private memory");
     }
@@ -244,7 +244,7 @@ public sealed class DiagnosticLineShould
     public void RenderTheStallCountsEvenWithNone()
     {
         StallCounts stalls = new();
-        PerformanceCounts counts = new(new ProcessCounts(), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), stalls, new OwnProcessMeter(new FakeProcessRegistry(), Environment.ProcessId));
+        PerformanceCounts counts = new(new ProcessCounts(), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), stalls, new DurationSample(), new OwnProcessMeter(new FakeProcessRegistry(), Environment.ProcessId));
         string[] none = [.. DiagnosticLine.Render(counts, At)];
 
         foreach (int milliseconds in (int[])[150, 180, 820])

@@ -48,7 +48,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         SceneProcessRegistry processRegistry = new(listing, new ProcessRegistry());
         DiagnosticLog log = new(clock, []);
         ProcessCounts processCounts = new();
-        PerformanceCounts counts = new(processCounts, new RefreshCounts(clock, log), new StallCounts(), new OwnProcessMeter(processRegistry, Environment.ProcessId));
+        PerformanceCounts counts = new(processCounts, new RefreshCounts(clock, log), new StallCounts(), new DurationSample(), new OwnProcessMeter(processRegistry, Environment.ProcessId));
         RecordedProcessRunner realProcesses = new(new ProcessRunner(TimeSpan.FromSeconds(60)), log, processCounts, clock);
         SceneProcessRunner processes = new(listing, new ScenePullRequests(scene, clock), executables, realProcesses);
         string git = programs.Locate("git") is ProgramLocation.Found found ? found.Path : throw new InvalidOperationException("git is not on the PATH.");
@@ -99,7 +99,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches);
 
         HeaderSettingsRow header = new(version, ClaudeCodeSupport.Check(claudeVersion), updates, processRegistry, Environment.ProcessId);
-        ScreenContext context = new(Wording.TabTitle, header.Rows, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, counts.Stalls, log), new RunningEffects());
+        ScreenContext context = new(Wording.TabTitle, header.Rows, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
         FolderLabels folderLabels = new(settings, home);
         SessionRowEnricher enricher = new(gitCli, fileFolders, store, processRegistry, clock, transcripts, pullRequests, accounts);
         WorktreeInventory inventory = new(gitCli, fileFolders, settings, pullRequests, new OriginPruner(gitCli, clock, log), log);

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Application.Views;
+using Source191.Cader.TestDoubles;
 
 namespace Source191.Cader.Core.Tests.Application.Diagnostics;
 
@@ -8,16 +9,18 @@ public sealed class HeartbeatShould
 {
     private static readonly CodeName Rows = CodeName.For(typeof(WorktreeRowsLoaded));
     private static readonly CodeName Key = CodeName.For(typeof(KeyPressed));
+    private static readonly CodeName Drawing = CodeName.For(typeof(Heartbeat));
 
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 1, 10, 0, 0, TimeSpan.Zero));
     private readonly StallCounts stalls = new();
     private readonly DiagnosticLog log;
     private readonly Heartbeat heartbeat;
+    private TimeSpan paused = TimeSpan.FromSeconds(2);
 
     public HeartbeatShould()
     {
         log = new DiagnosticLog(clock, []);
-        heartbeat = new Heartbeat(clock, stalls, log);
+        heartbeat = new Heartbeat(clock, () => paused, stalls, log);
     }
 
     [Fact]
@@ -59,7 +62,7 @@ public sealed class HeartbeatShould
         BeatAfter(750);
 
         stalls.Figures().ShouldBe(new DurationFigures(2, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(820), TimeSpan.FromMilliseconds(820)));
-        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalled(TimeSpan.FromMilliseconds(820))], "a beat exactly 500 ms late is counted but not recorded");
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalled(TimeSpan.FromMilliseconds(820), TimeSpan.Zero)], "a beat exactly 500 ms late is counted but not recorded");
     }
 
     [Fact]
@@ -86,7 +89,7 @@ public sealed class HeartbeatShould
 
         TimeSpan stall = TimeSpan.FromMilliseconds(29750);
         stalls.Figures().ShouldBe(new DurationFigures(1, stall, stall, stall));
-        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalled(stall)]);
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalled(stall, TimeSpan.Zero)]);
     }
 
     [Fact]
@@ -98,7 +101,7 @@ public sealed class HeartbeatShould
         heartbeat.Mark(Key, () => clock.Advance(TimeSpan.FromMilliseconds(5)));
         BeatAfter(455);
 
-        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(820), Rows, TimeSpan.FromMilliseconds(610))]);
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(820), Rows, TimeSpan.FromMilliseconds(610), TimeSpan.Zero)]);
     }
 
     [Fact]
@@ -107,7 +110,7 @@ public sealed class HeartbeatShould
         heartbeat.Beat();
         BeatAfter(950);
 
-        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalled(TimeSpan.FromMilliseconds(700))]);
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalled(TimeSpan.FromMilliseconds(700), TimeSpan.Zero)]);
     }
 
     [Fact]
@@ -118,7 +121,7 @@ public sealed class HeartbeatShould
         BeatAfter(150);
         BeatAfter(850);
 
-        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalled(TimeSpan.FromMilliseconds(600))]);
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalled(TimeSpan.FromMilliseconds(600), TimeSpan.Zero)]);
     }
 
     [Fact]
@@ -133,7 +136,7 @@ public sealed class HeartbeatShould
         });
         BeatAfter(200);
 
-        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(600), Key, TimeSpan.FromMilliseconds(650))]);
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(600), Key, TimeSpan.FromMilliseconds(650), TimeSpan.Zero)]);
     }
 
     [Fact]
@@ -151,7 +154,81 @@ public sealed class HeartbeatShould
         });
         BeatAfter(450);
 
-        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(600), Key, TimeSpan.FromMilliseconds(400))], "a dialog's 30 seconds are never blamed");
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(600), Key, TimeSpan.FromMilliseconds(400), TimeSpan.Zero)], "a dialog's 30 seconds are never blamed");
+    }
+
+    [Fact]
+    public void NameWorkBegunAndEndedOutsideAMark()
+    {
+        heartbeat.Beat();
+        heartbeat.Mark(Key, () => clock.Advance(TimeSpan.FromMilliseconds(5)));
+
+        heartbeat.Begin(Drawing);
+        clock.Advance(TimeSpan.FromMilliseconds(840));
+        TimeSpan took = heartbeat.End();
+        BeatAfter(305);
+
+        took.ShouldBe(TimeSpan.FromMilliseconds(840));
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(900), Drawing, TimeSpan.FromMilliseconds(840), TimeSpan.Zero)]);
+    }
+
+    [Fact]
+    public void NestABeginInsideAMark()
+    {
+        heartbeat.Beat();
+        heartbeat.Mark(Key, () =>
+        {
+            clock.Advance(TimeSpan.FromMilliseconds(100));
+            heartbeat.Begin(Drawing);
+            clock.Advance(TimeSpan.FromMilliseconds(500));
+            heartbeat.End();
+            clock.Advance(TimeSpan.FromMilliseconds(50));
+        });
+        BeatAfter(200);
+
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(600), Key, TimeSpan.FromMilliseconds(650), TimeSpan.Zero)]);
+    }
+
+    [Fact]
+    public void TimeAnEndOnlySinceTheLastBeat()
+    {
+        heartbeat.Beat();
+        heartbeat.Begin(Drawing);
+        BeatAfter(250);
+        clock.Advance(TimeSpan.FromMilliseconds(120));
+
+        heartbeat.End().ShouldBe(TimeSpan.FromMilliseconds(120));
+    }
+
+    [Fact]
+    public void GiveTheCollectorsPauseSinceTheLastBeat()
+    {
+        heartbeat.Beat();
+        paused += TimeSpan.FromMilliseconds(550);
+        BeatAfter(850);
+
+        paused += TimeSpan.FromMilliseconds(400);
+        BeatAfter(250);
+
+        paused += TimeSpan.FromMilliseconds(3);
+        heartbeat.Mark(Rows, () => clock.Advance(TimeSpan.FromMilliseconds(610)));
+        BeatAfter(460);
+
+        log.Snapshot().Select(timed => timed.Event).ShouldBe(
+            [new UiThreadStalled(TimeSpan.FromMilliseconds(600), TimeSpan.FromMilliseconds(550)), new UiThreadStalledRunning(TimeSpan.FromMilliseconds(820), Rows, TimeSpan.FromMilliseconds(610), TimeSpan.FromMilliseconds(3))],
+            "a pause before an on-time beat is never given to the next stall");
+    }
+
+    [Fact]
+    public void BeginAndEndWithoutAllocating()
+    {
+        heartbeat.Beat();
+
+        Allocations.Of(() =>
+        {
+            heartbeat.Begin(Drawing);
+            heartbeat.End();
+        }).ShouldBe(0);
     }
 
     private void BeatAfter(int milliseconds)

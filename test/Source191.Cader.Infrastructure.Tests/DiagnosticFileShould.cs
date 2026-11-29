@@ -179,7 +179,7 @@ public sealed class DiagnosticFileShould : IDisposable
     {
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero));
         DiagnosticLog log = new(clock, [new DiagnosticFile(path, () => on)]);
-        PerformanceCounts counts = new(new ProcessCounts(), new RefreshCounts(clock, log), new StallCounts(), new OwnProcessMeter(new FakeProcessRegistry(), Environment.ProcessId));
+        PerformanceCounts counts = new(new ProcessCounts(), new RefreshCounts(clock, log), new StallCounts(), new DurationSample(), new OwnProcessMeter(new FakeProcessRegistry(), Environment.ProcessId));
         using PeriodicCounts periodic = new(clock, log, counts);
 
         on = false;
