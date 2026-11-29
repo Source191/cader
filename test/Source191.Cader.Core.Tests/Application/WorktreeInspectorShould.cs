@@ -43,6 +43,30 @@ public sealed class WorktreeInspectorShould
     }
 
     [Fact]
+    public async Task RunACountsReadsTogetherInThePool()
+    {
+        processes
+            .Answer(request => request.Arguments.Contains("status"), new ProcessResult(0, " M a.cs\n", string.Empty))
+            .Answer(request => request.Arguments.Contains("rev-list"), new ProcessResult(0, "2\n", string.Empty));
+        HeldRuns runs = new(_ => true);
+        runs.Attach(processes);
+        using ReadSlots slots = new(8);
+
+        Task<WorktreeCounts> counting = Inspector.CountWithoutLastCommitAsync(Worktree, slots, CancellationToken.None);
+        try
+        {
+            await runs.WhenStarted(_ => true, 2).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        (await counting).ShouldBe(new WorktreeCounts(DirtyFiles: 1, UnpushedCommits: 2, LastCommitAt: new LastCommit.Unknown()));
+        runs.MostAtOnce.ShouldBe(2, "the status and the unpushed count each hold a slot of their own at once");
+    }
+
+    [Fact]
     public async Task AnswerAnUnknownLastCommitWhenGitHasNone()
     {
         processes
