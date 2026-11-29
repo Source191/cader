@@ -21,7 +21,7 @@ namespace Source191.Cader.Tui;
 public sealed class ConsoleScreen(
     Func<CancellationToken, Task<ViewInput>> loadSessions,
     RunningLoads listings,
-    Func<CancellationToken, Task<ViewInput>> scanWorktrees,
+    Func<LoadScope, CancellationToken, Task<ViewInput>> scanWorktrees,
     RunningLoads scans,
     Func<CancellationToken, Task<ViewInput>> readConfig,
     Func<IReadOnlyList<ConfigRow>> settingRows,
@@ -40,7 +40,7 @@ public sealed class ConsoleScreen(
     : IConsoleScreen
 {
     private readonly Func<CancellationToken, Task<ViewInput>> loadSessions = loadSessions;
-    private readonly Func<CancellationToken, Task<ViewInput>> scanWorktrees = scanWorktrees;
+    private readonly Func<LoadScope, CancellationToken, Task<ViewInput>> scanWorktrees = scanWorktrees;
     private readonly RunningLoads listings = listings;
     private readonly RunningLoads scans = scans;
     private readonly Func<CancellationToken, Task<ViewInput>> readConfig = readConfig;
@@ -148,9 +148,9 @@ public sealed class ConsoleScreen(
             settings = [.. Enumerable.Range(0, SettingsRows).Select(row => new View { X = 0, Y = row, Width = Dim.Fill(), Height = 1 })];
             tabs = new Tabs { X = 0, Y = StripTop, Width = Dim.Fill(), Height = Dim.Fill(2) };
             tabs.SetScheme(Palette.Plain(Palette.Grey));
-            sessions = new TableBody<SessionsViewState, SessionRow>(new SessionsScreenDefinition(screen.notifier, screen.activity, screen.claudeExecutable, screen.folders, new SessionDetails(screen.details, screen.clock), screen.sessionsRefresh), screen.dialogs, screen.dispatcher, screen.loadSessions, screen.clock, context, app, this, initial.Sessions);
+            sessions = new TableBody<SessionsViewState, SessionRow>(new SessionsScreenDefinition(screen.notifier, screen.activity, screen.claudeExecutable, screen.folders, new SessionDetails(screen.details, screen.clock), screen.sessionsRefresh), screen.dialogs, screen.dispatcher, (_, token) => screen.loadSessions(token), screen.clock, context, app, this, initial.Sessions);
             worktrees = new TableBody<WorktreesViewState, WorktreeRow>(new WorktreesScreenDefinition(screen.folders, new WorktreeDetails(screen.details, screen.clock), screen.worktreesRefresh), screen.dialogs, screen.dispatcher, screen.scanWorktrees, screen.clock, context, app, this, initial.Worktrees);
-            config = new TableBody<ConfigViewState, ConfigRow>(new ConfigScreenDefinition(screen.clock), screen.dialogs, screen.dispatcher, screen.readConfig, screen.clock, context, app, this, initial.Config);
+            config = new TableBody<ConfigViewState, ConfigRow>(new ConfigScreenDefinition(screen.clock), screen.dialogs, screen.dispatcher, (_, token) => screen.readConfig(token), screen.clock, context, app, this, initial.Config);
             tabs.Add(sessions.View, worktrees.View, config.View);
             Array.ForEach([sessions.View, worktrees.View, config.View], view => view.SetScheme(Palette.TabFrame()));
             ReleaseNavigationKeys(tabs, sessions.View, worktrees.View, config.View);
@@ -233,7 +233,7 @@ public sealed class ConsoleScreen(
             };
         }
 
-        /// <summary>F5: the shown tab's refresh starts now, as its timer or a show would start it, unless one is already running.</summary>
+        /// <summary>F5: the shown tab's refresh starts now, as its timer or a show would start it, unless one is already running; the worktrees scan reads every repository again.</summary>
         public void RefreshShown()
         {
             switch (active)
@@ -242,7 +242,7 @@ public sealed class ConsoleScreen(
                     ListSessions();
                     break;
                 case ConsoleTab.Worktrees:
-                    ScanWorktrees();
+                    ScanWorktrees(LoadScope.Everything);
                     break;
                 case ConsoleTab.Config:
                     ReadConfig();
@@ -317,7 +317,7 @@ public sealed class ConsoleScreen(
 
             if (tab == ConsoleTab.Worktrees)
             {
-                ScanWorktrees();
+                ScanWorktrees(LoadScope.WhatChanged);
             }
 
             if (tab == ConsoleTab.Config)
@@ -338,7 +338,7 @@ public sealed class ConsoleScreen(
                 config.Reduce(new ConfigRowsLoaded(screen.settingRows()));
             }
 
-            config.TriggerLoad();
+            config.TriggerLoad(LoadScope.WhatChanged);
         }
 
         /// <summary>
@@ -462,7 +462,7 @@ public sealed class ConsoleScreen(
             Every(Heartbeat.Interval, RefreshWhatIsDue);
             Every(Heartbeat.Interval, screen.context.Heartbeat.Beat);
             ListSessions();
-            ScanWorktrees();
+            ScanWorktrees(LoadScope.WhatChanged);
         }
 
         private void RefreshWhatIsDue()
@@ -482,7 +482,7 @@ public sealed class ConsoleScreen(
 
             if (Active == worktrees ? IsDue(worktrees) : IsDueForChange(worktrees.Refresh))
             {
-                ScanWorktrees();
+                ScanWorktrees(LoadScope.WhatChanged);
             }
         }
 
@@ -521,7 +521,7 @@ public sealed class ConsoleScreen(
             if (screen.listings.TryReserve())
             {
                 Started(sessions);
-                sessions.TriggerLoad();
+                sessions.TriggerLoad(LoadScope.WhatChanged);
             }
         }
 
@@ -530,12 +530,12 @@ public sealed class ConsoleScreen(
         /// before the scan has started on its pool thread starts no second one. The start-up scan waits inside for the
         /// first sessions listing.
         /// </summary>
-        private void ScanWorktrees()
+        private void ScanWorktrees(LoadScope scope)
         {
             if (screen.scans.TryReserve())
             {
                 Started(worktrees);
-                worktrees.TriggerLoad();
+                worktrees.TriggerLoad(scope);
             }
         }
 

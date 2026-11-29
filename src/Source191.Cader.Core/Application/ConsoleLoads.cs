@@ -23,12 +23,17 @@ public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enr
     }
 
     /// <summary>
-    /// The Worktrees tab's rows: git is read at once, then the rows take the sessions of the Sessions tab's latest listing,
-    /// waiting for the first; then the watches follow the repositories it found. Only the git reads are timed.
+    /// The Worktrees tab's rows: git is read at once (every repository again for <see cref="LoadScope.Everything"/>, else
+    /// only those that changed), then the rows take the sessions of the Sessions tab's latest listing, waiting for the
+    /// first; then the watches follow the repositories it found. Only the git reads are timed.
     /// </summary>
-    public async Task<ViewInput> ScanWorktreesAsync(CancellationToken cancellationToken)
+    public async Task<ViewInput> ScanWorktreesAsync(LoadScope scope, CancellationToken cancellationToken)
     {
-        IReadOnlyList<WorktreeRow> scanned = await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => inventory.ScanAsync(cancellationToken));
+        IReadOnlyList<WorktreeRow> scanned = await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => scope switch
+        {
+            LoadScope.WhatChanged => inventory.ScanAsync(cancellationToken),
+            LoadScope.Everything => inventory.ScanEveryRepositoryAsync(cancellationToken),
+        });
         WorktreeRowsLoaded loaded = new(WorktreeInventory.WithSessions(scanned, await sessions.SessionsAsync(cancellationToken)));
         FollowChanges();
 

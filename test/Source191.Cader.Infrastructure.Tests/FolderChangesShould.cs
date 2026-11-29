@@ -12,7 +12,6 @@ namespace Source191.Cader.Infrastructure.Tests;
 [Collection("Machine-wide pings")]
 public sealed class FolderChangesShould : IDisposable
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(500);
 
     private readonly string root = Path.Combine(Path.GetTempPath(), "test-changes-" + Guid.NewGuid().ToString("N"));
@@ -150,16 +149,11 @@ public sealed class FolderChangesShould : IDisposable
 
     private static bool CountsForARepository(FolderChange change)
     {
-        return ChangeFilter.Counts(WatchKind.Repository, change);
+        return ChangeFilter.EffectOf(WatchKind.Repository, change) is ChangeEffect.Rescan;
     }
 
-    private static async Task UntilAsync(Func<bool> condition)
+    private static Task UntilAsync(Func<bool> condition)
     {
-        DateTimeOffset giveUp = DateTimeOffset.UtcNow + Patience;
-        while (!condition())
-        {
-            DateTimeOffset.UtcNow.ShouldBeLessThan(giveUp, "the change was never reported");
-            await Task.Delay(TimeSpan.FromMilliseconds(20), TestContext.Current.CancellationToken);
-        }
+        return Eventually.UntilAsync(condition, "the change was never reported");
     }
 }

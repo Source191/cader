@@ -24,7 +24,7 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
     private readonly IScreenDefinition<TState, TRow> definition;
     private readonly DialogEffects dialogs;
     private readonly EffectDispatcher dispatcher;
-    private readonly Func<CancellationToken, Task<ViewInput>> load;
+    private readonly Func<LoadScope, CancellationToken, Task<ViewInput>> load;
     private readonly TimeProvider clock;
     private readonly ScreenContext context;
     private readonly IApplication app;
@@ -38,7 +38,7 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
     private bool isShown;
     private int inFlight;
 
-    public TableBody(IScreenDefinition<TState, TRow> definition, DialogEffects dialogs, EffectDispatcher dispatcher, Func<CancellationToken, Task<ViewInput>> load, TimeProvider clock, ScreenContext context, IApplication app, ITabHost host, TState initial)
+    public TableBody(IScreenDefinition<TState, TRow> definition, DialogEffects dialogs, EffectDispatcher dispatcher, Func<LoadScope, CancellationToken, Task<ViewInput>> load, TimeProvider clock, ScreenContext context, IApplication app, ITabHost host, TState initial)
     {
         this.definition = definition;
         this.dialogs = dialogs;
@@ -119,12 +119,12 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
         View.Dispose();
     }
 
-    public void TriggerLoad()
+    public void TriggerLoad(LoadScope scope)
     {
         int ticket = sequence.Begin();
         Task.Run(async () =>
         {
-            ViewInput input = await Attempt.RunAsync(Diagnostics, FailureSite.Load, CodeName.For(typeof(TState)), () => load(CancellationToken.None), exception => new LoadFailed(exception.Message));
+            ViewInput input = await Attempt.RunAsync(Diagnostics, FailureSite.Load, CodeName.For(typeof(TState)), () => load(scope, CancellationToken.None), exception => new LoadFailed(exception.Message));
 
             app.Invoke(() =>
             {
@@ -212,7 +212,8 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
                 StatusMessage settled = settle();
                 State = definition.WithMessage(State, settled);
                 Redraw();
-                TriggerLoad();
+                // Everything, since the watches may not yet have reported what the action changed.
+                TriggerLoad(LoadScope.Everything);
             }));
         }, CancellationToken.None);
     }

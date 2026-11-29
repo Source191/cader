@@ -6,10 +6,12 @@ namespace Source191.Cader.Application;
 
 /// <summary>
 /// Keeps one watch per planned folder, telling the schedule each feeds about the changes <see cref="ChangeFilter"/>
-/// counts. <see cref="Follow"/> runs as the console opens and after each scan, on whichever thread the scan ended on,
-/// and the changes arrive on pool threads, so the watches sit behind a lock; nothing a change does takes it.
+/// rescans for, and marking stale the repository of each git folder change it rescans or marks for (every repository
+/// when a repository's watch overflows). <see cref="Follow"/> runs as the console opens and after each scan, on whichever
+/// thread the scan ended on, and the changes arrive on pool threads, so the watches sit behind a lock; nothing a change
+/// does takes it.
 /// </summary>
-public sealed class ChangeWatches(IFolderChanges changes, RefreshSchedule sessions, RefreshSchedule worktrees, DiagnosticLog log) : IDisposable
+public sealed class ChangeWatches(IFolderChanges changes, RefreshSchedule sessions, RefreshSchedule worktrees, StaleRepositories stale, DiagnosticLog log) : IDisposable
 {
     private readonly Lock gate = new();
     private readonly Dictionary<PlannedWatch, IDisposable> live = [];
@@ -55,7 +57,7 @@ public sealed class ChangeWatches(IFolderChanges changes, RefreshSchedule sessio
 
         try
         {
-            return changes.Watch(watch.Folder, watch.Subfolders, change => Heard(watch.Kind, schedule, change));
+            return changes.Watch(watch.Folder, watch.Subfolders, change => Heard(watch, schedule, change));
         }
         catch (FolderWatchException)
         {
@@ -66,16 +68,35 @@ public sealed class ChangeWatches(IFolderChanges changes, RefreshSchedule sessio
         }
     }
 
-    private void Heard(WatchKind kind, RefreshSchedule schedule, FolderChange change)
+    private void Heard(PlannedWatch watch, RefreshSchedule schedule, FolderChange change)
     {
         if (change.Kind is FolderChangeKind.Overflowed)
         {
-            log.Record(new WatchTrouble(kind, WatchTroubleKind.Overflowed));
+            log.Record(new WatchTrouble(watch.Kind, WatchTroubleKind.Overflowed));
         }
 
-        if (ChangeFilter.Counts(kind, change))
+        ChangeEffect effect = ChangeFilter.EffectOf(watch.Kind, change);
+        if (watch.Kind is WatchKind.Repository && effect is not ChangeEffect.None)
+        {
+            Mark(watch.Folder, change);
+        }
+
+        if (effect is ChangeEffect.Rescan)
         {
             schedule.Changed();
+        }
+    }
+
+    /// <summary>The repository is the git folder's parent; an overflow lost changes that may have been in any repository.</summary>
+    private void Mark(FolderPath gitFolder, FolderChange change)
+    {
+        if (change.Kind is FolderChangeKind.Overflowed)
+        {
+            stale.MarkEvery();
+        }
+        else if (gitFolder.Parent is FolderPath repository)
+        {
+            stale.Mark(repository);
         }
     }
 

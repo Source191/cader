@@ -12,6 +12,8 @@ paths:
   - "**/LaunchHold*.cs"
   - "**/ChangeWatches*.cs"
   - "**/ChangeFilter*.cs"
+  - "**/StaleRepositories*.cs"
+  - "**/LoadScope*.cs"
   - "**/WatchPlan*.cs"
   - "**/FolderChanges*.cs"
   - "**/ConsoleLoads*.cs"
@@ -33,7 +35,14 @@ How the console's tabs refresh, how worktrees are scanned, and the Config tab. L
 - **One at a time:** `Application\RunningLoads` lets one scan run; the console reserves one on the UI thread before `TriggerLoad` and starts nothing when it cannot, and the scan function is wrapped in its `Track`, so the reload after an action is counted but never skipped.
 - **Inside a scan** every git read takes one of eight slots (`Application\ReadSlots`, one pool per scan, held only around one read, checked for cancellation once held): a worktree's status and unpushed count run as separate reads, a repository's unused branches are counted together and every row's merged-pull-request count runs at once. Each repository's results merge in name order and each list keeps its order (`Task.WhenAll`), so rows and orphans are what a serial scan gives. Session enrichment locates each distinct folder through its own pool of eight.
 - **Reads per scan:** every git run carries `GIT_OPTIONAL_LOCKS=0` (`GitCli`), so `status` never rewrites a worktree's index; a repository's `user.email` is read at most every ten minutes inside `GitCli`; a worktree on a listed branch takes its last commit from that branch's tip time (`log -1` only for a detached, unknown or unlisted head); a session folder costs one `rev-parse` (`IGit.LocateAsync`) and one `branch --show-current`.
-- **Pruning:** a scan that shows a ○ origin row starts `Application\OriginPruner` for that repository, never awaited: `git remote prune origin` with the fetch's no-prompt settings, at most once an hour per repository from the attempt, a failure recorded once and never shown. A reference change starts no rescan (`ChangeFilter`).
+- **Pruning:** a scan that shows a ○ origin row starts `Application\OriginPruner` for that repository, never awaited: `git remote prune origin` with the fetch's no-prompt settings, at most once an hour per repository from the attempt, a failure recorded once and never shown. Its reference changes only mark the repository stale (`ChangeFilter`).
+
+## Rescanning only what changed
+
+- **Two tiers:** a repository's layout (its worktree listing, what the disc held for each linked worktree, its branches with origin's default and the unused branches' counts, and its merged pull requests' counts by revision and head) is kept in `WorktreeInventory` between scans; each live worktree's status and unpushed count, the orphans, leftovers and every disc fact are read every scan, so the rows are a full scan's.
+- **Stale when:** no layout yet; five minutes since its read (the safety net); `Application\StaleRepositories` marked the repository after its read began; a linked worktree's folder or `.git` file came or went since; or its read failed anywhere (never kept). A repository gone from the roots drops its layout.
+- **Marks:** `ChangeWatches` marks a git folder's repository for every change `ChangeFilter` answers `StaleOnly` (refs, `packed-refs`, `FETCH_HEAD`, `config`, a worktree's `locked` or `gitdir`) or `Rescan`; a repository watch's overflow marks every repository. F5 and the reload after an action pass `LoadScope.Everything`, which marks every repository before the scan (`ScanEveryRepositoryAsync`).
+- **Overlapping scans:** a scan takes a stamp before reading; a mark is numbered after every earlier stamp and never taken away, so a change heard during a scan stays for the next, and a layout replaces a kept one only when its scan began later.
 
 ## Timers and schedules
 
@@ -50,7 +59,7 @@ How the console's tabs refresh, how worktrees are scanned, and the Config tab. L
 
 - **The plan:** `Application\WatchPlan.For` plans the folders to watch: the Claude folder's `sessions` and `jobs` for Sessions; for Worktrees each repository the latest scan found (its `.git` folder with subfolders, from `WorktreeInventory.Repositories`) and each repository root's top level.
 - **The watches:** `Application\ChangeWatches.Follow` keeps one `Ports\IFolderChanges` watch per planned folder (`Infrastructure\Files\FolderChanges` over `FileSystemWatcher`, a no-op for a missing folder) and stops those no longer planned; `ConsoleLoads.FollowChanges` runs it as the console opens and after each scan.
-- **What counts:** `Application\ChangeFilter` decides from the changed name alone: a session's `.json`, a job's `state.json`, a worktree's record coming or going under `.git\worktrees`, a `HEAD` written, a root's folder coming or going, and every overflow. Never the index, objects, references, logs or lock files, so git's everyday work and Cader's own scan start nothing.
+- **What counts:** `Application\ChangeFilter.EffectOf` decides from the changed name alone: `Rescan` for a session's `.json`, a job's `state.json`, a worktree's record coming or going under `.git\worktrees`, a `HEAD` written, a root's folder coming or going, and every overflow; `StaleOnly` for a repository's layout files (above); `None` for the index, objects, logs and lock files. So git's everyday work and Cader's own scan start nothing.
 - **Timing:** a counted change calls `RefreshSchedule.Changed()` from the watcher's pool thread. It makes the schedule due half a second after the first change and at least a second after the tab's last start (`IsDue()`, or `IsDueForChange()` for a change alone, which the ticker asks of a hidden Worktrees tab); `Started()` clears it, so a change during a refresh is followed by one more.
 - **Trouble:** a watch Windows refuses, or one that overflows, is recorded as `DiagnosticEvent` `WatchTrouble` naming only its `WatchKind`; nothing is read from any watched file.
 - **F5** is `RefreshKeys.TryFor`'s `RefreshShownTab`, marked `IRefreshesTab` and answered by every reducer ahead of filter typing; `TableBody` routes it (`EffectRoutes.Of`, `EffectRoutingShould`) to `ITabHost.RefreshShown`, which calls `ListSessions`, `ScanWorktrees` or `ReadConfig` for the shown tab.

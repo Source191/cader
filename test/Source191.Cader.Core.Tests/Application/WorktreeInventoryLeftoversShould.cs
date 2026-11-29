@@ -6,6 +6,7 @@ using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
+using static Source191.Cader.Core.Tests.Application.ScriptedGit;
 
 namespace Source191.Cader.Core.Tests.Application;
 
@@ -28,7 +29,12 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
 
     private readonly DiagnosticLog log = new(new FakeTimeProvider(Fixtures.Noon), []);
 
-    private WorktreeInventory Inventory => new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), log), log);
+    private WorktreeInventory Inventory => InventoryOver(TestSettings.Current(Root));
+
+    private WorktreeInventory InventoryOver(CurrentSettings settings)
+    {
+        return new WorktreeInventory(new GitCli(processes, "git", TimeProvider.System), folders, settings, catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), log), new StaleRepositories(), new FakeTimeProvider(Fixtures.Noon), log);
+    }
 
     [Fact]
     public async Task AskGitThreeThingsPerRegisteredWorktreeAndNothingAboutMergeState()
@@ -199,7 +205,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     public async Task ListNoEmptyRowsWhenTheWorktreeRootIsARepositoryRoot()
     {
         folders.WithDirectory(Path.Combine(Root, "Northwind.Billing"));
-        WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(TestSettings.For([Root], worktreeRoot: Root)), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), log), log);
+        WorktreeInventory inventory = InventoryOver(TestSettings.Current(TestSettings.For([Root], worktreeRoot: Root)));
 
         (await inventory.ScanAsync(CancellationToken.None)).ShouldBeEmpty();
     }
@@ -209,7 +215,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     {
         string sibling = Path.Combine(Root, "Northwind.Orders-republish");
         folders.WithFile(Path.Combine(sibling, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/republish\n");
-        WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(TestSettings.For([Root], worktreeRoot: Root)), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), log), log);
+        WorktreeInventory inventory = InventoryOver(TestSettings.Current(TestSettings.For([Root], worktreeRoot: Root)));
 
         (await inventory.ScanAsync(CancellationToken.None)).Select(row => row.Path.Value).ShouldBe([sibling]);
     }
@@ -221,7 +227,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string sibling = Path.Combine(Work, "Northwind.Ledger-republish");
         folders.WithFile(Path.Combine(sibling, ".git"), "gitdir: D:/work/Northwind.Ledger/.git/worktrees/republish\n");
         CurrentSettings settings = TestSettings.Current(Root);
-        WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, settings, catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), log), log);
+        WorktreeInventory inventory = InventoryOver(settings);
 
         await settings.UpdateAsync(_ => TestSettings.For(Root, Work));
 
@@ -281,7 +287,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         FakeProcessRunner origin = new FakeProcessRunner().AnswerAll(new ProcessResult(128, string.Empty, string.Empty)).Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "git@github.com:northwind/Northwind.Orders.git\n", string.Empty));
         FakeTimeProvider clock = new(Fixtures.Noon);
         using PullRequestCatalogue lookups = new(new GitCli(origin, "git", TimeProvider.System), hosts, clock, new RefreshCounts(clock, log));
-        WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), lookups, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), clock, log), log);
+        WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), lookups, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), clock, log), new StaleRepositories(), clock, log);
 
         await inventory.ScanAsync(CancellationToken.None);
         await hosts.WhenCalledAsync(1).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -595,6 +601,62 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         runs.CountStarted(_ => true).ShouldBe(startedBeforeCancelling, "the twelve counts still waiting for a slot never start");
     }
 
+    [Fact]
+    public async Task JudgeOrphansAlikeFromCachedAndFreshLayouts()
+    {
+        string orphans = Path.Combine(Repository, ".claude", "worktrees");
+        string registered = Path.Combine(orphans, "fix-123");
+        folders.WithFile(Path.Combine(registered, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/fix-123\n").WithFile(Path.Combine(orphans, "fix-old", "Program.cs"));
+        processes.Answer(IsListing, new ProcessResult(0, Listing(Repository, registered), string.Empty));
+        AnswerCounts(string.Empty, "0\n");
+        WorktreeInventory inventory = Inventory;
+        await inventory.ScanAsync(CancellationToken.None);
+
+        folders.WithFile(Path.Combine(orphans, "fix-later", "Notes.md"));
+        IReadOnlyList<WorktreeRow> cached = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> fresh = await Inventory.ScanAsync(CancellationToken.None);
+
+        processes.CapturedRequests.Count(IsListing).ShouldBe(2, "the second scan took the listing it kept and only a new inventory read it again");
+        cached.Select(row => (row.FolderName, row.Health.Kind, row.LeftoverFileCount)).ShouldBe([("fix-123", WorktreeHealthKind.Ok, 0), ("fix-later", WorktreeHealthKind.Orphan, 1), ("fix-old", WorktreeHealthKind.Orphan, 1)]);
+        cached.Select(row => (row.FolderName, row.Health, row.LeftoverFileCount)).ShouldBe(fresh.Select(row => (row.FolderName, row.Health, row.LeftoverFileCount)));
+    }
+
+    [Fact]
+    public async Task DropARepositoryWhoseFolderWentAndItsCacheEntry()
+    {
+        string sibling = Path.Combine(Root, "Northwind.Orders-fix-123");
+        WorktreeInventory inventory = Inventory;
+        await inventory.ScanAsync(CancellationToken.None);
+
+        folders.DeleteTree(Repository);
+        IReadOnlyList<WorktreeRow> gone = await inventory.ScanAsync(CancellationToken.None);
+        folders.WithDirectory(Path.Combine(Repository, ".git", "objects")).WithDirectory(sibling);
+        processes.Answer(IsListing, new ProcessResult(0, Listing(Repository, sibling), string.Empty));
+        AnswerCounts(string.Empty, "0\n");
+        IReadOnlyList<WorktreeRow> cloned = await inventory.ScanAsync(CancellationToken.None);
+
+        gone.ShouldBeEmpty();
+        cloned.Select(row => row.FolderName).ShouldBe(["Northwind.Orders-fix-123"], "a repository cloned again where one went is read afresh");
+    }
+
+    [Fact]
+    public async Task ReadARepositoryAgainWhenAWorktreesGitFileGoes()
+    {
+        string sibling = Path.Combine(Root, "Northwind.Orders-fix-123");
+        folders.WithFile(Path.Combine(sibling, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/fix-123\n").WithFile(Path.Combine(sibling, "Program.cs"));
+        processes.Answer(IsListing, new ProcessResult(0, Listing(Repository, sibling), string.Empty));
+        AnswerCounts(string.Empty, "0\n");
+        WorktreeInventory inventory = Inventory;
+        await inventory.ScanAsync(CancellationToken.None);
+
+        folders.WithoutFile(Path.Combine(sibling, ".git"));
+        processes.Answer(IsListing, new ProcessResult(0, Listing(Repository, sibling) + "prunable gitdir file points to non-existent location\n", string.Empty));
+        WorktreeRow row = (await inventory.ScanAsync(CancellationToken.None)).Single();
+
+        processes.CapturedRequests.Count(IsListing).ShouldBe(2, "nothing in the git folder changed, but the disc did");
+        row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Broken, new HealthReason.GitFileGone()));
+    }
+
     private static bool IsCount(ProcessRequest request)
     {
         return request.Arguments[0] is "status" or "rev-list";
@@ -621,11 +683,6 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     private static bool IsListing(ProcessRequest request)
     {
         return request.Arguments[0] == "worktree";
-    }
-
-    private static bool IsListingOf(ProcessRequest request, string repository)
-    {
-        return request.Arguments[0] == "worktree" && request.WorkingDirectory == new WorkingFolder.At(repository);
     }
 
     /// <summary>Git's porcelain listing of a repository and its linked worktrees, each on its own branch.</summary>

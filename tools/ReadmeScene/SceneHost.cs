@@ -103,13 +103,14 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         ScreenContext context = new(Wording.TabTitle, header.Rows, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
         FolderLabels folderLabels = new(settings, home);
         SessionRowEnricher enricher = new(gitCli, fileFolders, store, processRegistry, clock, transcripts, pullRequests, accounts);
-        WorktreeInventory inventory = new(gitCli, fileFolders, settings, pullRequests, new OriginPruner(gitCli, clock, log), log);
+        StaleRepositories stale = new();
+        WorktreeInventory inventory = new(gitCli, fileFolders, settings, pullRequests, new OriginPruner(gitCli, clock, log), stale, clock, log);
         SetupFactsReader setup = new(fragment, new TerminalSettings(Path.Combine(folders.State, "WindowsTerminal"), clock), new ClaudeSettings(folders.ClaudeHome), store, logFiles, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)), store.ConfigFile, log);
         RefreshSchedule sessionsRefresh = new(() => settings.Value.SessionsRefresh, clock, hold);
         RefreshSchedule worktreesRefresh = new(() => settings.Value.WorktreesRefresh, clock, hold);
 
         // The scene's folders never change on their own, so its watches report nothing and the capture stays still.
-        using ChangeWatches watches = new(new QuietFolders(), sessionsRefresh, worktreesRefresh, log);
+        using ChangeWatches watches = new(new QuietFolders(), sessionsRefresh, worktreesRefresh, stale, log);
         ConsoleLoads loads = new(new LatestSessions(claude), enricher, inventory, setup, settings, fileFolders, accounts, counts.Refreshes, watches, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)));
         loads.FollowChanges();
 
@@ -119,7 +120,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         ConsoleScreen screen = new(
             listings.Track<ViewInput>(loads.LoadSessionsAsync),
             listings,
-            scans.Track<ViewInput>(loads.ScanWorktreesAsync),
+            (scope, token) => scans.Track<ViewInput>(tracked => loads.ScanWorktreesAsync(scope, tracked))(token),
             scans,
             loads.ReadConfigAsync,
             loads.ConfigRowsWhileReading,

@@ -32,6 +32,14 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         return this;
     }
 
+    /// <summary>Takes a file away, as deleting it in Explorer does, leaving its folders.</summary>
+    public FakeFolders WithoutFile(string path)
+    {
+        files.Remove(Normalise(path));
+
+        return this;
+    }
+
     /// <summary>Makes <c>DeleteTree</c> of the folder throw an <see cref="IOException"/>, as a folder a program holds open does.</summary>
     public FakeFolders HeldOpen(string path)
     {

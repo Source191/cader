@@ -35,7 +35,8 @@ internal interface ITabBody
     /// <summary>Shows a message the console was handed rather than the tab's reducer, such as a newly found release.</summary>
     void ShowMessage(StatusMessage message);
 
-    void TriggerLoad();
+    /// <summary>Starts the tab's load off the UI thread, asked to read what changed or everything (<see cref="LoadScope"/>).</summary>
+    void TriggerLoad(LoadScope scope);
 
     void Redraw();
 

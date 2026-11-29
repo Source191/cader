@@ -19,6 +19,7 @@ public sealed class ChangeWatchesShould : IDisposable
     private readonly FakeTimeProvider clock = new(Fixtures.Noon);
     private readonly FakeFolderChanges changes = new();
     private readonly RecordingSink sink = new();
+    private readonly StaleRepositories stale = new();
     private readonly RefreshSchedule sessions;
     private readonly RefreshSchedule worktrees;
     private readonly ChangeWatches watches;
@@ -27,7 +28,72 @@ public sealed class ChangeWatchesShould : IDisposable
     {
         sessions = new RefreshSchedule(() => RefreshInterval.Off, clock, new LaunchHold());
         worktrees = new RefreshSchedule(() => RefreshInterval.Off, clock, new LaunchHold());
-        watches = new ChangeWatches(changes, sessions, worktrees, new DiagnosticLog(clock, [sink]));
+        watches = new ChangeWatches(changes, sessions, worktrees, stale, new DiagnosticLog(clock, [sink]));
+    }
+
+    [Fact]
+    public void ReportTheRepositoryOfAGitFolderChange()
+    {
+        watches.Follow(Plan(Orders, Billing));
+        long before = stale.Stamp();
+
+        changes.Raise(Orders.Combine(".git"), new FolderChange(@"refs\heads\fix-123", FolderChangeKind.Renamed));
+        clock.Advance(TimeSpan.FromSeconds(2));
+
+        stale.MarkedSince(Orders, before).ShouldBeTrue();
+        stale.MarkedSince(Billing, before).ShouldBeFalse();
+        worktrees.IsDueForChange().ShouldBeFalse("a reference change starts no scan");
+    }
+
+    [Fact]
+    public void MarkTheRepositoryOfAChangeThatRescansToo()
+    {
+        watches.Follow(Plan(Orders, Billing));
+        long before = stale.Stamp();
+
+        changes.Raise(Orders.Combine(".git"), new FolderChange(@"worktrees\feature", FolderChangeKind.Created));
+        clock.Advance(TimeSpan.FromSeconds(2));
+
+        stale.MarkedSince(Orders, before).ShouldBeTrue();
+        stale.MarkedSince(Billing, before).ShouldBeFalse();
+        worktrees.IsDueForChange().ShouldBeTrue();
+    }
+
+    [Fact]
+    public void MarkNoRepositoryForAChangeThatDoesNotCount()
+    {
+        watches.Follow(Plan(Orders));
+        long before = stale.Stamp();
+
+        changes.Raise(Orders.Combine(".git"), new FolderChange("index", FolderChangeKind.Changed));
+        changes.Raise(FolderPath.From(Repos), new FolderChange("Northwind.Orders-fix-123", FolderChangeKind.Created));
+
+        stale.MarkedSince(Orders, before).ShouldBeFalse("neither the index nor a root's folder says which repository's layout changed");
+    }
+
+    [Fact]
+    public void MarkEveryRepositoryOnAnOverflow()
+    {
+        watches.Follow(Plan(Orders, Billing));
+        long before = stale.Stamp();
+
+        changes.Raise(Orders.Combine(".git"), new FolderChange(string.Empty, FolderChangeKind.Overflowed));
+        clock.Advance(TimeSpan.FromSeconds(2));
+
+        stale.MarkedSince(Orders, before).ShouldBeTrue();
+        stale.MarkedSince(Billing, before).ShouldBeTrue("the changes it lost may have been anywhere");
+        worktrees.IsDueForChange().ShouldBeTrue();
+    }
+
+    [Fact]
+    public void MarkNoRepositoryWhenAClaudeFolderOverflows()
+    {
+        watches.Follow(Plan(Orders));
+        long before = stale.Stamp();
+
+        changes.Raise(Jobs, new FolderChange(string.Empty, FolderChangeKind.Overflowed));
+
+        stale.MarkedSince(Orders, before).ShouldBeFalse();
     }
 
     [Fact]

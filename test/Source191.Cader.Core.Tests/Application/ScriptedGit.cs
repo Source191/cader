@@ -15,6 +15,9 @@ internal static class ScriptedGit
 
     public static string Origin(string name, string email = Email) => $"refs/remotes/origin/{name}\0\0\0{TipAt}\0<{email}>\0\n";
 
+    /// <summary>Whether the run is that repository's worktree listing.</summary>
+    public static bool IsListingOf(ProcessRequest request, string repository) => request.Arguments[0] == "worktree" && request.WorkingDirectory == new WorkingFolder.At(repository);
+
     /// <summary>Answers that repository's branch listing with these refs.</summary>
     public static FakeProcessRunner AnswerBranches(this FakeProcessRunner processes, string repository, params string[] refs) =>
         processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(repository) && request.Arguments.Count > 0 && request.Arguments[0] == "for-each-ref", new ProcessResult(0, string.Concat(refs), string.Empty));
