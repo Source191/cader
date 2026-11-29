@@ -519,6 +519,27 @@ public sealed class GitCliShould
     }
 
     [Fact]
+    public async Task LocateAFolderWithOneRevParseAskingForBothAnswers()
+    {
+        processes.AnswerAll(new ProcessResult(0, "C:/repos/Northwind.Orders-fix-123\nC:/repos/Northwind.Orders/.git\n", string.Empty));
+
+        GitLocation? location = await Git.LocateAsync(Worktree, CancellationToken.None);
+
+        Only.Arguments.ShouldBe(["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"]);
+        location.ShouldBe(new GitLocation(@"C:\repos\Northwind.Orders-fix-123", @"C:\repos\Northwind.Orders"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("C:/repos/Northwind.Orders-fix-123\n")]
+    public async Task AnswerNoLocationWhenRevParseFailsOrAnswersOnlyOneLine(string output)
+    {
+        processes.AnswerAll(new ProcessResult(output.Length == 0 ? 128 : 0, output, string.Empty));
+
+        (await Git.LocateAsync(Worktree, CancellationToken.None)).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task AnswerTheOriginUrl()
     {
         processes.AnswerAll(new ProcessResult(0, "https://github.com/northwind/Northwind.Orders.git\n", string.Empty));

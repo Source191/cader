@@ -280,6 +280,23 @@ public sealed class GitCli(IProcessRunner processes, string executable, TimeProv
         return Path.GetDirectoryName(ToWindowsPath(result.StandardOutput));
     }
 
+    /// <summary>
+    /// One run asks for both answers; they come on two lines in the order asked
+    /// (<see href="https://git-scm.com/docs/git-rev-parse">git rev-parse</see>). Anything but two lines is no answer.
+    /// </summary>
+    public async Task<GitLocation?> LocateAsync(string directory, CancellationToken cancellationToken)
+    {
+        ProcessResult result = await RunAsync(directory, ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"], cancellationToken);
+        if (result.ExitCode != 0 || Lines(result.StandardOutput) is not [string top, string common])
+        {
+            return null;
+        }
+
+        string root = ToWindowsPath(top);
+
+        return new GitLocation(root, Path.GetDirectoryName(ToWindowsPath(common)) ?? root);
+    }
+
     public async Task<string?> OriginUrlAsync(string repository, CancellationToken cancellationToken)
     {
         ProcessResult result = await RunAsync(repository, ["remote", "get-url", "origin"], cancellationToken);

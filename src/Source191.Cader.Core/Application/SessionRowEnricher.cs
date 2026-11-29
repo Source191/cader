@@ -117,18 +117,16 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
 
     private async Task<Located> AskGitAsync(FolderPath directory, CancellationToken cancellationToken)
     {
-        string? root = await git.RepositoryRootAsync(directory.Value, cancellationToken);
-        if (root is null)
+        if (await git.LocateAsync(directory.Value, cancellationToken) is not GitLocation located)
         {
             return new Located(new SessionLocation.Outside(directory.Name), new Head.Unknown());
         }
 
-        string? main = await git.MainCheckoutOfAsync(directory.Value, cancellationToken);
         string? branch = await git.CurrentBranchAsync(directory.Value, cancellationToken);
         Head head = BranchName.TryParse(branch, out BranchName? current) ? new Head.OnBranch(current) : new Head.Unknown();
-        SessionLocation location = FolderPath.TryParse(main, out FolderPath? checkout) || FolderPath.TryParse(root, out checkout)
+        SessionLocation location = FolderPath.TryParse(located.MainCheckout, out FolderPath? checkout) || FolderPath.TryParse(located.Root, out checkout)
             ? new SessionLocation.InRepository(checkout.Name, checkout)
-            : new SessionLocation.Outside(root);
+            : new SessionLocation.Outside(located.Root);
 
         return new Located(location, head);
     }

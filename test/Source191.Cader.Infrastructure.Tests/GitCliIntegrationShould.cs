@@ -61,6 +61,32 @@ public sealed class GitCliIntegrationShould : IDisposable
     }
 
     [Fact]
+    public async Task LocateATopLevelAndItsCommonDirectoryInOneRun()
+    {
+        await CreateRepositoryWithOneCommitAsync();
+        await git.AddWorktreeAsync(Repository, Worktree, "fix-123", "main", TestContext.Current.CancellationToken);
+        Directory.CreateDirectory(Path.Combine(Worktree, "src"));
+
+        GitLocation? linked = await git.LocateAsync(Path.Combine(Worktree, "src"), TestContext.Current.CancellationToken);
+        GitLocation? main = await git.LocateAsync(Repository, TestContext.Current.CancellationToken);
+
+        linked.ShouldNotBeNull();
+        linked.Root.ShouldBe(Worktree, StringCompareShould.IgnoreCase);
+        linked.MainCheckout.ShouldBe(Repository, StringCompareShould.IgnoreCase);
+        main.ShouldNotBeNull();
+        main.Root.ShouldBe(Repository, StringCompareShould.IgnoreCase);
+        main.MainCheckout.ShouldBe(Repository, StringCompareShould.IgnoreCase);
+    }
+
+    [Fact]
+    public async Task AnswerNullOutsideARepository()
+    {
+        Directory.CreateDirectory(root);
+
+        (await git.LocateAsync(root, TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task LeaveTheIndexUnwrittenByStatus()
     {
         await CreateRepositoryWithOneCommitAsync();
