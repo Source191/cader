@@ -26,12 +26,53 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     private const string Orders = @"C:\Users\me\source\repos\Northwind.Orders";
     private const string OtherCommitTime = "2026-10-20T09:00:00+00:00";
 
+    private const string Fix123 = @"C:\Users\me\source\repos\Northwind.Orders-fix-123";
+
     private readonly FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
+    private readonly FakeTimeProvider clock = new(Fixtures.Noon);
+    private readonly StaleRepositories stale = new();
     private readonly WorktreeInventory inventory;
 
     public WorktreeInventoryRepositoriesShould()
     {
-        inventory = new WorktreeInventory(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+        inventory = new WorktreeInventory(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), stale, clock, new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+    }
+
+    [Fact]
+    public async Task ReuseAnUnchangedRepositorysLayout()
+    {
+        ScriptOrdersWithFix123AndAnUnusedBranch();
+        IReadOnlyList<WorktreeRow> first = await inventory.ScanAsync(CancellationToken.None);
+        int before = processes.CapturedRequests.Count;
+
+        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(CancellationToken.None);
+
+        processes.CapturedRequests.Skip(before).ShouldNotContain(request => request.WorkingDirectory == new WorkingFolder.At(Orders), "no worktree listing, branch listing, origin's default or unused branch count");
+        second.ShouldBe(first);
+    }
+
+    [Fact]
+    public async Task StillReadEachLiveWorktreesCounts()
+    {
+        ScriptOrdersWithFix123AndAnUnusedBranch();
+        await inventory.ScanAsync(CancellationToken.None);
+        int before = processes.CapturedRequests.Count;
+        processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(Fix123) && request.Arguments[0] == "status", new ProcessResult(0, " M Orders.cs\n M Billing.cs\n", string.Empty));
+
+        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(CancellationToken.None);
+
+        processes.CapturedRequests.Skip(before).Where(request => request.WorkingDirectory == new WorkingFolder.At(Fix123)).Select(request => request.Arguments[0]).ShouldBe(["status", "rev-list"], ignoreOrder: true);
+        second.Single(row => row.Path == FolderPath.From(Fix123)).DirtyFiles.ShouldBe(2);
+    }
+
+    /// <summary>Northwind.Orders with main in its main checkout, fix-123 in its own worktree, and spike-refunds checked out nowhere.</summary>
+    private void ScriptOrdersWithFix123AndAnUnusedBranch()
+    {
+        folders.WithDirectory(Fix123).WithFile(Path.Combine(Fix123, ".git"));
+        processes.AnswerBranches(Orders, Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"), Local("spike-refunds", string.Empty));
+        processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(Orders) && request.Arguments.Contains("--porcelain"), new ProcessResult(0, MainOnMainAndFix123InItsWorktree, string.Empty));
+        processes.Answer(request => request.Arguments[0] == "rev-list", new ProcessResult(0, "1\n", string.Empty));
+        processes.Answer(request => request.Arguments[0] == "symbolic-ref", new ProcessResult(0, "origin/main\n", string.Empty));
     }
 
     [Fact]
