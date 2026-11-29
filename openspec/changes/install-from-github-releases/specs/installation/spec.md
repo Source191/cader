@@ -41,6 +41,29 @@ The install script SHALL check the download's SHA-256 against the release's dige
 - **WHEN** the one-liner runs in Constrained Language Mode
 - **THEN** nothing is changed and the script names the release page and the manual steps
 
+### Requirement: The install script offers the missing prerequisites
+Before installing Cader, the install script SHALL check for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later, list any missing and ask once whether to install them: the first three with winget, Claude Code with its own installer, naming those that may ask for an administrator. Without winget, an interactive session or a yes, it SHALL say how to install each instead. It SHALL install Cader whatever the answer, and skip the check with `-SkipPrerequisites`.
+
+#### Scenario: git and PowerShell 7 are missing
+- **WHEN** the one-liner runs on a machine with winget and Windows Terminal but no git or PowerShell 7, and the user answers yes
+- **THEN** the script lists git and PowerShell 7, says their installers may ask for an administrator, runs `winget install --id Git.Git --exact --source winget` and the same for `Microsoft.PowerShell`, then installs Cader
+
+#### Scenario: The user declines
+- **WHEN** Claude Code is missing and the user answers no
+- **THEN** nothing but Cader is installed, and the script prints Claude Code's install command
+
+#### Scenario: No winget
+- **WHEN** git is missing and winget is not on the PATH
+- **THEN** the script asks nothing, prints git's install page, and installs Cader
+
+#### Scenario: An old Claude Code
+- **WHEN** `claude --version` reads 2.1.300
+- **THEN** Claude Code is listed as missing, with the version found
+
+#### Scenario: Skipped
+- **WHEN** the script runs with `-SkipPrerequisites`, as the update tab runs it
+- **THEN** no prerequisite is checked or asked about
+
 ### Requirement: A script install is uninstalled with a script
 `uninstall.ps1` at the repository root, run as `irm https://raw.githubusercontent.com/Source191/cader/main/uninstall.ps1 | iex`, SHALL remove `%LOCALAPPDATA%\Programs\Cader` and every user PATH entry naming it, and say what it removed. It SHALL succeed and say so when Cader is not installed there, SHALL change nothing while a Cader from that folder runs, and SHALL NOT touch a winget install, `%LOCALAPPDATA%\Cader` or Windows Terminal's files.
 
@@ -57,7 +80,7 @@ The install script SHALL check the download's SHA-256 against the release's dige
 - **THEN** the winget package folder and its link are untouched
 
 ### Requirement: The README installs with the script while winget awaits approval
-Until the winget package is approved, the README SHALL give the install and uninstall one-liners, SHALL list Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later as things to install first, and SHALL NOT mention winget.
+Until the winget package is approved, the README SHALL give the install and uninstall one-liners, SHALL say which prerequisites the install script checks for and offers to install, and SHALL NOT mention winget.
 
 #### Scenario: A person reads the README
 - **WHEN** a person reads the README before the winget package is approved
@@ -78,7 +101,7 @@ The winget package SHALL declare Windows Terminal, PowerShell 7 and git as packa
 
 #### Scenario: The README names what is left
 - **WHEN** a person reads the install section of the README before the winget package is approved
-- **THEN** it gives the install script's one-liner and Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later as things to install first, each linked to its own installer
+- **THEN** it gives the install script's one-liner, says the script checks for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later and offers to install any that is missing, that git's and PowerShell 7's installers may ask for an administrator, and links each one's own installer for doing it by hand
 
 ### Requirement: A release carries a self-contained build
 Every release published by the release workflow, stable or prerelease, SHALL attach a zip of the self-contained single-file `win-x64` build to its GitHub Release, with build provenance attested for the repository's release workflow. The zip SHALL hold the executable, every file it reads from beside itself, including the changelog and the icon, and the install script that updates it.

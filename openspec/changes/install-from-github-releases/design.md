@@ -6,7 +6,7 @@ The update path today: `UpdateCheck` asks `IPackageVersions.ListAsync` (`WingetP
 
 ## Goals / Non-Goals
 
-**Goals:** a one-line install, upgrade and uninstall with no administrator rights; a script install told of releases and updated by `U`; no winget in the README until the package is approved.
+**Goals:** a one-line install, upgrade and uninstall with no administrator rights for Cader itself, offering the prerequisites that are missing; a script install told of releases and updated by `U`; no winget in the README until the package is approved.
 
 **Non-Goals:** previews through the script, signing, migrating between install kinds, changing winget packaging.
 
@@ -53,7 +53,7 @@ Refuses while a Cader runs from the folder, as the install does; removes `%LOCAL
 `OwnProcess` gains the `InstallKind`, the install script's path (the program folder's `install.ps1`) and PowerShell's `ProgramLocation` (the one `WindowsTerminal` already uses). `StartUpdateHandler` switches over the kind with no discard:
 
 - **Winget:** as today, `TabScripts.Update` or `WingetMissingOutcome`.
-- **Script:** `TabScripts.ScriptUpdate`, or `UpdateByHandOutcome` when the script is missing from the folder or PowerShell is not found. The tab: `Wait-Process` on this Cader's id; copy the installed `install.ps1` to a new temporary file (the install replaces the folder it sits in); `& <pwsh> -NoProfile -ExecutionPolicy Bypass -File <copy>`; remove the copy; start `cader.exe` by its full path only when `$LASTEXITCODE` is 0, else the script-install hint. Every path goes through `PowerShellScript.Quote`; the script's text is never read or interpolated; the tab reaches `wt.exe` Base64-encoded as every tab does (`security.md`).
+- **Script:** `TabScripts.ScriptUpdate`, or `UpdateByHandOutcome` when the script is missing from the folder or PowerShell is not found. The tab: `Wait-Process` on this Cader's id; copy the installed `install.ps1` to a new temporary file (the install replaces the folder it sits in); `& <pwsh> -NoProfile -ExecutionPolicy Bypass -File <copy> -SkipPrerequisites`; remove the copy; start `cader.exe` by its full path only when `$LASTEXITCODE` is 0, else the script-install hint. Every path goes through `PowerShellScript.Quote`; the script's text is never read or interpolated; the tab reaches `wt.exe` Base64-encoded as every tab does (`security.md`).
 - **ByHand:** `UpdateByHandOutcome`: no tab, the console stays, the status line says to press `U` and choose Release page.
 
 The What's new dialogue is unchanged for all three.
@@ -66,7 +66,7 @@ The What's new dialogue is unchanged for all three.
 
 ### 9. Documentation: which winget mentions change
 
-- **README, all removed:** the "winget: awaiting approval" badge, the "Nearly here" banner, the `winget install` section and its text ("That brings Windows Terminal...", "winget picks the build...", "The one thing it cannot bring..."), "The user guide covers installing without winget", and the privacy line, which becomes "a daily, anonymous request to GitHub for Cader's newest release and that release's changelog". The prerequisites are linked to their own install pages, not given as winget commands.
+- **README, all removed:** the "winget: awaiting approval" badge, the "Nearly here" banner, the `winget install` section and its text ("That brings Windows Terminal...", "winget picks the build...", "The one thing it cannot bring..."), "The user guide covers installing without winget", and the privacy line, which becomes "a daily, anonymous request to GitHub for Cader's newest release and that release's changelog". The prerequisites section says what the script checks and offers (decision 11), with each one's own install page for doing it by hand.
 - **`docs\user-guide.md`, changed:** Installing (lines 19 to 34: the script first; "What winget brings", "Upgrading", "Uninstalling", "Without winget" and "Previews" reworded for the script, with no winget line until the package is approved); the Check for updates row (line 131) and Privacy (line 196) name GitHub's releases.
 - **`CONTRIBUTING.md`, changed:** "as winget would install it" (line 74) and "so `cader` still runs your winget install" (line 80) say "an installed release". **Stay:** the `winget install` lines for a contributor's own tools (lines 35 to 38, 101) and the CI and `publish.yml` lines (184, 188).
 - **`MAINTAINING.md`, stay:** the whole winget section and table row are about publishing. **Added:** one line that `install.ps1` on `main` is live for every new install the moment it merges, so it changes only with its Pester tests green.
@@ -76,7 +76,22 @@ The What's new dialogue is unchanged for all three.
 
 #393 changes `Wording.cs`, `README.md` and `docs\user-guide.md` (the `w` key), #392 `docs\user-guide.md` (polls), #394 `ConsoleComposition.cs` and `SharedParts.cs` (stall diagnostics). This change edits other lines of each (the update wording, the install sections, `OwnProcess` and the package versions' construction), so it is built after #395 merges or rebased once onto it, with no shared code.
 
+### 11. Prerequisites, checked and offered before Cader
+
+`Install-Cader` first runs `Test-CaderPrerequisites`, which answers each missing one; Cader's own install follows whatever happens.
+
+- **The checks:** Windows Terminal by `Get-AppxPackage Microsoft.WindowsTerminal` or `wt.exe` on the PATH (Windows 11 22H2 and later ship it); PowerShell 7 by `pwsh.exe` on the PATH or under `$env:ProgramFiles\PowerShell\7`; git by `git.exe` on the PATH; Claude Code by `claude.exe` on the PATH or in `~\.local\bin`, and `claude --version` reading 2.1.309 or later (older counts as missing). Each check is a function the tests mock.
+- **The offer:** one list of what is missing and how each will be installed, then one `Read-Host` question, `Install them now? [Y/n]`. Yes installs each in turn; a failure is reported and the next goes on. Afterwards the session's `$env:Path` is read again from the user and machine PATH, so the checks and Cader's install see what was added.
+- **How each is installed:** `winget install --id <id> --exact --source winget --accept-package-agreements --accept-source-agreements` by winget's full path, with ids `Microsoft.WindowsTerminal`, `Microsoft.PowerShell` and `Git.Git` (the three `winget.md` records in winget-pkgs; task 1.7 checks them with `winget show` on the day). Only Cader's own package awaits approval. Claude Code: its official installer, `irm https://claude.ai/install.ps1 | iex`, run in a child `powershell.exe -NoProfile -Command` so its own errors cannot stop this script, followed by adding `~\.local\bin` to the user PATH as the README does today. Alternative: print that command and let the user run it.
+- **Administrator rights:** Cader's own install never needs them, but git's and PowerShell 7's winget installers are machine-wide by default and raise a UAC prompt, so that part may need an administrator; the offer says so beside those two. Windows Terminal (an MSIX package) and Claude Code install for the user alone. Where winget offers a user-scope installer the script asks for it with `--scope user`: Git.Git's manifest is checked for one in task 1.7; Microsoft.PowerShell's MSI is machine-wide only, so a user without rights is told to ask an administrator or skip it.
+- **When it cannot offer:** with no `winget.exe` on the PATH, when the user answers no, or when the session is not interactive (`[Environment]::UserInteractive` false or input redirected), it prints each missing prerequisite and its install command or page, then installs Cader. Nothing it prints there names a winget command when winget is missing.
+- **Skipping the check:** `install.ps1` opens with `param([switch] $SkipPrerequisites)`, passed to `Install-Cader`. Because `irm | iex` passes no parameters, a user gives it as `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Source191/cader/main/install.ps1))) -SkipPrerequisites`, or sets `$env:CADER_SKIP_PREREQUISITES = '1'` before the one-liner, which the script also reads. The update tab always passes `-SkipPrerequisites`: a running Cader already had them, and the tab must not stop on a question.
+- **The README:** says the script checks for the four, lists what it offers to install and that git's and PowerShell 7's installers may ask for an administrator, without naming winget (see Open Questions).
+
 ## Risks / Trade-offs
+
+- [A prerequisite install raises UAC or fails mid-way] → each is reported and Cader's install goes on; the closing lines name what is still missing.
+- [Running Claude Code's installer from the network inside this script] → it is the same command the README gives today, run in a child process; the owner may prefer printing it (Open Questions).
 
 - [`install.ps1` on `main` is live at merge] → Pester tests and the 5.1 harness run in CI on every pull request that touches it; MAINTAINING says so.
 - [The update runs the previous release's script] → accepted for never downloading code; a broken script is fixed by rerunning the README's one-liner.
@@ -90,4 +105,7 @@ The What's new dialogue is unchanged for all three.
 - **Uninstall and Windows Terminal profiles:** recommended: say to run `cader setup-terminal --remove` before uninstalling, rather than running it from the script.
 - **Which installs read GitHub releases:** recommended: script and hand installs only, so nothing changes when winget approves; the alternative is every install until approval, which offers a winget install a release `winget upgrade` cannot yet find.
 - **The one-liner's address:** as asked, `raw.githubusercontent.com/Source191/cader/main/install.ps1`; the alternative is attaching `install.ps1` to each release and using `github.com/Source191/cader/releases/latest/download/install.ps1`, so a new install only ever runs a released script.
-- **Prerequisites without winget:** recommended: links to each one's own install page; the alternative names the winget commands for those packages, which the README's no-winget rule would otherwise forbid.
+- **Offer the prerequisites or only report them:** recommended: offer, asking once; the alternative only lists what is missing and how to install it.
+- **Install Claude Code or only point at it:** recommended: run its official installer when the user agrees; the alternative prints `irm https://claude.ai/install.ps1 | iex` and the PATH line.
+- **A switch to skip the check:** recommended: `-SkipPrerequisites` through the scriptblock form, with `CADER_SKIP_PREREQUISITES` for the plain one-liner; the alternative is the variable alone, or no switch.
+- **The README and winget for the prerequisites:** recommended: describe what the script offers without naming winget; the alternative names winget as the way the prerequisites are installed, an exception to the no-winget rule.
