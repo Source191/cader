@@ -93,6 +93,25 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         LogRuns.ShouldBe(1);
     }
 
+    [Fact]
+    public async Task MarkSessionsOnceTheyArrive()
+    {
+        processes.AnswerBranches(Orders, Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"), Local("spike-refunds", string.Empty));
+        folders.WithDirectory(Path.Combine(Root, "Northwind.Orders-fix-123"));
+        processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(Orders) && request.Arguments.Contains("--porcelain"), new ProcessResult(0, MainOnMainAndFix123InItsWorktree, string.Empty));
+        Session inWorktree = new Session.Interactive(SessionId.From("81cdb0f9-0000-4000-8000-000000000001"), Listed.As("fix-tests"), FolderPath.From(Path.Combine(Root, "Northwind.Orders-fix-123", "src")), Fixtures.Noon, DisplayState.Working, ProcessId: 4242);
+        Session inMainCheckout = new Session.Interactive(SessionId.From("81cdb0f9-0000-4000-8000-000000000002"), Listed.As("orders"), FolderPath.From(Orders), Fixtures.Noon, DisplayState.Working, ProcessId: 4343);
+
+        IReadOnlyList<WorktreeRow> scanned = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> marked = WorktreeInventory.WithSessions(scanned, [inMainCheckout, inWorktree]);
+
+        scanned.ShouldAllBe(row => row.Session == new WorktreeSession.None(), "the scan reads git alone");
+        marked.Select(row => (row.Path.Value, row.Session)).ShouldBe([
+            (Path.Combine(Root, "Northwind.Orders-fix-123"), new WorktreeSession.Running(inWorktree.SessionId, Listed.As("fix-tests"))),
+            (Orders, new WorktreeSession.None()),
+        ], "a branch row's path is its repository, so the main checkout's session is not the branch's");
+    }
+
     public void Dispose()
     {
         catalogue.Dispose();
