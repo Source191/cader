@@ -51,5 +51,5 @@ None.
 - `Domain`: `InstallKind`, `UpdateChannel`, `UpdateCheckRule` by channel, `UpdateStatus.LocalBuild`. `Application`: `InstallKinds`, `UpdateChannels`, `UpdateSources`, `UpdateCheck` (the channel), `StartUpdateHandler`, `TabScripts.ScriptUpdate`, `OwnProcess`, `UpdateByHandOutcome`, `SelfUpdate`, `StatusMessage.LocalBuild` and `Wording`.
 - `Adapters\Packages`: `GitHubReleaseVersions`, and `ReleaseChangelog`, the changelog read shared with `WingetPackageVersions`.
 - `Composition`: the install kind from `ProgramFolder.Of`, the version and the folder roots; the channel; the update source chosen by `UpdateSources`; `SceneHost` follows.
-- `README.md`, `docs\user-guide.md`, `CONTRIBUTING.md`, `MAINTAINING.md`; `.claude\rules\security.md`, `windows.md`, `winget.md`; `src\Source191.Cader.Infrastructure\README.md`, `src\Source191.Cader\README.md`.
+- `README.md`, `docs\user-guide.md`, `CONTRIBUTING.md`, `MAINTAINING.md`; `.claude\rules\installing.md` (new, with `docs\verified-facts\installing.md`), `security.md`, `windows.md`, `winget.md` and `CLAUDE.md`'s list of rules; `src\Source191.Cader.Infrastructure\README.md`, `src\Source191.Cader\README.md`.
 - `CHANGELOG.md` and `Version`.

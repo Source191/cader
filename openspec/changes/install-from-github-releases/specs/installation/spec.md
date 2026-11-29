@@ -84,7 +84,7 @@ Before installing Cader, the install script SHALL check for Windows Terminal, Po
 
 #### Scenario: The profiles cannot be removed
 - **WHEN** the installed `cader.exe` is missing or `cader setup-terminal --remove` fails
-- **THEN** the script says so, names the command to run by hand, and still removes the folder and its PATH entry
+- **THEN** the script says so and how to remove the profiles by hand, and still removes the folder and its PATH entry
 
 #### Scenario: Nothing installed
 - **WHEN** the uninstall one-liner runs and `%LOCALAPPDATA%\Programs\Cader` does not exist
