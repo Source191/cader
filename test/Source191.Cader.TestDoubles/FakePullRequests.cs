@@ -14,6 +14,7 @@ public sealed class FakePullRequests : IPullRequests
     private readonly Lock gate = new();
     private readonly Dictionary<RemoteRepository, PullRequestListing> listings = [];
     private readonly List<(RemoteRepository Repository, BranchName Branch)> calls = [];
+    private readonly List<(RemoteRepository Repository, FolderPath Checkout)> listingCalls = [];
     private readonly Queue<TaskCompletionSource> holds = [];
     private readonly List<(int Count, TaskCompletionSource Reached)> waiters = [];
     private bool holding;
@@ -39,6 +40,20 @@ public sealed class FakePullRequests : IPullRequests
             }
         }
     }
+
+    public IReadOnlyList<(RemoteRepository Repository, FolderPath Checkout)> Listings
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. listingCalls];
+            }
+        }
+    }
+
+    public Task<PullRequestListing> ListRepositoryAsync(RemoteRepository repository, FolderPath checkout, CancellationToken cancellationToken) =>
+        Task.FromResult<PullRequestListing>(new PullRequestListing.Listed([]));
 
     public FakePullRequests Answer(RemoteRepository repository, PullRequestListing listing)
     {

@@ -6,6 +6,9 @@ namespace Source191.Cader.Adapters.PullRequests;
 /// <summary>Sends each repository to the adapter for its host.</summary>
 public sealed class PullRequestHosts(GitHubPullRequests gitHub, AzureDevOpsPullRequests azureDevOps) : IPullRequests
 {
+    public Task<PullRequestListing> ListRepositoryAsync(RemoteRepository repository, FolderPath checkout, CancellationToken cancellationToken) =>
+        Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(gitHub is null ? PullRequestGap.UnknownHost : PullRequestGap.Failed));
+
     public Task<PullRequestListing> ListAsync(RemoteRepository repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken) => repository switch
     {
         RemoteRepository.GitHub github => gitHub.ListAsync(github, checkout, branch, cancellationToken),

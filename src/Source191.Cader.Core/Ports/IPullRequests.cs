@@ -11,5 +11,7 @@ public interface IPullRequests
     /// <summary>How many of a repository's latest pull requests one repository listing asks for: gh's and az's usual page.</summary>
     public const int RepositoryListingSize = 100;
 
+    Task<PullRequestListing> ListRepositoryAsync(RemoteRepository repository, FolderPath checkout, CancellationToken cancellationToken);
+
     Task<PullRequestListing> ListAsync(RemoteRepository repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken);
 }
