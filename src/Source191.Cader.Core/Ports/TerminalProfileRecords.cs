@@ -3,7 +3,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Ports;
 
 /// <summary>What Windows Terminal's state and settings files say about the profiles it has generated and listed.</summary>
-public abstract record TerminalProfileRecords
+public closed record TerminalProfileRecords
 {
     /// <summary>No state file or no settings file: Terminal has not run, or is not the Store package.</summary>
     public sealed record Missing : TerminalProfileRecords;
