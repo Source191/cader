@@ -289,13 +289,18 @@ public sealed class GitCli(IProcessRunner processes, string executable) : IGit
     {
         try
         {
-            return await processes.RunAsync(new ProcessRequest(executable, arguments, new WorkingFolder.At(directory)) { Variables = variables }, cancellationToken);
+            return await processes.RunAsync(new ProcessRequest(executable, arguments, new WorkingFolder.At(directory)) { Variables = WithNoOptionalLocks(variables) }, cancellationToken);
         }
         catch (Win32Exception exception) when (exception.NativeErrorCode == ErrorDirectory)
         {
             return new ProcessResult(ExitCode: -1, StandardOutput: string.Empty, StandardError: $"the folder {directory} does not exist");
         }
     }
+
+    // GIT_OPTIONAL_LOCKS=0 stops git taking locks it can do without, which for a read is `git status` rewriting the index and holding index.lock
+    // while a session commits in that worktree (https://git-scm.com/docs/git#Documentation/git.txt-codeGITOPTIONALLOCKScode). A command that needs a lock still takes it.
+    private static Dictionary<string, string> WithNoOptionalLocks(IReadOnlyDictionary<string, string> variables) =>
+        new(variables, StringComparer.Ordinal) { ["GIT_OPTIONAL_LOCKS"] = "0" };
 
     // An unreadable count is a failed command too, so the scan's catch for GitException covers it.
     private static int CountOrThrow(ProcessResult result) => TryCount(result, out int count)

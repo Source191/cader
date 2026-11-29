@@ -289,7 +289,8 @@ public sealed class GitCliShould
         Only.ShouldSatisfyAllConditions(
             request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Repository)),
             request => request.Arguments.ShouldBe(["fetch", "origin", refspec]),
-            request => request.Variables.Count.ShouldBe(2),
+            request => request.Variables.Count.ShouldBe(3),
+            request => request.Variables["GIT_OPTIONAL_LOCKS"].ShouldBe("0"),
             request => request.Variables["GIT_TERMINAL_PROMPT"].ShouldBe("0"),
             request => request.Variables["GCM_INTERACTIVE"].ShouldBe("false"));
     }
@@ -302,7 +303,8 @@ public sealed class GitCliShould
         Only.ShouldSatisfyAllConditions(
             request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Repository)),
             request => request.Arguments.ShouldBe(["remote", "prune", "origin"]),
-            request => request.Variables.Count.ShouldBe(2),
+            request => request.Variables.Count.ShouldBe(3),
+            request => request.Variables["GIT_OPTIONAL_LOCKS"].ShouldBe("0"),
             request => request.Variables["GIT_TERMINAL_PROMPT"].ShouldBe("0"),
             request => request.Variables["GCM_INTERACTIVE"].ShouldBe("false"));
     }
@@ -376,11 +378,14 @@ public sealed class GitCliShould
     }
 
     [Fact]
-    public async Task SetNoVariablesForAnyOtherCommand()
+    public async Task TurnOptionalLocksOffForEveryRun()
     {
         await Git.ListWorktreesAsync(Repository, CancellationToken.None);
+        await Git.CountChangedFilesAsync(Worktree, CancellationToken.None);
+        await Git.CurrentBranchAsync(Worktree, CancellationToken.None);
 
-        Only.Variables.ShouldBeEmpty();
+        processes.CapturedRequests.Count.ShouldBe(3);
+        processes.CapturedRequests.ShouldAllBe(request => request.Variables.Count == 1 && request.Variables["GIT_OPTIONAL_LOCKS"] == "0");
     }
 
     [Theory]
