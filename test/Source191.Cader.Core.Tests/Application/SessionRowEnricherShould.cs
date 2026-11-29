@@ -516,7 +516,7 @@ public sealed class SessionRowEnricherShould : IDisposable
         return Session(folder);
     }
 
-    private int RevParseRuns =>processes.CapturedRequests.Count(request => request.Arguments.Contains("--show-toplevel"));
+    private int RevParseRuns => processes.CapturedRequests.Count(request => request.Arguments.Contains("--show-toplevel"));
 
     private static ProcessResult Located(string root) => new(0, root + "\nC:/repos/Northwind.Orders/.git\n", string.Empty);
 
