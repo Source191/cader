@@ -154,7 +154,8 @@ public sealed class SourceConventionsShould
     /// <summary>
     /// The compiler knows every case of a closed type, so a switch expression over one needs no discard arm and a new case
     /// fails the build with CS8509 where an arm that throws would hide it until run time. A switch statement is not checked
-    /// by the compiler, so it keeps its throwing default.
+    /// by the compiler, so it keeps its throwing default, and so does a switch over a tuple, whose discard stands for pairs
+    /// the code never builds (CS8509 names one when it goes).
     /// </summary>
     [Fact]
     public void KeepNoThrowingDiscardInASwitchOverAClosedType()
@@ -192,6 +193,13 @@ public sealed class SourceConventionsShould
                 Open => 1,
                 _ => throw new System.Diagnostics.UnreachableException(),
             };
+
+            public static int Paired(Shape shape, bool flag) => (flag, shape) switch
+            {
+                (true, Shape.Circle) => 0,
+                (_, Shape.Square or Shape.Circle) => 1,
+                _ => throw new System.Diagnostics.UnreachableException(),
+            };
         }
         """;
 
@@ -204,6 +212,7 @@ public sealed class SourceConventionsShould
 
         return trees
             .SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<SwitchExpressionSyntax>())
+            .Where(switchExpression => switchExpression.GoverningExpression is not TupleExpressionSyntax)
             .Where(switchExpression => switchExpression.Arms.Any(arm => NamesACaseOf(arm.Pattern, closed)))
             .SelectMany(switchExpression => switchExpression.Arms.Where(IsThrowingDiscard))
             .Select(arm => $"{arm.SyntaxTree.FilePath}({arm.GetLocation().GetLineSpan().StartLinePosition.Line + 1})");
