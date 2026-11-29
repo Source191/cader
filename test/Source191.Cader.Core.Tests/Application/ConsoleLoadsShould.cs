@@ -167,6 +167,51 @@ public sealed class ConsoleLoadsShould : IDisposable
     }
 
     [Fact]
+    public async Task ReportNoRowsBeforeTheSessionsArrive()
+    {
+        const string Billing = @"C:\Users\me\source\repos\Northwind.Billing";
+        const string Shipping = @"C:\Users\me\source\repos\Northwind.Shipping";
+        foreach (string repository in new[] { Billing, Shipping })
+        {
+            folders.WithDirectory(Path.Combine(repository, ".git", "objects"));
+            gitRuns.Answer(request => request.WorkingDirectory == new WorkingFolder.At(repository) && request.Arguments.Contains("--porcelain"), new ProcessResult(0, $"worktree {repository.Replace('\\', '/')}\nHEAD c\nbranch refs/heads/main\n", string.Empty));
+        }
+
+        TaskCompletionSource listingHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        claudeRuns.WhileRunning = _ => listingHeld.Task;
+        HeldRuns git = new(request => request.WorkingDirectory == new WorkingFolder.At(Shipping));
+        git.Attach(gitRuns);
+        ConsoleLoads loads = Loads();
+
+        Task<ViewInput> listing = loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
+        Task<ViewInput> scan = loads.ScanWorktreesAsync(LoadScope.WhatChanged, inputs, TestContext.Current.CancellationToken);
+        IReadOnlyList<WorktreeRowsPartial> beforeTheListing;
+        WorktreeRowsPartial onceListed;
+        try
+        {
+            await inputs.WhenReported(input => input is WorktreeRowsPartial { Count.Read: 2 }).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            beforeTheListing = [.. inputs.Reports.OfType<WorktreeRowsPartial>()];
+            listingHeld.TrySetResult();
+            await inputs.WhenReported(input => input is WorktreeRowsPartial { Rows.Count: > 0 }).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            onceListed = inputs.Reports.OfType<WorktreeRowsPartial>().First(input => input.Rows.Count > 0);
+        }
+        finally
+        {
+            listingHeld.TrySetResult();
+            git.OpenAll();
+        }
+
+        await listing;
+        await scan;
+        beforeTheListing.ShouldAllBe(input => input.Rows.Count == 0, "no row shows sessions from before the first listing");
+        beforeTheListing[^1].Count.ShouldBe(new ScanCount(2, 3), "the count needs no sessions");
+        onceListed.Count.ShouldBe(new ScanCount(2, 3), "Northwind.Billing's and Northwind.Orders' rows, held for the listing, come at once");
+        WorktreeRow row = onceListed.Rows.ShouldHaveSingleItem();
+        row.Path.ShouldBe(FolderPath.From(Worktree));
+        row.Session.ShouldBe(new WorktreeSession.Running(SessionId.From("81cdb0f9-1111"), Listed.As("fix-orders")));
+    }
+
+    [Fact]
     public async Task TimeTheScanWithoutTheWaitForTheListing()
     {
         TaskCompletionSource listingHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
