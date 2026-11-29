@@ -146,7 +146,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     /// </summary>
     private void ConfirmUpdate(IEffectContext context)
     {
-        switch (SelfUpdate.Decide(updates.Status, updates.Notes, ReleaseNotes.None))
+        switch (SelfUpdate.Decide(updates.Status, updates.Notes, updates.OwnNotes))
         {
             case UpdateDecision.Ask ask:
                 AskToUpdate(context, ask);
