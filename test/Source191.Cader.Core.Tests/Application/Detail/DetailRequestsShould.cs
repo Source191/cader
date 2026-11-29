@@ -10,8 +10,8 @@ public sealed class DetailRequestsShould
     {
         DetailRequests requests = new();
 
-        DetailRequest first = requests.Ask("fix-123");
-        DetailRequest second = requests.Ask("fix-123");
+        DetailRequest first = Started(requests.Ask("fix-123"));
+        DetailRequest second = Started(requests.Ask("fix-123"));
 
         (first.Number, second.Number).ShouldBe((1, 2));
         second.Key.ShouldBe("fix-123");
@@ -21,7 +21,7 @@ public sealed class DetailRequestsShould
     public void ShowAnAnswerForTheSelectedRow()
     {
         DetailRequests requests = new();
-        DetailRequest asked = requests.Ask("fix-123");
+        DetailRequest asked = Started(requests.Ask("fix-123"));
 
         requests.Accept(asked, Content("fix-123")).ShouldBeOfType<DetailAnswer.Show>().Content.Title.ShouldBe("fix-123");
     }
@@ -30,8 +30,8 @@ public sealed class DetailRequestsShould
     public void DropAnAnswerForARowNoLongerSelected()
     {
         DetailRequests requests = new();
-        DetailRequest first = requests.Ask("fix-123");
-        requests.Ask("invoice-pdf");
+        DetailRequest first = Started(requests.Ask("fix-123"));
+        requests.Moved("invoice-pdf");
 
         requests.Accept(first, Content("fix-123")).ShouldBeOfType<DetailAnswer.Dropped>();
     }
@@ -40,11 +40,12 @@ public sealed class DetailRequestsShould
     public void DropTheOldRowsAnswerOnceTheSelectionMoves()
     {
         DetailRequests requests = new();
-        DetailRequest first = requests.Ask("fix-123");
+        DetailRequest first = Started(requests.Ask("fix-123"));
 
-        DetailRequest moved = requests.Ask("invoice-pdf");
+        DetailStep.Rest rest = requests.Moved("invoice-pdf").ShouldBeOfType<DetailStep.Rest>();
 
         requests.Accept(first, Content("fix-123")).ShouldBeOfType<DetailAnswer.Dropped>();
+        DetailRequest moved = Started(requests.Rested(rest.Ticket));
         requests.Accept(moved, Content("invoice-pdf")).ShouldBeOfType<DetailAnswer.Show>().Content.Title.ShouldBe("invoice-pdf");
     }
 
@@ -52,8 +53,8 @@ public sealed class DetailRequestsShould
     public void DropAnAnswerOlderThanTheOneShown()
     {
         DetailRequests requests = new();
-        DetailRequest older = requests.Ask("Northwind.Orders-fix-123");
-        DetailRequest newer = requests.Ask("Northwind.Orders-fix-123");
+        DetailRequest older = Started(requests.Ask("Northwind.Orders-fix-123"));
+        DetailRequest newer = Started(requests.Ask("Northwind.Orders-fix-123"));
         requests.Accept(newer, Content("newer")).ShouldBeOfType<DetailAnswer.Show>();
 
         requests.Accept(older, Content("older")).ShouldBeOfType<DetailAnswer.Dropped>();
@@ -63,22 +64,79 @@ public sealed class DetailRequestsShould
     public void ShowNothingOnceNoRowIsSelected()
     {
         DetailRequests requests = new();
-        DetailRequest asked = requests.Ask("fix-123");
+        DetailRequest asked = Started(requests.Ask("fix-123"));
 
         requests.Cleared();
 
         requests.Accept(asked, Content("fix-123")).ShouldBeOfType<DetailAnswer.Dropped>();
     }
 
-    private static DetailContent Content(string title) => new(title, [], []);
-
     [Fact]
     public void DropAnAnswerThatArrivesTwice()
     {
         DetailRequests requests = new();
-        DetailRequest asked = requests.Ask("fix-123");
+        DetailRequest asked = Started(requests.Ask("fix-123"));
         requests.Accept(asked, Content("fix-123")).ShouldBeOfType<DetailAnswer.Show>();
 
         requests.Accept(asked, Content("fix-123")).ShouldBeOfType<DetailAnswer.Dropped>();
     }
+
+    [Fact]
+    public void ReadARowOnceTheSelectionHasRestedOnIt()
+    {
+        DetailRequests requests = new();
+
+        DetailStep.Rest rest = requests.Moved("fix-123").ShouldBeOfType<DetailStep.Rest>();
+
+        Started(requests.Rested(rest.Ticket)).Key.ShouldBe("fix-123");
+        DetailRequests.RestBeforeReading.ShouldBe(TimeSpan.FromMilliseconds(150));
+    }
+
+    [Fact]
+    public void ReadNothingForARestANewerMoveReplaced()
+    {
+        DetailRequests requests = new();
+        DetailStep.Rest passed = requests.Moved("fix-123").ShouldBeOfType<DetailStep.Rest>();
+        DetailStep.Rest stopped = requests.Moved("spike").ShouldBeOfType<DetailStep.Rest>();
+
+        requests.Rested(passed.Ticket).ShouldBeOfType<DetailStep.Wait>();
+        Started(requests.Rested(stopped.Ticket)).Key.ShouldBe("spike");
+    }
+
+    [Fact]
+    public void ReadARefreshAtOnceInPlaceOfTheRest()
+    {
+        DetailRequests requests = new();
+        DetailStep.Rest rest = requests.Moved("fix-123").ShouldBeOfType<DetailStep.Rest>();
+
+        Started(requests.Ask("fix-123")).Key.ShouldBe("fix-123");
+
+        requests.Rested(rest.Ticket).ShouldBeOfType<DetailStep.Wait>();
+    }
+
+    [Fact]
+    public void ReadNothingForARestOnceTheTabIsHidden()
+    {
+        DetailRequests requests = new();
+        DetailStep.Rest rest = requests.Moved("fix-123").ShouldBeOfType<DetailStep.Rest>();
+
+        requests.Hidden();
+
+        requests.Rested(rest.Ticket).ShouldBeOfType<DetailStep.Wait>();
+    }
+
+    [Fact]
+    public void ReadNothingForARestOnceNoRowIsSelected()
+    {
+        DetailRequests requests = new();
+        DetailStep.Rest rest = requests.Moved("fix-123").ShouldBeOfType<DetailStep.Rest>();
+
+        requests.Cleared();
+
+        requests.Rested(rest.Ticket).ShouldBeOfType<DetailStep.Wait>();
+    }
+
+    private static DetailRequest Started(DetailStep step) => step.ShouldBeOfType<DetailStep.Start>().Request;
+
+    private static DetailContent Content(string title) => new(title, [], []);
 }

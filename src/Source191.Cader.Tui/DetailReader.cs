@@ -125,7 +125,10 @@ internal abstract class DetailReader<TRow>
             }
 
             key = asked;
-            Read(row, requests.Ask(asked));
+            if (requests.Ask(asked) is DetailStep.Start start)
+            {
+                Read(row, start.Request);
+            }
         }
 
         public override void Release() => Dispose();

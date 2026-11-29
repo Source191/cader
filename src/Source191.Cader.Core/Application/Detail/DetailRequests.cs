@@ -7,6 +7,9 @@ namespace Source191.Cader.Application.Detail;
 /// </summary>
 public sealed class DetailRequests
 {
+    /// <summary>How long the selection rests on a row before its detail is read, so rows it only passes are never read.</summary>
+    public static readonly TimeSpan RestBeforeReading = TimeSpan.FromMilliseconds(150);
+
     /// <summary>The selection while no row is selected: no row's key equals it.</summary>
     private static readonly object NoRow = new();
 
@@ -14,8 +17,14 @@ public sealed class DetailRequests
     private int shown;
     private object selected = NoRow;
 
-    /// <summary>The selection moved to this row, the rows were refreshed, or its tab was shown again.</summary>
-    public DetailRequest Ask(object key)
+    /// <summary>The selection moved to this row: its detail is read once the selection has rested on it.</summary>
+    public DetailStep Moved(object key) => Ask(key);
+
+    /// <summary>The selection has rested for the rest's time: its row is read unless a newer move replaced it.</summary>
+    public DetailStep Rested(int ticket) => ticket > 0 ? Ask(selected) : new DetailStep.Wait();
+
+    /// <summary>The rows were refreshed or the tab was shown again: the row is read at once.</summary>
+    public DetailStep Ask(object key)
     {
         if (!Equals(key, selected))
         {
@@ -23,8 +32,11 @@ public sealed class DetailRequests
             shown = 0;
         }
 
-        return new DetailRequest(++asked, key);
+        return new DetailStep.Start(new DetailRequest(++asked, key));
     }
+
+    /// <summary>The tab was hidden: a rest still waiting reads nothing.</summary>
+    public void Hidden() => Cleared();
 
     /// <summary>No row is selected: every answer still on its way is dropped.</summary>
     public void Cleared() => selected = NoRow;
