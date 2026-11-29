@@ -13,11 +13,7 @@ public sealed class WindowsTerminal(IProcessRunner processes, ITerminalFragment 
 {
     public async Task OpenTabAsync(TabLaunch launch, CancellationToken cancellationToken)
     {
-        string executable = wt switch
-        {
-            ProgramLocation.Found found => found.Path,
-            ProgramLocation.Missing => throw new TerminalException("Windows Terminal (wt.exe) was not found on the PATH, so no tab can be opened."),
-        };
+        string executable = Wt();
         string shell = pwsh switch
         {
             ProgramLocation.Found found => found.Path,
@@ -32,6 +28,17 @@ public sealed class WindowsTerminal(IProcessRunner processes, ITerminalFragment 
             throw new TerminalException($"Windows Terminal could not open the tab: {result.StandardError.Trim()}");
         }
     }
+
+    /// <summary>The fragment is checked as the call is built, as for a tab, so a setup run while the console is open counts.</summary>
+    public WindowsTerminalCall ConsoleTab(string consoleExecutable, FolderPath startingDirectory) => new(
+        Wt(),
+        fragment.Exists ? WindowsTerminalArguments.ForConsoleProfileTab(startingDirectory) : WindowsTerminalArguments.ForConsoleTab(consoleExecutable, startingDirectory));
+
+    private string Wt() => wt switch
+    {
+        ProgramLocation.Found found => found.Path,
+        ProgramLocation.Missing => throw new TerminalException("Windows Terminal (wt.exe) was not found on the PATH, so no tab can be opened."),
+    };
 
     public Task<bool> FocusTabAsync(TerminalWindow window, string title, CancellationToken cancellationToken) => Task.Run(() => UiAutomationTabs.Select(window, title), cancellationToken);
 }

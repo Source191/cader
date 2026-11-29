@@ -19,7 +19,7 @@ Each task is red, green, refactor, with a commit per step.
 ## 3. Adapters and the update tabs
 
 - [x] 3.1 `WindowsTerminalArgumentsShould.OpenTheConsoleInTheCaderProfile`, `OpenTheConsoleByItsPathWithoutAProfile` (no `--title`, `--tabColor` or `--suppressApplicationTitle`) and `EscapeSemicolonsInTheConsoleTab`; `WindowsTerminalArguments.ForConsoleProfileTab` and `ForConsoleTab`. Verify they pass.
-- [ ] 3.2 `WindowsTerminalShould.AnswerTheConsoleTabInTheCaderProfileWhenTheFragmentExists`, `AnswerAPlainConsoleTabOtherwise` and `RefuseAConsoleTabWithoutWt`; `Ports\WindowsTerminalCall`, `IWindowsTerminal.ConsoleTab`, `FakeWindowsTerminal.ConsoleTab`. Verify they pass.
+- [x] 3.2 `WindowsTerminalShould.AnswerTheConsoleTabInTheCaderProfileWhenTheFragmentExists`, `AnswerAPlainConsoleTabOtherwise` and `RefuseAConsoleTabWithoutWt`; `Ports\WindowsTerminalCall`, `IWindowsTerminal.ConsoleTab`, `FakeWindowsTerminal.ConsoleTab`. Verify they pass.
 - [ ] 3.3 `TabScriptsShould.WaitUpgradeWithWingetAndOpenCaderInAFreshTab`, `UpdateAScriptInstallWithACopyOfItsInstallScript` (the success branch opens the fresh tab and exits; the failure branch keeps its hint) and the quoting facts; `TabScripts.Update` and `ScriptUpdate` take the terminal, `StartUpdateHandler` passes it (`StartUpdateHandlerShould` asserts the fresh tab's call). Verify they pass.
 - [ ] 3.4 Wire `ConsoleComposition` (one `PackagedReleaseNotes` for `WhatsNewOnStart` and `UpdateCheck`) and `tools\ReadmeScene\SceneHost`. Verify `dotnet build -c Debug`.
 

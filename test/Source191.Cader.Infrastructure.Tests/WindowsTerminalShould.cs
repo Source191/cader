@@ -9,7 +9,7 @@ public sealed class WindowsTerminalShould
 {
     private const string Wt = @"C:\Users\me\AppData\Local\Microsoft\WindowsApps\wt.exe";
     private const string Pwsh = @"C:\Program Files\PowerShell\7\pwsh.exe";
-    private const string Console = @"C:\Users\me\AppData\Local\Programs\Cader\cader.exe";
+    private const string ConsoleExecutable =@"C:\Users\me\AppData\Local\Programs\Cader\cader.exe";
     private static readonly FolderPath Home = FolderPath.From(@"C:\Users\me");
 
     private static readonly TabLaunch Launch = new("Title", TabPalette.Default[0], FolderPath.From(@"C:\repos\Northwind.Orders"), "Write-Host hi");
@@ -54,7 +54,7 @@ public sealed class WindowsTerminalShould
     {
         WindowsTerminal terminal = new(new FakeProcessRunner(), new FakeTerminalFragment().Installed(), new ProgramLocation.Found(Wt), new ProgramLocation.Found(Pwsh));
 
-        WindowsTerminalCall call = terminal.ConsoleTab(Console, Home);
+        WindowsTerminalCall call = terminal.ConsoleTab(ConsoleExecutable, Home);
 
         call.Executable.ShouldBe(Wt);
         call.Arguments.ShouldBe(WindowsTerminalArguments.ForConsoleProfileTab(Home));
@@ -65,10 +65,10 @@ public sealed class WindowsTerminalShould
     {
         WindowsTerminal terminal = new(new FakeProcessRunner(), new FakeTerminalFragment(), new ProgramLocation.Found(Wt), new ProgramLocation.Found(Pwsh));
 
-        WindowsTerminalCall call = terminal.ConsoleTab(Console, Home);
+        WindowsTerminalCall call = terminal.ConsoleTab(ConsoleExecutable, Home);
 
         call.Executable.ShouldBe(Wt);
-        call.Arguments.ShouldBe(WindowsTerminalArguments.ForConsoleTab(Console, Home));
+        call.Arguments.ShouldBe(WindowsTerminalArguments.ForConsoleTab(ConsoleExecutable, Home));
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class WindowsTerminalShould
     {
         WindowsTerminal terminal = new(new FakeProcessRunner(), new FakeTerminalFragment(), new ProgramLocation.Missing(), new ProgramLocation.Found(Pwsh));
 
-        Should.Throw<TerminalException>(() => terminal.ConsoleTab(Console, Home)).Message.ShouldBe("Windows Terminal (wt.exe) was not found on the PATH, so no tab can be opened.");
+        Should.Throw<TerminalException>(() => terminal.ConsoleTab(ConsoleExecutable, Home)).Message.ShouldBe("Windows Terminal (wt.exe) was not found on the PATH, so no tab can be opened.");
     }
 
     [Fact]
