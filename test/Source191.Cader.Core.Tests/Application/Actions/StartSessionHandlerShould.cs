@@ -29,6 +29,8 @@ public sealed class StartSessionHandlerShould
     private readonly FakeWindowsTerminal terminal = new();
     private readonly HeardProgress progress = new();
     private readonly LaunchHold hold = new();
+    private readonly InMemoryState store = new();
+    private readonly FakeProcessRegistry registry = new();
 
     private static LaunchPlan Plan => new(
         FolderPath.From(Repository), SessionName.From("Fix flaky tests"), new LaunchPlace.CurrentBranch(),
@@ -38,11 +40,10 @@ public sealed class StartSessionHandlerShould
     {
         get
         {
-            InMemoryState store = new();
             GitCli git = new(processes, "git", TimeProvider.System);
             FakeTimeProvider clock = new(Fixtures.Noon);
             LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, new WorktreeIncludeCopier(git), clock, progress, new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
-            OpenTabHandler tabs = new(store, new FakeProcessRegistry(), terminal, clock, new TabScripts(Claude, OwnExecutable));
+            OpenTabHandler tabs = new(store, registry, terminal, clock, new TabScripts(Claude, OwnExecutable));
 
             return new StartSessionHandler(service, tabs, terminal, new TabScripts(Claude, OwnExecutable), progress, hold);
         }
@@ -68,19 +69,48 @@ public sealed class StartSessionHandlerShould
         await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
         LaunchSteps steps = LaunchSteps.WithoutANewWorktree(Plan.Name);
-        heard.Select(step => step.Step).ShouldBe([LaunchStep.None, steps.Step(LaunchStage.StartingClaude), steps.Step(LaunchStage.FindingSession), steps.Step(LaunchStage.OpeningTab)]);
-        heard[^1].ShouldBe((new LaunchStep(Plan.Name, LaunchStage.OpeningTab, 3, 3, new LaunchBase.None()), 0));
+        heard.Select(step => step.Step).ShouldBe([LaunchStep.None, steps.Step(LaunchStage.StartingClaude), steps.Step(LaunchStage.OpeningTab)]);
+        heard[^1].ShouldBe((new LaunchStep(Plan.Name, LaunchStage.OpeningTab, 2, 2, new LaunchBase.None()), 0));
     }
 
     [Fact]
-    public async Task SayHowToOpenATabWhenTheNewSessionIsNotListedYet()
+    public async Task OpenTheTabFromTheJobId()
+    {
+        await Handler.HandleAsync(new StartSession(InANewWorktree), CancellationToken.None);
+
+        TabRegistration registration = (await store.ReadTabsAsync()).Single();
+        registration.Owner.ShouldBe(new TabOwner.ForJob(JobId.From("81cdb0f9")));
+        registration.Claim.ShouldBe(new TabClaim.Pending());
+        TabLaunch tab = terminal.Opened.Single();
+        tab.Title.ShouldBe("Fix flaky tests");
+        tab.StartingDirectory.ShouldBe(FolderPath.From(Worktree));
+        tab.Colour.ShouldBe(registration.Colour);
+        tab.Script.ShouldContain($"'claim-tab' '{registration.Id:N}'");
+        tab.Script.ShouldContain($"& '{Claude}' 'attach' '81cdb0f9'");
+    }
+
+    [Fact]
+    public async Task TakeAColourNoLiveTabUses()
+    {
+        DateTimeOffset started = Fixtures.Noon.AddMinutes(-5);
+        registry.Running(4000, started);
+        await store.WriteTabAsync(TabRegistration.Pending(new TabOwner.ForSession(SessionId.From("sess-2")), TabPalette.Default[0], started).ClaimedBy(4000, started));
+
+        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
+
+        outcome.ShouldBeOfType<StartSessionOutcome.StartedAndOpened>().Tab.ShouldBe(new OpenTabOutcome.Opened(Listed.As("Fix flaky tests"), TabPalette.Default[1].Name, ColourReused: false));
+        terminal.Opened.Single().Colour.ShouldBe(TabPalette.Default[1]);
+    }
+
+    [Fact]
+    public async Task OpenTheTabWhenTheJobIsNotListedYet()
     {
         processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, "[]", string.Empty));
 
         Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
-        outcome.ShouldBe(new StartSessionOutcome.NotListedYet("Fix flaky tests", JobId.From("81cdb0f9"), new BaseUpdate.Current()));
-        terminal.Opened.ShouldBeEmpty();
+        outcome.ShouldBe(new StartSessionOutcome.StartedAndOpened("Fix flaky tests", JobId.From("81cdb0f9"), new OpenTabOutcome.Opened(Listed.As("Fix flaky tests"), "Red", ColourReused: false), new BaseUpdate.Current()));
+        terminal.Opened.ShouldHaveSingleItem().Script.ShouldContain($"& '{Claude}' 'attach' '81cdb0f9'");
     }
 
     [Fact]
@@ -93,17 +123,6 @@ public sealed class StartSessionHandlerShould
         StartSessionOutcome.StartedAndOpened opened = outcome.ShouldBeOfType<StartSessionOutcome.StartedAndOpened>();
         opened.Update.ShouldBe(new BaseUpdate.NotFetched(RemoteBranch.From("origin/main"), $"git fetch origin +refs/heads/main:refs/remotes/origin/main failed: {Unreachable}"));
         terminal.Opened.ShouldHaveSingleItem();
-    }
-
-    [Fact]
-    public async Task CarryAFailedFetchOnASessionNotListedYet()
-    {
-        OriginCannotBeFetched();
-        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, "[]", string.Empty));
-
-        Outcome outcome = await Handler.HandleAsync(new StartSession(InANewWorktree), CancellationToken.None);
-
-        outcome.ShouldBeOfType<StartSessionOutcome.NotListedYet>().Update.ShouldBeOfType<BaseUpdate.NotFetched>().Base.ShouldBe(RemoteBranch.From("origin/main"));
     }
 
     private const string Unreachable = "fatal: unable to access 'https://github.com/northwind/Northwind.Orders.git/': Could not resolve host: github.com";

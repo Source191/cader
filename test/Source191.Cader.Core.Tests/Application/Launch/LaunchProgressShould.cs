@@ -25,9 +25,9 @@ public sealed class LaunchProgressShould
         LaunchSteps steps = LaunchSteps.WithoutANewWorktree(SessionName.From("fix-123"));
 
         progress.Report(steps.Step(LaunchStage.StartingClaude));
-        progress.Report(steps.Step(LaunchStage.FindingSession));
+        progress.Report(steps.Step(LaunchStage.OpeningTab));
 
-        progress.Latest.ShouldBe(steps.Step(LaunchStage.FindingSession));
+        progress.Latest.ShouldBe(steps.Step(LaunchStage.OpeningTab));
     }
 
     [Fact]

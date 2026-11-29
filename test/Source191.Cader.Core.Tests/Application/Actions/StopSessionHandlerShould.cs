@@ -2,6 +2,7 @@ using Source191.Cader.Adapters.Claude;
 using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Effects;
 using Source191.Cader.Application.Views;
+using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
 using static Source191.Cader.Core.Tests.Application.Actions.SessionTestData;
@@ -36,6 +37,20 @@ public sealed class StopSessionHandlerShould
 
         order.ShouldBe(["shell 4000 ended after 1 claude call"]);
         outcome.ShouldBe(new StopSessionOutcome.Stopped(Listed.As("fix-123"), TabClosed: true));
+    }
+
+    [Fact]
+    public async Task CloseTheTabOfASessionStartedMomentsAgo()
+    {
+        DateTimeOffset started = Fixtures.Noon.AddSeconds(-4);
+        registry.Running(4000, started);
+        await store.WriteTabAsync(TabRegistration.Pending(new TabOwner.ForJob(JobId.From("81cdb0f9")), TabPalette.Default[0], started).ClaimedBy(4000, started));
+
+        Outcome outcome = await Handler.HandleAsync(new StopSession(Job(Repository)), CancellationToken.None);
+
+        registry.EndedCleanly.ShouldBe([4000]);
+        outcome.ShouldBe(new StopSessionOutcome.Stopped(Listed.As("fix-123"), TabClosed: true));
+        (await store.ReadTabsAsync()).ShouldBeEmpty();
     }
 
     [Fact]

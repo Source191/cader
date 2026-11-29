@@ -18,7 +18,7 @@ public sealed class StopSessionHandler(IClaudeCli claude, SessionTabs tabs) : IE
             return new StopSessionOutcome.NotStopped(effect.Session.Name, refusal.Message);
         }
 
-        TabClosure closure = await tabs.CloseAsync(effect.Session.SessionId);
+        TabClosure closure = await tabs.CloseAsync(effect.Session);
 
         return new StopSessionOutcome.Stopped(effect.Session.Name, closure == TabClosure.Closed);
     }

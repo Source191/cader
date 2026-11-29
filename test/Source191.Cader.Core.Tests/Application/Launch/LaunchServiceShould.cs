@@ -13,14 +13,12 @@ public sealed class LaunchServiceShould
 {
     private const string Claude = @"C:\Users\me\.local\bin\claude.exe";
     private const string Started = "Starting background service…\nbackgrounded · 81cdb0f9 · Fix flaky tests (idle — send a prompt to start)\n";
-    private const string Listing = """[{"pid":1,"id":"81cdb0f9","cwd":"C:\\repos\\Northwind.Orders","kind":"background","startedAt":1,"sessionId":"sess-1","name":"Fix flaky tests","status":"idle","state":"blocked"}]""";
 
     private static readonly RepositoryChoice Repository = new("Northwind.Orders", FolderPath.From(@"C:\repos\Northwind.Orders"), IsRepository: true);
 
     private readonly FakeProcessRunner processes = new FakeProcessRunner()
         .AnswerAll(new ProcessResult(0, string.Empty, string.Empty))
         .Answer(request => request.FileName == Claude && request.Arguments.Contains("--bg"), new ProcessResult(0, Started, string.Empty))
-        .Answer(request => request.FileName == Claude && request.Arguments.Contains("agents"), new ProcessResult(0, Listing, string.Empty))
         .Answer(request => request.FileName == "git" && request.Arguments.Contains("symbolic-ref"), new ProcessResult(0, "origin/main\n", string.Empty));
 
     private readonly InMemoryState store = new();
@@ -190,7 +188,7 @@ public sealed class LaunchServiceShould
         processes.CapturedRequests.Single(request => request.Arguments.Contains("add")).Arguments[^1].ShouldBe("origin/main");
         processes.CapturedRequests.ShouldContain(request => request.Arguments.Contains("--bg"));
         (await store.ReadCreatedWorktreesAsync()).ShouldHaveSingleItem();
-        BaseUpdate.NotFetched notFetched = outcome.ShouldBeOfType<LaunchOutcome.Listed>().Update.ShouldBeOfType<BaseUpdate.NotFetched>();
+        BaseUpdate.NotFetched notFetched = outcome.ShouldBeOfType<LaunchOutcome.Started>().Update.ShouldBeOfType<BaseUpdate.NotFetched>();
         notFetched.Base.ShouldBe(RemoteBranch.From("origin/main"));
         notFetched.Reason.ShouldContain("Could not resolve host: github.com");
     }
@@ -213,43 +211,12 @@ public sealed class LaunchServiceShould
     }
 
     [Fact]
-    public async Task ReportTheListedSessionAfterAStart()
+    public async Task AnswerStartedWithoutListing()
     {
         LaunchOutcome outcome = await Service.LaunchAsync(CurrentBranch, CancellationToken.None);
 
-        LaunchOutcome.Listed listed = outcome.ShouldBeOfType<LaunchOutcome.Listed>();
-        listed.JobId.ShouldBe(JobId.From("81cdb0f9"));
-        listed.Session.SessionId.Value.ShouldBe("sess-1");
-    }
-
-    [Fact]
-    public async Task StillReportStartedWhenTheSessionIsNotListedYet()
-    {
-        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, "[]", string.Empty));
-
-        LaunchOutcome outcome = await Service.LaunchAsync(CurrentBranch, CancellationToken.None);
-
-        outcome.ShouldBe(new LaunchOutcome.NotListedYet(JobId.From("81cdb0f9"), new BaseUpdate.Current()));
-    }
-
-    [Fact]
-    public async Task ReportNotListedYetWhenTheListingFailsAfterTheStart()
-    {
-        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(1, string.Empty, "Couldn't reach the background service"));
-
-        LaunchOutcome outcome = await Service.LaunchAsync(CurrentBranch, CancellationToken.None);
-
-        outcome.ShouldBe(new LaunchOutcome.NotListedYet(JobId.From("81cdb0f9"), new BaseUpdate.Current()));
-    }
-
-    [Fact]
-    public async Task ReportNotListedYetWhenTheListingTimesOut()
-    {
-        processes.Throw(request => request.Arguments.Contains("agents"), new ProcessTimedOutException("claude", TimeSpan.FromSeconds(30)));
-
-        LaunchOutcome outcome = await Service.LaunchAsync(CurrentBranch, CancellationToken.None);
-
-        outcome.ShouldBe(new LaunchOutcome.NotListedYet(JobId.From("81cdb0f9"), new BaseUpdate.Current()));
+        outcome.ShouldBeOfType<LaunchOutcome.Started>().JobId.ShouldBe(JobId.From("81cdb0f9"));
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("agents"));
     }
 
     [Fact]
@@ -260,7 +227,7 @@ public sealed class LaunchServiceShould
 
         LaunchOutcome outcome = await service.LaunchAsync(CurrentBranch, CancellationToken.None);
 
-        outcome.ShouldBeOfType<LaunchOutcome.Listed>();
+        outcome.ShouldBeOfType<LaunchOutcome.Started>();
         Failed recorded = log.Snapshot().Select(timed => timed.Event).ShouldHaveSingleItem().ShouldBeOfType<Failed>();
         recorded.Site.ShouldBe(FailureSite.Effect);
         recorded.What.ShouldNotBeNull().ToString().ShouldBe(CodeName.For(typeof(LaunchService)).ToString());
@@ -315,7 +282,7 @@ public sealed class LaunchServiceShould
     {
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree);
 
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Fetch), LaunchStage.Fetching, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude, LaunchStage.FindingSession));
+        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Fetch), LaunchStage.Fetching, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
     }
 
     [Fact]
@@ -323,7 +290,7 @@ public sealed class LaunchServiceShould
     {
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree with { BeforeBranching = BeforeBranching.None });
 
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.None), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude, LaunchStage.FindingSession));
+        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.None), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
     }
 
     [Fact]
@@ -331,7 +298,7 @@ public sealed class LaunchServiceShould
     {
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(CurrentBranch);
 
-        reported.ShouldBe(Steps(LaunchSteps.WithoutANewWorktree(CurrentBranch.Name), LaunchStage.StartingClaude, LaunchStage.FindingSession));
+        reported.ShouldBe(Steps(LaunchSteps.WithoutANewWorktree(CurrentBranch.Name), LaunchStage.StartingClaude));
     }
 
     [Fact]
@@ -346,15 +313,14 @@ public sealed class LaunchServiceShould
         heard.Single(step => step.Stage == LaunchStage.Fetching).RunsBefore.ShouldBe(Index(requests, IsFetchFromOrigin));
         heard.Single(step => step.Stage == LaunchStage.CreatingWorktree).RunsBefore.ShouldBe(Index(requests, request => request.Arguments.Contains("add")));
         heard.Single(step => step.Stage == LaunchStage.StartingClaude).RunsBefore.ShouldBe(Index(requests, request => request.Arguments.Contains("--bg")));
-        heard.Single(step => step.Stage == LaunchStage.FindingSession).RunsBefore.ShouldBe(Index(requests, request => request.Arguments.Contains("agents")));
     }
 
     [Fact]
-    public async Task CarryItsStepsOnTheListedOutcome()
+    public async Task CarryItsStepsOnTheStartedOutcome()
     {
         LaunchOutcome outcome = await Service.LaunchAsync(NewWorktree with { BeforeBranching = BeforeBranching.Pull }, CancellationToken.None);
 
-        outcome.ShouldBeOfType<LaunchOutcome.Listed>().Steps.Step(LaunchStage.OpeningTab).ShouldBe(new LaunchStep(NewWorktree.Name, LaunchStage.OpeningTab, 5, 5, new LaunchBase.Remote(RemoteBranch.From("origin/main"))));
+        outcome.ShouldBeOfType<LaunchOutcome.Started>().Steps.Step(LaunchStage.OpeningTab).ShouldBe(new LaunchStep(NewWorktree.Name, LaunchStage.OpeningTab, 4, 4, new LaunchBase.Remote(RemoteBranch.From("origin/main"))));
     }
 
     [Fact]
@@ -364,7 +330,7 @@ public sealed class LaunchServiceShould
 
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree);
 
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude, LaunchStage.FindingSession));
+        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
     }
 
     [Fact]

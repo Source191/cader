@@ -40,7 +40,7 @@ public sealed class OpenTabHandlerShould
     }
 
     [Fact]
-    public async Task OpenATabForAJustStartedSessionThatIsNotARowYet()
+    public async Task OpenATabForASessionAnotherActionReopens()
     {
         OpenTabOutcome outcome = await Handler.OpenAsync(Job(), CancellationToken.None);
 
@@ -95,6 +95,18 @@ public sealed class OpenTabHandlerShould
 
         terminal.Opened.ShouldBeEmpty();
         terminal.Focused.Single().ShouldBe((new TerminalWindow.Owning(777), "Refund retry policy"));
+        outcome.ShouldBe(new OpenTabOutcome.SwitchedTo(Listed.As("Refund retry policy")));
+    }
+
+    [Fact]
+    public async Task SwitchToATabTheWizardOpenedForTheJob()
+    {
+        await Handler.OpenStartedAsync(JobId.From("81cdb0f9"), SessionName.From("Refund retry policy"), FolderPath.From(@"C:\repos\Northwind.Orders"), CancellationToken.None);
+
+        Outcome outcome = await Handler.HandleAsync(new OpenTabForSession(Job(), new LiveTab.None()), CancellationToken.None);
+
+        terminal.Opened.ShouldHaveSingleItem();
+        (await store.ReadTabsAsync()).ShouldHaveSingleItem().Owner.ShouldBe(new TabOwner.ForJob(JobId.From("81cdb0f9")));
         outcome.ShouldBe(new OpenTabOutcome.SwitchedTo(Listed.As("Refund retry policy")));
     }
 

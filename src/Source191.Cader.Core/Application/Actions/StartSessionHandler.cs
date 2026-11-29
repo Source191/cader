@@ -26,19 +26,19 @@ public sealed class StartSessionHandler(LaunchService service, OpenTabHandler ta
 
         return outcome switch
         {
-            LaunchOutcome.Listed listed => new StartSessionOutcome.StartedAndOpened(name, listed.JobId, await OpenTabAsync(listed, cancellationToken), listed.Update),
-            LaunchOutcome.NotListedYet notListed => new StartSessionOutcome.NotListedYet(name, notListed.JobId, notListed.Update),
+            LaunchOutcome.Started started => new StartSessionOutcome.StartedAndOpened(name, started.JobId, await OpenTabAsync(effect.Plan, started, cancellationToken), started.Update),
             LaunchOutcome.WorkspaceNotTrusted => await OpenTrustTabAsync(effect.Plan.Directory, cancellationToken),
             LaunchOutcome.Failed failed => new StartSessionOutcome.Failed(failed.Message),
             _ => throw new UnreachableException(),
         };
     }
 
-    private Task<OpenTabOutcome> OpenTabAsync(LaunchOutcome.Listed listed, CancellationToken cancellationToken)
+    /// <summary>From the plan and the job id alone, so the tab opens whether or not the supervisor lists the job yet.</summary>
+    private Task<OpenTabOutcome> OpenTabAsync(LaunchPlan plan, LaunchOutcome.Started started, CancellationToken cancellationToken)
     {
-        progress.Report(listed.Steps.Step(LaunchStage.OpeningTab));
+        progress.Report(started.Steps.Step(LaunchStage.OpeningTab));
 
-        return tabs.OpenAsync(listed.Session, cancellationToken);
+        return tabs.OpenStartedAsync(started.JobId, plan.Name, plan.Directory, cancellationToken);
     }
 
     private async Task<StartSessionOutcome> OpenTrustTabAsync(FolderPath directory, CancellationToken cancellationToken)

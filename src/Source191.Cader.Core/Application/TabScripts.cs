@@ -21,15 +21,16 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
     /// A session's tab: the shell claims the registration with its own $PID (so it outlives the short-lived claim-tab
     /// process), clears what the profile printed, then attaches full screen. A detach, a stop or a removal ends the attach
     /// with 0 (measured with CLI 2.1.312), so the shell exits and Windows Terminal closes the tab; a failed attach keeps the prompt.
+    /// Everything it needs is known once Claude Code answers a start with the job id, so a new session needs no listing first.
     /// </summary>
-    public TabLaunch Attach(Session.Background session, TabRegistration registration) => new(
-        Wording.Name(session.Name),
+    public TabLaunch Attach(JobId job, ListedName name, FolderPath directory, TabRegistration registration) => new(
+        Wording.Name(name),
         registration.Colour,
-        session.WorkingDirectory,
+        directory,
         string.Join('\n',
             $"{PowerShellScript.Invoke(consoleExecutable, ["claim-tab", registration.Id.ToString("N")])} $PID",
             "Clear-Host",
-            PowerShellScript.Invoke(claudeExecutable, ["attach", session.JobId.Value]),
+            PowerShellScript.Invoke(claudeExecutable, ["attach", job.Value]),
             "if ($LASTEXITCODE -eq 0) { exit }"));
 
     /// <summary>
