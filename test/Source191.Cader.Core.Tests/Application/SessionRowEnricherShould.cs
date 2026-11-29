@@ -69,14 +69,15 @@ public sealed class SessionRowEnricherShould : IDisposable
     }
 
     [Fact]
-    public async Task LookUpEachRowsBranch()
+    public async Task LookUpEachRowsRepositoryWithItsBranch()
     {
         AnswerGit(@"C:\repos\Northwind.Orders-fix", root: "C:/repos/Northwind.Orders-fix", commonDir: "C:/repos/Northwind.Orders/.git", branch: "fix");
         AnswerGit(@"C:\repos\Northwind.Orders-spike", root: "C:/repos/Northwind.Orders-spike", commonDir: "C:/repos/Northwind.Orders/.git", branch: string.Empty);
 
         await Enricher.EnrichAsync([Session(@"C:\repos\Northwind.Orders-fix"), Session(@"C:\repos\Northwind.Orders-spike")], CancellationToken.None);
         await hosts.WhenCalledAsync(1).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        hosts.Requests.Select(request => request.Branch.Value).ShouldBe(["fix"], "a detached head has no branch to look up");
+        hosts.Listings.ShouldBe([(new RemoteRepository.GitHub("northwind", "Northwind.Orders"), FolderPath.From(@"C:\repos\Northwind.Orders"))]);
+        remotes.CapturedRequests.Where(request => request.Arguments is ["reflog", ..]).Select(request => request.Arguments[^1]).ShouldBe(["refs/heads/fix"], "a detached head has no branch to look up");
     }
 
     [Fact]

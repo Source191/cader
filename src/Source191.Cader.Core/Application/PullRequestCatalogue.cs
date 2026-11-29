@@ -7,20 +7,27 @@ using System.Diagnostics;
 namespace Source191.Cader.Application;
 
 /// <summary>
-/// Each branch's pull requests, looked up per main checkout and branch and never waited for by a row: Find answers
-/// from what has already landed (Looking before the first answer), and RefreshStaleAsync starts a lookup for each
-/// branch whose answer is older than the window and has none running, keeping the old answer until the new one lands.
-/// A listed answer is kept for a minute; an unavailable one for three, so a signed-out CLI is not asked every minute
-/// per row. The origin remote and the branch's creation (git's reflog) are read again with each lookup, so a repository that moves host, or a branch made again under the same name, is followed. A refresh that
-/// starts at least one lookup is timed until its last lookup lands; one with nothing stale, or that only joins lookups
-/// already running, is not, so near-zero runs do not hide the real ones.
+/// Each branch's pull requests, looked up per main checkout with one listing of the repository's latest 100 pull
+/// requests and never waited for by a row: Find answers from what has already landed (Looking before the first answer),
+/// and RefreshStaleAsync starts a lookup for each repository with a branch on screen whose answer is older than the
+/// window and has none running, keeping the old answer until the new one lands. A listed answer is kept for a minute; an
+/// unavailable one for three, so a signed-out CLI is not asked every minute. A listing that holds exactly 100 may have
+/// left out an older branch's pull request, so an on-screen branch missing from it is looked up on its own, and that
+/// answer kept for fifteen minutes; a shorter listing holds every pull request the repository has. The origin remote is
+/// read again with each repository lookup, and each on-screen branch's creation (git's reflog) with it, so a repository
+/// that moves host, or a branch made again under the same name, is followed. A refresh that starts at least one lookup
+/// is timed until its last lookup lands; one with nothing stale, or that only joins lookups already running, is not, so
+/// near-zero runs do not hide the real ones.
 /// </summary>
 public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProvider clock, RefreshCounts refreshes) : IDisposable
 {
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan UnavailableWindow = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan BranchWindow = TimeSpan.FromMinutes(15);
 
-    private readonly ConcurrentDictionary<string, Answer> answers = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, RepositoryAnswer> repositories = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, BranchAnswer> branchAnswers = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, RecordedTime> created = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, Lazy<Task>> running = new(StringComparer.Ordinal);
 
     // A burst of rows becomes waves of four host processes rather than dozens at once.
@@ -31,69 +38,180 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
 
     private PullRequestLookup Find(FolderPath checkout, BranchName branch)
     {
-        if (!answers.TryGetValue(KeyOf(checkout, branch), out Answer? answer))
+        if (!repositories.TryGetValue(checkout.Key, out RepositoryAnswer? answer))
         {
             return new PullRequestLookup.Missing(PullRequestGap.Looking);
         }
 
         return answer switch
         {
-            { Listing: PullRequestListing.Listed listed } => ForBranch(listed, branch, answer.BranchCreated),
-            { Listing: PullRequestListing.Unavailable unavailable } => new PullRequestLookup.Missing(unavailable.Gap, answer.Host),
+            RepositoryAnswer.Listed listed when listed.Holds(branch) => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
+            RepositoryAnswer.Listed listed when !listed.MayLookUp(branch) => new PullRequestLookup.Missing(PullRequestGap.BranchNotGivenToAz, new LookupHost.Known(listed.Repository.Host)),
+            RepositoryAnswer.Listed { Full: false } listed => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
+            RepositoryAnswer.Listed listed => FromItsOwnLookup(checkout, branch, listed.Repository),
+            RepositoryAnswer.Unavailable unavailable => new PullRequestLookup.Missing(unavailable.Gap, unavailable.Host),
             _ => throw new UnreachableException(),
         };
     }
 
-    public Task RefreshStaleAsync(IEnumerable<(FolderPath Checkout, BranchName Branch)> branches)
+    /// <summary>A branch missing from a full listing: its own lookup's answer, or Looking until that lands.</summary>
+    private PullRequestLookup FromItsOwnLookup(FolderPath checkout, BranchName branch, RemoteRepository repository)
+    {
+        if (!branchAnswers.TryGetValue(KeyOf(checkout, branch), out BranchAnswer? answer))
+        {
+            return new PullRequestLookup.Missing(PullRequestGap.Looking);
+        }
+
+        return answer.Listing switch
+        {
+            PullRequestListing.Listed listed => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
+            PullRequestListing.Unavailable unavailable => new PullRequestLookup.Missing(unavailable.Gap, new LookupHost.Known(repository.Host)),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    public async Task RefreshStaleAsync(IEnumerable<(FolderPath Checkout, BranchName Branch)> branches)
     {
         long began = clock.GetTimestamp();
         DateTimeOffset now = clock.GetUtcNow();
+        List<Task<bool>> groups = [];
+        foreach (IGrouping<string, (FolderPath Checkout, BranchName Branch)> group in branches.GroupBy(pair => pair.Checkout.Key, StringComparer.Ordinal))
+        {
+            FolderPath checkout = group.First().Checkout;
+            BranchName[] onScreen = [.. group.Select(pair => pair.Branch).Distinct()];
+            if (repositories.TryGetValue(group.Key, out RepositoryAnswer? answer) && now - answer.At < answer.Kept)
+            {
+                groups.Add(LookUpMissingBranchesAsync(Task.CompletedTask, false, checkout, onScreen));
+                continue;
+            }
+
+            Lazy<Task> fresh = new(() => RefreshRepositoryAsync(checkout, onScreen));
+            Lazy<Task> lookup = running.GetOrAdd(group.Key, fresh);
+            groups.Add(LookUpMissingBranchesAsync(lookup.Value, ReferenceEquals(lookup, fresh), checkout, onScreen));
+        }
+
+        bool[] started = await Task.WhenAll(groups);
+        if (started.Any(startedOne => startedOne))
+        {
+            refreshes.Add(RefreshPart.PullRequestRefresh, clock.GetElapsedTime(began));
+        }
+    }
+
+    /// <summary>
+    /// Once the repository's answer is in, reads the creation of each on-screen branch that has none yet (one first
+    /// shown while the answer was fresh, or that joined a lookup another refresh started), then looks up on its own
+    /// each on-screen branch a full listing lacks whose own answer is older than fifteen minutes; true when this refresh
+    /// started the repository's lookup or any branch's.
+    /// </summary>
+    private async Task<bool> LookUpMissingBranchesAsync(Task repositoryLookup, bool startedRepository, FolderPath checkout, IReadOnlyList<BranchName> onScreen)
+    {
+        await repositoryLookup;
+        if (!repositories.TryGetValue(checkout.Key, out RepositoryAnswer? answer) || answer is not RepositoryAnswer.Listed listed)
+        {
+            return startedRepository;
+        }
+
+        foreach (BranchName branch in onScreen.Where(branch => !created.ContainsKey(KeyOf(checkout, branch))))
+        {
+            await ReadCreationOrNoneAsync(checkout, branch);
+        }
+
+        if (!listed.Full)
+        {
+            return startedRepository;
+        }
+
+        DateTimeOffset now = clock.GetUtcNow();
         List<Task> lookups = [];
-        bool startedOne = false;
-        foreach ((FolderPath checkout, BranchName branch) in branches.DistinctBy(pair => KeyOf(pair.Checkout, pair.Branch)))
+        bool startedBranch = false;
+        foreach (BranchName branch in onScreen.Where(branch => !listed.Holds(branch) && listed.MayLookUp(branch)))
         {
             string key = KeyOf(checkout, branch);
-            if (answers.TryGetValue(key, out Answer? answer) && now - answer.At < answer.Kept)
+            if (branchAnswers.TryGetValue(key, out BranchAnswer? own) && now - own.At < BranchWindow)
             {
                 continue;
             }
 
-            Lazy<Task> fresh = new(() => RefreshAsync(checkout, branch));
+            Lazy<Task> fresh = new(() => RefreshBranchAsync(checkout, listed.Repository, branch));
             Lazy<Task> lookup = running.GetOrAdd(key, fresh);
-            startedOne |= ReferenceEquals(lookup, fresh);
+            startedBranch |= ReferenceEquals(lookup, fresh);
             lookups.Add(lookup.Value);
         }
 
-        Task landed = Task.WhenAll(lookups);
+        await Task.WhenAll(lookups);
 
-        return startedOne ? TimedAsync(landed, began) : landed;
+        return startedRepository || startedBranch;
     }
 
-    private async Task TimedAsync(Task landed, long began)
-    {
-        await landed;
-        refreshes.Add(RefreshPart.PullRequestRefresh, clock.GetElapsedTime(began));
-    }
-
-    private static PullRequestLookup ForBranch(PullRequestListing.Listed listed, BranchName branch, RecordedTime branchCreated) =>
-        PullRequests.ForBranch([.. listed.PullRequests.Where(row => row.Branch == branch).Select(row => row.PullRequest)], branchCreated);
+    private static PullRequestLookup ForBranch(IReadOnlyList<BranchPullRequest> pullRequests, BranchName branch, RecordedTime branchCreated) =>
+        PullRequests.ForBranch([.. pullRequests.Where(row => row.Branch == branch).Select(row => row.PullRequest)], branchCreated);
 
     public void Dispose() => slots.Dispose();
 
     private static string KeyOf(FolderPath checkout, BranchName branch) => $"{checkout.Key}|{branch.Value}";
 
-    private async Task RefreshAsync(FolderPath checkout, BranchName branch)
+    private RecordedTime CreatedOf(FolderPath checkout, BranchName branch) =>
+        created.TryGetValue(KeyOf(checkout, branch), out RecordedTime? when) ? when : new RecordedTime.NotRecorded();
+
+    private async Task RefreshRepositoryAsync(FolderPath checkout, IReadOnlyList<BranchName> onScreen)
     {
-        string key = KeyOf(checkout, branch);
         try
         {
-            (PullRequestListing listing, LookupHost host) = await ListAsync(checkout, branch);
-            answers[key] = new Answer(listing, host, await CreatedAsync(checkout, branch), clock.GetUtcNow());
+            repositories[checkout.Key] = await ListAsync(checkout, onScreen);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // Nothing awaits a refresh started by a row, so a failure is kept as an answer the status line can explain.
-            answers[key] = new Answer(new PullRequestListing.Unavailable(PullRequestGap.Failed), new LookupHost.NotRead(), new RecordedTime.NotRecorded(), clock.GetUtcNow());
+            repositories[checkout.Key] = new RepositoryAnswer.Unavailable(PullRequestGap.Failed, new LookupHost.NotRead(), clock.GetUtcNow());
+        }
+        finally
+        {
+            running.TryRemove(checkout.Key, out _);
+        }
+    }
+
+    /// <summary>
+    /// The origin, then each on-screen branch's creation, then the host's listing in one of the four slots; the
+    /// creation is read before the listing so it is in place when the listing lands.
+    /// </summary>
+    private async Task<RepositoryAnswer> ListAsync(FolderPath checkout, IReadOnlyList<BranchName> onScreen)
+    {
+        string? url = await git.OriginUrlAsync(checkout.Value, CancellationToken.None);
+        if (url is null)
+        {
+            return new RepositoryAnswer.Unavailable(PullRequestGap.NoRemote, new LookupHost.NotRead(), clock.GetUtcNow());
+        }
+
+        if (!RemoteRepository.TryParse(url, out RemoteRepository? repository))
+        {
+            return new RepositoryAnswer.Unavailable(PullRequestGap.UnknownHost, new LookupHost.NotRead(), clock.GetUtcNow());
+        }
+
+        foreach (BranchName branch in onScreen)
+        {
+            await ReadCreationAsync(checkout, branch);
+        }
+
+        return await InASlotAsync(() => hosts.ListRepositoryAsync(repository, checkout, CancellationToken.None)) switch
+        {
+            PullRequestListing.Listed listed => new RepositoryAnswer.Listed(repository, listed.PullRequests, clock.GetUtcNow()),
+            PullRequestListing.Unavailable unavailable => new RepositoryAnswer.Unavailable(unavailable.Gap, new LookupHost.Known(repository.Host), clock.GetUtcNow()),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    /// <summary>One branch's own lookup, with its creation read again; the repository's parsed remote is reused, not read again.</summary>
+    private async Task RefreshBranchAsync(FolderPath checkout, RemoteRepository repository, BranchName branch)
+    {
+        string key = KeyOf(checkout, branch);
+        try
+        {
+            await ReadCreationAsync(checkout, branch);
+            branchAnswers[key] = new BranchAnswer(await InASlotAsync(() => hosts.ListAsync(repository, checkout, branch, CancellationToken.None)), clock.GetUtcNow());
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            branchAnswers[key] = new BranchAnswer(new PullRequestListing.Unavailable(PullRequestGap.Failed), clock.GetUtcNow());
         }
         finally
         {
@@ -101,27 +219,12 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         }
     }
 
-    /// <summary>The branch's creation as git's reflog records it; git's null (no record, or a failed read) leaves nothing out.</summary>
-    private async Task<RecordedTime> CreatedAsync(FolderPath checkout, BranchName branch) =>
-        await git.BranchCreatedAtAsync(checkout, branch, CancellationToken.None) is DateTimeOffset created ? new RecordedTime.At(created) : new RecordedTime.NotRecorded();
-
-    private async Task<(PullRequestListing Listing, LookupHost Host)> ListAsync(FolderPath checkout, BranchName branch)
+    private async Task<PullRequestListing> InASlotAsync(Func<Task<PullRequestListing>> list)
     {
-        string? url = await git.OriginUrlAsync(checkout.Value, CancellationToken.None);
-        if (url is null)
-        {
-            return (new PullRequestListing.Unavailable(PullRequestGap.NoRemote), new LookupHost.NotRead());
-        }
-
-        if (!RemoteRepository.TryParse(url, out RemoteRepository? repository))
-        {
-            return (new PullRequestListing.Unavailable(PullRequestGap.UnknownHost), new LookupHost.NotRead());
-        }
-
         await slots.WaitAsync();
         try
         {
-            return (await hosts.ListAsync(repository, checkout, branch, CancellationToken.None), new LookupHost.Known(repository.Host));
+            return await list();
         }
         finally
         {
@@ -129,8 +232,47 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         }
     }
 
-    private sealed record Answer(PullRequestListing Listing, LookupHost Host, RecordedTime BranchCreated, DateTimeOffset At)
+    /// <summary>A creation read outside a lookup, which nothing awaits: a git that cannot run records none.</summary>
+    private async Task ReadCreationOrNoneAsync(FolderPath checkout, BranchName branch)
     {
-        public TimeSpan Kept => Listing is PullRequestListing.Listed ? Window : UnavailableWindow;
+        try
+        {
+            await ReadCreationAsync(checkout, branch);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            created[KeyOf(checkout, branch)] = new RecordedTime.NotRecorded();
+        }
     }
+
+    /// <summary>The branch's creation as git's reflog records it; git's null (no record, or a failed read) leaves nothing out.</summary>
+    private async Task ReadCreationAsync(FolderPath checkout, BranchName branch) =>
+        created[KeyOf(checkout, branch)] = await git.BranchCreatedAtAsync(checkout, branch, CancellationToken.None) is DateTimeOffset when ? new RecordedTime.At(when) : new RecordedTime.NotRecorded();
+
+    /// <summary>A repository's last answer: its latest pull requests, or why the host could not list them.</summary>
+    private abstract record RepositoryAnswer(DateTimeOffset At)
+    {
+        public abstract TimeSpan Kept { get; }
+
+        public sealed record Listed(RemoteRepository Repository, IReadOnlyList<BranchPullRequest> PullRequests, DateTimeOffset At) : RepositoryAnswer(At)
+        {
+            public override TimeSpan Kept => Window;
+
+            /// <summary>Exactly a page: an older pull request may have been left out.</summary>
+            public bool Full => PullRequests.Count >= IPullRequests.RepositoryListingSize;
+
+            public bool Holds(BranchName branch) => PullRequests.Any(row => row.Branch == branch);
+
+            /// <summary>Whether the branch may be looked up on its own: az.cmd is never given a name that is not plain text for a batch file.</summary>
+            public bool MayLookUp(BranchName branch) => Repository is not RemoteRepository.AzureDevOps || BatchFileArgument.IsSafe(branch.Value);
+        }
+
+        public sealed record Unavailable(PullRequestGap Gap, LookupHost Host, DateTimeOffset At) : RepositoryAnswer(At)
+        {
+            public override TimeSpan Kept => UnavailableWindow;
+        }
+    }
+
+    /// <summary>A branch's own lookup, made only when a full listing lacks it.</summary>
+    private sealed record BranchAnswer(PullRequestListing Listing, DateTimeOffset At);
 }

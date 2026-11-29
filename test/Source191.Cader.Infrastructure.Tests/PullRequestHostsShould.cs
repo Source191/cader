@@ -28,6 +28,22 @@ public sealed class PullRequestHostsShould : IDisposable
         listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("gh")]
+    [InlineData(Az)]
+    public async Task SendEachRepositoryListingToItsHost(string expected)
+    {
+        RemoteRepository repository = expected == "gh" ? new RemoteRepository.GitHub("northwind", "Northwind.Orders") : new RemoteRepository.AzureDevOps("northwind", "Trading", "Northwind.Orders");
+        PullRequestHosts hosts = new(new GitHubPullRequests(processes, new ProgramLocation.Found("gh")), new AzureDevOpsPullRequests(processes, new ProgramLocation.Found(Az)));
+
+        PullRequestListing listing = await hosts.ListRepositoryAsync(repository, Checkout, CancellationToken.None);
+
+        processes.CapturedRequests.Single().ShouldSatisfyAllConditions(
+            request => request.FileName.ShouldBe(expected),
+            request => request.Arguments.ShouldContain("100"));
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldBeEmpty();
+    }
+
     [Fact]
     public void LocateAzCmdOnThePathAsAProgramLocation()
     {

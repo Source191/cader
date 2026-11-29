@@ -20,7 +20,7 @@ Most of the cost is in the programs it runs, not in its own process:
 
 - **The Sessions tab:** every 5 seconds it runs `claude agents --json --all` (about 1.6 to 2 seconds, and a Node process of about 190 MB while it runs), then reads git and the process table for each row.
 - **The Worktrees tab:** every 15 seconds while it is shown, it runs `git worktree list` in each repository under the roots, plus git's status and log for each worktree.
-- **Pull requests:** at most once a minute per branch, `gh` or `az` looks up the branch's pull request, four at a time.
+- **Pull requests:** at most once a minute per repository with a row on screen, `gh` or `az` lists its latest 100 pull requests, four at a time; a branch missing from a listing of exactly 100 is looked up on its own at most every 15 minutes.
 - **Cader itself:** about 35 MB of private memory, flat over hours (measured 29 October 2026). Memory is not worth chasing.
 
 So the first question is usually which child program, how often and how long, and the log answers that.

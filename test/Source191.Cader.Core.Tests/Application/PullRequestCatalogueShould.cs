@@ -13,6 +13,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
     private static readonly FolderPath Checkout = FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders");
     private static readonly RemoteRepository.GitHub Orders = new("northwind", "Northwind.Orders");
     private static readonly BranchName Fix = BranchName.From("fix-123");
+    private static readonly BranchName Spike = BranchName.From("spike-cache");
     private static readonly Head OnFix = new Head.OnBranch(Fix);
     private static readonly PullRequest Open = new(PullRequestHost.GitHub, 123, new Uri("https://github.com/northwind/Northwind.Orders/pull/123"), PullRequestState.Open, new DateTimeOffset(2026, 10, 20, 9, 0, 0, TimeSpan.Zero), new HeadCommit.NotRecorded(), new RecordedTime.NotRecorded());
     private static readonly PullRequest Merged = Open with { State = PullRequestState.Merged };
@@ -38,9 +39,29 @@ public sealed class PullRequestCatalogueShould : IDisposable
     }
 
     [Fact]
-    public void AnswerLookingBeforeTheFirstListing()
+    public async Task AnswerLookingBeforeTheRepositorysFirstAnswer()
     {
         catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking));
+        hosts.Hold();
+
+        Task refresh = catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+        await hosts.WhenCalledAsync(1).WaitAsync(Deadline, TestContext.Current.CancellationToken);
+
+        catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking));
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking));
+        hosts.Release();
+        await refresh;
+    }
+
+    [Fact]
+    public async Task AnswerNoneForABranchMissingFromAShortListing()
+    {
+        hosts.Answer(Orders, Others(12));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+
+        catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        hosts.Requests.ShouldBeEmpty("a listing of fewer than 100 holds every pull request the repository has");
     }
 
     [Fact]
@@ -49,19 +70,81 @@ public sealed class PullRequestCatalogueShould : IDisposable
         await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
 
         catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Found(Open));
-        catalogue.Find(Checkout, new Head.OnBranch(BranchName.From("spike-cache"))).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking), "a branch no row has asked for is not looked up");
+        catalogue.Find(Checkout, new Head.OnBranch(BranchName.From("spike-cache"))).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "the repository's answer holds every branch's pull requests");
     }
 
     [Fact]
-    public async Task AskForOneBranchAtATime()
+    public async Task LookUpABranchMissingFromAFullListing()
     {
-        BranchName spike = BranchName.From("spike-cache");
+        PullRequest older = Open with { Number = 12, CreatedAt = Open.CreatedAt.AddYears(-1) };
+        hosts.Answer(Orders, new PullRequestListing.Listed([.. Others(100).PullRequests, new BranchPullRequest(Spike, older)])).Hold();
 
-        await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"c:\users\me\source\repos\Northwind.Orders\"), spike)]);
+        Task refresh = catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+        await hosts.WhenCalledAsync(1).WaitAsync(Deadline, TestContext.Current.CancellationToken);
+        hosts.ReleaseOne();
+        await hosts.WhenCalledAsync(2).WaitAsync(Deadline, TestContext.Current.CancellationToken);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking), "spike's own lookup is still running");
+        hosts.Release();
+        await refresh;
 
-        hosts.Requests.ShouldBe([(Orders, Fix), (Orders, spike)], ignoreOrder: true);
+        hosts.Requests.ShouldBe([(Orders, Spike)]);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Found(older));
+    }
+
+    [Fact]
+    public async Task KeepThatBranchAnswerFifteenMinutes()
+    {
+        hosts.Answer(Orders, Others(100));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        clock.Advance(TimeSpan.FromSeconds(61));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+        hosts.Listings.Count.ShouldBe(2);
+        hosts.Requests.Count.ShouldBe(1, "an old branch's pull request seldom changes");
+
+        clock.Advance(TimeSpan.FromMinutes(14));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        hosts.Requests.Count.ShouldBe(2);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+    }
+
+    [Fact]
+    public async Task MatchAnUnsafeAzureBranchFromTheListingOnly()
+    {
+        RemoteRepository.AzureDevOps trading = new("northwind", "Trading", "Northwind.Orders");
+        BranchName halfOff = BranchName.From("fix/50%-off");
+        BranchName quoted = BranchName.From("say\"hi\"");
+        PullRequest fortyTwo = Open with { Host = PullRequestHost.AzureDevOps, Number = 42, CreatedAt = Open.CreatedAt.AddYears(1) };
+        processes.Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "https://dev.azure.com/northwind/Trading/_git/Northwind.Orders\n", string.Empty));
+        hosts.Answer(trading, new PullRequestListing.Listed([.. Others(99).PullRequests, new BranchPullRequest(halfOff, fortyTwo)]));
+
+        await catalogue.RefreshStaleAsync([(Checkout, halfOff), (Checkout, quoted)]);
+
+        hosts.Requests.ShouldBeEmpty("neither branch name may be given to az, though the listing is full");
+        catalogue.Find(Checkout, new Head.OnBranch(halfOff)).ShouldBe(new PullRequestLookup.Found(fortyTwo));
+        catalogue.Find(Checkout, new Head.OnBranch(quoted)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.BranchNotGivenToAz, new LookupHost.Known(PullRequestHost.AzureDevOps)));
+    }
+
+    [Fact]
+    public async Task LookUpARepositoryOnceForSeveralBranches()
+    {
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"c:\users\me\source\repos\Northwind.Orders\"), Spike), (Checkout, BranchName.From("refund-retry"))]);
+
+        hosts.Listings.ShouldBe([(Orders, Checkout)]);
+        hosts.Requests.ShouldBeEmpty("no branch is looked up on its own when the repository's answer is short");
+    }
+
+    [Fact]
+    public async Task FindEachBranchInItsRepositorysAnswer()
+    {
+        PullRequest spiking = Open with { Number = 124, Url = new Uri("https://github.com/northwind/Northwind.Orders/pull/124") };
+        hosts.Answer(Orders, new PullRequestListing.Listed([new BranchPullRequest(Fix, Open), new BranchPullRequest(Spike, spiking), new BranchPullRequest(Spike, Merged with { Number = 99 })]));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+
         catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Found(Open));
-        catalogue.Find(Checkout, new Head.OnBranch(spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Found(spiking), "the open one of spike's two wins");
     }
 
     [Fact]
@@ -79,15 +162,31 @@ public sealed class PullRequestCatalogueShould : IDisposable
     }
 
     [Fact]
-    public async Task KeepAnUnavailableAnswerForThreeMinutes()
+    public async Task KeepAnUnavailableRepositoryAnswerThreeMinutes()
     {
         hosts.Answer(Orders, new PullRequestListing.Unavailable(PullRequestGap.NotSignedIn));
-        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
 
         clock.Advance(TimeSpan.FromMinutes(2));
-        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
-
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
         hosts.Calls.Count.ShouldBe(1);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NotSignedIn, new LookupHost.Known(PullRequestHost.GitHub)), "every branch of the repository shares its answer");
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+
+        hosts.Listings.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ReadTheOriginOncePerRepositoryLookup()
+    {
+        hosts.Answer(Orders, Others(100));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike), (Checkout, BranchName.From("refund-retry"))]);
+
+        hosts.Requests.Count.ShouldBe(3, "each branch is missing from the full listing");
+        processes.CapturedRequests.Count(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"])).ShouldBe(1, "the branches' own lookups reuse the repository's remote");
     }
 
     [Fact]
@@ -110,7 +209,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
     public async Task RunAtMostFourLookupsAtOnce()
     {
         hosts.Hold();
-        (FolderPath, BranchName)[] twelve = [.. Enumerable.Range(1, 12).Select(number => (Checkout, BranchName.From($"fix-{number}")))];
+        (FolderPath, BranchName)[] twelve = [.. Enumerable.Range(1, 12).Select(number => (FolderPath.From($@"C:\Users\me\source\repos\Northwind.Service{number}"), Fix))];
 
         Task refresh = catalogue.RefreshStaleAsync(twelve);
         await hosts.WhenCalledAsync(4).WaitAsync(Deadline, TestContext.Current.CancellationToken);
@@ -243,9 +342,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
     [Fact]
     public async Task TimeOneRefreshThatStartsSeveralLookups()
     {
-        BranchName spike = BranchName.From("spike-cache");
-
-        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, spike)]);
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"C:\Users\me\source\repos\Northwind.Billing"), Spike)]);
 
         refreshes.Snapshot().Single().Durations.Runs.ShouldBe(1, "one refresh is one timed run however many lookups it starts");
     }
@@ -287,12 +384,35 @@ public sealed class PullRequestCatalogueShould : IDisposable
         catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "the branch was deleted and made again under the same name");
     }
 
+    [Fact]
+    public async Task ReadEachBranchsCreationWithItsRepositorysLookup()
+    {
+        hosts.Answer(Orders, new PullRequestListing.Listed([new BranchPullRequest(Fix, MergedBeforeTheBranch), new BranchPullRequest(Spike, MergedBeforeTheBranch)]));
+        processes.Answer(IsReflog, Reflog(MergedAt.AddHours(18)));
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+        ReflogsRead().ShouldBe(["refs/heads/fix-123"]);
+
+        clock.Advance(TimeSpan.FromSeconds(10));
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+
+        hosts.Listings.Count.ShouldBe(1, "the repository's answer is still fresh");
+        ReflogsRead().ShouldBe(["refs/heads/fix-123", "refs/heads/spike-cache"], "a branch first shown while its repository's answer is fresh has its creation read then");
+        catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "spike was made again after its pull request merged");
+    }
+
+    private IReadOnlyList<string> ReflogsRead() => [.. processes.CapturedRequests.Where(IsReflog).Select(request => request.Arguments[^1])];
+
     private static bool IsReflog(ProcessRequest request) => request.Arguments is ["reflog", ..];
 
     private static ProcessResult Reflog(DateTimeOffset created) =>
         new(0, $"fix-123@{{{created.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)}}}\tbranch: Created from origin/main\n", string.Empty);
 
     private static PullRequestListing.Listed Listing(PullRequest pullRequest) => new([new BranchPullRequest(Fix, pullRequest)]);
+
+    /// <summary>A listing of that many pull requests, each of another branch than fix-123 and spike-cache and newer than Open.</summary>
+    private static PullRequestListing.Listed Others(int count) =>
+        new([.. Enumerable.Range(1, count).Select(number => new BranchPullRequest(BranchName.From($"feature-{number}"), Merged with { Number = 1000 + number, CreatedAt = Merged.CreatedAt.AddMinutes(number) }))]);
 
     public void Dispose()
     {

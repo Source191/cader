@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace Source191.Cader.Adapters.PullRequests;
 
 /// <summary>
-/// Lists one branch's pull requests in an Azure DevOps repository with
+/// Lists an Azure DevOps repository's latest pull requests, or one branch's, with
 /// <see href="https://learn.microsoft.com/cli/azure/repos/pr">az repos pr list</see>, run through the full path of az.cmd
 /// (missing when it is not on the PATH). The only place az's words are read: its login hints are not signed in, a missing
 /// <see href="https://learn.microsoft.com/azure/devops/cli/">azure-devops extension</see> is a missing CLI, anything else failed. Every argument is a fixed flag, a name the Domain
@@ -25,15 +25,23 @@ public sealed class AzureDevOpsPullRequests(IProcessRunner processes, ProgramLoc
         _ => throw new UnreachableException(),
     };
 
-    private async Task<PullRequestListing> ListAsync(string executable, RemoteRepository.AzureDevOps repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken)
+    /// <summary>The repository's latest pull requests in every state, each row carrying its own branch, so no branch is given to az.</summary>
+    public Task<PullRequestListing> ListRepositoryAsync(RemoteRepository.AzureDevOps repository, FolderPath checkout, CancellationToken cancellationToken) => az switch
     {
-        if (!BatchFileArgument.IsSafe(branch.Value))
-        {
-            return new PullRequestListing.Unavailable(PullRequestGap.BranchNotGivenToAz);
-        }
+        ProgramLocation.Found found => RunAsync(found.Path, repository, checkout, [], IPullRequests.RepositoryListingSize, cancellationToken),
+        ProgramLocation.Missing => Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(PullRequestGap.CliMissing)),
+        _ => throw new UnreachableException(),
+    };
 
-        ProcessRequest request = new(executable, ["repos", "pr", "list", "--org", $"https://dev.azure.com/{repository.Organisation}", "--project", repository.Project, "--repository", repository.Name, "--source-branch", branch.Value, "--status", "all", "--top", "20", "--output", "json"], new WorkingFolder.At(checkout.Value));
-        return await CliListing.RunAsync(processes, request, result => result.ExitCode == 0 ? PullRequestListingJson.Rows(result.StandardOutput, item => Row(item, repository)) : new PullRequestListing.Unavailable(Gap(result.StandardError)), cancellationToken);
+    private Task<PullRequestListing> ListAsync(string executable, RemoteRepository.AzureDevOps repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken) =>
+        BatchFileArgument.IsSafe(branch.Value)
+            ? RunAsync(executable, repository, checkout, ["--source-branch", branch.Value], 20, cancellationToken)
+            : Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(PullRequestGap.BranchNotGivenToAz));
+
+    private Task<PullRequestListing> RunAsync(string executable, RemoteRepository.AzureDevOps repository, FolderPath checkout, IReadOnlyList<string> narrowing, int top, CancellationToken cancellationToken)
+    {
+        ProcessRequest request = new(executable, ["repos", "pr", "list", "--org", $"https://dev.azure.com/{repository.Organisation}", "--project", repository.Project, "--repository", repository.Name, .. narrowing, "--status", "all", "--top", top.ToString(CultureInfo.InvariantCulture), "--output", "json"], new WorkingFolder.At(checkout.Value));
+        return CliListing.RunAsync(processes, request, result => result.ExitCode == 0 ? PullRequestListingJson.Rows(result.StandardOutput, item => Row(item, repository)) : new PullRequestListing.Unavailable(Gap(result.StandardError)), cancellationToken);
     }
 
     private static PullRequestGap Gap(string words) => words switch
