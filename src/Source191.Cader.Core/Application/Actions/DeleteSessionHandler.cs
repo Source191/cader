@@ -24,7 +24,7 @@ public sealed class DeleteSessionHandler(IClaudeCli claude, IGit git, ICreatedWo
             return new DeleteSessionOutcome.NotDeleted(session.Name, refusal.Message, TabClosed: false);
         }
 
-        bool tabClosed = await tabs.CloseAsync(session.SessionId) == TabClosure.Closed;
+        bool tabClosed = await tabs.CloseAsync(session) == TabClosure.Closed;
 
         return await RemoveWorktreeAsync(session, forced, tabClosed, cancellationToken);
     }

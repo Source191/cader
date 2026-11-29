@@ -22,7 +22,7 @@ public sealed class RenameSessionHandler(IClaudeCli claude, ITranscripts transcr
             return new RenameSessionOutcome.NoMessages(session.Name);
         }
 
-        TabRegistration? earlier = new TabRegistrations(await registrations.ReadTabsAsync()).For(session.SessionId) is [TabRegistration first, ..] ? first : null;
+        TabRegistration? earlier = new TabRegistrations(await registrations.ReadTabsAsync()).For(session) is [TabRegistration first, ..] ? first : null;
         try
         {
             await claude.RemoveAsync(session.JobId, cancellationToken);
@@ -32,7 +32,7 @@ public sealed class RenameSessionHandler(IClaudeCli claude, ITranscripts transcr
             return new RenameSessionOutcome.NotRemoved(session.Name, refusal.Message);
         }
 
-        bool tabClosed = await tabs.CloseAsync(session.SessionId) == TabClosure.Closed;
+        bool tabClosed = await tabs.CloseAsync(session) == TabClosure.Closed;
         ResumeResult renamed = await claude.ResumeBackgroundAsync(session.SessionId, session.WorkingDirectory, new ListedName.Named(newName), cancellationToken);
         if (renamed is ResumeResult.Continued)
         {

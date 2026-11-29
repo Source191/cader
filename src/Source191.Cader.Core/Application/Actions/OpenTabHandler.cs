@@ -26,7 +26,7 @@ public sealed class OpenTabHandler(ITabRegistry tabs, IProcessRegistry processes
     {
         DateTimeOffset now = clock.GetUtcNow();
         IReadOnlyList<TabRegistration> stored = await tabs.ReadTabsAsync();
-        IReadOnlyList<TabRegistration> earlier = new TabRegistrations(stored).For(session.SessionId);
+        IReadOnlyList<TabRegistration> earlier = new TabRegistrations(stored).For(session);
         foreach (TabRegistration registration in earlier)
         {
             await tabs.RemoveTabAsync(registration.Id);
@@ -49,7 +49,7 @@ public sealed class OpenTabHandler(ITabRegistry tabs, IProcessRegistry processes
     /// </summary>
     private async Task<OpenTabOutcome> SwitchToTabAsync(Session.Background session, CancellationToken cancellationToken)
     {
-        TabRegistration? registration = new TabRegistrations(await tabs.ReadTabsAsync()).For(session.SessionId) is [TabRegistration first, ..] ? first : null;
+        TabRegistration? registration = new TabRegistrations(await tabs.ReadTabsAsync()).For(session) is [TabRegistration first, ..] ? first : null;
         if (registration is null || !registration.IsLive(clock.GetUtcNow(), processes))
         {
             return await OpenAsync(session, cancellationToken);

@@ -6,7 +6,7 @@ namespace Source191.Cader.Core.Tests.Application.Actions;
 
 public sealed class SessionTabsShould
 {
-    private static readonly SessionId Session = SessionId.From("sess-1");
+    private static readonly Session.Background Session = SessionTestData.Job(SessionTestData.Worktree);
 
     private readonly InMemoryState store = new();
     private readonly FakeProcessRegistry processes = new FakeProcessRegistry().Running(4000, Fixtures.Noon.AddMinutes(-5)).Running(4100, Fixtures.Noon.AddMinutes(-2));
@@ -16,8 +16,8 @@ public sealed class SessionTabsShould
     [Fact]
     public async Task EndEveryLiveShellAndForgetTheRegistrations()
     {
-        await store.WriteTabAsync(Registration(Session, Fixtures.Noon.AddMinutes(-6)).ClaimedBy(4000, Fixtures.Noon.AddMinutes(-5)));
-        await store.WriteTabAsync(Registration(Session, Fixtures.Noon.AddMinutes(-3)).ClaimedBy(4100, Fixtures.Noon.AddMinutes(-2)));
+        await store.WriteTabAsync(Registration(Session.SessionId, Fixtures.Noon.AddMinutes(-6)).ClaimedBy(4000, Fixtures.Noon.AddMinutes(-5)));
+        await store.WriteTabAsync(Registration(Session.SessionId, Fixtures.Noon.AddMinutes(-3)).ClaimedBy(4100, Fixtures.Noon.AddMinutes(-2)));
 
         TabClosure closure = await Tabs.CloseAsync(Session);
 
@@ -29,7 +29,7 @@ public sealed class SessionTabsShould
     [Fact]
     public async Task ForgetAPendingRegistrationWithoutEndingAnything()
     {
-        await store.WriteTabAsync(Registration(Session, Fixtures.Noon.AddSeconds(-10)));
+        await store.WriteTabAsync(Registration(Session.SessionId, Fixtures.Noon.AddSeconds(-10)));
 
         TabClosure closure = await Tabs.CloseAsync(Session);
 
