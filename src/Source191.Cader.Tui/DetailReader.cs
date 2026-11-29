@@ -1,6 +1,7 @@
 using Source191.Cader.Application;
 using Source191.Cader.Application.Detail;
 using Source191.Cader.Application.Diagnostics;
+using System.Diagnostics;
 using Terminal.Gui.App;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
@@ -9,10 +10,12 @@ namespace Source191.Cader.Tui;
 
 /// <summary>
 /// A tab's detail pane under its table and the lifecycle of what it shows: the selected row's detail is asked for while the tab
-/// is shown (a hidden tab draws nothing of its own, or it lands on top of the shown one), when the selection moved or for every
-/// refresh, read off the UI thread and shown there unless a newer answer or another row came first. A tab with no pane has the
-/// <see cref="None"/> reader, which does nothing; the pane's has its source, the order of its requests and the token that
-/// drops a read still running when the tab is disposed.
+/// is shown (a hidden tab draws nothing of its own, or it lands on top of the shown one), once the selection has rested on a row
+/// (a timeout on the UI thread, removed when the selection moves again, the tab is hidden or disposed) or at once for every
+/// refresh, one read at a time as <see cref="DetailRequests"/> answers, read off the UI thread and shown there unless another
+/// row is selected by then. A tab with no pane has the <see cref="None"/> reader, which does nothing; the pane's has
+/// its source, the order of its requests and the token that drops a read still running when the tab is disposed, the only
+/// thing that stops one.
 /// </summary>
 internal abstract class DetailReader<TRow>
 {
@@ -84,6 +87,12 @@ internal abstract class DetailReader<TRow>
         /// <summary>The key of the row whose detail was last asked for, or <see cref="askAgain"/>.</summary>
         private object key;
 
+        /// <summary>The selected row as last handed in, or none.</summary>
+        private TRow? selectedRow;
+
+        /// <summary>The timeout that ends the selection's rest, or none.</summary>
+        private object? resting;
+
         public Reading(IDetailSource<TRow> source, TableView table, IApplication app, DiagnosticLog log, Heartbeat heartbeat, ITabHost host)
         {
             this.source = source;
@@ -107,49 +116,120 @@ internal abstract class DetailReader<TRow>
         {
             if (!shown)
             {
+                StopResting();
+                requests.Hidden();
                 return;
             }
 
             if (selected is not TRow row)
             {
+                StopResting();
+                selectedRow = default;
                 requests.Cleared();
                 key = askAgain;
                 pane.Show(DetailContent.Empty);
                 return;
             }
 
+            // The newest copy of the selected row, which a held request or a rest reads when it starts.
+            selectedRow = row;
             object asked = source.KeyOf(row);
             if (!refreshed && Equals(asked, key))
             {
                 return;
             }
 
+            // A refresh, the tab shown again or the first row after none reads at once; the selection moving on waits for it to rest.
+            bool atOnce = refreshed || ReferenceEquals(key, askAgain);
             key = asked;
-            Read(row, requests.Ask(asked));
+            Follow(atOnce ? requests.Ask(asked) : requests.Moved(asked));
         }
 
         public override void Release() => Dispose();
 
         public void Dispose()
         {
+            StopResting();
             lifetime.Cancel();
             lifetime.Dispose();
         }
 
-        /// <summary>Reads one request's detail off the UI thread and shows it there, unless a newer answer or another row came first.</summary>
+        /// <summary>Starts what the requests answer: a read of the selected row now, or nothing yet.</summary>
+        private void Follow(DetailStep step)
+        {
+            switch (step)
+            {
+                case DetailStep.Start start when selectedRow is TRow row:
+                    Read(row, start.Request);
+                    break;
+                case DetailStep.Rest rest:
+                    RestThen(rest.Ticket);
+                    break;
+                case DetailStep.Start:
+                case DetailStep.Wait:
+                    break;
+                default:
+                    throw new UnreachableException();
+            }
+        }
+
+        /// <summary>Hands the rest back to the requests once the selection has rested, on the UI thread, in place of a rest still waiting.</summary>
+        private void RestThen(int ticket)
+        {
+            StopResting();
+            resting = app.AddTimeout(DetailRequests.RestBeforeReading, () =>
+            {
+                resting = null;
+                if (!lifetime.IsCancellationRequested)
+                {
+                    Follow(requests.Rested(ticket));
+                }
+
+                return false;
+            });
+        }
+
+        private void StopResting()
+        {
+            if (resting is { } timer)
+            {
+                app.RemoveTimeout(timer);
+                resting = null;
+            }
+        }
+
+        /// <summary>
+        /// Reads one request's detail off the UI thread and shows it there, unless another row is selected by then;
+        /// its end, answered or not, starts the request held meanwhile.
+        /// </summary>
         private void Read(TRow row, DetailRequest request)
         {
             CancellationToken token = lifetime.Token;
             Task.Run(async () =>
             {
                 DetailAnswer read = await Attempt.RunAsync<DetailAnswer>(log, FailureSite.Load, CodeName.For(typeof(DetailContent)), () => ReadAsync(row, token), _ => new DetailAnswer.Dropped());
-                if (read is not DetailAnswer.Show { Content: DetailContent content } || token.IsCancellationRequested)
+                if (token.IsCancellationRequested)
                 {
                     return;
                 }
 
-                app.Invoke(() => heartbeat.Mark(CodeName.For(typeof(DetailContent)), () => Show(request, content)));
+                app.Invoke(() => heartbeat.Mark(CodeName.For(typeof(DetailContent)), () => Ended(request, read)));
             }, token);
+        }
+
+        private void Ended(DetailRequest request, DetailAnswer read)
+        {
+            if (lifetime.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (read is DetailAnswer.Show { Content: DetailContent content })
+            {
+                Show(request, content);
+            }
+
+            Follow(requests.Ended());
         }
 
         /// <summary>The row's detail as read, or dropped when the tab was disposed while it was being read.</summary>
@@ -167,7 +247,7 @@ internal abstract class DetailReader<TRow>
 
         private void Show(DetailRequest request, DetailContent content)
         {
-            if (lifetime.IsCancellationRequested || requests.Accept(request, content) is not DetailAnswer.Show shown)
+            if (requests.Accept(request, content) is not DetailAnswer.Show shown)
             {
                 return;
             }

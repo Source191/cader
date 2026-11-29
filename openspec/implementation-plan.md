@@ -43,7 +43,7 @@ The fifteen open OpenSpec changes are built as one stack of pull requests, botto
 
 **How it feels**
 
-- [ ] **Step 13:** `detail-pane-reads-less`. Opus 5.5, medium.
+- [x] **Step 13:** `detail-pane-reads-less`. Opus 5.5, medium.
 - [ ] **Step 14:** `faster-start`. Opus 5.5, medium. The owner starts a scratch build from a clean environment and sees the screen appear before `claude --version` answers, and with the version at once on the second start.
 - [ ] **Step 15:** `open-new-session-tab-sooner`. Opus 5.5, high.
 - [ ] **Checkpoint D:** the owner runs the manual checks `CONTRIBUTING.md` asks for tabs and attach, in a real Windows Terminal.

@@ -42,7 +42,7 @@ One Windows Terminal tab with three tabs of its own; Left and Right step between
 - **Settings row:** Cader's version and memory, and Claude Code's version, with a warning when it is below 2.1.309. A newer release shows here too.
 - **Status line:** under the settings row while an action runs or has something to say; ✕ closes it, and a success clears itself after ten seconds.
 - **Counts:** beside the tab titles, how many sessions are in each state, and the automated runs (Agent SDK and `claude -p`) with their memory.
-- **Detail pane:** under the table, what the selected row does not show.
+- **Detail pane:** under the table, what the selected row does not show, read once the selection stops on a row.
 - **Key bar:** the keys for the selected row; click one to press it.
 
 ### The Sessions tab

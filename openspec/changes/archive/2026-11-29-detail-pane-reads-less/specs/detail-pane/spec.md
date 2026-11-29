@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Detail never delays the listing
-Reading a row's detail SHALL run off the UI thread, for the selected row only and only while its tab is shown, once the selection has rested on the row for 150 ms and after each refresh, and SHALL NOT delay a refresh of the table; a detail that arrives after the selection has moved on, or after a newer detail has been shown, SHALL be dropped. A worktree's facts that do not depend on each other SHALL be read at the same time.
+Reading a row's detail SHALL run off the UI thread, for the selected row only and only while its tab is shown, once the selection has rested on the row for 150 ms, and at once after each refresh and when its tab is shown again, and SHALL NOT delay a refresh of the table; a detail that arrives after the selection has moved on, or after a newer detail has been shown, SHALL be dropped. A worktree's facts that do not depend on each other SHALL be read at the same time.
 
 #### Scenario: Slow git
 - **WHEN** the merge check for the selected worktree takes four seconds

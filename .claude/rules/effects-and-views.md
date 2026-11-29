@@ -58,6 +58,7 @@ How a view, a key, an effect and their words fit together. Read this before plan
 - **What fails when a piece is missing:** `EffectDispatcherShould`, `DialogEffectsShould` and `ScreenLoopShould`; `HandlersShould` fails for a handler with no `<Name>Should` class.
 - **Keys and columns are data in `Wording`:** a `KeyHelp` list per view (`SessionsKeys`, `WorktreesKeys`, `ConfigKeys`; `KeyHelp.HelpOnly` for a key only the help lists, such as the tab keys in `TabKeyHelp`) and a `ColumnHelp` list (`SessionsColumns`, `WorktreesColumns`, `ConfigColumns`, which also name the columns).
 - **The help and every tooltip** are generated from those lists, so a new key or column is one line there. `KeyHelpParityShould` presses every listed key on a loaded table and fails for one nothing answers; the tab keys answer through `TabKeys` and `<` and `>` through `ScrollKeys`.
+- **Tab and scroll keys:** Left and Right (`TabKeys.TryFor`) step between tabs as `NextTab` and `PreviousTab`; `SelectTab` is only Esc and a click on a title. `<` and `>` (`ScrollKeys.TryFor`) scroll a table's columns (`ColumnSizing.Scroll`; why not Shift+arrows: `docs\verified-facts\console-screen.md`).
 - **Folders to other tools:** a row's folder goes out through `c` (copy, `IClipboard` over Terminal.Gui's clipboard, `Tui\ScreenClipboard`), `f` (editor, `IEditorLocator` finding a preset's real executable as a `ProgramLocation`) and `s` (solution, `IDesktop` opening a file with its associated application), each an effect with a handler.
 
 ## Wording
