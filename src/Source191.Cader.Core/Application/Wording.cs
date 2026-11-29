@@ -349,8 +349,11 @@ public static partial class Wording
         };
     }
 
-    /// <summary>What the update tab says when winget upgrade fails, under winget's own message.</summary>
-    public static string UpdateFailedHint => "Cader: the upgrade failed. If winget says a file is in use, quit every Cader that is still open; if it found no newer package, winget may not have this release yet. Then press U in Cader again.";
+    /// <summary>What a winget install's update tab says when winget upgrade fails, under winget's own message.</summary>
+    public static string WingetUpdateFailedHint => "Cader: the upgrade failed. If winget says a file is in use, quit every Cader that is still open; if it found no newer package, winget may not have this release yet. Then press U in Cader again.";
+
+    /// <summary>What a script install's update tab says when the install script fails, under the script's own sentence.</summary>
+    public static string ScriptUpdateFailedHint => "Cader: the update failed. If it says Cader is running, quit every Cader that is still open, then press U in Cader again, or run the install command from the README.";
 
     public static string WizardTitle(WizardState wizard) => wizard.Origin switch
     {
@@ -616,6 +619,7 @@ public static partial class Wording
             StatusMessage.UpToDate => "This is the newest release.",
             StatusMessage.NewerReleaseFound found => $"Version {found.Version} is available: press U to see what changed.",
             StatusMessage.UpdateCheckOff => "The update check is off, or this is a development build; nothing to update to.",
+            StatusMessage.LocalBuild => @"This is a local build: rerun tools\install-local.ps1 to update it.",
             StatusMessage.Kept => "Kept.",
             StatusMessage.NothingToResume => "Nothing to resume.",
             StatusMessage.NoSessionNeedsInput => "No session needs input.",

@@ -56,7 +56,7 @@ public sealed class StartUpdateHandlerShould
         tab.Title.ShouldBe("Update Cader");
         tab.Script.ShouldContain($"Copy-Item -LiteralPath '{ScriptFolder}\\install.ps1' -Destination $installer");
         tab.Script.ShouldContain($"& '{PowerShell}' '-NoProfile' '-ExecutionPolicy' 'Bypass' '-File' $installer '-SkipPrerequisites'\n");
-        tab.Script.ShouldNotContain("winget");
+        tab.Script.ShouldNotContain("'upgrade'");
         outcome.ShouldBe(new UpdateStartedOutcome("0.22.0"));
     }
 

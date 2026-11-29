@@ -9,18 +9,14 @@ namespace Source191.Cader.Adapters.Packages;
 /// The versions winget can install, read from the package's manifest folders in the
 /// <see href="https://github.com/microsoft/winget-pkgs">winget community repository</see> through GitHub's
 /// <see href="https://docs.github.com/rest/repos/contents">contents API</see> (a folder per version, made only when its
-/// manifest's pull request is merged), and a release's notes from <c>CHANGELOG.md</c> at its tag in the console's own
-/// repository. Each is one anonymous request with a 3 second timeout and a <c>Cader/&lt;version&gt;</c> user agent,
-/// which GitHub requires; any failure, a rate limit or an unreadable reply answers nothing learned.
+/// manifest's pull request is merged), for a winget install, and a release's notes from <see cref="ReleaseChangelog"/>. Each is
+/// one anonymous request through <see cref="GitHubClient"/>; any failure, a rate limit or an unreadable reply answers nothing learned.
 /// </summary>
 public sealed class WingetPackageVersions(ToolVersion version, HttpMessageHandler handler) : IPackageVersions, IDisposable
 {
-    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
-
     private static readonly Uri Manifests = new("https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/");
-    private static readonly Uri Changelogs = new("https://raw.githubusercontent.com/Source191/cader/");
 
-    private readonly HttpClient client = ClientFor(version, handler);
+    private readonly HttpClient client = GitHubClient.For(version, handler);
 
     /// <summary>The names of the package's version folders that read as stable versions; a prerelease or any other folder or file is left out.</summary>
     public async Task<VersionListing> ListAsync(string packageId, CancellationToken cancellationToken)
@@ -55,28 +51,11 @@ public sealed class WingetPackageVersions(ToolVersion version, HttpMessageHandle
         }
     }
 
-    /// <summary>The changelog as it stood at the release's tag, <c>v&lt;version&gt;</c>, as text; anything else learns nothing.</summary>
-    public async Task<PackageNotes> NotesAsync(string packageId, ReleaseVersion version, CancellationToken cancellationToken)
+    public Task<PackageNotes> NotesAsync(string packageId, ReleaseVersion version, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(packageId);
-        try
-        {
-            using HttpResponseMessage response = await client.GetAsync(new Uri(Changelogs, $"v{version}/CHANGELOG.md"), cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                return new PackageNotes.NothingLearned();
-            }
 
-            return new PackageNotes.Read(await response.Content.ReadAsStringAsync(cancellationToken));
-        }
-        catch (HttpRequestException)
-        {
-            return new PackageNotes.NothingLearned();
-        }
-        catch (TaskCanceledException)
-        {
-            return new PackageNotes.NothingLearned();
-        }
+        return ReleaseChangelog.NotesAsync(client, version, cancellationToken);
     }
 
     public void Dispose() => client.Dispose();
@@ -98,14 +77,6 @@ public sealed class WingetPackageVersions(ToolVersion version, HttpMessageHandle
             .Where(name => ReleaseVersion.TryParse(name, out ReleaseVersion? parsed) && !parsed.IsPrerelease)];
 
         return new VersionListing.Listed(versions);
-    }
-
-    private static HttpClient ClientFor(ToolVersion version, HttpMessageHandler handler)
-    {
-        HttpClient client = new(handler) { Timeout = Timeout };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Cader", version.Text));
-
-        return client;
     }
 
     private sealed record FolderEntry(string? Name, string? Type);

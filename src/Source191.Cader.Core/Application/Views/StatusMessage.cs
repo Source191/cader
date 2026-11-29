@@ -100,6 +100,9 @@ public abstract record StatusMessage
     /// <summary>The update key on a build that never checks: the setting is off, or it is a development build.</summary>
     public sealed record UpdateCheckOff : StatusMessage;
 
+    /// <summary>The update key in a build of <c>tools\install-local.ps1</c>, which follows no releases.</summary>
+    public sealed record LocalBuild : StatusMessage;
+
     public sealed record NoDialogFor(string EffectName) : StatusMessage;
 
     /// <summary>The effect is running off the UI thread.</summary>

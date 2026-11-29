@@ -70,7 +70,7 @@ public static partial class Wording
         ConfigRow.DefaultPlace => "Where the wizard opened with n starts a session: a new worktree, or the repository's current branch.",
         ConfigRow.SessionsRefresh => "How often the sessions are listed on their own; showing the tab, an action and F5 list them too.\n0 turns the timer off, and a waiting session's bell then rings only at the next refresh; Enter changes it.",
         ConfigRow.WorktreesRefresh => "How often the shown Worktrees tab rescans on its own; showing it, an action and F5 rescan it too.\n0 turns the timer off; Enter changes it.",
-        ConfigRow.CheckForUpdates => "Whether to ask the winget community repository once a day for a newer release, which U then installs.",
+        ConfigRow.CheckForUpdates => "Whether to ask GitHub once a day for a newer release, which U then installs.",
         ConfigRow.DiagnosticLog => "Writes the diagnostic log to a file, named on the Diagnostic log file row below; Enter turns it on or off.",
         ConfigRow.Setup setup => SetupDescription(setup.Item),
         ConfigRow.Account => "The label names this account in the Sessions tab's ACCOUNT column; Enter renames it.",
@@ -166,7 +166,7 @@ public static partial class Wording
             SetupItem.OlderDiagnosticLogFile => "cader.log becomes this file at 10 MB and a new one starts; f opens it, c copies its path and d clears the log.",
             SetupItem.TerminalProfiles => "Run cader setup-terminal, then restart Windows Terminal, to add the profiles.",
             SetupItem.ClaudeBell => "Run cader setup-terminal to make Claude ring the terminal bell when a session needs you.",
-            SetupItem.LastUpdateCheck => "The winget community repository is asked at most once a day; turn the check on or off with Check for updates.",
+            SetupItem.LastUpdateCheck => "GitHub is asked at most once a day; turn the check on or off with Check for updates.",
         };
     }
 
@@ -180,7 +180,7 @@ public static partial class Wording
             SetupItem.OlderDiagnosticLogFile => "The older log, kept when cader.log reached 10 MB; f opens it, c copies its path, d clears the log.",
             SetupItem.TerminalProfiles => "Windows Terminal profiles that give the console's tabs a bell and the icon.",
             SetupItem.ClaudeBell => "Claude's terminal bell, which rings when a session finishes or needs permission while you are away.",
-            SetupItem.LastUpdateCheck => "When the winget community repository was last asked for a newer release, and the newest it found.",
+            SetupItem.LastUpdateCheck => "When GitHub was last asked for a newer release, and the newest it found.",
         };
     }
 
