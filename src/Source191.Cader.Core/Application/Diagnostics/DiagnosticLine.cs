@@ -21,16 +21,19 @@ public static class DiagnosticLine
     /// <summary>The child program counts, one line per program, subcommand and exit code, each with the time it was written.</summary>
     public static IReadOnlyList<string> Render(ProcessCounts counts, DateTimeOffset at) => [.. counts.Snapshot().Select(count => $"{Stamp(at)} counts since start {count.Command} exit {count.ExitCode}: {Figures(count.Durations, "run", "runs")}")];
 
-    /// <summary>Every count, each line with the time it was written: the child programs, each refresh part that has run, and the UI thread's stalls even with none, so a file shows the heartbeat ran, then what Cader holds now.</summary>
+    /// <summary>Every count, each line with the time it was written: the child programs, each refresh part that has run, the UI thread's stalls even with none, so a file shows the heartbeat ran, the console's draws once it has drawn, then what Cader holds now.</summary>
     public static IReadOnlyList<string> Render(PerformanceCounts counts, DateTimeOffset at)
     {
         IEnumerable<string> refreshes = counts.Refreshes.Snapshot().Select(count => $"{Stamp(at)} refreshes since start {Name(count.Part)}: {Figures(count.Durations, "run", "runs")}");
 
         string stalls = $"{Stamp(at)} stalls since start ui thread: {Figures(counts.Stalls.Figures(), "stall", "stalls")}";
 
+        DurationFigures drawn = counts.Draws.Figures();
+        string[] draws = drawn.Runs == 0 ? [] : [$"{Stamp(at)} draws since start console: {Figures(drawn, "run", "runs")}"];
+
         string holding = $"{Stamp(at)} process now: {Holding(counts.Own.Read())}";
 
-        return [.. Render(counts.Processes, at), .. refreshes, stalls, holding];
+        return [.. Render(counts.Processes, at), .. refreshes, stalls, .. draws, holding];
     }
 
     /// <summary>The figures of the process now line: thousands separated, memory as the settings row writes it, and unknown for what Windows refused.</summary>

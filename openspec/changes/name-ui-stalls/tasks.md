@@ -12,7 +12,7 @@ Each task is red, green, refactor, with a commit per step, except the spike. Hea
 
 - [x] 2.1 `HeartbeatShould.NameWorkBegunAndEndedOutsideAMark` and `NestABeginInsideAMark`: `Begin` and `End`, with `Mark` built on them. Verify the existing `HeartbeatShould` facts still pass. Commit. Done, with `TimeAnEndOnlySinceTheLastBeat` and `BeginAndEndWithoutAllocating`; `End` answers the time it kept, for the draw counts.
 - [x] 2.2 `HeartbeatShould.GiveTheCollectorsPauseSinceTheLastBeat` over a scripted `Func<TimeSpan>`: `UiThreadStalled` and `UiThreadStalledRunning` gain the pause; `DiagnosticLineShould` words it. Commit. Done: the line ends `gc paused N ms`; the composition passes `GC.GetTotalPauseDuration` here, since the constructor needs it.
-- [ ] 2.3 `PerformanceCountsShould.WriteTheDrawCounts`: a `DurationSample` for draws in `PerformanceCounts`, written by `PeriodicCounts` and the crash file. `DiagnosticEventsShould` still passes. Commit.
+- [x] 2.3 `PerformanceCountsShould.WriteTheDrawCounts`: a `DurationSample` for draws in `PerformanceCounts`, written by `PeriodicCounts` and the crash file. `DiagnosticEventsShould` still passes. Commit. Done: `PerformanceCounts.Draws` is the `DurationSample` itself, with no `DrawCounts` wrapper; the line is `draws since start console:`, written once the console has drawn (`LeaveTheDrawCountsOutBeforeTheFirstDraw`).
 
 ## 3. Screen wiring
 
