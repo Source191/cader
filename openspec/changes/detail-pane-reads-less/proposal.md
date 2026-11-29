@@ -33,7 +33,8 @@ None.
 
 ## Impact
 
-- `Application\Detail\DetailRequests`: the pure rules, tested without Terminal.Gui: a selection change asks after 150 ms and a newer change replaces it; a refresh or a show asks at once; `Begin`, `Ended` and the request to start next, so at most one read runs per tab and only the latest held request starts when it ends.
+- `Application\Detail\DetailRequests`: the pure rules, tested without Terminal.Gui, each event answered with a `DetailStep` (start, rest or wait): a selection change asks after 150 ms and a newer change replaces it; a refresh or a show asks at once; `Ended` gives the request to start next, so at most one read runs per tab and only the latest held request starts when it ends.
+- The pane's git reads stay outside the scan's `ReadSlots` (design 4).
 - `Tui\DetailReader`: a 150 ms `app.AddTimeout` per selection change, replaced by the next and removed when the tab is hidden and on dispose; `Reading` holds a request while a read runs and starts the next one `DetailRequests` answers. Only the tab's disposal cancels a read, as now.
 - `Application\Detail\DetailLoader.WorktreeAsync`: the origin record, the merge state and the commits or changed files started together.
 - `CHANGELOG.md` and `Version` in `src\Source191.Cader\Source191.Cader.csproj`; `.claude\rules\console-screen.md`, Detail pane.
