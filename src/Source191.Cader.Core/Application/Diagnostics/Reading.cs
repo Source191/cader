@@ -1,7 +1,7 @@
 namespace Source191.Cader.Application.Diagnostics;
 
 /// <summary>A figure taken from the operating system: the value it gave, or <see cref="Unknown"/> when it refused.</summary>
-public abstract record Reading<T>
+public closed record Reading<T>
 {
     private Reading()
     {
