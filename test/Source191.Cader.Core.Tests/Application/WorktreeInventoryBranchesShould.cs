@@ -51,7 +51,26 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         };
     }
 
-    private WorktreeInventory Inventory => new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, pruner, new StaleRepositories(), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+    private readonly StaleRepositories stale = new();
+
+    private WorktreeInventory Inventory => new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, pruner, stale, new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+
+    [Fact]
+    public async Task CountCommitsAfterAMergedHeadAgainOnceItsRepositoryIsMarked()
+    {
+        await MergedBranchesAsync(["spike-a"]);
+        AnswerWorkAfterTheMergedHead("refs/heads/spike-a", commits: 2);
+        WorktreeInventory inventory = Inventory;
+        await inventory.ScanAsync(CancellationToken.None);
+
+        // A fetch moves origin's default branch, against which the count leaves out work already there.
+        stale.Mark(FolderPath.From(Repository));
+        AnswerWorkAfterTheMergedHead("refs/heads/spike-a", commits: 0);
+        WorktreeRow row = (await inventory.ScanAsync(CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
+
+        processes.CapturedRequests.Count(IsMergedHeadCount).ShouldBe(2);
+        row.CommitsAfterMerge.ShouldBe(0);
+    }
 
     [Fact]
     public async Task ListABranchCheckedOutNowhereAsARowOfItsOwnWithNoFolder()
