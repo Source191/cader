@@ -4,7 +4,7 @@ namespace Source191.Cader.Ports;
 
 /// <summary>
 /// The little the read models and the worktree actions need from the file system: existence, the folders and files
-/// under a path, whether a folder is empty, and the lines of a small text file such as a .git pointer. Paths in are
+/// under a path, whether a folder is empty, the lines of a small text file such as a .git pointer, and a file's stamp. Paths in are
 /// full paths; paths out are full paths too. Implemented over System.IO at the boundary and faked in tests.
 /// </summary>
 public interface IFolders

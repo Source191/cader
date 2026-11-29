@@ -38,11 +38,20 @@ public sealed class Folders : IFolders, IFolderDeleter
 
     public IEnumerable<string> Lines(string file) => File.ReadLines(file);
 
+    /// <summary>The length and last write time from the file's directory entry; a folder, a missing file or one that cannot be read has none.</summary>
     public bool TryStampOf(string file, [MaybeNullWhen(false)] out FileStamp stamp)
     {
-        stamp = null;
+        try
+        {
+            FileInfo info = new(file);
+            stamp = info.Exists ? new FileStamp(info.Length, new DateTimeOffset(info.LastWriteTimeUtc)) : null;
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            stamp = null;
+        }
 
-        return false;
+        return stamp is not null;
     }
 
     public void DeleteTree(string path) => FolderDeletion.DeleteTree(path);
