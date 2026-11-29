@@ -302,6 +302,33 @@ public sealed class SessionRowEnricherShould : IDisposable
     }
 
     [Fact]
+    public async Task ShowAJobOwnedTabsColour()
+    {
+        Session.Background session = Session(@"C:\repos\Northwind.Orders");
+        TabRegistration pending = TabRegistration.Pending(new TabOwner.ForJob(session.JobId), TabPalette.Default[2], Fixtures.Noon.AddSeconds(-3));
+        await store.WriteTabAsync(pending);
+
+        SessionRow row = (await Enricher.EnrichAsync([session], CancellationToken.None)).Single();
+
+        row.Tab.ShouldBe(new LiveTab.Open(TabPalette.Default[2]));
+        (await store.ReadTabsAsync()).ShouldBe([pending], "a tab not yet claimed stays with its job");
+    }
+
+    [Fact]
+    public async Task HandAJobOwnedTabToItsSessionOnceListed()
+    {
+        Session.Background session = Session(@"C:\repos\Northwind.Orders");
+        TabRegistration claimed = TabRegistration.Pending(new TabOwner.ForJob(session.JobId), TabPalette.Default[2], Fixtures.Noon.AddSeconds(-3)).ClaimedBy(7001, Fixtures.Noon.AddSeconds(-2));
+        await store.WriteTabAsync(claimed);
+        registry.Running(7001, Fixtures.Noon.AddSeconds(-2));
+
+        SessionRow row = (await Enricher.EnrichAsync([session], CancellationToken.None)).Single();
+
+        row.Tab.ShouldBe(new LiveTab.Open(TabPalette.Default[2]));
+        (await store.ReadTabsAsync()).ShouldBe([claimed with { Owner = new TabOwner.ForSession(session.SessionId) }]);
+    }
+
+    [Fact]
     public async Task NotTakeTheConsolesOwnTabForASessionsTab()
     {
         Session session = Session(@"C:\repos\Northwind.Orders");
