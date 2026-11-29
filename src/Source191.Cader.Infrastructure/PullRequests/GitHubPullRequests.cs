@@ -24,6 +24,9 @@ public sealed class GitHubPullRequests(IProcessRunner processes, ProgramLocation
         _ => throw new UnreachableException(),
     };
 
+    public Task<PullRequestListing> ListRepositoryAsync(RemoteRepository.GitHub repository, FolderPath checkout, CancellationToken cancellationToken) =>
+        Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(gh is ProgramLocation.Missing ? PullRequestGap.CliMissing : PullRequestGap.Failed));
+
     private Task<PullRequestListing> ListAsync(string executable, RemoteRepository.GitHub repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken)
     {
         ProcessRequest request = new(executable, ["pr", "list", "--repo", $"{repository.Owner}/{repository.Name}", "--head", branch.Value, "--state", "all", "--limit", "20", "--json", "number,url,state,isDraft,headRefName,headRefOid,createdAt,closedAt"], new WorkingFolder.At(checkout.Value));

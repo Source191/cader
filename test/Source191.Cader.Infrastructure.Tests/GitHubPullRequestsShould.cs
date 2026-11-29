@@ -55,6 +55,41 @@ public sealed class GitHubPullRequestsShould
     }
 
     [Fact]
+    public async Task ListARepositorysLatestHundred()
+    {
+        await Hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None);
+
+        processes.CapturedRequests.Single().ShouldSatisfyAllConditions(
+            request => request.FileName.ShouldBe(Gh),
+            request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Checkout.Value)),
+            request => request.Arguments.ShouldBe(["pr", "list", "--repo", "northwind/Northwind.Orders", "--state", "all", "--limit", "100", "--json", "number,url,state,isDraft,headRefName,headRefOid,createdAt,closedAt"]),
+            request => request.Arguments.ShouldNotContain("--head"));
+    }
+
+    [Fact]
+    public async Task ReadEachRowsBranch()
+    {
+        PullRequestListing listing = await Hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None);
+
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldBe(
+        [
+            Row("fix-123", 123, PullRequestState.Open, "2026-10-20T09:12:00Z", Head("afdacd8b1c2e3f4a5b6c7d8e9f0a1b2c3d4e5f60")),
+            Row("refund-retry", 121, PullRequestState.Draft, "2026-10-19T15:40:21Z"),
+            Row("tidy-logging", 88, PullRequestState.Merged, "2026-10-12T08:01:44Z", Head("d6ed49cf0a1b2c3d4e5f60718293a4b5c6d7e8f9")),
+            Row("spike-cache", 80, PullRequestState.Closed, "2026-10-02T11:30:00Z"),
+        ]);
+    }
+
+    [Fact]
+    public async Task AnswerCliMissingForARepositoryListingWhenGhIsMissing()
+    {
+        GitHubPullRequests hosts = new(processes, new ProgramLocation.Missing());
+
+        (await hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None)).ShouldBe(new PullRequestListing.Unavailable(PullRequestGap.CliMissing));
+        processes.CapturedRequests.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task KeepABranchWithASlash()
     {
         BranchName republisher = BranchName.From("feature/republisher");
