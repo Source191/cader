@@ -13,8 +13,7 @@ Each fact names the date and version it was checked on; a 2.5.0 fact in code the
 
 ## Basics
 
-- **On .NET 11** (14 November 2026, runtime 11.0.0): 2.5.0 ships only a `net10.0` library and runs on `net11.0` unchanged (suite, smoke and hand-off checks passed, run 43638076129). The facts below keep their own dates; none was re-observed by hand on .NET 11.
-- **On 2.6.0** (PR #386, 0.22.0-preview.54): the suite, smoke and hand-off checks passed (run 45052211647); the facts 2.6.0's changes touch were re-checked on 22 November 2026.
+- **On 2.6.0 and .NET 11** (PR #386, 0.22.0-preview.54): it ships only a `net10.0` library and runs on `net11.0` unchanged; the suite, smoke and hand-off checks passed (run 45052211647) and the facts 2.6.0's changes touch were re-checked on 22 November 2026.
 - **Instance API:** `Application.Create().Init()`, `app.Run(window)`, `app.RequestStop`, `app.Invoke`, `app.AddTimeout`; set `app.Driver.Force16Colors = false` or the palette collapses to 16 colours.
 - **Never block the UI thread** on an awaited call (`GetResult()`): `app.Run` installs `MainLoopSyncContext` for its loop and restores the caller's after (read, 2.6.0), so the continuation deadlocks. The hand-off check was built because of it.
 - **`app.InvokeAsync`** (2.6.0) returns a task carrying the callback's exception, optionally owned by a `SessionToken` (`app.Run` returns none). Use it where a pool thread awaits the UI thread's answer; none does, so Cader keeps `app.Invoke`.
@@ -28,7 +27,7 @@ Each fact names the date and version it was checked on; a 2.5.0 fact in code the
 - **Dialogs:** a Button with IsDefault takes the initial focus; set focus from `Initialized`, not before `Run`. A Dialog of Height 12 has 8 usable rows and the button row overdraws the last; with buttons, six rows of `Height` are chrome, its shadow included (observed on 2.5.0 and 2.6.0, 22 November 2026). A Label that receives text later needs a fixed Height and non-empty initial Text.
 - **TextField keys:** Enter raises the field's own `Accepting`, which KeyDown handlers on the field or dialog never see. Ctrl+C copies its selection through `app.Clipboard`, which Windows Terminal passes through when it has no selection of its own.
 - **Hotkeys:** a Label reads `_` as its hotkey mark unless `HotKeySpecifier` is set to U+FFFF before `Text`. An `OptionSelector`'s options get none: its `AssignHotKeys` stays null unless set, so a retitled option keeps none (observed and read, 22 November 2026, 2.6.0).
-- **`MemoryDialog`** uses Height lines + 8, two rows more than the rule above allows (unexplained; the evidence has the measurement).
+- **`MemoryDialog`** uses Height lines + 8, two rows more than the above (unexplained; see the evidence).
 - **`Initialized` is synchronous** (read, 15 November 2026): `app.Run` raises a dialog's `Initialized` before its first draw, SubViews first, so a binder's `Push` from `Initialized` always runs.
 - **A new `ListView` source** clears the selection first, raising `ValueChanged`, then scrolls to the top (read, 22 November 2026, 2.6.0), so the wizard swaps it under its `binding` guard.
 - **Invisible characters** (read, 15 November 2026): `TextField` inserts any key with a grapheme but a control rune or a Ctrl or Alt chord, so a space or U+200B is kept and draws blank. Both filters therefore ignore leading blank, control and format characters (`CharacterKinds.WithoutInvisibleStart`).
@@ -38,11 +37,12 @@ Each fact names the date and version it was checked on; a 2.5.0 fact in code the
 ## Keys and input
 
 - **Printable keys:** `KeyMapping.TryFrom` reads a printable character with `key.AsRune`; `KeyMappingShould` pins the keys the reducers use (the named keys, F5 among them, `d`, `D`, space, `<`, `/`, `?`, and nothing for Ctrl, Alt, F1, Tab or a rune outside the basic plane).
-- **`Key.TryGetPrintableRune`** reads the same keys per its XML docs, but whether it agrees with `AsRune` for Alt, AltGr and Ctrl chords is untried at a real Windows Terminal, so the swap was not made (2 November 2026). The spike to run first is in the evidence.
-- **Typing into a running console from outside:** `WriteConsoleInputW` KEY_EVENT records into the program's own console input are read as typed keys, focused or not (observed 4 November 2026, Windows Terminal 1.25.2733.0, `tools\ReadmeScene`).
+- **`Key.TryGetPrintableRune`** is not swapped in: its agreement with `AsRune` for Alt, AltGr and Ctrl chords is untried in Windows Terminal (2 November 2026; the spike is in the evidence).
+- **Typing from outside:** `WriteConsoleInputW` KEY_EVENT records into the program's console input are read as typed keys, focused or not (observed 4 November 2026, `tools\ReadmeScene`).
 
-## Timers
+## Timers and drawing
 
+- **A pass** (read and observed 29 November 2026, 2.6.0): each iteration takes input, lays out, draws, writes the screen, raises `app.LayoutAndDrawComplete` if anything changed, runs timers. `ConsoleScreen` marks the window's `SubViewLayout` to `SubViewsLaidOut` as layout, and its first `ClearingViewport` or `DrawingSubViews` to `LayoutAndDrawComplete` as drawing, with the write.
 - **Timers tick under a dialog** (observed 1 November 2026, and again on 2.6.0, 22 November 2026): `app.AddTimeout` callbacks keep running while a modal dialog runs its own `app.Run`, so the refresh timers and `Heartbeat` tick under a dialog.
 - **A dialog inside a callback no longer blocks `Invoke`** (observed 22 November 2026, 2.6.0): callbacks run outside the timers' lock, so another thread's `app.Invoke` returns at once and runs within about 30 ms while the dialog stays open (2.5.0 blocked it until the dialog closed). The ticker still draws a launch's progress: one snapshot read per tick, with no listener (`console-screen.md`).
 - **`SpinnerView.AutoSpin`** is safe to set repeatedly and before the view has an `App`; the default style is Line, and `SpinnerStyle.Dots` renders in the headless capture.
@@ -52,19 +52,19 @@ Each fact names the date and version it was checked on; a 2.5.0 fact in code the
 - **`View.RemoveAll()`** returns the removed views and the caller owns them, so `ConsoleScreen` disposes what it removes; a tooltip stays registered for a disposed label until `RemoveToolTip(view)`, so the key bar removes each label's first (2 November 2026).
 - **Table tooltips:** a table raises no position reports unless `MousePositionTracking` is true and its tooltip is evaluated only on entry, so the header tooltip is shown by hand (`ApplicationToolTip.ShowFor` from `table.MouseEvent` with `ScreenToCell(position, out header)`).
 - **Placing them:** a tooltip is drawn at its target's bottom-left, so `TableToolTips` targets a zero-width `Anchor` over the header (or a Config row, `IScreenDefinition.RowTip`) at the pointer's column; it still shifts a wide one left. `ToolTipHost` disposes the content views it replaces (read, 16 November 2026).
-- **Hover headless** with SGR motion `\u001b[<35;col;rowM` (1-based) after 8000 ms.
+- **Hover headless:** SGR motion `\u001b[<35;col;rowM` (1-based) after 8 s.
 
 ## Tabs
 
 - **The strip:** `Tabs` (no `TabView` or `TileView` in 2.5.0) shows each SubView as a tab titled by its `Title`, in three rows (outer border, titles, separator); the selected body starts on the fourth, framed. The selected tab is the focused SubView, so a tab's view has `CanFocus = true`.
 - **Its span** is each title's length plus a border cell either side, adjacent tabs sharing one; `BorderView.TabOffset` and `EffectiveTabLength` are public (20 November 2026), so the counts label sits after it on the title row.
 - **Clicks:** setting `Value` and clicking a title both raise `ValueChanged`, so the console applies a click under a binding guard. Removing a SubView selects another and raises `ValueChanged`, so `ConsoleScreen` disposes its tabs under that guard.
-- **Spinners on a hidden tab** no longer close the shown tab's edge (observed 22 November 2026, 2.6.0; on 2.5.0 they did), but a turning one redraws the window and every tab each frame, so `ConsoleScreen.Show` tells both tabs which is shown (`ITabBody.Shown`) and a hidden tab keeps its spinners still.
+- **Spinners on a hidden tab** no longer close the shown tab's edge (observed 22 November 2026, 2.6.0), but one turning redraws the window and every tab each frame, so `ConsoleScreen.Show` tells both tabs which is shown (`ITabBody.Shown`) and a hidden tab keeps its spinners still.
 - **Arrow keys:** `Tabs` binds arrows and paging to moving between tabs, so `ConsoleScreen` removes those bindings from the strip and both tab views.
 - **`Shortcut`** draws its command before its key with Terminal.Gui's key names, so the key bar is label pairs with `MouseEvent` handlers on `MouseFlags.LeftButtonClicked` (30 October 2026).
 - **A changed title is not re-measured** (20 November 2026): call `tabs.SetNeedsLayout(); tabs.Layout(); tabs.SetNeedsLayout();`, or set `BorderView.TabLength` (via `(BorderView)tab.Border.View`) to the title's width plus two. Neither changes the shown tab or focus or raises `ValueChanged`.
 - **Coloured titles:** cancel the header's `DrawingText` (`BorderView.TitleView`) and draw the parts with `Move`, `SetAttribute` and `AddStr` (observed headless only).
-- **Glyphs** `◐ ● ✓ ✗ ■` measure one cell each in a title (headless only). Later tabs move with a changed title; a click selects the tab drawn under the pointer; text on a tab's frame top edge never shows.
+- **Glyphs** `◐ ● ✓ ✗ ■` are one cell each in a title (headless). Later tabs move with a changed title; a click selects the tab under the pointer; text on a tab's top edge never shows.
 
 ## Tables
 
