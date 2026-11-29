@@ -39,9 +39,29 @@ public sealed class PullRequestCatalogueShould : IDisposable
     }
 
     [Fact]
-    public void AnswerLookingBeforeTheFirstListing()
+    public async Task AnswerLookingBeforeTheRepositorysFirstAnswer()
     {
         catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking));
+        hosts.Hold();
+
+        Task refresh = catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+        await hosts.WhenCalledAsync(1).WaitAsync(Deadline, TestContext.Current.CancellationToken);
+
+        catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking));
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking));
+        hosts.Release();
+        await refresh;
+    }
+
+    [Fact]
+    public async Task AnswerNoneForABranchMissingFromAShortListing()
+    {
+        hosts.Answer(Orders, Others(12));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+
+        catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        hosts.Requests.ShouldBeEmpty("a listing of fewer than 100 holds every pull request the repository has");
     }
 
     [Fact]
@@ -301,6 +321,10 @@ public sealed class PullRequestCatalogueShould : IDisposable
         new(0, $"fix-123@{{{created.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)}}}\tbranch: Created from origin/main\n", string.Empty);
 
     private static PullRequestListing.Listed Listing(PullRequest pullRequest) => new([new BranchPullRequest(Fix, pullRequest)]);
+
+    /// <summary>A listing of that many pull requests, each of another branch than fix-123 and spike-cache.</summary>
+    private static PullRequestListing.Listed Others(int count) =>
+        new([.. Enumerable.Range(1, count).Select(number => new BranchPullRequest(BranchName.From($"feature-{number}"), Merged with { Number = 1000 + number }))]);
 
     public void Dispose()
     {
