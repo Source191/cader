@@ -69,6 +69,18 @@ public sealed record ReleaseNotes
             .Select(section => section with { Entries = [.. section.Entries.Where(entry => entry.Kind != ChangeKind.Internal)] })];
     }
 
+    /// <summary>
+    /// The Unreleased entries as <paramref name="prerelease"/>'s section, without their Internal entries and without any
+    /// entry <paramref name="running"/> (the running copy's own notes) already holds anywhere under the same heading with
+    /// the same text; every entry stays when those notes are <see cref="None"/>.
+    /// </summary>
+    public ReleaseSection PreviewSection(ReleaseVersion prerelease, ReleaseNotes running)
+    {
+        HashSet<ReleaseEntry> known = [.. running.Unreleased, .. running.Sections.SelectMany(section => section.Entries)];
+
+        return new ReleaseSection(prerelease, [.. Unreleased.Where(entry => entry.Kind != ChangeKind.Internal && !known.Contains(entry))]);
+    }
+
     /// <summary>Notes are equal when their text is, since the sections are read from it.</summary>
     public bool Equals(ReleaseNotes? other) => other is not null && string.Equals(Text, other.Text, StringComparison.Ordinal);
 
