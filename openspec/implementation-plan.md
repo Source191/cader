@@ -38,8 +38,8 @@ The fifteen open OpenSpec changes are built as one stack of pull requests, botto
 
 - [x] **Step 10:** `parallel-scan-reads`. Opus 5.5, high.
 - [x] **Step 11:** `rescan-only-what-changed`. Opus 5.5, high.
-- [ ] **Step 12:** `show-refresh-progress`. Opus 5.5, high.
-- [ ] **Checkpoint C:** the same timing hour with step 12's build was skipped on the owner's decision (29 November 2026); the owner times the finished stack in use instead and reviews before the user-facing steps.
+- [x] **Step 12:** `show-refresh-progress`. Opus 5.5, high.
+- [x] **Checkpoint C:** the same timing hour with step 12's build was skipped on the owner's decision (29 November 2026); the owner times the finished stack in use instead and reviews before the user-facing steps.
 
 **How it feels**
 

@@ -23,6 +23,7 @@ public sealed class WorktreeInventoryShould : IDisposable
     private readonly TemporaryGitRoot outside = new();
 
     private readonly FakePullRequests hosts = new();
+    private readonly RecordedProgress<ScanProgress> reports = new();
     private readonly FakeProcessRunner remotes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, "https://github.com/northwind/Northwind.Orders.git", string.Empty));
     private readonly PullRequestCatalogue catalogue;
 
@@ -44,10 +45,10 @@ public sealed class WorktreeInventoryShould : IDisposable
 
         // Held, so the lookup the scan starts and never awaits cannot land before the scan reads its rows.
         hosts.Hold();
-        WorktreeRow first = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow first = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
         hosts.Release();
         await catalogue.RefreshStaleAsync([(FolderPath.From(repository), BranchName.From("fix-1"))]);
-        WorktreeRow second = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow second = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         first.PullRequest.ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking));
         second.PullRequest.ShouldBe(new PullRequestLookup.Found(open));
@@ -66,7 +67,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         remotes.Answer(request => request.Arguments is ["reflog", ..], new ProcessResult(0, $"c-status@{{{now.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)}}}\tbranch: Created from origin/main\n", string.Empty));
 
         await catalogue.RefreshStaleAsync([(FolderPath.From(repository), BranchName.From("c-status"))]);
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.PullRequest.ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "#371 merged before this c-status was created");
         row.Flag.ShouldBe(BranchFlagKind.NoPullRequest);
@@ -79,7 +80,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string leftover = Path.Combine(root.WorktreeRoot, "Northwind.Orders-fix-123");
         Directory.CreateDirectory(leftover);
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Path.Value.ShouldBe(leftover);
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Empty);
@@ -101,7 +102,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         await root.AddSiblingWorktreeAsync(billing, "fix-2");
         await root.GitAsync(orders, "worktree", "add", "--detach", $"{orders}-spike", "main");
 
-        await Inventory.ScanAsync(TestContext.Current.CancellationToken);
+        await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken);
         await hosts.WhenCalledAsync(2).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         hosts.Listings.Select(listing => listing.Checkout).ShouldBe([FolderPath.From(orders), FolderPath.From(billing)], ignoreOrder: true);
         remotes.CapturedRequests.Where(request => request.Arguments is ["reflog", ..]).Select(request => request.Arguments[^1]).ShouldBe(["refs/heads/fix-1", "refs/heads/fix-2"], ignoreOrder: true);
@@ -115,7 +116,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string firstWorktree = await root.AddSiblingWorktreeAsync(first, "fix-1");
         string secondWorktree = await root.AddSiblingWorktreeAsync(second, "fix-2");
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(TestContext.Current.CancellationToken);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken);
 
         rows.Select(row => (row.RepositoryName, row.Path, row.Head, row.Health.Kind)).ShouldBe(
         [
@@ -131,7 +132,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string worktree = $"{repository}-spike";
         await root.GitAsync(repository, "worktree", "add", "--detach", worktree, "main");
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Path.ShouldBe(FolderPath.From(worktree));
         row.Head.ShouldBe(new Head.Detached());
@@ -145,7 +146,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string beside = await root.AddSiblingWorktreeAsync(repository, "fix-1");
         string under = await root.AddWorktreeUnderTheWorktreeRootAsync(repository, "fix-2");
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(TestContext.Current.CancellationToken);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken);
 
         rows.Select(row => (row.Path, row.Health.Kind)).ShouldBe([(FolderPath.From(beside), WorktreeHealthKind.Ok), (FolderPath.From(under), WorktreeHealthKind.Ok)], ignoreOrder: true);
     }
@@ -158,7 +159,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         Directory.CreateDirectory(orphan);
         await File.WriteAllTextAsync(Path.Combine(orphan, "Program.cs"), "// left behind", TestContext.Current.CancellationToken);
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Path.Value.ShouldBe(orphan);
         row.RepositoryName.ShouldBe("Northwind.Orders");
@@ -177,7 +178,7 @@ public sealed class WorktreeInventoryShould : IDisposable
             await File.WriteAllTextAsync(Path.Combine(orphan, $"{number}.js"), string.Empty, TestContext.Current.CancellationToken);
         }
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.LeftoverFileCount.ShouldBe(WorktreeRemovalFacts.LeftoverFileLimit);
     }
@@ -189,7 +190,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string worktree = await root.AddSiblingWorktreeAsync(repository, "republish");
         TemporaryGitRoot.DeleteTree(repository);
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Path.Value.ShouldBe(worktree);
         row.RepositoryName.ShouldBe("Northwind.Retired");
@@ -205,7 +206,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string worktree = await root.AddSiblingWorktreeAsync(repository, "fix-1");
         TemporaryGitRoot.DeleteTree(worktree);
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Path.Value.ShouldBe(worktree);
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Broken);
@@ -222,7 +223,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         await File.WriteAllTextAsync(Path.Combine(worktree, "draft.txt"), "work", TestContext.Current.CancellationToken);
         File.Delete(Path.Combine(worktree, ".git"));
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Path.Value.ShouldBe(worktree);
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Broken, new HealthReason.GitFileGone()));
@@ -239,7 +240,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string worktree = Path.Combine(root.WorktreeRoot, "Northwind.Ledger-spike");
         await outside.GitAsync(bare, "worktree", "add", "-q", worktree, "-b", "spike", "main");
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Path.Value.ShouldBe(worktree);
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Elsewhere, new HealthReason.RepositoryOutsideRoots(FolderPath.From(bare))));
@@ -254,7 +255,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         Directory.CreateDirectory(Path.Combine(outside.Path, "gitdirs"));
         await outside.GitAsync(outside.Path, "init", "-q", "-b", "main", "--separate-git-dir", gitDirectory, checkout);
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Path.Value.ShouldBe(checkout);
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Elsewhere, new HealthReason.RepositoryOutsideRoots(FolderPath.From(gitDirectory))));
@@ -268,7 +269,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         await outside.GitAsync(repository, "worktree", "add", "-q", "--relative-paths", worktree, "-b", "spike", "main");
         (await File.ReadAllTextAsync(Path.Combine(worktree, ".git"), TestContext.Current.CancellationToken)).ShouldStartWith("gitdir: ..");
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Elsewhere, new HealthReason.RepositoryOutsideRoots(FolderPath.From(repository))));
         row.RepositoryName.ShouldBe("Northwind.Ledger");
@@ -281,7 +282,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         Directory.CreateDirectory(Path.Combine(root.Path, "Archive.worktrees"));
         Directory.CreateDirectory(Path.Combine(root.Path, "just-a-folder"));
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(TestContext.Current.CancellationToken);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken);
 
         rows.Select(row => (row.Path.Name, row.Health.Kind)).ShouldBe(
         [
@@ -297,7 +298,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string worktree = await root.AddSiblingWorktreeAsync(repository, "fix-1");
         await root.GitAsync(repository, "worktree", "lock", "--reason", "another tool is using it", worktree);
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Locked, new HealthReason.Locked("another tool is using it")));
     }
@@ -313,7 +314,7 @@ public sealed class WorktreeInventoryShould : IDisposable
             await File.WriteAllTextAsync(Path.Combine(worktree, $"dirty-{number}.txt"), "x", TestContext.Current.CancellationToken);
         }
 
-        WorktreeRow row = (await Inventory.ScanAsync(TestContext.Current.CancellationToken)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
 
         row.DirtyFiles.ShouldBe(5);
         row.UnpushedCommits.ShouldBe(2);
@@ -329,7 +330,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         Session dead = SessionIn(worktree, "finished-earlier", processId: null);
         Session elsewhere = SessionIn(repository, "main-work", processId: 4343);
 
-        WorktreeRow row = WorktreeInventory.WithSessions(await Inventory.ScanAsync(TestContext.Current.CancellationToken), [elsewhere, dead, live]).Single();
+        WorktreeRow row = WorktreeInventory.WithSessions(await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken), [elsewhere, dead, live]).Single();
 
         row.Session.ShouldBe(new WorktreeSession.Running(live.SessionId, Listed.As("fix-the-tests")));
     }
@@ -342,7 +343,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         Session live = SessionIn(worktree, "fix-tests", processId: 4242);
         Session sameName = SessionIn(repository, "fix-tests", processId: 4343);
 
-        WorktreeRow row = WorktreeInventory.WithSessions(await Inventory.ScanAsync(TestContext.Current.CancellationToken), [sameName, live]).Single();
+        WorktreeRow row = WorktreeInventory.WithSessions(await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken), [sameName, live]).Single();
 
         row.Session.ShouldBe(new WorktreeSession.Running(live.SessionId, Listed.As("fix-tests")));
     }
@@ -354,7 +355,7 @@ public sealed class WorktreeInventoryShould : IDisposable
         string repository = await root.CreateRepositoryAsync("Northwind.Orders");
         string worktree = await root.AddSiblingWorktreeAsync(repository, "fix-1");
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(TestContext.Current.CancellationToken);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken);
 
         rows.Single().Path.Value.ShouldBe(worktree);
     }

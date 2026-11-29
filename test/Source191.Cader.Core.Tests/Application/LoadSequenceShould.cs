@@ -45,4 +45,32 @@ public sealed class LoadSequenceShould
         sequence.Accept(ticket).ShouldBeTrue();
         sequence.Accept(ticket).ShouldBeFalse();
     }
+
+    [Fact]
+    public void AcceptAPartialInputOnlyForTheNewestTicket()
+    {
+        LoadSequence sequence = new();
+        int first = sequence.Begin();
+
+        bool whileNewest = sequence.AcceptPartial(first);
+        bool again = sequence.AcceptPartial(first);
+        int second = sequence.Begin();
+
+        whileNewest.ShouldBeTrue();
+        again.ShouldBeTrue("a load reports as often as it reads");
+        sequence.AcceptPartial(first).ShouldBeFalse("a later load has begun");
+        sequence.AcceptPartial(second).ShouldBeTrue();
+        sequence.Accept(first).ShouldBeTrue("a partial input never stands for its load's final one");
+    }
+
+    [Fact]
+    public void DropAPartialInputAfterItsFinal()
+    {
+        LoadSequence sequence = new();
+        int ticket = sequence.Begin();
+
+        sequence.Accept(ticket).ShouldBeTrue();
+
+        sequence.AcceptPartial(ticket).ShouldBeFalse();
+    }
 }

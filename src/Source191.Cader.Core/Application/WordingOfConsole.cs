@@ -16,6 +16,23 @@ public static partial class Wording
 
     public static readonly TextPart Dot = new(" · ", TextTone.Grey);
 
+    /// <summary>The mark after the shown tab's counts while one of its loads runs: dim, and no spinner, so a refresh in the background never draws the eye.</summary>
+    public static readonly TextPart Refreshing = new("↻", TextTone.Grey);
+
+    /// <summary>The counts beside the tabs as drawn: joined by a grey dot, then a space and <see cref="Refreshing"/> while the shown tab's load runs.</summary>
+    public static IReadOnlyList<TextPart> CountsLine(IReadOnlyList<TextPart> counts, bool refreshing)
+    {
+        IReadOnlyList<TextPart> joined = [.. counts.SelectMany((part, index) => index == 0 ? [part] : new[] { Dot, part })];
+        IReadOnlyList<TextPart> mark = (refreshing, joined.Count) switch
+        {
+            (false, _) => [],
+            (true, 0) => [Refreshing],
+            (true, _) => [new TextPart(" ", TextTone.Plain), Refreshing],
+        };
+
+        return [.. joined, .. mark];
+    }
+
     /// <summary>The console's settings row, labels orange and values white, an available update in amber: Cader and Claude; the roots are on the Config tab.</summary>
     public static IReadOnlyList<TextPart> SettingsRow(ToolVersion tool, ClaudeCodeVersion claude, UpdateStatus update, MemorySize ownMemory) =>
         [Label("Cader "), .. OwnVersion(tool, update, ownMemory), Dot, Label("Claude "), Value(ClaudeVersion(claude))];

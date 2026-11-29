@@ -30,6 +30,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     private static readonly CommitId MergedHead = CommitId.From("afdacd8b1c2e3f4a5b6c7d8e9f0a1b2c3d4e5f60");
 
     private readonly FakePullRequests hosts = new();
+    private readonly RecordedProgress<ScanProgress> reports = new();
     private readonly FakeProcessRunner origin = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty)).Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "git@github.com:northwind/Northwind.Orders.git\n", string.Empty));
     private readonly PullRequestCatalogue catalogue;
     private readonly OriginPruner pruner;
@@ -62,8 +63,8 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         AnswerWorkAfterTheMergedHead("refs/heads/spike-a", commits: 2);
         WorktreeInventory inventory = Inventory;
 
-        await inventory.ScanAsync(CancellationToken.None);
-        WorktreeRow row = (await inventory.ScanAsync(CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
+        await inventory.ScanAsync(reports, CancellationToken.None);
+        WorktreeRow row = (await inventory.ScanAsync(reports, CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
 
         processes.CapturedRequests.Count(IsMergedHeadCount).ShouldBe(1);
         (row.Flag, row.CommitsAfterMerge).ShouldBe((BranchFlagKind.LeftBehind, 2));
@@ -75,12 +76,12 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         await MergedBranchesAsync(["spike-a"]);
         AnswerWorkAfterTheMergedHead("refs/heads/spike-a", commits: 2);
         WorktreeInventory inventory = Inventory;
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
 
         // A fetch moves origin's default branch, against which the count leaves out work already there.
         stale.Mark(FolderPath.From(Repository));
         AnswerWorkAfterTheMergedHead("refs/heads/spike-a", commits: 0);
-        WorktreeRow row = (await inventory.ScanAsync(CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
+        WorktreeRow row = (await inventory.ScanAsync(reports, CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
 
         processes.CapturedRequests.Count(IsMergedHeadCount).ShouldBe(2);
         row.CommitsAfterMerge.ShouldBe(0);
@@ -91,7 +92,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     {
         Branches(Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"), Local("spike-refunds", string.Empty));
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, CancellationToken.None);
 
         rows.Count.ShouldBe(2, "the fix-123 worktree and the spike-refunds branch; main and fix-123 are checked out");
         WorktreeRow branch = rows.Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
@@ -115,7 +116,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/fix-123\n", string.Empty));
         Branches(Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"));
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, CancellationToken.None);
 
         rows.ShouldBeEmpty();
     }
@@ -126,7 +127,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Local("spike-refunds", string.Empty));
         Session session = new Session.Interactive(SessionId.From("81cdb0f9-0000-4000-8000-000000000001"), Listed.As("orders"), FolderPath.From(Repository), Fixtures.Noon, DisplayState.Stopped, ProcessId: 4242);
 
-        IReadOnlyList<WorktreeRow> rows = WorktreeInventory.WithSessions(await Inventory.ScanAsync(CancellationToken.None), [session]);
+        IReadOnlyList<WorktreeRow> rows = WorktreeInventory.WithSessions(await Inventory.ScanAsync(reports, CancellationToken.None), [session]);
 
         rows.Single(row => row.Health.Kind == WorktreeHealthKind.Branch).Session.ShouldBe(new WorktreeSession.None());
     }
@@ -137,7 +138,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(128, string.Empty, "fatal: not a git repository"));
         Branches(Local("main", "refs/remotes/origin/main"), Local("spike-refunds", string.Empty));
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, CancellationToken.None);
 
         rows.ShouldBeEmpty();
     }
@@ -151,7 +152,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         // Held, so the lookup the scan starts and never awaits cannot land before the scan reads its rows.
         hosts.Hold();
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, CancellationToken.None);
         await hosts.WhenCalledAsync(1).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         hosts.Release();
 
@@ -169,7 +170,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         AnswerWorkAfterTheMergedHead("refs/remotes/origin/c-new-bug", commits: 1);
         await Landed("c-new-bug");
 
-        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single();
 
         row.Health.ShouldBe(WorktreeHealth.OnlyOnOrigin);
         row.Placement.ShouldBe(Placement.NoFolder);
@@ -190,7 +191,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Origin("old-spike"));
         await Landed("old-spike");
 
-        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single();
 
         row.Health.ShouldBe(WorktreeHealth.OnlyOnOrigin);
         row.Flag.ShouldBe(BranchFlagKind.Closed);
@@ -204,7 +205,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Origin("fix-88"));
         await Landed("fix-88");
 
-        (await Inventory.ScanAsync(CancellationToken.None)).ShouldBeEmpty();
+        (await Inventory.ScanAsync(reports, CancellationToken.None)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -215,7 +216,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Origin("dependabot/nuget/bump", email: "bot@example.invalid"));
         await Landed("dependabot/nuget/bump");
 
-        (await Inventory.ScanAsync(CancellationToken.None)).ShouldBeEmpty();
+        (await Inventory.ScanAsync(reports, CancellationToken.None)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -226,7 +227,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Local("fix-123", "refs/remotes/origin/fix-123"), Origin("main"));
         await Landed("main");
 
-        (await Inventory.ScanAsync(CancellationToken.None)).ShouldBeEmpty();
+        (await Inventory.ScanAsync(reports, CancellationToken.None)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -236,7 +237,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Local("fix-123", "refs/remotes/origin/fix-123", track: "[gone]"), Local("spike-refunds", string.Empty));
         await Landed("fix-123", "spike-refunds");
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, CancellationToken.None);
 
         rows.Single(row => row.Health.Kind == WorktreeHealthKind.Ok).Flag.ShouldBe(BranchFlagKind.Gone);
         rows.Single(row => row.Health.Kind == WorktreeHealthKind.Branch).Flag.ShouldBe(BranchFlagKind.NoPullRequest);
@@ -249,7 +250,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Local("fix-123", "refs/remotes/origin/fix-123"), Local("spike-refunds", "refs/remotes/origin/spike-refunds"));
         await Landed("fix-123", "spike-refunds");
 
-        await Inventory.ScanAsync(CancellationToken.None);
+        await Inventory.ScanAsync(reports, CancellationToken.None);
 
         processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains(MergedHead.Value));
     }
@@ -262,7 +263,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         AnswerWorkAfterTheMergedHead("refs/heads/fix-123", commits: 2);
         await Landed("fix-123");
 
-        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single();
 
         row.Flag.ShouldBe(BranchFlagKind.LeftBehind);
     }
@@ -273,7 +274,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Local("spike-refunds", string.Empty));
         processes.Answer(request => request.Arguments.SequenceEqual(["rev-list", "--count", "refs/heads/spike-refunds", "--not", "--remotes"]), new ProcessResult(0, "2\n", string.Empty));
 
-        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
 
         row.UnpushedCommits.ShouldBe(2);
     }
@@ -286,7 +287,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         processes.Answer(request => request.Arguments.SequenceEqual(["rev-list", "--count", "refs/heads/spike-refunds", "--not", "--remotes"]), new ProcessResult(0, "3\n", string.Empty));
         await Landed("spike-refunds");
 
-        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
 
         row.UnpushedCommits.ShouldBe(0);
         row.Flag.ShouldBe(BranchFlagKind.Gone);
@@ -301,7 +302,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         processes.Answer(request => request.Arguments.Contains(MergedHead.Value), new ProcessResult(128, string.Empty, "fatal: bad revision"));
         await Landed("spike-refunds");
 
-        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single(row => row.Health.Kind == WorktreeHealthKind.Branch);
 
         row.UnpushedCommits.ShouldBe(3, "a head git has not got says nothing about what is safe");
     }
@@ -312,7 +313,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Local("spike-refunds", string.Empty), Local("old-idea", string.Empty));
         processes.Answer(request => request.Arguments.SequenceEqual(["rev-list", "--count", "refs/heads/spike-refunds", "--not", "--remotes"]), new ProcessResult(128, string.Empty, "fatal: bad revision"));
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, CancellationToken.None);
 
         rows.Where(row => row.Health.Kind == WorktreeHealthKind.Branch).Select(row => row.Head).ShouldBe([new Head.OnBranch(BranchName.From("old-idea"))], "a count of nothing at risk is never guessed");
     }
@@ -325,7 +326,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         HeldRuns runs = new(IsAtRiskCount);
         runs.Attach(processes);
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(reports, CancellationToken.None);
         try
         {
             await runs.WhenStarted(IsAtRiskCount, unused.Length).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -351,7 +352,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         HeldRuns runs = new(IsAtRiskCount, request => request.Arguments[2]);
         runs.Attach(processes);
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(reports, CancellationToken.None);
         try
         {
             await runs.WhenStarted(IsAtRiskCount, unused.Length).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -374,7 +375,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         HeldRuns runs = new(IsMergedHeadCount);
         runs.Attach(processes);
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(reports, CancellationToken.None);
         try
         {
             await runs.WhenStarted(IsMergedHeadCount, 8).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -402,7 +403,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         HeldRuns runs = new(IsMergedHeadCount, request => request.Arguments[1]);
         runs.Attach(processes);
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(reports, CancellationToken.None);
         try
         {
             await runs.WhenStarted(IsMergedHeadCount, merged.Length).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -422,7 +423,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     {
         Branches(Local("spike-refunds", string.Empty), Origin("c-new-bug"));
 
-        await Inventory.ScanAsync(CancellationToken.None);
+        await Inventory.ScanAsync(reports, CancellationToken.None);
 
         processes.CapturedRequests.Count(request => request.Arguments[0] == "for-each-ref").ShouldBe(1);
         processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("fetch") || request.Arguments.Contains("pull") || request.Arguments.Contains("ls-remote"));
@@ -436,7 +437,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Origin("c-new-bug"));
         await Landed("c-new-bug");
 
-        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single();
 
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Origin);
         Prunes().ShouldBe([Repository]);
@@ -450,7 +451,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         Branches(Origin("c-new-bug"));
         await Landed("c-new-bug");
 
-        (await Inventory.ScanAsync(CancellationToken.None)).ShouldBeEmpty();
+        (await Inventory.ScanAsync(reports, CancellationToken.None)).ShouldBeEmpty();
 
         Prunes().ShouldBeEmpty();
     }
@@ -460,7 +461,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     {
         Branches(Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"), Local("spike-refunds", string.Empty));
 
-        (await Inventory.ScanAsync(CancellationToken.None)).Count.ShouldBe(2);
+        (await Inventory.ScanAsync(reports, CancellationToken.None)).Count.ShouldBe(2);
 
         Prunes().ShouldBeEmpty();
     }

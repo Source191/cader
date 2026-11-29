@@ -120,7 +120,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         ConsoleScreen screen = new(
             listings.Track<ViewInput>(loads.LoadSessionsAsync),
             listings,
-            (scope, token) => scans.Track<ViewInput>(tracked => loads.ScanWorktreesAsync(scope, tracked))(token),
+            (scope, progress, token) => scans.Track<ViewInput>(tracked => loads.ScanWorktreesAsync(scope, progress, tracked))(token),
             scans,
             loads.ReadConfigAsync,
             loads.ConfigRowsWhileReading,

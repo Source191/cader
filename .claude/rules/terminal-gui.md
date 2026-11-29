@@ -27,7 +27,6 @@ Each fact names the date and version it was checked on; a 2.5.0 fact in code the
 - **Dialogs:** a Button with IsDefault takes the initial focus; set focus from `Initialized`, not before `Run`. A Dialog of Height 12 has 8 usable rows and the button row overdraws the last; with buttons, six rows of `Height` are chrome, its shadow included (observed on 2.5.0 and 2.6.0, 22 November 2026). A Label that receives text later needs a fixed Height and non-empty initial Text.
 - **TextField keys:** Enter raises the field's own `Accepting`, which KeyDown handlers on the field or dialog never see. Ctrl+C copies its selection through `app.Clipboard`, which Windows Terminal passes through when it has no selection of its own.
 - **Hotkeys:** a Label reads `_` as its hotkey mark unless `HotKeySpecifier` is set to U+FFFF before `Text`. An `OptionSelector`'s options get none: its `AssignHotKeys` stays null unless set, so a retitled option keeps none (observed and read, 22 November 2026, 2.6.0).
-- **`MemoryDialog`** uses Height lines + 8, two rows more than the above (unexplained; see the evidence).
 - **`Initialized` is synchronous** (read, 15 November 2026): `app.Run` raises a dialog's `Initialized` before its first draw, SubViews first, so a binder's `Push` from `Initialized` always runs.
 - **A new `ListView` source** clears the selection first, raising `ValueChanged`, then scrolls to the top (read, 22 November 2026, 2.6.0), so the wizard swaps it under its `binding` guard.
 - **Invisible characters** (read, 15 November 2026): `TextField` inserts any key with a grapheme but a control rune or a Ctrl or Alt chord, so a space or U+200B is kept and draws blank. Both filters therefore ignore leading blank, control and format characters (`CharacterKinds.WithoutInvisibleStart`).
@@ -52,7 +51,6 @@ Each fact names the date and version it was checked on; a 2.5.0 fact in code the
 - **`View.RemoveAll()`** returns the removed views and the caller owns them, so `ConsoleScreen` disposes what it removes; a tooltip stays registered for a disposed label until `RemoveToolTip(view)`, so the key bar removes each label's first (2 November 2026).
 - **Table tooltips:** a table raises no position reports unless `MousePositionTracking` is true and its tooltip is evaluated only on entry, so the header tooltip is shown by hand (`ApplicationToolTip.ShowFor` from `table.MouseEvent` with `ScreenToCell(position, out header)`).
 - **Placing them:** a tooltip is drawn at its target's bottom-left, so `TableToolTips` targets a zero-width `Anchor` over the header (or a Config row, `IScreenDefinition.RowTip`) at the pointer's column; it still shifts a wide one left. `ToolTipHost` disposes the content views it replaces (read, 16 November 2026).
-- **Hover headless:** SGR motion `\u001b[<35;col;rowM` (1-based) after 8 s.
 
 ## Tabs
 
@@ -64,7 +62,7 @@ Each fact names the date and version it was checked on; a 2.5.0 fact in code the
 - **`Shortcut`** draws its command before its key with Terminal.Gui's key names, so the key bar is label pairs with `MouseEvent` handlers on `MouseFlags.LeftButtonClicked` (30 October 2026).
 - **A changed title is not re-measured** (20 November 2026): call `tabs.SetNeedsLayout(); tabs.Layout(); tabs.SetNeedsLayout();`, or set `BorderView.TabLength` (via `(BorderView)tab.Border.View`) to the title's width plus two. Neither changes the shown tab or focus or raises `ValueChanged`.
 - **Coloured titles:** cancel the header's `DrawingText` (`BorderView.TitleView`) and draw the parts with `Move`, `SetAttribute` and `AddStr` (observed headless only).
-- **Glyphs** `◐ ● ✓ ✗ ■` are one cell each in a title (headless). Later tabs move with a changed title; a click selects the tab under the pointer; text on a tab's top edge never shows.
+- **Glyphs** `◐ ● ✓ ✗ ■` are one cell each in a title (headless); `↻`, the counts' refresh mark, measures one column (`GetColumns`, read 29 November 2026, 2.6.0). Later tabs move with a changed title; a click selects the tab under the pointer; text on a tab's top edge never shows.
 
 ## Tables
 
