@@ -3,7 +3,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Ports;
 
 /// <summary>The last update check: never made (or a record that cannot be read), or when the console last asked for its newest release, what it found and that release's notes.</summary>
-public abstract record UpdateCheckRecord
+public closed record UpdateCheckRecord
 {
     public sealed record Never : UpdateCheckRecord;
 
