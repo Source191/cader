@@ -10,5 +10,8 @@ public sealed class TabRegistrations(IReadOnlyList<TabRegistration> items)
         return [.. items.Where(registration => registration.Owner == owner)];
     }
 
+    /// <summary>The registrations a session owns, in the order they are held.</summary>
+    public IReadOnlyList<TabRegistration> For(Session session) => For(session.SessionId);
+
     public IReadOnlyList<TabRegistration> Live(DateTimeOffset now, IProcessRegistry processes) => [.. items.Where(registration => registration.IsLive(now, processes))];
 }

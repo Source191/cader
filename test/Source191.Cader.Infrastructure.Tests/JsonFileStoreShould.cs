@@ -128,6 +128,17 @@ public sealed class JsonFileStoreShould : IDisposable
     }
 
     [Fact]
+    public async Task RoundTripAJobOwnedTab()
+    {
+        TabRegistration pending = TabRegistration.Pending(new TabOwner.ForJob(JobId.From("1a4d2d86")), TabPalette.Yellow, Noon);
+
+        await Store.WriteTabAsync(pending);
+
+        (await File.ReadAllTextAsync(Path.Combine(folder, "tabs", $"{pending.Id:N}.json"), TestContext.Current.CancellationToken)).ShouldContain("\"sessionId\": \"job:1a4d2d86\"");
+        (await Store.ReadTabsAsync()).Single().ShouldBe(pending);
+    }
+
+    [Fact]
     public async Task ReadTabFilesWrittenByTheCurrentVersion()
     {
         Directory.CreateDirectory(Path.Combine(folder, "tabs"));
