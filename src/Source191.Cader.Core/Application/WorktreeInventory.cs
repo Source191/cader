@@ -45,7 +45,22 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// <summary>The repositories under the roots that the latest scan found, in name order; none before the first scan.</summary>
     public IReadOnlyList<FolderPath> Repositories => latestRepositories.Value;
 
-    /// <summary>The rows as git and the disc give them, each with no session; <see cref="WithSessions"/> marks the sessions once a listing has arrived, so no git read waits for one.</summary>
+    /// <summary>
+    /// A scan that reads every repository again, for F5 and the reload after an action: every repository is marked first,
+    /// so a scan still running from before also leaves nothing it read for the next to reuse.
+    /// </summary>
+    public Task<IReadOnlyList<WorktreeRow>> ScanEveryRepositoryAsync(CancellationToken cancellationToken)
+    {
+        stale.MarkEvery();
+
+        return ScanAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The rows as git and the disc give them, each with no session; <see cref="WithSessions"/> marks the sessions once a
+    /// listing has arrived, so no git read waits for one. A repository's layout is read again only when it is stale; each
+    /// live worktree's counts and everything on disc are read every time.
+    /// </summary>
     public async Task<IReadOnlyList<WorktreeRow>> ScanAsync(CancellationToken cancellationToken)
     {
         // Taken before anything is read, so every change heard from now on is newer than each layout this scan reads.

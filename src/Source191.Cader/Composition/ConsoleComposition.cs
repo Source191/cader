@@ -179,7 +179,7 @@ internal static class ConsoleComposition
         DetailLoader details = new(launch.Git, parts.Store, activity, parts.Log);
         RunningLoads listings = new();
         RunningLoads scans = new();
-        Func<CancellationToken, Task<ViewInput>> scanWorktrees = scans.Track<ViewInput>(loads.ScanWorktreesAsync);
+        Func<LoadScope, CancellationToken, Task<ViewInput>> scanWorktrees = (scope, token) => scans.Track<ViewInput>(tracked => loads.ScanWorktreesAsync(scope, tracked))(token);
 
         return new ConsoleScreen(
             listings.Track<ViewInput>(loads.LoadSessionsAsync),
