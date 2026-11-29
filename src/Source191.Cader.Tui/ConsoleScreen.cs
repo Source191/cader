@@ -4,6 +4,7 @@ using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Application.Effects;
 using Source191.Cader.Application.Launch;
 using Source191.Cader.Application.Views;
+using Source191.Cader.Domain;
 using System.Diagnostics;
 using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
@@ -131,6 +132,7 @@ public sealed class ConsoleScreen(
         private int shownStatusRows;
         private int settingsIndent;
         private LaunchStep drawnStep = LaunchStep.None;
+        private ClaudeCodeVersion drawnClaude = new ClaudeCodeVersion.BeingRead();
 
         public Frame(ConsoleScreen screen, IApplication app, ConsoleState initial)
         {
@@ -383,6 +385,8 @@ public sealed class ConsoleScreen(
             // The status line's mark lines up with the first letter of the settings row.
             settingsIndent = indent;
             statusRows.X = indent;
+            // Read before the rows, so a version that arrives between the two is drawn on the next tick.
+            drawnClaude = screen.context.ClaudeVersion();
             IReadOnlyList<IReadOnlyList<TextPart>> rows = screen.context.SettingsRows(ScreenWidth - indent);
             if (settings[0].X.Equals(Pos.Absolute(indent)) && rows.Count == shownSettings.Count && rows.Zip(shownSettings).All(pair => pair.First.SequenceEqual(pair.Second)))
             {
@@ -469,6 +473,12 @@ public sealed class ConsoleScreen(
             if (!step.Equals(drawnStep))
             {
                 drawnStep = step;
+                FrameChanged();
+            }
+
+            // Claude Code's version arrives on its own thread, however late, and the settings row is drawn only as the frame changes.
+            if (!screen.context.ClaudeVersion().Equals(drawnClaude))
+            {
                 FrameChanged();
             }
 

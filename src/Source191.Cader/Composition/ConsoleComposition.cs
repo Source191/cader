@@ -34,9 +34,14 @@ internal static class ConsoleComposition
         ClaudeTranscripts transcripts = new(parts.ClaudeFolder.Folder.Value);
         Folders folders = new();
 
-        // Started before the rest of start-up and awaited just before the first screen, so it overlaps it.
-        using CancellationTokenSource versionTimeout = new(TimeSpan.FromSeconds(5));
-        Task<ClaudeVersionReport> claudeVersion = launch.Claude.VersionAsync(versionTimeout.Token);
+        // Claude Code's version, remembered or read on a pool thread with no limit but the child program's, and the first
+        // sessions listing start before the rest of start-up, so both overlap it and the screen never waits for either.
+        ClaudeVersionWatch claudeVersion = await new ClaudeVersionMemory(parts.Store, folders, launch.Claude, launch.Programs.Claude).RecallAsync(cancellationToken);
+        LatestSessions latestSessions = new(launch.Claude);
+        latestSessions.StartFirst(cancellationToken);
+        StartFacts start = parts.StartFacts();
+        // Recorded once the version is known, or after five seconds without it; it never throws, and the console does not wait for it as it closes.
+        _ = start.RecordAsync(claudeVersion, TimeProvider.System);
         using PullRequestCatalogue pullRequests = PullRequests(parts, launch.Git);
         using AccountCatalogue accounts = new(launch.Claude, parts.Store, TimeProvider.System);
         await accounts.LoadAsync();
@@ -62,11 +67,9 @@ internal static class ConsoleComposition
         UpdateCheck updates = new(parts.Version, channel, updateSwitch.IsOn, parts.Store, packageVersions, TimeProvider.System);
         OwnProcess own = new(Environment.ProcessId, home, installed, channel, program, parts.Programs.Locate("winget"), parts.Programs.Locate("pwsh"));
         EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, own, transcripts, folders, clipboard);
-        ClaudeVersionReport claudeVersionReport = await claudeVersion;
-        Started start = parts.StartFacts().Record(claudeVersionReport);
 
         DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, start);
-        ScreenContext context = Context(parts, claudeVersionReport, updates, clipboard);
+        ScreenContext context = Context(parts, claudeVersion, updates, clipboard);
         FolderLabels folderLabels = new(settings, home);
         RefreshSchedule sessionsRefresh = new(() => settings.Value.SessionsRefresh, TimeProvider.System, launch.Hold);
         RefreshSchedule worktreesRefresh = new(() => settings.Value.WorktreesRefresh, TimeProvider.System, launch.Hold);
@@ -76,7 +79,7 @@ internal static class ConsoleComposition
 
         // Disposed as this returns, after the console has closed; changes reach the schedules on pool threads until then.
         using ChangeWatches watches = new(new FolderChanges(), sessionsRefresh, worktreesRefresh, stale, parts.Log);
-        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches);
+        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions);
         loads.FollowChanges();
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
@@ -117,9 +120,9 @@ internal static class ConsoleComposition
     }
 
     private static DialogEffects Dialogs(
-        SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, Started start)
+        SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, StartFacts start)
     {
-        ProblemReports reports = new(parts.Log, parts.Counts.Processes, parts.CrashFile, () => start, settings, TimeProvider.System);
+        ProblemReports reports = new(parts.Log, parts.Counts.Processes, parts.CrashFile, () => start.Current, settings, TimeProvider.System);
         SessionTabs sessionTabs = new(parts.Store, parts.ProcessRegistry);
         WorktreeRemover remover = new(launch.Git, parts.Store, folders, settings, TimeProvider.System);
         DeleteSessionHandler deleteSession = new(launch.Claude, launch.Git, parts.Store, sessionTabs, folders, remover);
@@ -132,13 +135,13 @@ internal static class ConsoleComposition
             repositories, parts.Store, folders, settings, solutions, updates, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches);
     }
 
-    private static ScreenContext Context(SharedParts parts, ClaudeVersionReport claudeVersionReport, UpdateCheck updates, ScreenClipboard clipboard)
+    private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, ScreenClipboard clipboard)
     {
-        HeaderSettingsRow header = new(parts.Version, new ClaudeVersionWatch(Task.FromResult(claudeVersionReport)), updates, parts.ProcessRegistry, Environment.ProcessId);
+        HeaderSettingsRow header = new(parts.Version, claudeVersion, updates, parts.ProcessRegistry, Environment.ProcessId);
 
         Heartbeat heartbeat = new(TimeProvider.System, GC.GetTotalPauseDuration, parts.Counts.Stalls, parts.Log);
 
-        return new ScreenContext(Wording.TabTitle, header.Rows, () => updates.Status is UpdateStatus.Available, updates.TakeAnnouncement, clipboard, parts.Log, heartbeat, parts.Counts.Draws, new RunningEffects());
+        return new ScreenContext(Wording.TabTitle, header.Rows, () => claudeVersion.Current, () => updates.Status is UpdateStatus.Available, updates.TakeAnnouncement, clipboard, parts.Log, heartbeat, parts.Counts.Draws, new RunningEffects());
     }
 
     private static ConsoleLoads Loads(
@@ -150,15 +153,14 @@ internal static class ConsoleComposition
         PullRequestCatalogue pullRequests,
         AccountCatalogue accounts,
         StaleRepositories stale,
-        ChangeWatches watches)
+        ChangeWatches watches,
+        LatestSessions latestSessions)
     {
         SessionRowEnricher enricher = new(launch.Git, folders, parts.Store, parts.ProcessRegistry, TimeProvider.System, transcripts, pullRequests, accounts);
         WorktreeInventory inventory = new(launch.Git, folders, settings, pullRequests, new OriginPruner(launch.Git, TimeProvider.System, parts.Log), stale, TimeProvider.System, parts.Log);
         SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, parts.Store.ConfigFile, parts.Log);
 
         // The Sessions tab's listing is held for the worktrees scan, which waits for the first and runs none of its own.
-        LatestSessions latestSessions = new(launch.Claude);
-
         return new ConsoleLoads(latestSessions, enricher, inventory, setup, settings, folders, accounts, parts.Counts.Refreshes, watches, parts.ClaudeFolder);
     }
 
