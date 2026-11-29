@@ -11,7 +11,8 @@
 - [ ] 2.2 Red: turn `ClosedHierarchiesShould` to the `IsClosedTypeAttribute` marker and widen `DeclareEveryHierarchyOutsideCoreClosed` to `DeclareEveryHierarchyClosedButTheOpenOnes`, both failing for Core's hierarchies.
 - [ ] 2.3 Green: mark each fixed Core hierarchy `closed`, one type per commit.
 - [ ] 2.4 Remove the throwing discard arms over Core's closed types (Core, Infrastructure, Tui, `LaunchParts`). Verify there is no CS8509 and `KeepNoThrowingDiscardInASwitchOverAClosedType` passes.
-- [ ] 2.5 Check `ChildCommandWords`, `ChildCommand` and `PullRequestCatalogue` for `with(...)`; adopt or record why not.
+- [ ] 2.5 Turn every comparer-taking `HashSet` and `Dictionary` (sorted and concurrent kinds too) under `src` and `tools` into a collection expression with `with(...)` where the target takes one, `ChildCommandWords`, `ChildCommand` and `PullRequestCatalogue` included; record each declined site in the design; keep IDE0028 and IDE0300 to IDE0306 at `warning`. A refactor commit, the full test run green before and after.
+- [ ] 2.6 Set IDE0410 (labelled `break` and `continue`) at `warning` in `.editorconfig` and fix what it flags. A refactor commit, the full test run green before and after.
 
 ## 3. Docs and release
 
