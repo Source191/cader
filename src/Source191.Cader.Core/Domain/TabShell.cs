@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>Where a process's Windows Terminal tab has its shell: above the process, the process itself, or nowhere.</summary>
-public abstract record TabShell
+public closed record TabShell
 {
     /// <summary>A shell sits between the process and Windows Terminal; ending it cleanly closes the tab.</summary>
     public sealed record Above(ConfirmedProcess Shell) : TabShell;
