@@ -386,6 +386,42 @@ public sealed class WorktreesViewShould
     }
 
     [Fact]
+    public void ShowPartialRowsOnlyWhileUnloaded()
+    {
+        WorktreesViewState partial = Reduce(WorktreesViewState.Empty, new WorktreeRowsPartial([Dirty, Clean], new ScanCount(2, 55)));
+
+        partial.VisibleRows.ShouldBe([Clean, Dirty]);
+        partial.List.Loaded.ShouldBeFalse("the scan has not returned");
+        partial.Scanning.ShouldBe(new ScanCount(2, 55));
+        partial.Title.Scanning.ShouldBe(new ScanCount(2, 55));
+        Reduce(partial, new WorktreeRowsLoaded([Clean, Dirty, Locked])).Scanning.ShouldBe(ScanCount.None);
+        Reduce(partial, new LoadFailed("git is not installed")).Scanning.ShouldBe(ScanCount.None);
+    }
+
+    [Fact]
+    public void KeepTheSelectionFromPartialToFinalRows()
+    {
+        WorktreesViewState first = Reduce(WorktreesViewState.Empty, new WorktreeRowsPartial([Clean, Dirty], new ScanCount(1, 3)));
+        WorktreesViewState moved = Press(first, Key.Down);
+        WorktreesViewState more = Reduce(moved, new WorktreeRowsPartial([Clean, Dirty, Locked], new ScanCount(2, 3)));
+        WorktreesViewState final = Reduce(more, new WorktreeRowsLoaded([Orphan, Clean, Dirty, Locked]));
+
+        first.Selected.ShouldBe(Clean);
+        more.Selected.ShouldBe(Dirty);
+        final.Selected.ShouldBe(Dirty, "an orphan read with the last repository sorts first, and the selection stays put");
+    }
+
+    [Fact]
+    public void IgnorePartialRowsOnceLoaded()
+    {
+        WorktreesViewState rescanning = Reduce(Loaded, new WorktreeRowsPartial([Clean], new ScanCount(23, 55)));
+
+        rescanning.List.ShouldBe(Loaded.List, "rows on screen never vanish and come back during a rescan");
+        rescanning.Scanning.ShouldBe(new ScanCount(23, 55));
+        rescanning.Title.Scanning.ShouldBe(new ScanCount(23, 55));
+    }
+
+    [Fact]
     public void ShowALoadFailureAsABanner()
     {
         Reduce(Loaded, new LoadFailed("git is not installed")).Banner.ShouldBe(new LoadBanner.Failed("git is not installed"));
