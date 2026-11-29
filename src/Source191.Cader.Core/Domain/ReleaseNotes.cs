@@ -7,23 +7,25 @@ namespace Source191.Cader.Domain;
 /// installed program): a narrow
 /// <see href="https://keepachangelog.com/">Keep a Changelog</see> of <c>## 0.21.0</c> sections (a <c> - date</c> after
 /// the version is allowed), <c>### Added</c> and the other <see cref="ChangeKind"/> headings, and one-line <c>- </c>
-/// entries. It is text from outside the program, so <see cref="TryParse"/> drops every control character as it reads each
-/// line and skips whatever it does not understand, including the Unreleased section; <see cref="None"/> stands for
-/// notes that were never read.
+/// entries, with the entries of a <c>## Unreleased</c> section, where every preview's changes are written, kept apart.
+/// It is text from outside the program, so <see cref="TryParse"/> drops every control character as it reads each line
+/// and skips whatever it does not understand; <see cref="None"/> stands for notes that were never read.
 /// </summary>
 public sealed record ReleaseNotes
 {
     private const string SectionMark = "## ";
     private const string HeadingMark = "### ";
     private const string EntryMark = "- ";
+    private const string UnreleasedHeading = "Unreleased";
 
     /// <summary>No notes: none were recorded, or they could not be read.</summary>
-    public static readonly ReleaseNotes None = new(string.Empty, []);
+    public static readonly ReleaseNotes None = new(string.Empty, [], []);
 
-    private ReleaseNotes(string text, IReadOnlyList<ReleaseSection> sections)
+    private ReleaseNotes(string text, IReadOnlyList<ReleaseSection> sections, IReadOnlyList<ReleaseEntry> unreleased)
     {
         Text = text;
         Sections = sections;
+        Unreleased = unreleased;
     }
 
     /// <summary>The text as it was read, which the update-check record keeps so it is parsed again when read back.</summary>
@@ -32,7 +34,10 @@ public sealed record ReleaseNotes
     /// <summary>Every version section in the order written, prereleases and Internal entries included.</summary>
     public IReadOnlyList<ReleaseSection> Sections { get; }
 
-    /// <summary>Reads changelog text; false when it holds no version section, as the link-only notes of earlier packages do.</summary>
+    /// <summary>The Unreleased section's entries in the order written, Internal ones included.</summary>
+    public IReadOnlyList<ReleaseEntry> Unreleased { get; }
+
+    /// <summary>Reads changelog text; false when it holds neither a version section nor an Unreleased entry, as the link-only notes of earlier packages do.</summary>
     public static bool TryParse(string? text, [MaybeNullWhen(false)] out ReleaseNotes notes)
     {
         if (text is null)
@@ -42,14 +47,15 @@ public sealed record ReleaseNotes
         }
 
         List<ReleaseSection> sections = [];
-        SectionReader reader = new(sections);
+        List<ReleaseEntry> unreleased = [];
+        SectionReader reader = new(sections, unreleased);
         foreach (string line in text.Split('\n'))
         {
             reader.Read(Visible(line).Trim());
         }
 
         reader.Close();
-        notes = sections.Count > 0 ? new ReleaseNotes(text, sections) : null;
+        notes = sections.Count > 0 || unreleased.Count > 0 ? new ReleaseNotes(text, sections, unreleased) : null;
 
         return notes is not null;
     }
@@ -71,12 +77,14 @@ public sealed record ReleaseNotes
     /// <summary>The line without control characters (Unicode category Cc, which holds ESC, BEL and the carriage return).</summary>
     private static string Visible(string line) => string.Concat(line.Where(character => !char.IsControl(character)));
 
-    /// <summary>Follows the headings line by line and collects the entries of each version section.</summary>
-    private sealed class SectionReader(List<ReleaseSection> sections)
+    /// <summary>Follows the headings line by line and collects the entries of each version section and of the Unreleased one.</summary>
+    private sealed class SectionReader(List<ReleaseSection> sections, List<ReleaseEntry> unreleased)
     {
         private readonly List<ReleaseSection> sections = sections;
+        private readonly List<ReleaseEntry> unreleased = unreleased;
         private readonly List<ReleaseEntry> entries = [];
         private ReleaseVersion? version;
+        private bool inUnreleased;
         private ChangeKind? kind;
 
         public void Read(string line)
@@ -89,7 +97,7 @@ public sealed record ReleaseNotes
             {
                 kind = KindOf(line[HeadingMark.Length..].Trim());
             }
-            else if (line.StartsWith(EntryMark, StringComparison.Ordinal) && version is not null && kind is ChangeKind current)
+            else if (line.StartsWith(EntryMark, StringComparison.Ordinal) && (version is not null || inUnreleased) && kind is ChangeKind current)
             {
                 entries.Add(new ReleaseEntry(current, line[EntryMark.Length..].Trim()));
             }
@@ -101,15 +109,21 @@ public sealed record ReleaseNotes
             {
                 sections.Add(new ReleaseSection(version, [.. entries]));
             }
+            else if (inUnreleased)
+            {
+                unreleased.AddRange(entries);
+            }
 
             entries.Clear();
         }
 
-        /// <summary>A heading's first word is its version (<c>0.21.0 - 2026-11-20</c>); anything else, such as Unreleased, starts a section whose entries are skipped.</summary>
+        /// <summary>A heading's first word is its version (<c>0.21.0 - 2026-11-20</c>) or Unreleased; anything else starts a section whose entries are skipped.</summary>
         private void StartSection(string heading)
         {
             Close();
-            version = ReleaseVersion.TryParse(heading.Trim().Split(' ')[0], out ReleaseVersion? read) ? read : null;
+            string first = heading.Trim().Split(' ')[0];
+            version = ReleaseVersion.TryParse(first, out ReleaseVersion? read) ? read : null;
+            inUnreleased = version is null && string.Equals(first, UnreleasedHeading, StringComparison.Ordinal);
             kind = null;
         }
 
