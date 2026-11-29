@@ -65,3 +65,14 @@ For the `name-ui-stalls` change, which times the console's layout and drawing fo
 - **Drawing's start (read):** `View.Draw` draws only when `NeedsDraw` or `SubViewNeedsDraw`; it draws the adornments first (`DoDrawAdornments`, which sets `NeedsDrawRect` to the viewport, so `NeedsDraw` is then true), raises `ClearingViewport` only when the view itself needed drawing at the start, then `DrawingSubViews` whenever SubViews need drawing, then `DrawingContent` when the view needed drawing, and `DrawComplete` at the end of every call, drawn or not. A window with `BorderStyle.None` draws no border, so nothing of note precedes those events.
 - **Observed:** at start, `SubViewLayout` and `SubViewsLaidOut` (twice, 0.1 ms each), then `ClearingViewport` at 199 ms, `DrawingSubViews` 3 ms later, `DrawComplete` at 222 ms and `LayoutAndDrawComplete` at 231 ms. A label's text changed in a 250 ms timeout: 45 ms later (the next iteration) the window's `SubViewLayout` and `SubViewsLaidOut`, then `DrawingSubViews` with no `ClearingViewport`, `DrawComplete` 2.7 ms later and `LayoutAndDrawComplete` 1.3 ms after that. `window.SetNeedsDraw()` (a forced redraw, as `FrameChanged` does): no layout, `ClearingViewport`, `DrawingSubViews` 4 ms later, `DrawComplete` 3 ms after that and `LayoutAndDrawComplete` 16 ms after that, so the screen write was the largest part. `window.SetNeedsLayout()`: layout, then the same draw events. `app.LayoutAndDraw(true)` from inside the timeout ran the whole pass before it returned. A tick that changed nothing raised no event.
 - **So:** the window's `SubViewLayout` to `SubViewsLaidOut` is a whole layout of the window, and its first `ClearingViewport` or `DrawingSubViews` to `app.LayoutAndDrawComplete` is a whole draw, the screen write included. A dialog's own drawing is outside both.
+
+## The refresh mark's width (29 November 2026, Terminal.Gui 2.6.0)
+
+For the `show-refresh-progress` change, which draws `↻` (U+21BB) after the counts and places the table's title from the counts' length in characters. Read from a throwaway console program referencing 2.6.0 on SDK 11.0.100, deleted afterwards: `Terminal.Gui.Text.StringExtensions.GetColumns` answered 1 for `↻`, as for `◐`, `●` and `·`, so its one UTF-16 character is one cell and `ShowFrameTitle`'s count of the counts' characters stays right. Not yet seen drawn in Windows Terminal.
+
+## Moved from the rule on 29 November 2026
+
+To make room for the mark's fact; both were already recorded above.
+
+- `MemoryDialog` uses Height lines + 8, two rows more than "8 usable rows at Height 12" allows (unexplained; the 2.5.0 facts).
+- The headless terminal hovers with SGR motion `\u001b[<35;col;rowM` (1-based) after 8 s (the tooltips bullet of the 2.5.0 facts).

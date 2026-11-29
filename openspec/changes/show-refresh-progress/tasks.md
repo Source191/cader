@@ -18,12 +18,12 @@ Each task is red, green, refactor, with a commit per step.
 
 ## 3. Screen
 
-- [ ] 3.1 `LoadSequenceShould.AcceptAPartialInputOnlyForTheNewestTicket` and `DropAPartialInputAfterItsFinal`; `TableBody` hands a progress that posts partial inputs with the load's ticket, and the waiting indicator words the state's count. Commit.
-- [ ] 3.2 `ConsoleScreen.FrameChanged` draws `Wording.CountsLine` with the shown tab's `Loading` (its loads in flight), and a load's start and end redraw the frame. Verify with the headless smoke check (`dotnet run -- smoke <exe> <worktree-folder>` from `tools\HeadlessTerminal`, exit 0) and a capture of the first scan filling from the top in a scratch build. Commit.
+- [x] 3.1 `LoadSequenceShould.AcceptAPartialInputOnlyForTheNewestTicket` and `DropAPartialInputAfterItsFinal`; `TableBody` hands a progress that posts partial inputs with the load's ticket, and the waiting indicator words the state's count. Commit.
+- [x] 3.2 `ConsoleScreen.FrameChanged` draws `Wording.CountsLine` with the shown tab's `Loading` (its loads in flight), and a load's start and end redraw the frame. Verify with the headless smoke check (`dotnet run -- smoke <exe> <worktree-folder>` from `tools\HeadlessTerminal`, exit 0) and a capture of the first scan filling from the top in a scratch build. Commit. (The smoke check and the capture are left to the owner: the implementing agent never runs Cader, and the smoke check stops at step 33 on its machine. That ↻ measures one column was read in a throwaway Terminal.Gui 2.6.0 program, `docs\verified-facts\terminal-gui.md`.)
 
 ## 4. Release
 
-- [ ] 4.1 `.claude\rules\console-screen.md`, Layout, and `.claude\rules\console-refreshing.md`; `docs\user-guide.md`, where it describes the waiting words. Raise `Version` in `src\Source191.Cader\Source191.Cader.csproj` one preview step above the previous step of the implementation plan and add a CHANGELOG `Unreleased` entry under Changed (the first scan fills the Worktrees tab from the top; a ↻ marks a refresh in progress). Verify `.github\scripts\Assert-VersionBumped.ps1`, `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes` and `openspec validate show-refresh-progress`. Commit.
+- [x] 4.1 `.claude\rules\console-screen.md`, Layout, and `.claude\rules\console-refreshing.md`; `docs\user-guide.md`, where it describes the waiting words. Raise `Version` in `src\Source191.Cader\Source191.Cader.csproj` one preview step above the previous step of the implementation plan and add a CHANGELOG `Unreleased` entry under Changed (the first scan fills the Worktrees tab from the top; a ↻ marks a refresh in progress). Verify `.github\scripts\Assert-VersionBumped.ps1`, `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes` and `openspec validate show-refresh-progress`. Commit.
 
 ## Workflow follow-up
 

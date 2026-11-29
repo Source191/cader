@@ -67,6 +67,8 @@ Every git worktree under your repository roots, with or without a session, group
 - **Branch rows (⑂ branch):** a local branch checked out neither in the main checkout nor in any worktree, except the one that tracks origin's default branch.
 - **Origin rows (○ origin):** a branch only on origin, with no local branch of its name, whose newest commit is yours (by your git `user.email`) and which is flagged left behind or closed. It appears a scan after its pull request has been looked up.
 
+The first scan fills the table from the top: a repository's rows show once it and every repository before it by name have been read, and the waiting words count the repositories read (`Scanning worktrees: 23 of 55 repositories`). A later scan that reads more than one repository again, such as F5's, counts them in the table's title and leaves the rows as they are until it returns.
+
 | Column | What it shows |
 | --- | --- |
 | WORKTREE | The folder's slug, or its label when not named after its repository; on a branch or origin row, the branch. The heading above names the repository |
@@ -167,7 +169,7 @@ Before it changes Terminal's settings file, setup keeps a copy of it as it was b
 
 ## Every key
 
-The key bar shows the keys for the selected row. Left and Right switch tabs on every tab, `<` and `>` scroll a table too wide for the terminal, F5 refreshes the shown tab now (Sessions lists the sessions, Worktrees rescans, Config rereads the setup; nothing starts while that tab is already refreshing, and the help lists it, not the key bar), and `U` (update) and `!` (report a problem) work everywhere.
+The key bar shows the keys for the selected row. Left and Right switch tabs on every tab, `<` and `>` scroll a table too wide for the terminal, F5 refreshes the shown tab now (Sessions lists the sessions, Worktrees rescans, Config rereads the setup; nothing starts while that tab is already refreshing, which a dim ↻ after its counts shows, and the help lists it, not the key bar), and `U` (update) and `!` (report a problem) work everywhere.
 
 | Key | Sessions | Worktrees | Config |
 | --- | --- | --- | --- |
