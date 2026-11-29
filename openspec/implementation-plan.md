@@ -21,7 +21,7 @@ The fifteen open OpenSpec changes are built as one stack of pull requests, botto
 
 **Cheap wins**
 
-- [ ] **Step 5:** `lighter-git-reads`. Sonnet 5.5, medium.
+- [x] **Step 5:** `lighter-git-reads`. Sonnet 5.5, medium.
 - [ ] **Step 6:** `fewer-background-polls`. Sonnet 5.5, medium.
 - [ ] **Step 7:** `jump-to-waiting-session`. Sonnet 5.5, medium.
 - [ ] **Step 8:** `name-ui-stalls`. Opus 5.5, medium.
