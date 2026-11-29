@@ -16,6 +16,8 @@ public sealed class LatestSessions(IClaudeCli claude)
     // Continuations run off the listing's thread, so a waiting scan never runs inline on the Sessions tab's load.
     private readonly TaskCompletionSource firstListing = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    public void StartFirst(CancellationToken cancellationToken) => _ = ListAsync(cancellationToken);
+
     /// <summary>Lists through the CLI and holds the listing's sessions; a failure reaches the caller as the CLI's own exception.</summary>
     public async Task<SessionListing> ListAsync(CancellationToken cancellationToken)
     {
