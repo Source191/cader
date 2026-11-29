@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>Why typed settings are refused, as a fact; <c>Wording</c> says it.</summary>
-public abstract record SettingsProblem
+public closed record SettingsProblem
 {
     public sealed record NoRoots : SettingsProblem;
 
