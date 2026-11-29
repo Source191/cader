@@ -347,7 +347,6 @@ public static partial class Wording
         return outcome switch
         {
             StartSessionOutcome.StartedAndOpened opened => $"{Started(opened.Name, opened.JobId.Value)} {Describe(opened.Tab)}{Updated(opened.Update)}",
-            StartSessionOutcome.NotListedYet unlisted => $"{Started(unlisted.Name, unlisted.JobId.Value)} It is not listed yet: press Enter on it to open its tab.{Updated(unlisted.Update)}",
             StartSessionOutcome.NotTrusted untrusted =>
                 $"{untrusted.Directory.Name} is not a trusted workspace yet. A Claude tab was opened there: accept the trust prompt, exit, then retry.",
             StartSessionOutcome.Failed failed => $"Could not start: {failed.Message}",

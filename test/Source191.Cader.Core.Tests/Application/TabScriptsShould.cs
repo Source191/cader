@@ -20,10 +20,9 @@ public sealed class TabScriptsShould
     [Fact]
     public void BuildTheAttachScript()
     {
-        Session.Background session = new(SessionId.From("sess-1"), JobId.From("81cdb0f9"), Listed.As("Refund retry policy"), Repository, Fixtures.Noon, DisplayState.Working, new JobProcess.None());
-        TabRegistration registration = TabRegistration.Pending(new TabOwner.ForSession(session.SessionId), TabPalette.Default[0], Fixtures.Noon);
+        TabRegistration registration = TabRegistration.Pending(new TabOwner.ForJob(JobId.From("81cdb0f9")), TabPalette.Default[0], Fixtures.Noon);
 
-        TabLaunch tab = scripts.Attach(session, registration);
+        TabLaunch tab = scripts.Attach(JobId.From("81cdb0f9"), Listed.As("Refund retry policy"), Repository, registration);
 
         tab.Title.ShouldBe("Refund retry policy");
         tab.StartingDirectory.ShouldBe(Repository);

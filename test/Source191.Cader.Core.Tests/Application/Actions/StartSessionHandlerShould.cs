@@ -68,8 +68,8 @@ public sealed class StartSessionHandlerShould
         await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
         LaunchSteps steps = LaunchSteps.WithoutANewWorktree(Plan.Name);
-        heard.Select(step => step.Step).ShouldBe([LaunchStep.None, steps.Step(LaunchStage.StartingClaude), steps.Step(LaunchStage.FindingSession), steps.Step(LaunchStage.OpeningTab)]);
-        heard[^1].ShouldBe((new LaunchStep(Plan.Name, LaunchStage.OpeningTab, 3, 3, new LaunchBase.None()), 0));
+        heard.Select(step => step.Step).ShouldBe([LaunchStep.None, steps.Step(LaunchStage.StartingClaude), steps.Step(LaunchStage.OpeningTab)]);
+        heard[^1].ShouldBe((new LaunchStep(Plan.Name, LaunchStage.OpeningTab, 2, 2, new LaunchBase.None()), 0));
     }
 
     [Fact]
@@ -109,17 +109,6 @@ public sealed class StartSessionHandlerShould
         StartSessionOutcome.StartedAndOpened opened = outcome.ShouldBeOfType<StartSessionOutcome.StartedAndOpened>();
         opened.Update.ShouldBe(new BaseUpdate.NotFetched(RemoteBranch.From("origin/main"), $"git fetch origin +refs/heads/main:refs/remotes/origin/main failed: {Unreachable}"));
         terminal.Opened.ShouldHaveSingleItem();
-    }
-
-    [Fact]
-    public async Task CarryAFailedFetchOnASessionNotListedYet()
-    {
-        OriginCannotBeFetched();
-        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, "[]", string.Empty));
-
-        Outcome outcome = await Handler.HandleAsync(new StartSession(InANewWorktree), CancellationToken.None);
-
-        outcome.ShouldBeOfType<StartSessionOutcome.NotListedYet>().Update.ShouldBeOfType<BaseUpdate.NotFetched>().Base.ShouldBe(RemoteBranch.From("origin/main"));
     }
 
     private const string Unreachable = "fatal: unable to access 'https://github.com/northwind/Northwind.Orders.git/': Could not resolve host: github.com";

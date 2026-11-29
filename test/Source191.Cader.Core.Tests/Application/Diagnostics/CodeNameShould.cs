@@ -19,9 +19,9 @@ public sealed class CodeNameShould
     [Fact]
     public void NameANestedTypeWithTheTypeThatHoldsIt()
     {
-        CodeName name = CodeName.For(typeof(StartSessionOutcome.NotListedYet));
+        CodeName name = CodeName.For(typeof(StartSessionOutcome.NotTrusted));
 
-        name.ToString().ShouldBe("StartSessionOutcome.NotListedYet");
+        name.ToString().ShouldBe("StartSessionOutcome.NotTrusted");
     }
 
     [Fact]

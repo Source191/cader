@@ -89,7 +89,6 @@ public sealed class StatusTonesShould
         [typeof(OpenTabOutcome.SwitchedTo)] = StatusTone.Success,
         [typeof(OpenTabOutcome.NotFound)] = StatusTone.Notice,
         [typeof(StartSessionOutcome.StartedAndOpened)] = StatusTone.Success,
-        [typeof(StartSessionOutcome.NotListedYet)] = StatusTone.Notice,
         [typeof(StartSessionOutcome.NotTrusted)] = StatusTone.Failure,
         [typeof(StartSessionOutcome.Failed)] = StatusTone.Failure,
         [typeof(SaveSettingsOutcome)] = StatusTone.Success,
@@ -159,7 +158,6 @@ public sealed class StatusTonesShould
     {
         Wording.ToneOf(new StartSessionOutcome.StartedAndOpened("fix-123", JobId.From("81cdb0f9"), new OpenTabOutcome.Opened(Listed.As("fix-123"), "Purple", ColourReused: false), update)).ShouldBe(StatusTone.Notice);
         Wording.ToneOf(new StartSessionOutcome.StartedAndOpened("fix-123", JobId.From("81cdb0f9"), new OpenTabOutcome.SwitchedTo(Listed.As("fix-123")), update)).ShouldBe(StatusTone.Notice);
-        Wording.ToneOf(new StartSessionOutcome.NotListedYet("fix-123", JobId.From("81cdb0f9"), update)).ShouldBe(StatusTone.Notice);
         Wording.ToneOf(new StartSessionOutcome.Failed("supervisor not running")).ShouldBe(StatusTone.Failure);
     }
 

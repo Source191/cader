@@ -33,20 +33,22 @@ public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updat
 
         return start switch
         {
-            StartResult.Started started => await StartedAsync(plan, started.JobId, prepared, cancellationToken),
+            StartResult.Started started => await StartedAsync(plan, started.JobId, prepared),
             StartResult.WorkspaceNotTrusted => new LaunchOutcome.WorkspaceNotTrusted(),
             StartResult.Failed failed => new LaunchOutcome.Failed(failed.Message),
             _ => throw new UnreachableException(),
         };
     }
 
-    private async Task<LaunchOutcome.Started> StartedAsync(LaunchPlan plan, JobId jobId, Prepared prepared, CancellationToken cancellationToken)
+    /// <summary>
+    /// The job id is all the new session's tab, or <c>cader here</c>'s attach, needs, so nothing is listed: the refresh after
+    /// the launch lists the new session.
+    /// </summary>
+    private async Task<LaunchOutcome.Started> StartedAsync(LaunchPlan plan, JobId jobId, Prepared prepared)
     {
-        progress.Report(prepared.Steps.Step(LaunchStage.FindingSession));
         await RecordRecentRepositoryAsync(plan.Repository.Path);
-        Session.Background? listed = await ListedSessionAsync(jobId, cancellationToken);
 
-        return listed is null ? new LaunchOutcome.NotListedYet(jobId, prepared.Update) : new LaunchOutcome.Listed(jobId, listed, prepared.Update, prepared.Steps);
+        return new LaunchOutcome.Started(jobId, prepared.Update, prepared.Steps);
     }
 
     /// <summary>Origin's default branch is brought up to date only when the worktree branches from it; HEAD, or no origin/HEAD, is branched from as it is.</summary>
@@ -105,24 +107,6 @@ public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updat
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             log.Record(new Failed(FailureSite.Effect, CodeName.For(typeof(LaunchService)), ExceptionSummary.From(failure)));
-        }
-    }
-
-    /// <summary>
-    /// The new session as the supervisor lists it, which is where its full session id comes from; null when it is not
-    /// listed yet, or the listing failed (the session is running either way, and the next timed listing shows the failure).
-    /// </summary>
-    private async Task<Session.Background?> ListedSessionAsync(JobId jobId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            SessionListing listing = await claude.ListSessionsAsync(cancellationToken);
-
-            return listing.Sessions.OfType<Session.Background>().FirstOrDefault(session => session.JobId == jobId);
-        }
-        catch (Exception failure) when (failure is ClaudeCliException or ProcessTimedOutException)
-        {
-            return null;
         }
     }
 

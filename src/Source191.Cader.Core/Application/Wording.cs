@@ -301,7 +301,6 @@ public static partial class Wording
             LaunchStage.Pulling => $"pulling {BaseWords(step.Base)}",
             LaunchStage.CreatingWorktree => "creating the worktree",
             LaunchStage.StartingClaude => "starting Claude Code",
-            LaunchStage.FindingSession => "finding the new session",
             LaunchStage.OpeningTab => "opening its tab",
         };
     }
