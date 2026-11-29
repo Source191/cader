@@ -1,5 +1,7 @@
 using Source191.Cader.Domain;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Source191.Cader.Application.Views;
 
 /// <summary>
@@ -68,6 +70,17 @@ public sealed record ListSelection<TRow>(
         int index = Math.Clamp(position + delta, 0, choosable.Count - 1);
 
         return this with { SelectedKey = Policy.KeyOf(choosable[index]) };
+    }
+
+    /// <summary>Moves the selection to the next selectable row after the selected one that is wanted, in table order and wrapping to the top; false when no row is.</summary>
+    public bool TryMoveToNext(Func<TRow, bool> wanted, [MaybeNullWhen(false)] out ListSelection<TRow> moved)
+    {
+        IReadOnlyList<TRow> choosable = Choosable;
+        int position = Math.Max(choosable.ToList().FindIndex(IsSelected), 0);
+        TRow? next = choosable.Skip(position + 1).Concat(choosable.Take(position + 1)).FirstOrDefault(wanted);
+        moved = next is null ? null : this with { SelectedKey = Policy.KeyOf(next) };
+
+        return moved is not null;
     }
 
     public ListSelection<TRow> StartFilter() => this with { FilterEditing = true, Filter = RowFilter.None };

@@ -679,6 +679,59 @@ public sealed class SessionsViewShould
     }
 
     [Fact]
+    public void SelectTheNextSessionThatNeedsInput()
+    {
+        SessionRow fix = Row(Job("fix-123", DisplayState.Working, "Northwind.Orders", "aaaa0001"));
+        SessionRow idle = Row(Job("tidy-up", DisplayState.Idle, "Northwind.Billing", "aaaa0002"));
+        SessionRow retry = Row(Job("refund-retry", DisplayState.NeedsInput, "Northwind.Shipping", "aaaa0003"));
+        SessionsViewState state = Press(Reduce(SessionsViewState.Empty, new RowsLoaded([fix, idle, retry])), Key.Of('w'));
+
+        state.Selected.ShouldBe(retry);
+        state.Message.ShouldBe(StatusMessage.None);
+    }
+
+    [Fact]
+    public void WrapToTheFirstRow()
+    {
+        SessionsViewState last = Press(Loaded, Key.Down, Key.Down, Key.Down);
+        last.Selected.ShouldBe(Stopped);
+
+        Press(last, Key.Of('w')).Selected.ShouldBe(Waiting);
+    }
+
+    [Fact]
+    public void SayNoSessionNeedsInput()
+    {
+        SessionsViewState noneWaiting = Reduce(SessionsViewState.Empty, new RowsLoaded([Working, Stopped]));
+
+        ViewUpdate<SessionsViewState> update = SessionsView.Reduce(noneWaiting, new KeyPressed(Key.Of('w')));
+
+        update.Effects.ShouldBeEmpty();
+        update.State.Selected.ShouldBe(noneWaiting.Selected);
+        update.State.Message.ShouldBe(new StatusMessage.NoSessionNeedsInput());
+    }
+
+    [Fact]
+    public void LeaveTheOnlyWaitingSessionSelectedWithoutComplaint()
+    {
+        Press(Loaded, Key.Of('w')).Selected.ShouldBe(Waiting);
+        Press(Loaded, Key.Of('w')).Message.ShouldBe(StatusMessage.None);
+    }
+
+    [Fact]
+    public void RespectTheFilterWhenLookingForASessionThatNeedsInput()
+    {
+        SessionRow orders = Row(Job("fix-123", DisplayState.Working, "Northwind.Orders", "aaaa0001"));
+        SessionRow retry = Row(Job("refund-retry", DisplayState.NeedsInput, "Northwind.Shipping", "aaaa0003"));
+        SessionsViewState filtered = Press(Reduce(SessionsViewState.Empty, new RowsLoaded([orders, retry])), Key.Slash, Key.Of('o'), Key.Of('r'), Key.Of('d'), Key.Of('e'), Key.Of('r'), Key.Of('s'), Key.Enter);
+
+        ViewUpdate<SessionsViewState> update = SessionsView.Reduce(filtered, new KeyPressed(Key.Of('w')));
+
+        update.State.Selected.ShouldBe(orders);
+        update.State.Message.ShouldBe(new StatusMessage.NoSessionNeedsInput());
+    }
+
+    [Fact]
     public void OpenTheSelectedRowsPullRequest()
     {
         PullRequest active = new(PullRequestHost.AzureDevOps, 4521, new Uri("https://dev.azure.com/northwind/Trading/_git/Northwind.Shipping/pullrequest/4521"), PullRequestState.Active, Fixtures.Noon, new HeadCommit.NotRecorded(), new RecordedTime.NotRecorded());

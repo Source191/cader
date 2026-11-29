@@ -337,6 +337,12 @@ public sealed class WordingShould
     }
 
     [Fact]
+    public void SayNoSessionNeedsInput()
+    {
+        Wording.Describe(new StatusMessage.NoSessionNeedsInput()).ShouldBe("No session needs input.");
+    }
+
+    [Fact]
     public void SayNothingWasChosenToResume()
     {
         Wording.Describe(new StatusMessage.NothingToResume()).ShouldBe("Nothing to resume.");
