@@ -87,7 +87,7 @@ public sealed class WorktreeInventoryShould : IDisposable
     }
 
     [Fact]
-    public async Task LookUpOnlyTheBranchesWithRows()
+    public async Task LookUpOnlyTheRepositoriesAndBranchesWithRows()
     {
         string orders = await root.CreateRepositoryAsync("Northwind.Orders");
         string billing = await root.CreateRepositoryAsync("Northwind.Billing");
@@ -103,7 +103,8 @@ public sealed class WorktreeInventoryShould : IDisposable
 
         await Inventory.ScanAsync([], TestContext.Current.CancellationToken);
         await hosts.WhenCalledAsync(2).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        hosts.Requests.Select(request => request.Branch.Value).ShouldBe(["fix-1", "fix-2"], ignoreOrder: true);
+        hosts.Listings.Select(listing => listing.Checkout).ShouldBe([FolderPath.From(orders), FolderPath.From(billing)], ignoreOrder: true);
+        remotes.CapturedRequests.Where(request => request.Arguments is ["reflog", ..]).Select(request => request.Arguments[^1]).ShouldBe(["refs/heads/fix-1", "refs/heads/fix-2"], ignoreOrder: true);
     }
 
     [Fact]

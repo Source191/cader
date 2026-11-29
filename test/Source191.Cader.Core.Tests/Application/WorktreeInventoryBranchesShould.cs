@@ -30,13 +30,13 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     private static readonly CommitId MergedHead = CommitId.From("afdacd8b1c2e3f4a5b6c7d8e9f0a1b2c3d4e5f60");
 
     private readonly FakePullRequests hosts = new();
+    private readonly FakeProcessRunner origin = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty)).Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "git@github.com:northwind/Northwind.Orders.git\n", string.Empty));
     private readonly PullRequestCatalogue catalogue;
     private readonly OriginPruner pruner;
     private readonly List<ProcessRequest> started = [];
 
     public WorktreeInventoryBranchesShould()
     {
-        FakeProcessRunner origin = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty)).Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "git@github.com:northwind/Northwind.Orders.git\n", string.Empty));
         catalogue = new(new GitCli(origin, "git", TimeProvider.System), hosts, new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
         pruner = new(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
         // Recorded as each run starts, on the caller's path, so a prune the scan starts and never awaits is seen as the scan returns.
@@ -123,7 +123,8 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         hosts.Release();
 
         rows.ShouldBeEmpty();
-        hosts.Requests.ShouldBe([(Orders, BranchName.From("c-new-bug"))]);
+        hosts.Listings.ShouldBe([(Orders, FolderPath.From(Repository))]);
+        origin.CapturedRequests.Where(request => request.Arguments is ["reflog", ..]).Select(request => request.Arguments[^1]).ShouldBe(["refs/heads/c-new-bug"]);
     }
 
     [Fact]

@@ -13,6 +13,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
     private static readonly FolderPath Checkout = FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders");
     private static readonly RemoteRepository.GitHub Orders = new("northwind", "Northwind.Orders");
     private static readonly BranchName Fix = BranchName.From("fix-123");
+    private static readonly BranchName Spike = BranchName.From("spike-cache");
     private static readonly Head OnFix = new Head.OnBranch(Fix);
     private static readonly PullRequest Open = new(PullRequestHost.GitHub, 123, new Uri("https://github.com/northwind/Northwind.Orders/pull/123"), PullRequestState.Open, new DateTimeOffset(2026, 10, 20, 9, 0, 0, TimeSpan.Zero), new HeadCommit.NotRecorded(), new RecordedTime.NotRecorded());
     private static readonly PullRequest Merged = Open with { State = PullRequestState.Merged };
@@ -49,19 +50,28 @@ public sealed class PullRequestCatalogueShould : IDisposable
         await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
 
         catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Found(Open));
-        catalogue.Find(Checkout, new Head.OnBranch(BranchName.From("spike-cache"))).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Looking), "a branch no row has asked for is not looked up");
+        catalogue.Find(Checkout, new Head.OnBranch(BranchName.From("spike-cache"))).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "the repository's answer holds every branch's pull requests");
     }
 
     [Fact]
-    public async Task AskForOneBranchAtATime()
+    public async Task LookUpARepositoryOnceForSeveralBranches()
     {
-        BranchName spike = BranchName.From("spike-cache");
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"c:\users\me\source\repos\Northwind.Orders\"), Spike), (Checkout, BranchName.From("refund-retry"))]);
 
-        await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"c:\users\me\source\repos\Northwind.Orders\"), spike)]);
+        hosts.Listings.ShouldBe([(Orders, Checkout)]);
+        hosts.Requests.ShouldBeEmpty("no branch is looked up on its own when the repository's answer is short");
+    }
 
-        hosts.Requests.ShouldBe([(Orders, Fix), (Orders, spike)], ignoreOrder: true);
+    [Fact]
+    public async Task FindEachBranchInItsRepositorysAnswer()
+    {
+        PullRequest spiking = Open with { Number = 124, Url = new Uri("https://github.com/northwind/Northwind.Orders/pull/124") };
+        hosts.Answer(Orders, new PullRequestListing.Listed([new BranchPullRequest(Fix, Open), new BranchPullRequest(Spike, spiking), new BranchPullRequest(Spike, Merged with { Number = 99 })]));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+
         catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Found(Open));
-        catalogue.Find(Checkout, new Head.OnBranch(spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Found(spiking), "the open one of spike's two wins");
     }
 
     [Fact]
@@ -110,7 +120,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
     public async Task RunAtMostFourLookupsAtOnce()
     {
         hosts.Hold();
-        (FolderPath, BranchName)[] twelve = [.. Enumerable.Range(1, 12).Select(number => (Checkout, BranchName.From($"fix-{number}")))];
+        (FolderPath, BranchName)[] twelve = [.. Enumerable.Range(1, 12).Select(number => (FolderPath.From($@"C:\Users\me\source\repos\Northwind.Service{number}"), Fix))];
 
         Task refresh = catalogue.RefreshStaleAsync(twelve);
         await hosts.WhenCalledAsync(4).WaitAsync(Deadline, TestContext.Current.CancellationToken);
@@ -243,9 +253,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
     [Fact]
     public async Task TimeOneRefreshThatStartsSeveralLookups()
     {
-        BranchName spike = BranchName.From("spike-cache");
-
-        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, spike)]);
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"C:\Users\me\source\repos\Northwind.Billing"), Spike)]);
 
         refreshes.Snapshot().Single().Durations.Runs.ShouldBe(1, "one refresh is one timed run however many lookups it starts");
     }

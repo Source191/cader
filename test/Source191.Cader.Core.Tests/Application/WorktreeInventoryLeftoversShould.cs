@@ -278,7 +278,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         folders.WithDirectory(Path.Combine(Root, "Northwind.Orders-fix-123"));
         AnswerListingWithOneWorktree();
         FakePullRequests hosts = new();
-        FakeProcessRunner origin = new FakeProcessRunner().Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "git@github.com:northwind/Northwind.Orders.git\n", string.Empty));
+        FakeProcessRunner origin = new FakeProcessRunner().AnswerAll(new ProcessResult(128, string.Empty, string.Empty)).Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "git@github.com:northwind/Northwind.Orders.git\n", string.Empty));
         FakeTimeProvider clock = new(Fixtures.Noon);
         using PullRequestCatalogue lookups = new(new GitCli(origin, "git", TimeProvider.System), hosts, clock, new RefreshCounts(clock, log));
         WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), lookups, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), clock, log), log);
@@ -286,7 +286,8 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         await inventory.ScanAsync([], CancellationToken.None);
         await hosts.WhenCalledAsync(1).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        hosts.Requests.ShouldBe([(new RemoteRepository.GitHub("northwind", "Northwind.Orders"), BranchName.From("fix-123"))]);
+        hosts.Listings.ShouldBe([(new RemoteRepository.GitHub("northwind", "Northwind.Orders"), FolderPath.From(Root).Combine("Northwind.Orders"))]);
+        origin.CapturedRequests.Where(request => request.Arguments is ["reflog", ..]).Select(request => request.Arguments[^1]).ShouldBe(["refs/heads/fix-123"]);
     }
 
     [Fact]
