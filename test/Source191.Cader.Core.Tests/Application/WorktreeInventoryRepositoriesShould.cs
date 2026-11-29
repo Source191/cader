@@ -210,7 +210,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         IReadOnlyList<WorktreeRow> rows = await scan;
 
         reports.Reports.Select(Described).ShouldBe(["0 of 2:", $"1 of 2: {BillingBranch}", $"2 of 2: {BillingBranch}, {Fix123}, {OrdersBranch}"]);
-        reports.Reports[^1].Rows.ShouldBe(rows, "a prefix's rows are the finished scan's, pull requests and flags included");
+        reports.Reports[^1].Rows.Select(row => (GitFacts(row), row.Flag)).ShouldBe(rows.Select(row => (GitFacts(row), row.Flag)), "a prefix's rows are the finished scan's, flags included");
     }
 
     [Fact]

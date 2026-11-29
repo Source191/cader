@@ -59,14 +59,15 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// <summary>
     /// The rows as git and the disc give them, each with no session; <see cref="WithSessions"/> marks the sessions once a
     /// listing has arrived, so no git read waits for one. A repository's layout is read again only when it is stale; each
-    /// live worktree's counts and everything on disc are read every time.
+    /// live worktree's counts and everything on disc are read every time. A scan that reads more than one layout again
+    /// reports its progress as each repository's reads return (<see cref="ScanProgress"/>); any other reports nothing.
     /// </summary>
     public async Task<IReadOnlyList<WorktreeRow>> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellationToken)
     {
         // Taken before anything is read, so every change heard from now on is newer than each layout this scan reads.
         ScanStart start = new(stale.Stamp(), clock.GetUtcNow());
         Settings snapshot = settings.Value;
-        List<WorktreeRow> rows = [];
+        List<WorktreeRow> rootLeftovers = [];
         List<FolderPath> repositories = [];
         List<FolderPath> candidates = [];
 
@@ -83,7 +84,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
                         candidates.Add(child);
                         break;
                     case FolderKind.EmptyLeftover:
-                        rows.Add(EmptyLeftover(root, child));
+                        rootLeftovers.Add(EmptyLeftover(root, child));
                         break;
                     case FolderKind.Other:
                         break;
@@ -103,32 +104,38 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
 
         // Read together, merged in name order: a repository's orphans are judged against its own registrations and those before it, as a serial scan judged them.
         using ReadSlots slots = new(ScanSlots);
-        Registrations[] found = await Task.WhenAll(repositories.Select(repository => RegisteredRowsAsync(repository, Reusable(repository, start), start, slots, cancellationToken)));
-        HashSet<FolderPath> registered = [];
-        List<WorktreeRow> originCandidates = [];
-        Dictionary<(FolderPath, BranchName), Upstream> upstreams = [];
-        Dictionary<FolderPath, RepositoryLayout> read = [];
-        foreach ((FolderPath repository, Registrations registrations) in repositories.Zip(found))
+        RepositoryLayout?[] held = [.. repositories.Select(repository => Reusable(repository, start))];
+        Task<Registrations>[] reading = [.. repositories.Zip(held, (repository, layout) => RegisteredRowsAsync(repository, layout, start, slots, cancellationToken))];
+        Task<Registrations[]> all = Task.WhenAll(reading);
+        Merged merged = new();
+        try
         {
-            read[repository] = registrations.Layout;
-            registered.UnionWith(registrations.Folders);
-            rows.AddRange(registrations.Rows);
-            rows.AddRange(OrphanRows(repository, registered));
-            rows.AddRange(registrations.Branches.Rows);
-            originCandidates.AddRange(registrations.Branches.OriginCandidates);
-            foreach (GitBranch.Local local in registrations.Branches.Locals)
+            // Only a scan with more than one layout to read takes long enough to be worth following.
+            if (held.Count(layout => layout is null) > 1)
             {
-                upstreams[(repository, local.Name)] = local.Upstream;
+                await ReportAsReadAsync(progress, repositories, reading, merged, slots, cancellationToken);
             }
         }
+        finally
+        {
+            // Every read ends before the scan does, whatever the reports met, so none outlives the slots it holds.
+            await ((Task)all).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
 
-        rows.AddRange(candidates.Where(candidate => !registered.Contains(candidate)).Select(BrokenWorktree));
-        rows.AddRange(underWorktreeRoot.Where(child => !registered.Contains(child) && folders.IsEmpty(child.Value)).Select(child => EmptyLeftover(snapshot.WorktreeRoot, child)));
+        Registrations[] found = await all;
+        for (int index = merged.Count; index < repositories.Count; index++)
+        {
+            Merge(merged, repositories[index], found[index]);
+        }
+
+        List<WorktreeRow> rows = [.. rootLeftovers, .. merged.Rows];
+        rows.AddRange(candidates.Where(candidate => !merged.Registered.Contains(candidate)).Select(BrokenWorktree));
+        rows.AddRange(underWorktreeRoot.Where(child => !merged.Registered.Contains(child) && folders.IsEmpty(child.Value)).Select(child => EmptyLeftover(snapshot.WorktreeRoot, child)));
 
         // Never awaited: the rows show what the catalogue already holds, and the next rescan picks up what lands.
-        _ = pullRequests.RefreshStaleAsync(BranchesOf([.. rows, .. originCandidates]));
+        _ = pullRequests.RefreshStaleAsync(BranchesOf([.. rows, .. merged.OriginCandidates]));
 
-        IReadOnlyList<WorktreeRow> shown = await ShownAsync(rows, originCandidates, upstreams, read, slots, cancellationToken);
+        IReadOnlyList<WorktreeRow> shown = await ShownAsync(rows, merged, slots, cancellationToken);
 
         // Never awaited: only the prune reaches origin, and the next rescan stops listing what it removed.
         _ = pruner.PruneDueAsync(shown.Where(row => row.Health.Kind is WorktreeHealthKind.Origin).Select(row => row.Repository));
@@ -197,15 +204,81 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         [.. rows.Select(row => row.Placement is Placement.NoFolder ? row : row with { Session = LiveSessionIn(row.Path, sessions) })];
 
     /// <summary>
-    /// The rows with their pull requests and branch flags, then each origin candidate whose landed lookup flags it left
-    /// behind or closed; one still looking, or flagged nothing, waits for a later scan.
+    /// The rows with their pull requests and branch flags, then each origin candidate of the merged repositories whose
+    /// landed lookup flags it left behind or closed; one still looking, or flagged nothing, waits for a later scan.
     /// </summary>
-    private async Task<IReadOnlyList<WorktreeRow>> ShownAsync(List<WorktreeRow> rows, IReadOnlyList<WorktreeRow> originCandidates, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, IReadOnlyDictionary<FolderPath, RepositoryLayout> read, ReadSlots slots, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<WorktreeRow>> ShownAsync(List<WorktreeRow> rows, Merged merged, ReadSlots slots, CancellationToken cancellationToken)
     {
         // Every row is checked at once, each count in a slot, and the rows keep their order whichever answers first.
-        WorktreeRow[] flagged = await Task.WhenAll(rows.Concat(originCandidates).Select(row => FlaggedAsync(WithPullRequest(row), upstreams, read.GetValueOrDefault(row.Repository), slots, cancellationToken)));
+        WorktreeRow[] flagged = await Task.WhenAll(rows.Concat(merged.OriginCandidates).Select(row => FlaggedAsync(WithPullRequest(row), merged.Upstreams, merged.Read.GetValueOrDefault(row.Repository), slots, cancellationToken)));
 
         return [.. flagged.Take(rows.Count), .. flagged.Skip(rows.Count).Where(candidate => candidate.Flag is BranchFlagKind.LeftBehind or BranchFlagKind.Closed)];
+    }
+
+    /// <summary>
+    /// Reports as each repository's reads return: how many have, in any order, and the rows of the longest run in name
+    /// order whose reads all have, merged as the finished scan merges them, with their pull requests and flags. Stops at a
+    /// read that failed, which the scan throws once every read has ended.
+    /// </summary>
+    private async Task ReportAsReadAsync(IProgress<ScanProgress> progress, List<FolderPath> repositories, Task<Registrations>[] reading, Merged merged, ReadSlots slots, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<WorktreeRow> prefix = [];
+        List<Task<Registrations>> pending = [.. reading];
+        progress.Report(new ScanProgress(prefix, 0, reading.Length));
+        while (pending.Count > 0)
+        {
+            if (!(await Task.WhenAny(pending)).IsCompletedSuccessfully)
+            {
+                return;
+            }
+
+            pending.RemoveAll(read => read.IsCompletedSuccessfully);
+            int before = merged.Count;
+            while (merged.Count < reading.Length && reading[merged.Count].IsCompletedSuccessfully)
+            {
+                Merge(merged, repositories[merged.Count], await reading[merged.Count]);
+            }
+
+            if (merged.Count > before)
+            {
+                prefix = await ShownAsync([.. merged.Rows], merged, slots, cancellationToken);
+            }
+
+            progress.Report(new ScanProgress(prefix, reading.Length - pending.Count, reading.Length));
+        }
+    }
+
+    /// <summary>Adds the next repository in name order: its rows, its orphans judged against every registration so far, its branch rows, its origin candidates, its upstreams and its layout.</summary>
+    private void Merge(Merged merged, FolderPath repository, Registrations registrations)
+    {
+        merged.Read[repository] = registrations.Layout;
+        merged.Registered.UnionWith(registrations.Folders);
+        merged.Rows.AddRange(registrations.Rows);
+        merged.Rows.AddRange(OrphanRows(repository, merged.Registered));
+        merged.Rows.AddRange(registrations.Branches.Rows);
+        merged.OriginCandidates.AddRange(registrations.Branches.OriginCandidates);
+        foreach (GitBranch.Local local in registrations.Branches.Locals)
+        {
+            merged.Upstreams[(repository, local.Name)] = local.Upstream;
+        }
+
+        merged.Count++;
+    }
+
+    /// <summary>The repositories a scan has merged so far, in name order, and what they gave: their rows, the folders they register, their origin candidates, every local branch's upstream and each layout.</summary>
+    private sealed class Merged
+    {
+        public int Count { get; set; }
+
+        public HashSet<FolderPath> Registered { get; } = [];
+
+        public List<WorktreeRow> Rows { get; } = [];
+
+        public List<WorktreeRow> OriginCandidates { get; } = [];
+
+        public Dictionary<(FolderPath, BranchName), Upstream> Upstreams { get; } = [];
+
+        public Dictionary<FolderPath, RepositoryLayout> Read { get; } = [];
     }
 
     /// <summary>
