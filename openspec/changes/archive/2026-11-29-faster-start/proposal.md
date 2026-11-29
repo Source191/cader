@@ -19,6 +19,7 @@ None.
 ### Modified Capabilities
 
 - `session-listing`: the header shows the Claude version as being read until it is known, however late it answers, and the console opens without waiting for it.
+- `external-tools`: `claude --version` is no longer given up after five seconds; only the child program time limit ends it.
 
 ## Delivery
 
@@ -33,9 +34,10 @@ None.
 
 ## Impact
 
-- `Application`: a tested `ClaudeVersionMemory` (the executable's stamp and the version) over a new state record, and the start-up order as a tested decision; `Ports\IClaudeVersionRecords` and `Adapters\State\JsonFileStore` for the record (`claude-version.json` in `%LOCALAPPDATA%\Cader`, holding no path).
-- `Application\LatestSessions` or `ConsoleLoads`: a first listing that can start before the screen and that the Sessions tab's first load joins.
-- `Application\HeaderSettingsRow` and `Wording`: the version as being read, then known.
+- `Application`: a tested `ClaudeVersionMemory` (the executable's stamp and the version) over a new state record, a `ClaudeVersionWatch` for the version as it arrives, and `Diagnostics\StartFacts` for the start record; `Ports\IClaudeVersionRecords`, `Ports\ClaudeVersionRecord`, `Ports\FileStamp`, `IFolders.TryStampOf` and `Adapters\State\JsonFileStore` for the record (`claude-version.json` in `%LOCALAPPDATA%\Cader`, holding no path).
+- `Application\LatestSessions`: a first listing that can start before the screen and that the Sessions tab's first load joins.
+- `Application\HeaderSettingsRow`, `Domain\ClaudeCodeVersion` and `Wording`: the version as being read, then known; `Tui\ConsoleScreen` redraws the header when it arrives.
+- `Application\Reporting\ProblemReports`: reads the start facts as they are when a report is built.
 - `Composition\ConsoleComposition`: starts the listing early and no longer awaits the version before the screen.
 - `CHANGELOG.md` and `Version` in `src\Source191.Cader\Source191.Cader.csproj`.
 - **Implement with:** Opus 5.5 at medium effort (reason above).

@@ -90,7 +90,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         OwnProcess own = new(Environment.ProcessId, home, InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(AppContext.BaseDirectory), new ProgramLocation.Missing(), new ProgramLocation.Missing());
         EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"));
 
-        ProblemReports reports = new(log, counts.Processes, crashFile, start, settings, clock);
+        ProblemReports reports = new(log, counts.Processes, crashFile, () => start, settings, clock);
         SessionTabs sessionTabs = new(store, processRegistry);
         WorktreeRemover remover = new(gitCli, store, fileFolders, settings, clock);
         DeleteSessionHandler deleteSession = new(claude, gitCli, store, sessionTabs, fileFolders, remover);
@@ -99,8 +99,9 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, deleteSession, removeWorktree, reports, processRegistry,
             new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches);
 
-        HeaderSettingsRow header = new(version, ClaudeCodeSupport.Check(claudeVersion), updates, processRegistry, Environment.ProcessId);
-        ScreenContext context = new(Wording.TabTitle, header.Rows, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
+        ClaudeVersionWatch claudeWatch = new(Task.FromResult(claudeVersion));
+        HeaderSettingsRow header = new(version, claudeWatch, updates, processRegistry, Environment.ProcessId);
+        ScreenContext context = new(Wording.TabTitle, header.Rows, () => claudeWatch.Current, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
         FolderLabels folderLabels = new(settings, home);
         SessionRowEnricher enricher = new(gitCli, fileFolders, store, processRegistry, clock, transcripts, pullRequests, accounts);
         StaleRepositories stale = new();
@@ -111,7 +112,9 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
 
         // The scene's folders never change on their own, so its watches report nothing and the capture stays still.
         using ChangeWatches watches = new(new QuietFolders(), sessionsRefresh, worktreesRefresh, stale, log);
-        ConsoleLoads loads = new(new LatestSessions(claude), enricher, inventory, setup, settings, fileFolders, accounts, counts.Refreshes, watches, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)));
+        LatestSessions latestSessions = new(claude);
+        latestSessions.StartFirst(cancellationToken);
+        ConsoleLoads loads = new(latestSessions, enricher, inventory, setup, settings, fileFolders, accounts, counts.Refreshes, watches, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)));
         loads.FollowChanges();
 
         SessionActivity activity = new(clock);

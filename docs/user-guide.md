@@ -39,7 +39,7 @@ Start Cader from an ordinary Windows Terminal tab, not inside a Claude Code sess
 
 One Windows Terminal tab with three tabs of its own; Left and Right step between them.
 
-- **Settings row:** Cader's version and memory, and Claude Code's version, with a warning when it is below 2.1.309. A newer release shows here too.
+- **Settings row:** Cader's version and memory, and Claude Code's version, with a warning when it is below 2.1.309. A newer release shows here too. Cader remembers Claude Code's version and shows it at once while Claude Code is unchanged; after an update it reads `reading` until `claude --version` answers.
 - **Status line:** under the settings row while an action runs or has something to say; ✕ closes it, and a success clears itself after ten seconds.
 - **Counts:** beside the tab titles, how many sessions are in each state, and the automated runs (Agent SDK and `claude -p`) with their memory.
 - **Detail pane:** under the table, what the selected row does not show, read once the selection stops on a row.

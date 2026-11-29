@@ -30,6 +30,25 @@ public sealed class FoldersShould : IDisposable
     }
 
     [Fact]
+    public void StampAFileWithItsLengthAndLastWriteTime()
+    {
+        string program = Path.Combine(root, "Northwind.Orders", "src", "Program.cs");
+        DateTime written = new(2026, 10, 20, 12, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(program, written);
+
+        folders.TryStampOf(program, out FileStamp? stamp).ShouldBeTrue();
+
+        stamp.ShouldBe(new FileStamp(7, new DateTimeOffset(written)));
+    }
+
+    [Fact]
+    public void StampNoMissingFile()
+    {
+        folders.TryStampOf(Path.Combine(root, "Northwind.Orders", "missing.exe"), out _).ShouldBeFalse();
+        folders.TryStampOf(Path.Combine(root, "Northwind.Orders"), out _).ShouldBeFalse();
+    }
+
+    [Fact]
     public void AnswerNotEmptyForAFolderThatHasGone()
     {
         folders.IsEmpty(Path.Combine(root, "empty")).ShouldBeTrue();

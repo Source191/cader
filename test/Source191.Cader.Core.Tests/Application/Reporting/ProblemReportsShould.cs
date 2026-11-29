@@ -31,7 +31,7 @@ public sealed class ProblemReportsShould
         counts.Add(ChildCommand.For(new ProcessRequest("git", ["status"], WorkingFolder.Inherit)), 0, TimeSpan.FromMilliseconds(12));
         CurrentSettings settings = TestSettings.Current(@"C:\Users\me\source\repos", @"D:\work");
 
-        ProblemReport report = await new ProblemReports(log, counts, crashFile, Start, settings, clock).BuildAsync();
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, settings, clock).BuildAsync();
 
         report.HasCrash.ShouldBeTrue();
         report.Text.ShouldBe(string.Join('\n',
@@ -51,9 +51,23 @@ public sealed class ProblemReportsShould
     }
 
     [Fact]
+    public async Task ReportTheStartFactsAsTheyAreWhenBuilt()
+    {
+        Started start = Start with { ClaudeCode = null };
+        ProblemReports reports = new(log, counts, crashFile, () => start, TestSettings.Current(@"C:\Users\me\source\repos"), clock);
+        ProblemReport before = await reports.BuildAsync();
+
+        start = Start;
+        ProblemReport after = await reports.BuildAsync();
+
+        before.Text.ShouldContain("Claude Code unknown");
+        after.Text.ShouldContain("Claude Code 2.1.312");
+    }
+
+    [Fact]
     public async Task LeaveOutTheCrashHeadingWithoutACrash()
     {
-        ProblemReport report = await new ProblemReports(log, counts, crashFile, Start, TestSettings.Current(@"C:\Users\me\source\repos"), clock).BuildAsync();
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(@"C:\Users\me\source\repos"), clock).BuildAsync();
 
         report.HasCrash.ShouldBeFalse();
         report.Text.ShouldNotContain("Last crash");
@@ -65,7 +79,7 @@ public sealed class ProblemReportsShould
     {
         Settings off = Settings.Resolve([FolderPath.From(@"C:\Users\me\source\repos")], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: false, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: Settings.SessionsRefreshWhenUnset, worktreesRefresh: Settings.WorktreesRefreshWhenUnset);
 
-        ProblemReport report = await new ProblemReports(log, counts, crashFile, Start, TestSettings.Current(off), clock).BuildAsync();
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(off), clock).BuildAsync();
 
         report.Text.Split('\n')[2].ShouldBe("Settings: editor VsCode, update checks off, 1 repository root");
     }
@@ -73,7 +87,7 @@ public sealed class ProblemReportsShould
     [Fact]
     public async Task SayManyRootsInThePlural()
     {
-        ProblemReport report = await new ProblemReports(log, counts, crashFile, Start, TestSettings.Current(@"C:\Users\me\source\repos", @"D:\work", @"E:\more"), clock).BuildAsync();
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(@"C:\Users\me\source\repos", @"D:\work", @"E:\more"), clock).BuildAsync();
 
         report.Text.Split('\n')[2].ShouldBe("Settings: editor VsCode, update checks on, 3 repository roots");
     }
@@ -97,7 +111,7 @@ public sealed class ProblemReportsShould
         counts.Add(ChildCommand.For(new ProcessRequest("git", ["log"], WorkingFolder.Inherit)), 0, TimeSpan.FromMilliseconds(5));
         counts.Add(ChildCommand.For(new ProcessRequest("git", ["log"], WorkingFolder.Inherit)), 128, TimeSpan.FromMilliseconds(5));
         ReportTitle title = ReportTitle.From("Attach froze");
-        ProblemReport report = await new ProblemReports(log, counts, crashFile, Start, TestSettings.Current(@"C:\Users\me\source\repos"), clock).BuildAsync();
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(@"C:\Users\me\source\repos"), clock).BuildAsync();
         string[] all = report.Text.Split('\n');
         string[] inOrder =
         [

@@ -11,11 +11,11 @@ namespace Source191.Cader.Adapters.State;
 /// <summary>
 /// The only state the console owns, under one folder: tab registrations, recent repositories and worktrees the console
 /// created (one file each, so two console processes writing at once cannot lose each other's records), config, the
-/// last update check and the last version run. A missing, corrupt or unreadable file reads as empty, and so does one that holds null for a value it must have, leaves one out or names a key twice. Every write goes
+/// last update check, the last version run and the Claude Code version last read. A missing, corrupt or unreadable file reads as empty, and so does one that holds null for a value it must have, leaves one out or names a key twice. Every write goes
 /// beside the file and is moved over it. The single-file recent.json of earlier versions is imported once and
 /// removed; the created.json, the descriptions\ folder and sessions.json of earlier versions are no longer read.
 /// </summary>
-public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts
+public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords
 {
     private const int RecentLimit = 10;
 
@@ -51,6 +51,8 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     private string LastRunPath => Path.Combine(folder, "last-run.json");
 
     private string AccountsPath => Path.Combine(folder, "accounts.json");
+
+    private string ClaudeVersionPath => Path.Combine(folder, "claude-version.json");
 
     public async Task<IReadOnlyList<TabRegistration>> ReadTabsAsync() => [.. (await ReadAllAsync<TabFile>(TabsFolder)).Select(file => file.ToRegistration())];
 
@@ -110,6 +112,19 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     }
 
     public Task WriteLastRunAsync(ReleaseVersion version) => WriteJsonAsync(LastRunPath, new LastRunFile(version.ToString()));
+
+    /// <summary>A file missing a value, or naming a version that is not one, is no record, so the version is read again.</summary>
+    public async Task<ClaudeVersionRecord> ReadClaudeVersionAsync()
+    {
+        ClaudeVersionFile? file = await ReadJsonAsync<ClaudeVersionFile>(ClaudeVersionPath);
+
+        return file is not null && ReleaseVersion.TryParse(file.Version, out _)
+            ? new ClaudeVersionRecord.Remembered(new FileStamp(file.Length, file.LastWrite), file.Version)
+            : new ClaudeVersionRecord.None();
+    }
+
+    public Task WriteClaudeVersionAsync(ClaudeVersionRecord.Remembered record) =>
+        WriteJsonAsync(ClaudeVersionPath, new ClaudeVersionFile(record.Executable.Length, record.Executable.LastWrite, record.Version));
 
     /// <summary>An entry whose id or label is not one is left out; the rest are kept, so one bad hand edit loses only itself.</summary>
     public async Task<IReadOnlyList<KnownAccount>> ReadAccountsAsync()
@@ -286,6 +301,9 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     /// <summary>last-run.json, <c>{"version": "0.21.0"}</c>: the released version that last ran.</summary>
     private sealed record LastRunFile(string? Version = null);
+
+    /// <summary>claude-version.json, <c>{"length": 241172480, "lastWrite": ..., "version": "2.1.330"}</c>: the Claude Code version last read and its executable's stamp, never its path.</summary>
+    private sealed record ClaudeVersionFile(long Length, DateTimeOffset LastWrite, string Version);
 
     /// <summary>accounts.json, <c>{"accounts": [{"organisationId": ..., "email": ..., "organisationName": ..., "label": "work"}]}</c>: the Claude accounts Cader has seen logged in.</summary>
     private sealed record AccountsFile(IReadOnlyList<AccountEntry> Accounts);

@@ -7,7 +7,7 @@ namespace Source191.Cader.TestDoubles;
 /// Every state port in memory, with the same rules as the file store: recent repositories most recent first and
 /// capped at ten, one created-worktree record per path.
 /// </summary>
-public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts
+public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords
 {
     private const int RecentLimit = 10;
 
@@ -18,8 +18,10 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private UpdateCheckRecord updateCheck = new UpdateCheckRecord.Never();
     private UserConfig config = UserConfig.Missing;
     private LastRun lastRun = new LastRun.Never();
+    private ClaudeVersionRecord claudeVersion = new ClaudeVersionRecord.None();
     private IReadOnlyList<KnownAccount> accounts = [];
     private Exception? nextRecordFailure;
+    private Exception? nextClaudeVersionFailure;
     private Task nextAccountWrite = Task.CompletedTask;
     private Task nextConfigWrite = Task.CompletedTask;
     private Task nextCreatedRead = Task.CompletedTask;
@@ -189,6 +191,39 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     {
         lastRun = new LastRun.Ran(version);
         LastRunWrites++;
+        return Task.CompletedTask;
+    }
+
+    public Task<ClaudeVersionRecord> ReadClaudeVersionAsync()
+    {
+        lock (gate)
+        {
+            return Task.FromResult(claudeVersion);
+        }
+    }
+
+    /// <summary>Makes the next Claude version write throw, as a full disc or a locked file would.</summary>
+    public void FailNextClaudeVersionWrite(Exception exception)
+    {
+        lock (gate)
+        {
+            nextClaudeVersionFailure = exception;
+        }
+    }
+
+    public Task WriteClaudeVersionAsync(ClaudeVersionRecord.Remembered record)
+    {
+        lock (gate)
+        {
+            if (nextClaudeVersionFailure is Exception failure)
+            {
+                nextClaudeVersionFailure = null;
+                return Task.FromException(failure);
+            }
+
+            claudeVersion = record;
+        }
+
         return Task.CompletedTask;
     }
 

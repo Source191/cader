@@ -61,6 +61,33 @@ public sealed class LatestSessionsShould
     }
 
     [Fact]
+    public async Task ShareAListingStartedFirstWithTheFirstLoad()
+    {
+        processes.AnswerInTurn(request => request.Arguments.Contains("agents"), new ProcessResult(0, Listing, string.Empty), new ProcessResult(0, "[]", string.Empty));
+        LatestSessions latest = Latest;
+
+        latest.StartFirst(CancellationToken.None);
+        SessionListing listing = await latest.ListAsync(CancellationToken.None);
+
+        listing.Sessions.Select(session => session.Name).ShouldBe([Listed.As("fix-orders"), Listed.As("fix-billing")]);
+        AgentsRuns.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task StartNoSecondListingForTheFirstLoad()
+    {
+        LatestSessions latest = Latest;
+
+        latest.StartFirst(CancellationToken.None);
+        await latest.ListAsync(CancellationToken.None);
+        int runsForTheFirstLoad = AgentsRuns;
+        await latest.ListAsync(CancellationToken.None);
+
+        runsForTheFirstLoad.ShouldBe(1);
+        AgentsRuns.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task KeepTheLastSessionsWhenALaterListingFails()
     {
         LatestSessions latest = Latest;

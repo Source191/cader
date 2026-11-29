@@ -1,4 +1,5 @@
 using Source191.Cader.Ports;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Source191.Cader.TestDoubles;
 
@@ -9,6 +10,24 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
     private readonly Dictionary<string, string> files = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly HashSet<string> heldOpen = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, int> heldOpenForAttempts = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Dictionary<string, FileStamp> stamps = [with(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>Declares a file (and its folders) with the length and last write time <c>TryStampOf</c> answers for it.</summary>
+    public FakeFolders WithStamp(string path, FileStamp stamp)
+    {
+        WithFile(path);
+        stamps[Normalise(path)] = stamp;
+
+        return this;
+    }
+
+    /// <summary>Only a file declared with a stamp answers one, as a missing or unreadable file answers none.</summary>
+    public bool TryStampOf(string file, [MaybeNullWhen(false)] out FileStamp stamp)
+    {
+        string full = Normalise(file);
+
+        return stamps.TryGetValue(full, out stamp) && files.ContainsKey(full);
+    }
 
     /// <summary>Declares a folder and every folder above it.</summary>
     public FakeFolders WithDirectory(string path)

@@ -84,8 +84,8 @@ Every child program Cader runs for its output SHALL be ended, with every process
 - **THEN** claude and every process it started are ended, and the caller is told claude.exe did not finish within 60 seconds
 
 #### Scenario: A version check given up
-- **WHEN** `claude --version` has not answered within the five seconds the console allows it as it opens
-- **THEN** claude is ended and the settings row shows the version as unread
+- **WHEN** `claude --version` has not answered 60 seconds after the console opened
+- **THEN** claude is ended and the settings row shows the version as unknown
 
 #### Scenario: A child that finishes in time
 - **WHEN** `git worktree list --porcelain` exits after two seconds
