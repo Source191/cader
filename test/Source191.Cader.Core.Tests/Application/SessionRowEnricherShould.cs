@@ -427,6 +427,41 @@ public sealed class SessionRowEnricherShould : IDisposable
     }
 
     [Fact]
+    public async Task AskForAFreshLoginWhenARowsOrganisationIsUnseen()
+    {
+        OrganisationId northwind = OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91");
+        OrganisationId contoso = OrganisationId.From("0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60");
+        logins.AnswerAll(new ProcessResult(0, $$"""{"loggedIn":true,"email":"me@northwind.example","orgId":"{{northwind.Value}}","orgName":"Northwind Traders"}""", string.Empty));
+        Session.Background session = Session(@"C:\repos\Northwind.Orders");
+        transcripts.WithOwner(session.SessionId, contoso);
+
+        await Enricher.EnrichAsync([session], CancellationToken.None);
+        await accounts.RefreshStaleAsync(anyUnseen: false);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await Enricher.EnrichAsync([session], CancellationToken.None);
+        await accounts.RefreshStaleAsync(anyUnseen: false);
+
+        logins.CapturedRequests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task LeaveTheLoginForFifteenMinutesWhenEveryOrganisationIsRemembered()
+    {
+        OrganisationId northwind = OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91");
+        logins.AnswerAll(new ProcessResult(0, $$"""{"loggedIn":true,"email":"me@northwind.example","orgId":"{{northwind.Value}}","orgName":"Northwind Traders"}""", string.Empty));
+        Session.Background session = Session(@"C:\repos\Northwind.Orders");
+        transcripts.WithOwner(session.SessionId, northwind);
+
+        await Enricher.EnrichAsync([session], CancellationToken.None);
+        await accounts.RefreshStaleAsync(anyUnseen: false);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await Enricher.EnrichAsync([session], CancellationToken.None);
+        await accounts.RefreshStaleAsync(anyUnseen: false);
+
+        logins.CapturedRequests.Count.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task NotWaitForTheLogin()
     {
         TaskCompletionSource release = new();

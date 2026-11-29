@@ -98,7 +98,7 @@ Sessions whose kind is interactive SHALL appear in the list with their kind mark
 - **THEN** the status line explains that the session runs in its own terminal and names the adopt key, and nothing else happens
 
 ### Requirement: The list refreshes without losing the selection
-Cader SHALL refresh the list at the Sessions refresh interval (five seconds by default, no timer at 0) and on demand, SHALL keep the selected session selected across a refresh while it exists, and SHALL stay consistent when refreshes overlap: a refresh SHALL never show rows older than those shown, and rows that arrive while a dialog is open SHALL be kept when it closes. The timer and F5 SHALL NOT start a listing while one runs; the refresh after an action SHALL always run.
+Cader SHALL refresh the list at the Sessions refresh interval (thirty seconds by default, no timer at 0) and on demand, SHALL keep the selected session selected across a refresh while it exists, and SHALL stay consistent when refreshes overlap: a refresh SHALL never show rows older than those shown, and rows that arrive while a dialog is open SHALL be kept when it closes. The timer and F5 SHALL NOT start a listing while one runs; the refresh after an action SHALL always run.
 
 #### Scenario: Selected session survives refresh
 - **WHEN** the user has selected a session and a refresh occurs
@@ -121,12 +121,16 @@ Cader SHALL refresh the list at the Sessions refresh interval (five seconds by d
 - **THEN** the table shows the new rows, not the ones from before the dialog opened
 
 #### Scenario: The timer waits for a running listing
-- **WHEN** a listing takes eight seconds
+- **WHEN** Sessions refresh is 5 seconds and a listing takes eight seconds
 - **THEN** the five-second timer starts no second `claude agents` process until it returns, and the refresh after a stop or delete still starts its own listing
 
+#### Scenario: The default interval
+- **WHEN** no Sessions refresh is saved and no change is heard in the Claude folder
+- **THEN** the timer starts a listing 30 seconds after the last one started
+
 #### Scenario: A longer interval
-- **WHEN** Sessions refresh is 30 seconds
-- **THEN** the timer starts a listing 30 seconds after the last one started, not 5
+- **WHEN** Sessions refresh is 60 seconds
+- **THEN** the timer starts a listing 60 seconds after the last one started, not 30
 
 #### Scenario: The timer off
 - **WHEN** Sessions refresh is 0 and the console has been open for ten minutes with no key pressed

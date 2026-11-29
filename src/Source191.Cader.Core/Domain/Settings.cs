@@ -66,7 +66,7 @@ public sealed record Settings
     public const BeforeBranching BeforeBranchingWhenUnset = BeforeBranching.Fetch;
 
     /// <summary>A file without the setting lists the sessions every 5 seconds.</summary>
-    public static readonly RefreshInterval SessionsRefreshWhenUnset = RefreshInterval.From(5);
+    public static readonly RefreshInterval SessionsRefreshWhenUnset = RefreshInterval.From(30);
 
     /// <summary>A file without the setting rescans the shown Worktrees tab every 15 seconds.</summary>
     public static readonly RefreshInterval WorktreesRefreshWhenUnset = RefreshInterval.From(15);

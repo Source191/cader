@@ -6,14 +6,15 @@ namespace Source191.Cader.Application;
 
 /// <summary>
 /// The Claude accounts Cader has seen logged in and who is logged in now, never waited for by a row: Find answers from
-/// what has landed, and RefreshStaleAsync runs <c>claude auth status</c> when the last run started a minute or more ago
-/// and none is running. A login from an organisation not yet remembered is remembered under the lowest free number; a
+/// what has landed, and RefreshStaleAsync runs <c>claude auth status</c> when none is running and the last run started
+/// fifteen minutes ago, or a minute ago while a listed session's organisation is unseen or the last run failed. A login from an organisation not yet remembered is remembered under the lowest free number; a
 /// remembered one seen with another email or name is updated and keeps its label. Changes and renames are written to
 /// the store one at a time.
 /// </summary>
 public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, TimeProvider clock) : IDisposable
 {
-    private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan QuickWindow = TimeSpan.FromMinutes(1);
 
     private readonly SharedSnapshot<Seen> seen = new(new Seen([], new ClaudeLogin.NotRead()));
     private readonly SemaphoreSlim writes = new(1);
@@ -52,12 +53,14 @@ public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, Ti
         };
     }
 
-    public Task RefreshStaleAsync()
+    /// <summary>Starts a run when none is running and the last started a minute or more ago (anyUnseen, or the last could not be read) or fifteen minutes ago (otherwise).</summary>
+    public Task RefreshStaleAsync(bool anyUnseen)
     {
         lock (gate)
         {
             DateTimeOffset now = clock.GetUtcNow();
-            if (!running.IsCompleted || now - lastStarted < Window)
+            TimeSpan window = anyUnseen || seen.Value.Login is ClaudeLogin.NotRead ? QuickWindow : Window;
+            if (!running.IsCompleted || now - lastStarted < window)
             {
                 return running;
             }

@@ -10,7 +10,7 @@ The console SHALL have a third tab, titled Config, whose table has the columns S
 
 #### Scenario: Default settings
 - **WHEN** `config.json` does not exist and the user shows the Config tab
-- **THEN** the rows read Repository roots C:\Users\me\source\repos, Worktree root C:\Users\me\source\worktrees, Open folder with VS Code, Default base origin's default branch, Before branching Fetch origin, Default place New worktree, Sessions refresh every 5 seconds, Worktrees refresh every 15 seconds, Check for updates on and Diagnostic log off
+- **THEN** the rows read Repository roots C:\Users\me\source\repos, Worktree root C:\Users\me\source\worktrees, Open folder with VS Code, Default base origin's default branch, Before branching Fetch origin, Default place New worktree, Sessions refresh every 30 seconds, Worktrees refresh every 15 seconds, Check for updates on and Diagnostic log off
 
 #### Scenario: Two roots
 - **WHEN** the roots are C:\Users\me\source\repos and D:\work

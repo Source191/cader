@@ -44,11 +44,11 @@ A missing, corrupt or unreadable file, a number where a base or place name belon
 - **THEN** Cader starts with every default, as it does for a corrupt file, and writes no log file
 
 ### Requirement: The defaults
-The defaults SHALL be: roots `<home>\source\repos`, worktree root `worktrees` beside the first repository root, editor VS Code, base the remote default branch, place a new worktree, diagnostic log off, sessions every 5 seconds and worktrees every 15 seconds.
+The defaults SHALL be: roots `<home>\source\repos`, worktree root `worktrees` beside the first repository root, editor VS Code, base the remote default branch, place a new worktree, diagnostic log off, sessions every 30 seconds and worktrees every 15 seconds.
 
 #### Scenario: No settings file
 - **WHEN** Cader starts and `config.json` does not exist
-- **THEN** it scans `C:\Users\me\source\repos`, puts new worktrees under `C:\Users\me\source\worktrees`, opens folders in VS Code, branches new worktrees from origin's default branch, opens the wizard on New worktree, lists the sessions every 5 seconds and rescans the shown Worktrees tab every 15 seconds
+- **THEN** it scans `C:\Users\me\source\repos`, puts new worktrees under `C:\Users\me\source\worktrees`, opens folders in VS Code, branches new worktrees from origin's default branch, opens the wizard on New worktree, lists the sessions every 30 seconds and rescans the shown Worktrees tab every 15 seconds
 
 ### Requirement: The editor is a preset or a custom command
 The editor setting SHALL be one of the presets VS Code, Visual Studio, Rider and Explorer, or a custom executable, named by its full path, with arguments in which `{folder}` stands for the folder to open. Visual Studio SHALL open the folder in the newest installed Visual Studio.
@@ -278,7 +278,11 @@ A `config.json` that names the same property twice SHALL read as a corrupt file 
 
 #### Scenario: File from an earlier version
 - **WHEN** `config.json` holds only `repositoryRoots` of `D:\work`
-- **THEN** the sessions are listed every 5 seconds and the shown Worktrees tab rescans every 15 seconds
+- **THEN** the sessions are listed every 30 seconds and the shown Worktrees tab rescans every 15 seconds
+
+#### Scenario: A saved five seconds is kept
+- **WHEN** `config.json` holds `sessionsRefreshSeconds` of `5`
+- **THEN** the sessions are listed every 5 seconds
 
 #### Scenario: Off by hand
 - **WHEN** `config.json` holds `worktreesRefreshSeconds` of `0`
@@ -286,7 +290,7 @@ A `config.json` that names the same property twice SHALL read as a corrupt file 
 
 #### Scenario: Out of range
 - **WHEN** `config.json` holds `sessionsRefreshSeconds` of `-1`, `worktreesRefreshSeconds` of `86400` and `repositoryRoots` of `D:\work`
-- **THEN** Cader scans `D:\work`, lists the sessions every 5 seconds and rescans the shown Worktrees tab every 15 seconds
+- **THEN** Cader scans `D:\work`, lists the sessions every 30 seconds and rescans the shown Worktrees tab every 15 seconds
 
 #### Scenario: Not a whole number
 - **WHEN** `config.json` holds `sessionsRefreshSeconds` of `"fast"` and `repositoryRoots` of `D:\work`

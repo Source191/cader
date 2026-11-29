@@ -185,18 +185,26 @@ public sealed class SettingsFileShould
 
         UserConfig config = SettingsFile.ToConfig(settings);
 
-        config.ShouldBe(new UserConfig([@"C:\repos", @"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Custom", @"C:\Tools\subl.exe", ["-n", "{folder}"]), CheckForUpdates: true, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: false, BeforeBranching: BeforeBranching.None, SessionsRefreshSeconds: 5, WorktreesRefreshSeconds: 15));
+        config.ShouldBe(new UserConfig([@"C:\repos", @"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Custom", @"C:\Tools\subl.exe", ["-n", "{folder}"]), CheckForUpdates: true, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: false, BeforeBranching: BeforeBranching.None, SessionsRefreshSeconds: 30, WorktreesRefreshSeconds: 15));
         config.ShouldNotBe(config with { BeforeBranching = BeforeBranching.Pull });
         SettingsFile.From(config, Home).ShouldBe(settings);
     }
 
     [Fact]
-    public void ReadTheDefaultIntervalsFromAFileWithoutThem()
+    public void ReadAMissingSessionsRefreshAsThirtySeconds()
     {
         Settings settings = SettingsFile.From(new UserConfig([@"D:\work"]), Home);
 
-        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(5));
+        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(30));
         settings.WorktreesRefresh.ShouldBe(RefreshInterval.From(15));
+    }
+
+    [Fact]
+    public void KeepASavedFiveSeconds()
+    {
+        Settings settings = SettingsFile.From(new UserConfig([@"D:\work"], SessionsRefreshSeconds: 5), Home);
+
+        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(5));
     }
 
     [Fact]
@@ -204,7 +212,7 @@ public sealed class SettingsFileShould
     {
         Settings settings = SettingsFile.From(new UserConfig([@"D:\work"], SessionsRefreshSeconds: -1, WorktreesRefreshSeconds: 86400), Home);
 
-        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(5));
+        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(30));
         settings.WorktreesRefresh.ShouldBe(RefreshInterval.From(15));
         settings.RepositoryRoots.ShouldBe([FolderPath.From(@"D:\work")]);
     }
@@ -225,7 +233,7 @@ public sealed class SettingsFileShould
     {
         UserConfig config = SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home));
 
-        config.SessionsRefreshSeconds.ShouldBe(5);
+        config.SessionsRefreshSeconds.ShouldBe(30);
         config.WorktreesRefreshSeconds.ShouldBe(15);
         config.ShouldNotBe(config with { SessionsRefreshSeconds = 6 });
         config.ShouldNotBe(config with { WorktreesRefreshSeconds = 16 });
