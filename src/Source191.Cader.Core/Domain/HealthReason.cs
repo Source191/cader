@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>What is wrong with a worktree, as a fact; <c>Wording</c> turns each case into the words shown.</summary>
-public abstract record HealthReason
+public closed record HealthReason
 {
     /// <summary>Nothing to explain.</summary>
     public sealed record None : HealthReason;
