@@ -20,7 +20,7 @@ Each task is red, green, refactor, with a commit per step, except the spike. Hea
 
 ## 4. Release
 
-- [ ] 4.1 Raise `Version` in `src\Source191.Cader\Source191.Cader.csproj` one preview step above the previous step of the implementation plan and add a CHANGELOG `Unreleased` entry under Changed (stall lines name drawing, layout and the collector's pauses). Verify `.github\scripts\Assert-VersionBumped.ps1`, `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes` and `openspec validate name-ui-stalls`. Commit.
+- [x] 4.1 Raise `Version` in `src\Source191.Cader\Source191.Cader.csproj` one preview step above the previous step of the implementation plan and add a CHANGELOG `Unreleased` entry under Changed (stall lines name drawing, layout and the collector's pauses). Verify `.github\scripts\Assert-VersionBumped.ps1`, `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes` and `openspec validate name-ui-stalls`. Commit. Done: 0.22.0-preview.63.
 
 ## Workflow follow-up
 
