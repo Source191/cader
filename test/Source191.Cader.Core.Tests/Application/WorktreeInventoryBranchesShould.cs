@@ -79,6 +79,47 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         rows.Single(row => row.Health.Kind == WorktreeHealthKind.Ok).Key.ShouldBe(FolderPath.From(Worktree).Key);
     }
 
+    private const string OtherCommitTime = "2026-10-20T09:00:00+00:00";
+
+    private static readonly LastCommit TipTime = new LastCommit.Made(DateTimeOffset.Parse(TipAt, CultureInfo.InvariantCulture));
+
+    [Fact]
+    public async Task TakeAWorktreesLastCommitFromItsBranchTip()
+    {
+        Branches(Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"));
+        processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, OtherCommitTime + "\n", string.Empty));
+
+        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+
+        row.LastCommitAt.ShouldBe(TipTime);
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments[0] == "log");
+    }
+
+    [Fact]
+    public async Task ReadTheLastCommitOfADetachedHead()
+    {
+        processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree C:/Users/me/source/repos/Northwind.Orders-fix-123\nHEAD b\ndetached\n", string.Empty));
+        Branches(Local("main", "refs/remotes/origin/main"));
+        processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, OtherCommitTime + "\n", string.Empty));
+
+        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+
+        row.LastCommitAt.ShouldBe(new LastCommit.Made(DateTimeOffset.Parse(OtherCommitTime, CultureInfo.InvariantCulture)));
+        processes.CapturedRequests.Count(request => request.Arguments[0] == "log").ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ReadTheLastCommitWhenTheBranchListingFailed()
+    {
+        processes.Answer(request => request.Arguments.Count > 0 && request.Arguments[0] == "for-each-ref", new ProcessResult(128, string.Empty, "fatal: bad object"));
+        processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, OtherCommitTime + "\n", string.Empty));
+
+        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+
+        row.LastCommitAt.ShouldBe(new LastCommit.Made(DateTimeOffset.Parse(OtherCommitTime, CultureInfo.InvariantCulture)));
+        processes.CapturedRequests.Count(request => request.Arguments[0] == "log").ShouldBe(1);
+    }
+
     [Fact]
     public async Task LeaveOutTheBranchThatTracksOriginsDefaultAndTheOneTheMainCheckoutHas()
     {

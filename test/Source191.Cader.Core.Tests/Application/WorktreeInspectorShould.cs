@@ -30,6 +30,19 @@ public sealed class WorktreeInspectorShould
     }
 
     [Fact]
+    public async Task CountWithoutTheLastCommit()
+    {
+        processes
+            .Answer(request => request.Arguments.Contains("status"), new ProcessResult(0, " M a.cs\n", string.Empty))
+            .Answer(request => request.Arguments.Contains("rev-list"), new ProcessResult(0, "2\n", string.Empty));
+
+        WorktreeCounts counts = await Inspector.CountWithoutLastCommitAsync(Worktree, CancellationToken.None);
+
+        counts.ShouldBe(new WorktreeCounts(DirtyFiles: 1, UnpushedCommits: 2, LastCommitAt: new LastCommit.Unknown()));
+        processes.CapturedRequests.Select(request => request.Arguments[0]).ShouldBe(["status", "rev-list"]);
+    }
+
+    [Fact]
     public async Task AnswerAnUnknownLastCommitWhenGitHasNone()
     {
         processes

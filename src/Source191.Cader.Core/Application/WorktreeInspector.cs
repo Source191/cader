@@ -10,10 +10,21 @@ namespace Source191.Cader.Application;
 /// </summary>
 public sealed class WorktreeInspector(IGit git)
 {
-    public async Task<WorktreeCounts> CountAsync(FolderPath worktree, CancellationToken cancellationToken) => new(
+    public async Task<WorktreeCounts> CountAsync(FolderPath worktree, CancellationToken cancellationToken)
+    {
+        WorktreeCounts counts = await CountWithoutLastCommitAsync(worktree, cancellationToken);
+
+        return counts with { LastCommitAt = await LastCommitAsync(worktree, cancellationToken) };
+    }
+
+    /// <summary>The changed files and unpushed commits only, its last commit left Unknown for a caller that already holds the time of the branch tip.</summary>
+    public async Task<WorktreeCounts> CountWithoutLastCommitAsync(FolderPath worktree, CancellationToken cancellationToken) => new(
         await git.CountChangedFilesAsync(worktree.Value, cancellationToken),
         await git.CountUnpushedCommitsAsync(worktree.Value, cancellationToken),
-        await git.LastCommitAtAsync(worktree.Value, cancellationToken) is DateTimeOffset at ? new LastCommit.Made(at) : new LastCommit.Unknown());
+        new LastCommit.Unknown());
+
+    public async Task<LastCommit> LastCommitAsync(FolderPath worktree, CancellationToken cancellationToken) =>
+        await git.LastCommitAtAsync(worktree.Value, cancellationToken) is DateTimeOffset at ? new LastCommit.Made(at) : new LastCommit.Unknown();
 
     /// <summary>
     /// Health as git's listing and the disc give it, the caller having read whether the folder exists: listed and fine
