@@ -6,7 +6,7 @@ using System.Diagnostics;
 namespace Source191.Cader.Application.Reporting;
 
 /// <summary>
-/// Builds a problem report from what the console already records and nothing else: the start facts, the shape of the
+/// Builds a problem report from what the console already records and nothing else: the start facts as they are when it is built, the shape of the
 /// settings (the editor preset, whether update checks are on, how many roots), the last crash, the diagnostic log and
 /// the child program counts. No path, name or typed text is read here.
 /// </summary>
@@ -17,15 +17,13 @@ public sealed class ProblemReports(DiagnosticLog log, ProcessCounts counts, ICra
     private const int ExitZeroBand = 200_000;
     private const int FailureBand = 300_000;
 
-    private readonly Started first = start();
-
     /// <summary>The title a report takes when its title box is left blank.</summary>
-    public ReportTitle DefaultTitle => ReportTitle.From(Wording.DefaultReportTitle(first.Tool));
+    public ReportTitle DefaultTitle => ReportTitle.From(Wording.DefaultReportTitle(start().Tool));
 
     public async Task<ProblemReport> BuildAsync()
     {
         LastCrash crash = await crashFile.ReadAsync();
-        List<ReportLine> lines = [Kept("Environment"), Kept(DiagnosticLine.Environment(first)), Kept(SettingsLine()), Kept(string.Empty), .. CrashBlock(crash)];
+        List<ReportLine> lines = [Kept("Environment"), Kept(DiagnosticLine.Environment(start())), Kept(SettingsLine()), Kept(string.Empty), .. CrashBlock(crash)];
         lines.AddRange([Kept("Recent events"), .. EventLines(), Kept(string.Empty), Kept("Child program counts"), .. CountLines()]);
 
         return new ProblemReport(lines, crash is LastCrash.Recorded);
