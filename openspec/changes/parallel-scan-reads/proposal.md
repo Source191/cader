@@ -20,6 +20,7 @@ None.
 ### Modified Capabilities
 
 - `worktree-management`: the start-up scan no longer waits for the first sessions listing before reading git; it waits only to fill in the sessions.
+- `console-layout`: the "Worktrees not yet scanned" scenario says the scan starts as the console opens, not once the first listing has returned.
 
 ## Delivery
 
@@ -34,9 +35,10 @@ None.
 
 ## Impact
 
-- `Application\WorktreeInventory`: sessions awaited at the merge; `FlaggedAsync`, `ListedBranchesAsync` and the per-worktree count through `InSlotAsync`.
+- `Application\ReadSlots`: the scan's slot pool as its own type, shared by the scan, the inspector and the enrichment.
+- `Application\WorktreeInventory`: the scan reads git with no sessions and `WithSessions` marks them; `FlaggedAsync`, `ListedBranchesAsync` and the per-worktree count through `InSlotAsync`.
 - `Application\WorktreeInspector`: the count's reads run together when given a slot pool.
-- `Application\ConsoleLoads.ScanWorktreesAsync` and `LatestSessions`: the scan starts before the first listing and hands the inventory a task of sessions.
+- `Application\ConsoleLoads.ScanWorktreesAsync` and `LatestSessions`: the scan starts before the first listing, is timed alone, and then waits for the listing to mark the sessions.
 - `Application\SessionRowEnricher`: folders located through a pool of eight, the rows kept in listing order.
 - `CHANGELOG.md` and `Version` in `src\Source191.Cader\Source191.Cader.csproj`; `.claude\rules\console-refreshing.md`.
 - **Implement with:** Opus 5.5 at high effort (reason above).
