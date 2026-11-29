@@ -3,7 +3,7 @@
 ## 1. Gate
 
 - [x] 1.1 Confirm dotnet-stryker 5.2.0 bundles a Roslyn that reads C# 15 (stryker-mutator/stryker-net#4012), and pin it in `.config\dotnet-tools.json`. Done: its `Microsoft.CodeAnalysis.CSharp.dll` is 5.12.0, and #4012's merge commit is in the `dotnet-stryker@5.2.0` tag.
-- [ ] 1.2 Run Stryker on Core changed since `origin/main` in an ordinary clone; it compiles C# 15 and completes. Leave the `mutation.yml` dispatch to the owner after the merge.
+- [x] 1.2 Run Stryker on Core changed since `origin/main` in an ordinary clone; it compiles C# 15 and completes. Leave the `mutation.yml` dispatch to the owner after the merge. Done: 9 min 13 s, 1,830 tested, 97.22 %, no survivor that #388 does not already list (`docs\verified-facts\mutation-testing.md`).
 
 ## 2. Core on C# 15
 
