@@ -42,7 +42,7 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
 
         // Never awaited: the rows show what the catalogue already holds, and a later refresh picks up what lands.
         _ = pullRequests.RefreshStaleAsync(branches);
-        _ = accounts.RefreshStaleAsync();
+        _ = accounts.RefreshStaleAsync(rows.Any(row => row.Account is RowAccount.Unseen));
 
         return rows;
     }

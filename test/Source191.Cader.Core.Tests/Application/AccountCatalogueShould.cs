@@ -57,7 +57,7 @@ public sealed class AccountCatalogueShould : IDisposable
         await catalogue.LoadAsync();
         LogIn(Northwind, "me@northwind.example", "Northwind Traders");
 
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         catalogue.Find(new SessionOwner.Recorded(Northwind)).ShouldBe(new RowAccount.Known(Work, LoggedInNow: true));
     }
@@ -67,7 +67,7 @@ public sealed class AccountCatalogueShould : IDisposable
     {
         LogIn(Northwind, "me@northwind.example", "Northwind Traders");
 
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         KnownAccount first = new(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1"));
         (await state.ReadAccountsAsync()).ShouldBe([first]);
@@ -81,7 +81,7 @@ public sealed class AccountCatalogueShould : IDisposable
         await catalogue.LoadAsync();
         LogIn(Contoso, "me@home.example", "Personal");
 
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         (await state.ReadAccountsAsync()).ShouldBe([Work, Home with { Label = AccountLabel.From("1") }]);
     }
@@ -93,7 +93,7 @@ public sealed class AccountCatalogueShould : IDisposable
         await catalogue.LoadAsync();
         LogIn(Northwind, "orders@northwind.example", "Northwind Traders");
 
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         (await state.ReadAccountsAsync()).ShouldBe([Work with { Email = "orders@northwind.example" }]);
     }
@@ -105,23 +105,65 @@ public sealed class AccountCatalogueShould : IDisposable
         await catalogue.LoadAsync();
         LogIn(Northwind, "me@northwind.example", "Northwind Traders");
 
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         state.AccountWrites.ShouldBe(1);
     }
 
     [Fact]
-    public async Task AskForTheLoginAtMostOnceAMinute()
+    public async Task WaitFifteenMinutesAfterAnAnswer()
     {
         LogIn(Northwind, "me@northwind.example", "Northwind Traders");
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
-        clock.Advance(TimeSpan.FromSeconds(59));
-        await catalogue.RefreshStaleAsync();
+        clock.Advance(TimeSpan.FromMinutes(14) + TimeSpan.FromSeconds(59));
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
         processes.CapturedRequests.Count.ShouldBe(1);
 
         clock.Advance(TimeSpan.FromSeconds(1));
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
+        processes.CapturedRequests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task WaitFifteenMinutesAfterALoggedOutAnswer()
+    {
+        processes.AnswerAll(new ProcessResult(0, """{"loggedIn":false}""", string.Empty));
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
+
+        processes.CapturedRequests.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task TryAgainAfterAMinuteWhenTheReadFailed()
+    {
+        processes.AnswerAll(new ProcessResult(1, string.Empty, "error"));
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
+
+        clock.Advance(TimeSpan.FromSeconds(59));
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
+        processes.CapturedRequests.Count.ShouldBe(1);
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
+        processes.CapturedRequests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ReadWithinAMinuteWhileAnOwnerIsUnseen()
+    {
+        LogIn(Northwind, "me@northwind.example", "Northwind Traders");
+        await catalogue.RefreshStaleAsync(anyUnseen: true);
+
+        clock.Advance(TimeSpan.FromSeconds(59));
+        await catalogue.RefreshStaleAsync(anyUnseen: true);
+        processes.CapturedRequests.Count.ShouldBe(1);
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await catalogue.RefreshStaleAsync(anyUnseen: true);
         processes.CapturedRequests.Count.ShouldBe(2);
     }
 
@@ -132,9 +174,9 @@ public sealed class AccountCatalogueShould : IDisposable
         processes.WhileRunning = _ => release.Task;
         LogIn(Northwind, "me@northwind.example", "Northwind Traders");
 
-        Task first = catalogue.RefreshStaleAsync();
+        Task first = catalogue.RefreshStaleAsync(anyUnseen: false);
         clock.Advance(TimeSpan.FromMinutes(2));
-        Task second = catalogue.RefreshStaleAsync();
+        Task second = catalogue.RefreshStaleAsync(anyUnseen: false);
         release.SetResult();
         await Task.WhenAll(first, second);
 
@@ -147,11 +189,11 @@ public sealed class AccountCatalogueShould : IDisposable
         await state.WriteAccountsAsync([Work]);
         await catalogue.LoadAsync();
         LogIn(Northwind, "me@northwind.example", "Northwind Traders");
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         processes.AnswerAll(new ProcessResult(0, """{"loggedIn":false}""", string.Empty));
-        clock.Advance(TimeSpan.FromMinutes(1));
-        await catalogue.RefreshStaleAsync();
+        clock.Advance(TimeSpan.FromMinutes(15));
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         catalogue.Find(new SessionOwner.Recorded(Northwind)).ShouldBe(new RowAccount.Known(Work, LoggedInNow: false));
     }
@@ -163,7 +205,7 @@ public sealed class AccountCatalogueShould : IDisposable
         await catalogue.LoadAsync();
         processes.AnswerAll(new ProcessResult(1, string.Empty, "error"));
 
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         catalogue.Accounts.ShouldBe([new RowAccount.Known(Work, LoggedInNow: false)]);
     }
@@ -219,7 +261,7 @@ public sealed class AccountCatalogueShould : IDisposable
         await catalogue.LoadAsync();
         LogIn(Northwind, "orders@northwind.example", "Northwind Traders");
 
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         (await state.ReadAccountsAsync()).ShouldBe([Work with { Email = "orders@northwind.example" }, Home]);
     }
@@ -241,7 +283,7 @@ public sealed class AccountCatalogueShould : IDisposable
         await state.WriteAccountsAsync([Work, Home]);
         await catalogue.LoadAsync();
         processes.AnswerAll(new ProcessResult(0, """{"loggedIn":false}""", string.Empty));
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         await RenameBothWhileTheFirstWriteIsHeld();
 
@@ -254,7 +296,7 @@ public sealed class AccountCatalogueShould : IDisposable
         state.HoldNextAccountWrite(Task.FromException(new IOException("The state file is locked.")));
         LogIn(Northwind, "me@northwind.example", "Northwind Traders");
 
-        await catalogue.RefreshStaleAsync();
+        await catalogue.RefreshStaleAsync(anyUnseen: false);
 
         catalogue.Accounts.ShouldBe([new RowAccount.Known(new KnownAccount(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1")), LoggedInNow: true)]);
         state.AccountWrites.ShouldBe(0);

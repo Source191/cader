@@ -252,7 +252,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     /// <summary>The login is read, remembered under its number and renamed, with the log on.</summary>
     private async Task RenameAnAccountAsync(ClaudeCli claude, GitCli git)
     {
-        await accounts.RefreshStaleAsync();
+        await accounts.RefreshStaleAsync(anyUnseen: false);
         KnownAccount remembered = accounts.Accounts.Single().Account;
 
         Outcome outcome = await Dispatcher(claude, git).DispatchAsync(new RenameAccount(remembered, AccountLabel.From(Label)), CancellationToken.None);
