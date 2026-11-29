@@ -1,7 +1,7 @@
 namespace Source191.Cader.Application.Detail;
 
 /// <summary>What the pane does next for a request: start reading it, wait for the selection to rest, or nothing yet.</summary>
-public abstract record DetailStep
+public closed record DetailStep
 {
     /// <summary>Reads this request's detail now.</summary>
     public sealed record Start(DetailRequest Request) : DetailStep;
