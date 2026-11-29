@@ -12,6 +12,7 @@ internal sealed class HeldRuns(Func<ProcessRequest, bool> held, Func<ProcessRequ
 {
     private readonly Lock gate = new();
     private readonly List<ProcessRequest> started = [];
+    private readonly List<ProcessRequest> ended = [];
     private readonly Dictionary<string, TaskCompletionSource> holds = [];
     private readonly List<Waiter> waiters = [];
     private bool allOpen;
@@ -52,16 +53,22 @@ internal sealed class HeldRuns(Func<ProcessRequest, bool> held, Func<ProcessRequ
 
     public Task WhenStarted(Func<ProcessRequest, bool> matches, int count)
     {
-        lock (gate)
-        {
-            Waiter waiter = new(matches, count, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
-            waiters.Add(waiter);
-            if (started.Count(matches) >= count)
-            {
-                waiter.Reached.TrySetResult();
-            }
+        return WhenSeen(started, matches, count);
+    }
 
-            return waiter.Reached.Task;
+    /// <summary>Done once that many matching runs have ended, so a fact can let runs finish in the order it chooses.</summary>
+    public Task WhenEnded(Func<ProcessRequest, bool> matches, int count)
+    {
+        return WhenSeen(ended, matches, count);
+    }
+
+    /// <summary>Opens each key in turn, letting its runs end before the next is opened.</summary>
+    public async Task OpenInTurn(Func<ProcessRequest, bool> matches, params string[] keys)
+    {
+        foreach (string key in keys)
+        {
+            Open(key);
+            await WhenEnded(request => matches(request) && keyOf(request) == key, 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         }
     }
 
@@ -93,10 +100,7 @@ internal sealed class HeldRuns(Func<ProcessRequest, bool> held, Func<ProcessRequ
             started.Add(request);
             running++;
             mostAtOnce = Math.Max(mostAtOnce, running);
-            foreach (Waiter waiter in waiters.Where(waiter => started.Count(waiter.Matches) >= waiter.Count))
-            {
-                waiter.Reached.TrySetResult();
-            }
+            Notify();
 
             return held(request) ? HoldOf(keyOf(request)).Task : Task.CompletedTask;
         }
@@ -106,7 +110,29 @@ internal sealed class HeldRuns(Func<ProcessRequest, bool> held, Func<ProcessRequ
     {
         lock (gate)
         {
+            ended.Add(request);
             running--;
+            Notify();
+        }
+    }
+
+    private Task WhenSeen(List<ProcessRequest> seen, Func<ProcessRequest, bool> matches, int count)
+    {
+        lock (gate)
+        {
+            Waiter waiter = new(seen, matches, count, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+            waiters.Add(waiter);
+            Notify();
+
+            return waiter.Reached.Task;
+        }
+    }
+
+    private void Notify()
+    {
+        foreach (Waiter waiter in waiters.Where(waiter => waiter.Seen.Count(waiter.Matches) >= waiter.Count))
+        {
+            waiter.Reached.TrySetResult();
         }
     }
 
@@ -131,5 +157,5 @@ internal sealed class HeldRuns(Func<ProcessRequest, bool> held, Func<ProcessRequ
         return hold;
     }
 
-    private sealed record Waiter(Func<ProcessRequest, bool> Matches, int Count, TaskCompletionSource Reached);
+    private sealed record Waiter(List<ProcessRequest> Seen, Func<ProcessRequest, bool> Matches, int Count, TaskCompletionSource Reached);
 }

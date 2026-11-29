@@ -285,6 +285,55 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     }
 
     [Fact]
+    public async Task CountUnusedBranchesTogether()
+    {
+        string[] unused = ["spike-a", "spike-b", "spike-c", "spike-d"];
+        Branches([.. unused.Select(branch => Local(branch, string.Empty))]);
+        HeldRuns runs = new(IsAtRiskCount);
+        runs.Attach(processes);
+
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        try
+        {
+            await runs.WhenStarted(IsAtRiskCount, unused.Length).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        (await scan).Count(row => row.Health.Kind == WorktreeHealthKind.Branch).ShouldBe(unused.Length);
+    }
+
+    [Fact]
+    public async Task KeepTheBranchRowsInListingOrder()
+    {
+        string[] unused = ["spike-a", "spike-b", "spike-c", "spike-d"];
+        Branches([.. unused.Select(branch => Local(branch, string.Empty))]);
+        foreach ((string branch, int index) in unused.Select((branch, index) => (branch, index)))
+        {
+            processes.Answer(request => request.Arguments.SequenceEqual(["rev-list", "--count", $"refs/heads/{branch}", "--not", "--remotes"]), new ProcessResult(0, $"{index + 1}\n", string.Empty));
+        }
+
+        HeldRuns runs = new(IsAtRiskCount, request => request.Arguments[2]);
+        runs.Attach(processes);
+
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        try
+        {
+            await runs.WhenStarted(IsAtRiskCount, unused.Length).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            await runs.OpenInTurn(IsAtRiskCount, [.. unused.Reverse().Select(branch => $"refs/heads/{branch}")]);
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        (await scan).Where(row => row.Health.Kind == WorktreeHealthKind.Branch).Select(row => (row.Head, row.UnpushedCommits))
+            .ShouldBe([.. unused.Select((branch, index) => ((Head)new Head.OnBranch(BranchName.From(branch)), index + 1))], "the last branch was counted first, yet each row keeps its own count in the listing's order");
+    }
+
+    [Fact]
     public async Task ListBranchesOncePerRepositoryAndNeverFetch()
     {
         Branches(Local("spike-refunds", string.Empty), Origin("c-new-bug"));
@@ -341,6 +390,9 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
             return [.. started.Where(request => request.Arguments.SequenceEqual(["remote", "prune", "origin"])).Select(request => request.WorkingDirectory.ShouldBeOfType<WorkingFolder.At>().Path)];
         }
     }
+
+    private static bool IsAtRiskCount(ProcessRequest request) => request.Arguments is ["rev-list", "--count", _, "--not", "--remotes"];
+
     private void MainCheckoutOnly() =>
         processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n", string.Empty));
 
