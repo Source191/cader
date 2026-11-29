@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Application.Views;
+using Source191.Cader.TestDoubles;
 
 namespace Source191.Cader.Core.Tests.Application.Diagnostics;
 
@@ -8,6 +9,7 @@ public sealed class HeartbeatShould
 {
     private static readonly CodeName Rows = CodeName.For(typeof(WorktreeRowsLoaded));
     private static readonly CodeName Key = CodeName.For(typeof(KeyPressed));
+    private static readonly CodeName Drawing = CodeName.For(typeof(Heartbeat));
 
     private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 1, 10, 0, 0, TimeSpan.Zero));
     private readonly StallCounts stalls = new();
@@ -152,6 +154,61 @@ public sealed class HeartbeatShould
         BeatAfter(450);
 
         log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(600), Key, TimeSpan.FromMilliseconds(400))], "a dialog's 30 seconds are never blamed");
+    }
+
+    [Fact]
+    public void NameWorkBegunAndEndedOutsideAMark()
+    {
+        heartbeat.Beat();
+        heartbeat.Mark(Key, () => clock.Advance(TimeSpan.FromMilliseconds(5)));
+
+        heartbeat.Begin(Drawing);
+        clock.Advance(TimeSpan.FromMilliseconds(840));
+        TimeSpan took = heartbeat.End();
+        BeatAfter(305);
+
+        took.ShouldBe(TimeSpan.FromMilliseconds(840));
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(900), Drawing, TimeSpan.FromMilliseconds(840))]);
+    }
+
+    [Fact]
+    public void NestABeginInsideAMark()
+    {
+        heartbeat.Beat();
+        heartbeat.Mark(Key, () =>
+        {
+            clock.Advance(TimeSpan.FromMilliseconds(100));
+            heartbeat.Begin(Drawing);
+            clock.Advance(TimeSpan.FromMilliseconds(500));
+            heartbeat.End();
+            clock.Advance(TimeSpan.FromMilliseconds(50));
+        });
+        BeatAfter(200);
+
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(600), Key, TimeSpan.FromMilliseconds(650))]);
+    }
+
+    [Fact]
+    public void TimeAnEndOnlySinceTheLastBeat()
+    {
+        heartbeat.Beat();
+        heartbeat.Begin(Drawing);
+        BeatAfter(250);
+        clock.Advance(TimeSpan.FromMilliseconds(120));
+
+        heartbeat.End().ShouldBe(TimeSpan.FromMilliseconds(120));
+    }
+
+    [Fact]
+    public void BeginAndEndWithoutAllocating()
+    {
+        heartbeat.Beat();
+
+        Allocations.Of(() =>
+        {
+            heartbeat.Begin(Drawing);
+            heartbeat.End();
+        }).ShouldBe(0);
     }
 
     private void BeatAfter(int milliseconds)

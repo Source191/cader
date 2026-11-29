@@ -45,6 +45,10 @@ public sealed class Heartbeat(TimeProvider clock, StallCounts stalls, Diagnostic
         }
     }
 
+    public void Begin(CodeName work) => longest = (work, TimeSpan.Zero);
+
+    public TimeSpan End() => clock.GetElapsedTime(previous);
+
     public void Beat()
     {
         long now = clock.GetTimestamp();
