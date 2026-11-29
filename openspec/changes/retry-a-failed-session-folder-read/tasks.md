@@ -9,7 +9,7 @@ Build on `main` once `lighter-git-reads` (#391) and `fewer-background-polls` (#3
 - [ ] 1.1 `GitCliShould.AnswerNotARepositoryWhenGitSaysSo` (exit 128, "fatal: not a git repository") and `AnswerFailedForAnyOtherFailure` (exit 128 with another message, and exit -1 for a vanished folder): `IGit.LocateAsync` answers `GitLocationRead` (`Located`, `NotARepository`, `Failed`); `GitCliIntegrationShould`'s located and outside facts from #391 move to the new answer. Commit.
 - [ ] 1.2 Red: `SessionRowEnricherShould.AskAgainAfterAFailedFolderRead`: a first enrichment whose `rev-parse` fails, then a second five seconds later (`FakeTimeProvider`) whose `rev-parse` answers the Northwind.Orders checkout; the fake runner saw two `rev-parse` runs and the second row is `InRepository` under Northwind.Orders. Verify it fails against the current cache. Commit.
 - [ ] 1.3 Green: `LocateAsync` stores an answer only when it did not come from a failed read; `SessionRowEnricherShould.KeepAFolderOutsideARepositoryForTheWindow` (one `rev-parse` across two enrichments five seconds apart, and two once 30 seconds have passed) passes before and after. Commit.
-- [ ] 1.4 Only if the owner agrees to the design's open question: `SessionRowEnricherShould.ShowTheLastGoodAnswerWhenAReadFails`: a folder located at 10:00, then a failed read at 10:01, shows the 10:00 answer and is asked again at the next refresh. Commit.
+- [ ] 1.4 `SessionRowEnricherShould.ShowTheLastGoodAnswerWhenAReadFails` (the owner's decision): a folder located at 10:00, then a failed read at 10:01, shows the 10:00 answer and is asked again at the next refresh. Commit.
 
 ## 2. Release
 

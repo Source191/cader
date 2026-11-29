@@ -7,7 +7,7 @@
 ## What Changes
 
 - Locating a session's folder tells apart "git says this folder is outside a repository" from "git failed".
-- A failed read is shown for that refresh as today but not kept, so the next refresh asks git again.
+- A failed read is not kept, so the next refresh asks git again; for that refresh the row shows the folder's last good answer, or outside a repository when there is none.
 - A folder git really says is outside a repository is still kept for the 30-second window, as is every successful answer.
 - No change to what a row shows when git answers.
 

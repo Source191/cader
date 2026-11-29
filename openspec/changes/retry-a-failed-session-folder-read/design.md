@@ -20,17 +20,22 @@ Alternative considered: keep `GitLocation?` and ask a second question only when 
 
 ### 2. Return a failed answer, never store it
 
-`AskGitAsync` maps `Failed` to `SessionLocation.Outside` with `Head.Unknown`, as today, for this refresh only, and `LocateAsync` stores an answer only when it is not from a failed read, so the next refresh asks git again; `NotARepository` and `Located` are stored as today. The branch query (`CurrentBranchAsync`) is unchanged: its null already means a detached or unknown head, which is a real answer.
+On `Failed`, `LocateAsync` returns the folder's last good answer when one is held, past its window or not (decision 3), and otherwise `SessionLocation.Outside` with `Head.Unknown`, as today, for this refresh only; it stores an answer only when it is not from a failed read, so the next refresh asks git again; `NotARepository` and `Located` are stored as today. The branch query (`CurrentBranchAsync`) is unchanged: its null already means a detached or unknown head, which is a real answer.
 
-### 3. Overlap with the open stack
+### 3. The last good answer stands in for a failed one
+
+The cache entry outlives its window for this purpose: an entry past the window is asked again, but it is kept until a read succeeds, so a failed read can return it. Only a folder with no earlier answer falls back to `Outside`.
+
+### 4. Overlap with the open stack
 
 `SessionRowEnricher` is changed by #391 (`AskGitAsync`) and #392 (`fewer-background-polls`, the account refresh in `EnrichAsync`), and `IGit` and `GitCli` by #391. This change touches only `LocateAsync`, `AskGitAsync`, `IGit.LocateAsync`, `GitLocation` and `GitCli.LocateAsync`, so it builds after both merge with no other conflict.
 
 ## Risks / Trade-offs
 
 - [A folder whose git read keeps failing is asked every refresh] → one `rev-parse` per refresh for that folder, the cost before caching; such a folder is rare and its failure is real.
-- [A failed read still shows the row outside its repository for one refresh] → accepted unless the owner prefers the fallback in the decision below.
+- [The last good answer can be stale, for a folder whose branch changed while git failed] → it is replaced by the next read that succeeds; stale but right beats fresh but wrong.
+- [A failed read of a folder never read before still shows the row outside its repository for one refresh] → accepted; there is nothing better to show.
 
-## Open Questions
+## Decisions
 
-- **Show the last good answer on a failure?** When an earlier answer for the folder is held, past its window or not, a failed read could show that answer instead of `Outside` (stale but right, against fresh but wrong). Recommended: yes, as it removes the one-refresh flicker at no cost; the tasks include it as 1.4, dropped if the owner declines.
+- **The last good answer on a failure (owner, 29 November 2026):** when an earlier answer for the folder is held, past its window or not, a failed read shows that answer instead of `Outside`, for that refresh only, and is not stored; task 1.4.
