@@ -97,7 +97,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         await RunTheDailyFlowsAsync();
         ReportTitle title = ReportTitle.From("Northwind.Orders secret title");
         Started start = new(new ToolVersion("0.17.0-preview.6"), new Version(2, 1, 312), new Version(10, 0, 26100), new Version(10, 0, 14), 120, 36);
-        ProblemReport report = await new ProblemReports(log, counts, crashFile, start, TestSettings.Current(Repository), clock).BuildAsync();
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => start, TestSettings.Current(Repository), clock).BuildAsync();
         FakeDesktop desktop = new();
         EffectDispatcher dispatcher = new EffectDispatcher(log, clock).Register(new OpenProblemReportHandler(desktop, crashFile));
 

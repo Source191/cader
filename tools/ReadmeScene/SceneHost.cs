@@ -90,7 +90,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         OwnProcess own = new(Environment.ProcessId, home, InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(AppContext.BaseDirectory), new ProgramLocation.Missing(), new ProgramLocation.Missing());
         EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"));
 
-        ProblemReports reports = new(log, counts.Processes, crashFile, start, settings, clock);
+        ProblemReports reports = new(log, counts.Processes, crashFile, () => start, settings, clock);
         SessionTabs sessionTabs = new(store, processRegistry);
         WorktreeRemover remover = new(gitCli, store, fileFolders, settings, clock);
         DeleteSessionHandler deleteSession = new(claude, gitCli, store, sessionTabs, fileFolders, remover);

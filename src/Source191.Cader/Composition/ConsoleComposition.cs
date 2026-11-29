@@ -119,7 +119,7 @@ internal static class ConsoleComposition
     private static DialogEffects Dialogs(
         SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, Started start)
     {
-        ProblemReports reports = new(parts.Log, parts.Counts.Processes, parts.CrashFile, start, settings, TimeProvider.System);
+        ProblemReports reports = new(parts.Log, parts.Counts.Processes, parts.CrashFile, () => start, settings, TimeProvider.System);
         SessionTabs sessionTabs = new(parts.Store, parts.ProcessRegistry);
         WorktreeRemover remover = new(launch.Git, parts.Store, folders, settings, TimeProvider.System);
         DeleteSessionHandler deleteSession = new(launch.Claude, launch.Git, parts.Store, sessionTabs, folders, remover);
