@@ -32,6 +32,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     private readonly FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
     private readonly FakeTimeProvider clock = new(Fixtures.Noon);
     private readonly StaleRepositories stale = new();
+    private readonly RecordedProgress<ScanProgress> reports = new();
     private readonly WorktreeInventory inventory;
 
     public WorktreeInventoryRepositoriesShould()
@@ -43,10 +44,10 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     public async Task ReuseAnUnchangedRepositorysLayout()
     {
         ScriptOrdersWithFix123AndAnUnusedBranch();
-        IReadOnlyList<WorktreeRow> first = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> first = await inventory.ScanAsync(reports, CancellationToken.None);
         int before = processes.CapturedRequests.Count;
 
-        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(reports, CancellationToken.None);
 
         processes.CapturedRequests.Skip(before).ShouldNotContain(request => request.WorkingDirectory == new WorkingFolder.At(Orders), "no worktree listing, branch listing, origin's default or unused branch count");
         second.Select(GitFacts).ShouldBe(first.Select(GitFacts));
@@ -62,11 +63,11 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     public async Task StillReadEachLiveWorktreesCounts()
     {
         ScriptOrdersWithFix123AndAnUnusedBranch();
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
         int before = processes.CapturedRequests.Count;
         processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(Fix123) && request.Arguments[0] == "status", new ProcessResult(0, " M Orders.cs\n M Billing.cs\n", string.Empty));
 
-        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(reports, CancellationToken.None);
 
         processes.CapturedRequests.Skip(before).Where(request => request.WorkingDirectory == new WorkingFolder.At(Fix123)).Select(request => request.Arguments[0]).ShouldBe(["status", "rev-list"], ignoreOrder: true);
         second.Single(row => row.Path == FolderPath.From(Fix123)).DirtyFiles.ShouldBe(2);
@@ -77,11 +78,11 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     {
         ScriptOrdersWithFix123AndAnUnusedBranch();
         ScriptBillingWithMainAlone();
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
         int before = processes.CapturedRequests.Count;
 
         stale.Mark(FolderPath.From(Orders));
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
 
         LayoutReadsSince(before).ShouldBe([Orders, Orders]);
     }
@@ -91,15 +92,15 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     {
         ScriptOrdersWithFix123AndAnUnusedBranch();
         ScriptBillingWithMainAlone();
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
         clock.Advance(TimeSpan.FromMinutes(5) - TimeSpan.FromSeconds(1));
         int before = processes.CapturedRequests.Count;
 
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
         IReadOnlyList<string> nearlyFiveMinutes = LayoutReadsSince(before);
         clock.Advance(TimeSpan.FromSeconds(1));
         int atFive = processes.CapturedRequests.Count;
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
 
         nearlyFiveMinutes.ShouldBeEmpty("a rescan that reused a layout leaves its age counted from its read");
         LayoutReadsSince(atFive).ShouldBe([Billing, Billing, Orders, Orders], ignoreOrder: true);
@@ -110,11 +111,11 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     {
         ScriptOrdersWithFix123AndAnUnusedBranch();
         ScriptBillingWithMainAlone();
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
         int before = processes.CapturedRequests.Count;
 
         stale.MarkEvery();
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
 
         LayoutReadsSince(before).ShouldBe([Billing, Billing, Orders, Orders], ignoreOrder: true);
     }
@@ -125,10 +126,10 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         ScriptOrdersWithFix123AndAnUnusedBranch();
         ScriptBillingWithMainAlone();
         processes.AnswerInTurn(request => request.WorkingDirectory == new WorkingFolder.At(Orders) && request.Arguments[0] == "for-each-ref", new ProcessResult(128, string.Empty, "fatal: bad object"), new ProcessResult(0, Local("main", "refs/remotes/origin/main") + Local("fix-123", "refs/remotes/origin/fix-123") + Local("spike-refunds", string.Empty), string.Empty));
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
         int before = processes.CapturedRequests.Count;
 
-        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(reports, CancellationToken.None);
 
         LayoutReadsSince(before).ShouldBe([Orders, Orders], "a failed read is never kept");
         second.ShouldContain(row => row.Health.Kind == WorktreeHealthKind.Branch && row.Head == new Head.OnBranch(BranchName.From("spike-refunds")));
@@ -140,10 +141,10 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         ScriptBillingWithMainAlone();
         processes.AnswerInTurn(request => request.WorkingDirectory == new WorkingFolder.At(Orders) && request.Arguments.Contains("--porcelain"), new ProcessResult(128, string.Empty, "fatal: not a git repository"), new ProcessResult(0, MainOnMainAndFix123InItsWorktree, string.Empty));
         folders.WithDirectory(Fix123).WithFile(Path.Combine(Fix123, ".git"));
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
         int before = processes.CapturedRequests.Count;
 
-        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(reports, CancellationToken.None);
 
         LayoutReadsSince(before).ShouldContain(Orders);
         second.ShouldContain(row => row.Path == FolderPath.From(Fix123) && row.Health.Kind == WorktreeHealthKind.Ok);
@@ -156,14 +157,14 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         ScriptBillingWithMainAlone();
         HeldRuns runs = new(request => IsListingOf(request, Orders));
         runs.Attach(processes);
-        Task<IReadOnlyList<WorktreeRow>> scan = inventory.ScanAsync(CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = inventory.ScanAsync(reports, CancellationToken.None);
         await runs.WhenStarted(request => IsListingOf(request, Orders), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         stale.Mark(FolderPath.From(Orders));
         runs.OpenAll();
         await scan;
         int before = processes.CapturedRequests.Count;
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
 
         LayoutReadsSince(before).ShouldBe([Orders, Orders], "the change may have come after the listing was read");
     }
@@ -178,17 +179,17 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         int listings = 0;
         HeldRuns runs = new(request => IsListingOf(request, Orders) && Interlocked.Increment(ref listings) == 1);
         runs.Attach(processes);
-        Task<IReadOnlyList<WorktreeRow>> earlier = inventory.ScanAsync(CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> earlier = inventory.ScanAsync(reports, CancellationToken.None);
         await runs.WhenStarted(request => IsListingOf(request, Orders), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         // The worktree is removed and the reload after the removal reads every repository while the earlier scan still waits.
         folders.DeleteTree(Fix123);
         stale.MarkEvery();
-        IReadOnlyList<WorktreeRow> reload = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> reload = await inventory.ScanAsync(reports, CancellationToken.None);
         runs.OpenAll();
         await earlier;
         int before = processes.CapturedRequests.Count;
-        IReadOnlyList<WorktreeRow> next = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> next = await inventory.ScanAsync(reports, CancellationToken.None);
 
         reload.ShouldNotContain(row => row.Path == FolderPath.From(Fix123));
         next.ShouldNotContain(row => row.Path == FolderPath.From(Fix123), "the earlier scan's listing, read before the removal, never replaces the reload's");
@@ -227,7 +228,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     [Fact]
     public async Task KnowTheRepositoriesTheLatestScanFound()
     {
-        await inventory.ScanAsync(CancellationToken.None);
+        await inventory.ScanAsync(reports, CancellationToken.None);
 
         inventory.Repositories.ShouldBe([FolderPath.From(Path.Combine(Root, "Northwind.Billing")), FolderPath.From(Path.Combine(Root, "Northwind.Orders"))]);
     }
@@ -239,7 +240,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         processes.Answer(request => request.Arguments[0] == "rev-list", new ProcessResult(0, "0\n", string.Empty));
         processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, OtherCommitTime + "\n", string.Empty));
 
-        return (await inventory.ScanAsync(CancellationToken.None)).Single();
+        return (await inventory.ScanAsync(reports, CancellationToken.None)).Single();
     }
 
     private int LogRuns => processes.CapturedRequests.Count(request => request.Arguments[0] == "log");
@@ -287,7 +288,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         Session inWorktree = new Session.Interactive(SessionId.From("81cdb0f9-0000-4000-8000-000000000001"), Listed.As("fix-tests"), FolderPath.From(Path.Combine(Root, "Northwind.Orders-fix-123", "src")), Fixtures.Noon, DisplayState.Working, ProcessId: 4242);
         Session inMainCheckout = new Session.Interactive(SessionId.From("81cdb0f9-0000-4000-8000-000000000002"), Listed.As("orders"), FolderPath.From(Orders), Fixtures.Noon, DisplayState.Working, ProcessId: 4343);
 
-        IReadOnlyList<WorktreeRow> scanned = await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> scanned = await inventory.ScanAsync(reports, CancellationToken.None);
         IReadOnlyList<WorktreeRow> marked = WorktreeInventory.WithSessions(scanned, [inMainCheckout, inWorktree]);
 
         scanned.ShouldAllBe(row => row.Session == new WorktreeSession.None(), "the scan reads git alone");

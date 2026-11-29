@@ -29,10 +29,11 @@ public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enr
     /// </summary>
     public async Task<ViewInput> ScanWorktreesAsync(LoadScope scope, CancellationToken cancellationToken)
     {
+        IProgress<ScanProgress> partial = new Progress<ScanProgress>();
         IReadOnlyList<WorktreeRow> scanned = await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => scope switch
         {
-            LoadScope.WhatChanged => inventory.ScanAsync(cancellationToken),
-            LoadScope.Everything => inventory.ScanEveryRepositoryAsync(cancellationToken),
+            LoadScope.WhatChanged => inventory.ScanAsync(partial, cancellationToken),
+            LoadScope.Everything => inventory.ScanEveryRepositoryAsync(partial, cancellationToken),
         });
         WorktreeRowsLoaded loaded = new(WorktreeInventory.WithSessions(scanned, await sessions.SessionsAsync(cancellationToken)));
         FollowChanges();

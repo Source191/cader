@@ -49,11 +49,11 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// A scan that reads every repository again, for F5 and the reload after an action: every repository is marked first,
     /// so a scan still running from before also leaves nothing it read for the next to reuse.
     /// </summary>
-    public Task<IReadOnlyList<WorktreeRow>> ScanEveryRepositoryAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyList<WorktreeRow>> ScanEveryRepositoryAsync(IProgress<ScanProgress> progress, CancellationToken cancellationToken)
     {
         stale.MarkEvery();
 
-        return ScanAsync(cancellationToken);
+        return ScanAsync(progress, cancellationToken);
     }
 
     /// <summary>
@@ -61,7 +61,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// listing has arrived, so no git read waits for one. A repository's layout is read again only when it is stale; each
     /// live worktree's counts and everything on disc are read every time.
     /// </summary>
-    public async Task<IReadOnlyList<WorktreeRow>> ScanAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<WorktreeRow>> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellationToken)
     {
         // Taken before anything is read, so every change heard from now on is newer than each layout this scan reads.
         ScanStart start = new(stale.Stamp(), clock.GetUtcNow());
