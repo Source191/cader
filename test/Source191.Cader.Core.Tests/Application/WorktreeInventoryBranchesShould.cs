@@ -7,6 +7,7 @@ using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
 using System.Globalization;
+using static Source191.Cader.Core.Tests.Application.ScriptedGit;
 
 namespace Source191.Cader.Core.Tests.Application;
 
@@ -16,10 +17,6 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     private const string Root = @"C:\Users\me\source\repos";
     private const string Repository = @"C:\Users\me\source\repos\Northwind.Orders";
     private const string Worktree = @"C:\Users\me\source\repos\Northwind.Orders-fix-123";
-    private const string Email = "me@northwind.example";
-    private const string TipAt = "2026-11-10T09:00:00+00:00";
-
-    private const string MainOnMainAndFix123InItsWorktree = "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree C:/Users/me/source/repos/Northwind.Orders-fix-123\nHEAD b\nbranch refs/heads/fix-123\n";
 
     private readonly FakeFolders folders = new FakeFolders().WithDirectory(Path.Combine(Repository, ".git", "objects")).WithDirectory(Worktree);
     private readonly FakeProcessRunner processes = new FakeProcessRunner()
@@ -77,47 +74,6 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         branch.Session.ShouldBe(new WorktreeSession.None());
         rows.Single(row => row.Health.Kind == WorktreeHealthKind.Ok).Placement.ShouldBe(Placement.Folder);
         rows.Single(row => row.Health.Kind == WorktreeHealthKind.Ok).Key.ShouldBe(FolderPath.From(Worktree).Key);
-    }
-
-    private const string OtherCommitTime = "2026-10-20T09:00:00+00:00";
-
-    private static readonly LastCommit TipTime = new LastCommit.Made(DateTimeOffset.Parse(TipAt, CultureInfo.InvariantCulture));
-
-    [Fact]
-    public async Task TakeAWorktreesLastCommitFromItsBranchTip()
-    {
-        Branches(Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"));
-        processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, OtherCommitTime + "\n", string.Empty));
-
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
-
-        row.LastCommitAt.ShouldBe(TipTime);
-        processes.CapturedRequests.ShouldNotContain(request => request.Arguments[0] == "log");
-    }
-
-    [Fact]
-    public async Task ReadTheLastCommitOfADetachedHead()
-    {
-        processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree C:/Users/me/source/repos/Northwind.Orders-fix-123\nHEAD b\ndetached\n", string.Empty));
-        Branches(Local("main", "refs/remotes/origin/main"));
-        processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, OtherCommitTime + "\n", string.Empty));
-
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
-
-        row.LastCommitAt.ShouldBe(new LastCommit.Made(DateTimeOffset.Parse(OtherCommitTime, CultureInfo.InvariantCulture)));
-        processes.CapturedRequests.Count(request => request.Arguments[0] == "log").ShouldBe(1);
-    }
-
-    [Fact]
-    public async Task ReadTheLastCommitWhenTheBranchListingFailed()
-    {
-        processes.Answer(request => request.Arguments.Count > 0 && request.Arguments[0] == "for-each-ref", new ProcessResult(128, string.Empty, "fatal: bad object"));
-        processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, OtherCommitTime + "\n", string.Empty));
-
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
-
-        row.LastCommitAt.ShouldBe(new LastCommit.Made(DateTimeOffset.Parse(OtherCommitTime, CultureInfo.InvariantCulture)));
-        processes.CapturedRequests.Count(request => request.Arguments[0] == "log").ShouldBe(1);
     }
 
     [Fact]
@@ -387,12 +343,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     private void MainCheckoutOnly() =>
         processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n", string.Empty));
 
-    private void Branches(params string[] refs) =>
-        processes.Answer(request => request.Arguments.Count > 0 && request.Arguments[0] == "for-each-ref", new ProcessResult(0, string.Concat(refs), string.Empty));
-
-    private static string Local(string name, string upstream, string track = "", string email = Email) => $"refs/heads/{name}\0{upstream}\0{track}\0{TipAt}\0<{email}>\0\n";
-
-    private static string Origin(string name, string email = Email) => $"refs/remotes/origin/{name}\0\0\0{TipAt}\0<{email}>\0\n";
+    private void Branches(params string[] refs) => processes.AnswerBranches(Repository, refs);
 
     private static PullRequestListing.Listed Listing(params (string Branch, PullRequestState State, HeadCommit Head)[] pullRequests) =>
         new([.. pullRequests.Select((pullRequest, index) => new BranchPullRequest(BranchName.From(pullRequest.Branch), new PullRequest(PullRequestHost.GitHub, 290 + index, new Uri($"https://github.com/northwind/Northwind.Orders/pull/{290 + index}"), pullRequest.State, Fixtures.Noon.AddDays(-index - 1), pullRequest.Head, new RecordedTime.NotRecorded())))]);

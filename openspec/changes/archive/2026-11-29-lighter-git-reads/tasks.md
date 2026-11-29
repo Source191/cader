@@ -21,7 +21,7 @@ Each task is red, green, refactor, with a commit per step. Real-git facts use `T
 
 ## 4. One rev-parse per session folder
 
-- [x] 4.1 `GitCliIntegrationShould.LocateATopLevelAndItsCommonDirectoryInOneRun` in a linked worktree and in a main checkout, and `AnswerNullOutsideARepository`: the new `IGit` query. Commit.
+- [x] 4.1 `GitCliIntegrationShould.LocateATopLevelAndItsCommonDirectoryInOneRun` in a linked worktree and in a main checkout, and `AnswerNullOutsideARepository`: the new `IGit` query. Remove `RepositoryRootAsync` and `MainCheckoutOfAsync` from `IGit`, `GitCli` and the null-free allow-list, moving their tests onto the new query. Commit.
 - [x] 4.2 `SessionRowEnricherShould.LocateAFolderWithTwoGitRuns`: the rows are as before and the fake runner saw one `rev-parse` and one `branch --show-current` per uncached folder. Commit.
 
 ## 5. Release

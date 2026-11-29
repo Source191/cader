@@ -38,6 +38,6 @@ None.
 - `Adapters\Git\GitCli`: `GIT_OPTIONAL_LOCKS=0` in the variables of every run; the email cache (ten minutes per repository, through a `TimeProvider`, kept inside the adapter so the email still never leaves it); one `rev-parse` with `--show-toplevel` and `--git-common-dir`.
 - `Application\WorktreeInventory` and `WorktreeInspector`: the last commit from the branch listing, with `git log -1` only for a head the listing does not cover.
 - `Application\SessionRowEnricher`: one located answer from the combined read.
-- `Ports\IGit`: one combined location query; the two old ones stay while other callers use them.
+- `Ports\IGit`: one combined location query replaces `RepositoryRootAsync` and `MainCheckoutOfAsync`, which are removed with their tests, nothing else calling them.
 - `CHANGELOG.md` and `Version` in `src\Source191.Cader\Source191.Cader.csproj`; `.claude\rules\console-refreshing.md`.
 - **Implement with:** Sonnet 5.5 at medium effort (reason above).
