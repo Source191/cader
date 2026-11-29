@@ -5,7 +5,7 @@ namespace Source191.Cader.Domain;
 /// git no longer lists, a session outside a repository or whose branch git did not give, or branch text that is not a
 /// valid name). A named case stands where a null branch would, so every action on a branch matches <see cref="OnBranch"/>.
 /// </summary>
-public abstract record Head
+public closed record Head
 {
     public sealed record OnBranch(BranchName Branch) : Head;
 
