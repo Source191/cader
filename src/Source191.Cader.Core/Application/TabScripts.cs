@@ -47,26 +47,27 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
 
     /// <summary>
     /// The update tab: waits for the console that opened it to exit (a running cader.exe locks its files), upgrades the
-    /// winget package from the winget source alone (the one the check followed), then starts the console again only when the
-    /// upgrade succeeded; otherwise winget's output stays on screen with a hint.
+    /// winget package from the winget source alone (the one the check followed), then, only when the upgrade succeeded, opens
+    /// the console in a fresh tab and closes; otherwise winget's output stays on screen with a hint.
     /// </summary>
-    public TabLaunch Update(int ownProcessId, FolderPath startingDirectory, string winget) => new(
+    public TabLaunch Update(int ownProcessId, FolderPath startingDirectory, string winget, IWindowsTerminal terminal) => new(
         Wording.UpdateTabTitle,
         ShellColour,
         startingDirectory,
         string.Join('\n',
             WaitFor(ownProcessId),
             PowerShellScript.Invoke(winget, ["upgrade", .. WingetPackage]),
-            $"if ($LASTEXITCODE -eq 0) {{ {PowerShellScript.Invoke(consoleExecutable, [])} }} else {{ Write-Host {PowerShellScript.Quote(Wording.WingetUpdateFailedHint)} -ForegroundColor Yellow }}"));
+            $"if ($LASTEXITCODE -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.WingetUpdateFailedHint)} -ForegroundColor Yellow }}"));
 
     /// <summary>
     /// A script install's update tab: waits for the console that opened it to exit, copies the <c>install.ps1</c> installed
     /// beside the program to a new temporary file (the install replaces the folder it sits in), runs the copy with PowerShell 7
     /// by its full path, skipping the prerequisites a running Cader already had and, on the preview channel, keeping to
-    /// previews, removes the copy, then starts the console again only when the script succeeded; otherwise the script's
-    /// sentence stays on screen with a hint. The script's text is never read here, and every path is a quoted value.
+    /// previews, removes the copy, then, only when the script succeeded, opens the console in a fresh tab and closes;
+    /// otherwise the script's sentence stays on screen with a hint. The script's text is never read here, and every path is
+    /// a quoted value.
     /// </summary>
-    public TabLaunch ScriptUpdate(int ownProcessId, FolderPath startingDirectory, string powerShell, string installScript, bool prerelease) => new(
+    public TabLaunch ScriptUpdate(int ownProcessId, FolderPath startingDirectory, string powerShell, string installScript, bool prerelease, IWindowsTerminal terminal) => new(
         Wording.UpdateTabTitle,
         ShellColour,
         startingDirectory,
@@ -77,10 +78,21 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
             $"{PowerShellScript.Invoke(powerShell, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])} $installer {string.Join(' ', ScriptFlags(prerelease).Select(PowerShellScript.Quote))}",
             "$installed = $LASTEXITCODE",
             "Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue",
-            $"if ($installed -eq 0) {{ {PowerShellScript.Invoke(consoleExecutable, [])} }} else {{ Write-Host {PowerShellScript.Quote(Wording.ScriptUpdateFailedHint)} -ForegroundColor Yellow }}"));
+            $"if ($installed -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.ScriptUpdateFailedHint)} -ForegroundColor Yellow }}"));
 
     /// <summary>A plain PowerShell tab in a worktree.</summary>
     public static TabLaunch Shell(FolderPath worktree) => new(worktree.Name, ShellColour, worktree, "Clear-Host");
+
+    /// <summary>
+    /// The new console in a fresh tab, which sets its own title and colour (this tab's fixed ones would block them), then
+    /// this tab's shell exits so the tab closes. wt.exe is a windowed program, so PowerShell starts it without waiting.
+    /// </summary>
+    private string ReopenConsole(FolderPath startingDirectory, IWindowsTerminal terminal)
+    {
+        WindowsTerminalCall call = terminal.ConsoleTab(consoleExecutable, startingDirectory);
+
+        return $"{PowerShellScript.Invoke(call.Executable, call.Arguments)}; exit";
+    }
 
     private static string[] ScriptFlags(bool prerelease) => prerelease ? ["-SkipPrerequisites", "-Prerelease"] : ["-SkipPrerequisites"];
 
