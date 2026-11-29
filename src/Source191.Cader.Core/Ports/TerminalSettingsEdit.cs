@@ -1,7 +1,7 @@
 namespace Source191.Cader.Ports;
 
 /// <summary>What a change to Windows Terminal's settings file did: written, or refused with nothing written.</summary>
-public abstract record TerminalSettingsEdit
+public closed record TerminalSettingsEdit
 {
     /// <summary>The file was replaced; <paramref name="Backup"/> is the copy of it as it was, beside it.</summary>
     public sealed record Written(string Backup) : TerminalSettingsEdit;
