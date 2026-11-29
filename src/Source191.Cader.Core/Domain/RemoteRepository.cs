@@ -8,7 +8,7 @@ namespace Source191.Cader.Domain;
 /// Any other remote, and an Azure DevOps name that is not plain text for a batch file (<see cref="BatchFileArgument"/>),
 /// is not read: az is a .cmd file that cmd.exe parses, so its arguments must hold none of its special characters.
 /// </summary>
-public abstract partial record RemoteRepository
+public closed partial record RemoteRepository
 {
     private RemoteRepository()
     {
