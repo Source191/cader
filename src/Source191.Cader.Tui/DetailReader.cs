@@ -10,10 +10,12 @@ namespace Source191.Cader.Tui;
 
 /// <summary>
 /// A tab's detail pane under its table and the lifecycle of what it shows: the selected row's detail is asked for while the tab
-/// is shown (a hidden tab draws nothing of its own, or it lands on top of the shown one), when the selection moved or for every
-/// refresh, read off the UI thread and shown there unless a newer answer or another row came first. A tab with no pane has the
-/// <see cref="None"/> reader, which does nothing; the pane's has its source, the order of its requests and the token that
-/// drops a read still running when the tab is disposed.
+/// is shown (a hidden tab draws nothing of its own, or it lands on top of the shown one), once the selection has rested on a row
+/// (a timeout on the UI thread, removed when the selection moves again, the tab is hidden or disposed) or at once for every
+/// refresh, one read at a time as <see cref="DetailRequests"/> answers, read off the UI thread and shown there unless a newer
+/// answer or another row came first. A tab with no pane has the <see cref="None"/> reader, which does nothing; the pane's has
+/// its source, the order of its requests and the token that drops a read still running when the tab is disposed, the only
+/// thing that stops one.
 /// </summary>
 internal abstract class DetailReader<TRow>
 {
@@ -88,6 +90,9 @@ internal abstract class DetailReader<TRow>
         /// <summary>The selected row as last handed in, or none.</summary>
         private TRow? selectedRow;
 
+        /// <summary>The timeout that ends the selection's rest, or none.</summary>
+        private object? resting;
+
         public Reading(IDetailSource<TRow> source, TableView table, IApplication app, DiagnosticLog log, Heartbeat heartbeat, ITabHost host)
         {
             this.source = source;
@@ -111,11 +116,14 @@ internal abstract class DetailReader<TRow>
         {
             if (!shown)
             {
+                StopResting();
+                requests.Hidden();
                 return;
             }
 
             if (selected is not TRow row)
             {
+                StopResting();
                 selectedRow = default;
                 requests.Cleared();
                 key = askAgain;
@@ -123,7 +131,7 @@ internal abstract class DetailReader<TRow>
                 return;
             }
 
-            // The newest copy of the selected row, which a held request reads when it starts.
+            // The newest copy of the selected row, which a held request or a rest reads when it starts.
             selectedRow = row;
             object asked = source.KeyOf(row);
             if (!refreshed && Equals(asked, key))
@@ -131,14 +139,17 @@ internal abstract class DetailReader<TRow>
                 return;
             }
 
+            // A refresh, the tab shown again or the first row after none reads at once; the selection moving on waits for it to rest.
+            bool atOnce = refreshed || ReferenceEquals(key, askAgain);
             key = asked;
-            Follow(requests.Ask(asked));
+            Follow(atOnce ? requests.Ask(asked) : requests.Moved(asked));
         }
 
         public override void Release() => Dispose();
 
         public void Dispose()
         {
+            StopResting();
             lifetime.Cancel();
             lifetime.Dispose();
         }
@@ -151,12 +162,39 @@ internal abstract class DetailReader<TRow>
                 case DetailStep.Start start when selectedRow is TRow row:
                     Read(row, start.Request);
                     break;
+                case DetailStep.Rest rest:
+                    RestThen(rest.Ticket);
+                    break;
                 case DetailStep.Start:
-                case DetailStep.Rest:
                 case DetailStep.Wait:
                     break;
                 default:
                     throw new UnreachableException();
+            }
+        }
+
+        /// <summary>Hands the rest back to the requests once the selection has rested, on the UI thread, in place of a rest still waiting.</summary>
+        private void RestThen(int ticket)
+        {
+            StopResting();
+            resting = app.AddTimeout(DetailRequests.RestBeforeReading, () =>
+            {
+                resting = null;
+                if (!lifetime.IsCancellationRequested)
+                {
+                    Follow(requests.Rested(ticket));
+                }
+
+                return false;
+            });
+        }
+
+        private void StopResting()
+        {
+            if (resting is { } timer)
+            {
+                app.RemoveTimeout(timer);
+                resting = null;
             }
         }
 
