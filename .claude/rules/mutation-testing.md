@@ -19,7 +19,7 @@ Stryker on Core: the tool, the workflow and the rules for reading a score. The m
 - `dotnet stryker --version` is a dashboard option, not the tool's version: read the version with `dotnet tool list`.
 - Scope a hand run with `--mutate "**/Domain/*.cs"` style globs, never solution-relative paths. The config takes no `skip-version-check`: pass `--skip-version-check` on the command line. Reports land in `StrykerOutput\<timestamp>\reports`.
 - A run's fixed part is about 2.5 minutes (build, then per-test coverage), and `--since` is checked only after it, so a mistyped committish costs that too (13 November 2026, Stryker 5.0.0).
-- `--since` takes a sha or a ref name after a colon (`--since:<sha>`; a space reads it as an unknown argument), not `<sha>~1`. In a linked git worktree it resolves the main checkout's paths and tests nothing, so measure in an ordinary clone (CI is one). A changed non-C# file in the test project, `stryker-config.json` included, makes it test every mutant.
+- `--since` takes a full sha or a ref name after a colon (`--since:<sha>`; a space reads it as an unknown argument, and an abbreviated sha is not found, after the fixed part), not `<sha>~1`. In a linked git worktree it resolves the main checkout's paths and tests nothing, so measure in an ordinary clone (CI is one). A changed non-C# file in the test project, `stryker-config.json` included, makes it test every mutant.
 - A changed test counts every mutant it covers as changed, and the shared fixtures and architecture tests cover nearly everything, so a release that touches tests costs 6 to 8 minutes and one that changes no Core code about 3 (13 November 2026).
 
 ## Roslyn and C# 15
