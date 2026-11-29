@@ -23,7 +23,6 @@ paths:
   - "**/OpenFileScript*.cs"
   - "**/StartProgramScript*.cs"
   - "**/NoisyEditor/**"
-  - "**/UpdateCheck*.cs"
   - "**/WorktreeRemover*.cs"
   - "**/StartAndForgetShould.cs"
 ---
@@ -72,11 +71,11 @@ The Windows process facts are in `windows-processes.md` and the winget facts in 
 
 ## Updating
 
-- **A running `cader.exe` locks its own files**, so an upgrade fails while any Cader runs (`winget.md`). `U` upgrades from a tab of its own (`TabScripts.Update`: `Wait-Process` on this Cader's id, `winget upgrade --id Source191.Cader --exact --source winget` by winget's full path, then cader only when `$LASTEXITCODE` is 0) and Cader quits once the tab is open.
-- With no winget on the PATH no tab opens and Cader stays (`WingetMissingOutcome`).
-- **The check:** `UpdateCheck` over `IPackageVersions` (`WingetPackageVersions`, reading winget-pkgs' version folders and the changelog at a tag) is started by `ScreenLoop` on a pool thread as the console opens, never awaited (a fault is only logged), at most once a day, never for a prerelease.
+- The update tab for each install kind, the check and its sources are in `installing.md`.
 
 ## ShellExecute and editors
+
+- **Opening files:** `IDesktop.OpenAsync` opens a file with its associated application; it throws `NoApplicationException` for a file type with none (never for an address) and `ProgramNotStartedException` when PowerShell or the script fails. The two handlers that open an address catch the latter into `NotOpened`; the others let it reach the screen as `Failed:`.
 
 - **ShellExecute's environment:** [ShellExecute](https://learn.microsoft.com/windows/win32/api/shellapi/nf-shellapi-shellexecutew) (`UseShellExecute = true`, which takes no environment) starts the app with the environment its caller was created with; removing variables from the live process changes nothing (2026-10-25). `cmd /c start` shows a blocking dialog for a missing file.
 - So `Desktop.OpenAsync` and `StartAsync` make the call from a short-lived `pwsh` child started through `IProcessRunner` (cleaned like every child), the target as Base64 in its script (`OpenFileScript`). Test it with a file type under `HKCU\Software\Classes` whose handler writes its environment to a file.
