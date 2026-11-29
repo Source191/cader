@@ -2,7 +2,6 @@ using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Launch;
 
@@ -18,7 +17,6 @@ public sealed class HereCommandRunner(LaunchService launches, TerminalEffects ef
         {
             LaunchPlanResult.Planned planned => await LaunchAsync(planned.Plan, directory, cancellationToken),
             LaunchPlanResult.Refused refused => await RefuseAsync(refused.Problem),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -31,7 +29,6 @@ public sealed class HereCommandRunner(LaunchService launches, TerminalEffects ef
         {
             LaunchOutcome.Started started => await AttachAsync(said, started.JobId, cancellationToken),
             LaunchOutcome.WorkspaceNotTrusted or LaunchOutcome.Failed => await NotStartedAsync(said),
-            _ => throw new UnreachableException(),
         };
     }
 

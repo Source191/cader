@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -30,6 +29,5 @@ public sealed class TabOwnerJsonConverter : JsonConverter<TabOwner>
         TabOwner.ForSession session => session.Id.Value,
         TabOwner.ForJob job => JobPrefix + job.Id.Value,
         TabOwner.ForConsole => ConsoleWord,
-        _ => throw new UnreachableException(),
     });
 }

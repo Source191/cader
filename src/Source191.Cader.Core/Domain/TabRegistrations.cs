@@ -1,4 +1,3 @@
-using System.Diagnostics;
 
 namespace Source191.Cader.Domain;
 
@@ -38,6 +37,5 @@ public sealed class TabRegistrations(IReadOnlyList<TabRegistration> items)
         TabOwner.ForSession forSession => forSession.Id == session.SessionId,
         TabOwner.ForJob forJob => session is Session.Background background && background.JobId == forJob.Id,
         TabOwner.ForConsole => false,
-        _ => throw new UnreachableException(),
     };
 }

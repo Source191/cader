@@ -1,6 +1,5 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -17,7 +16,6 @@ public static partial class Wording
         RowAccount.Known known => known.Account.Label.Value,
         RowAccount.Unseen => "?",
         RowAccount.Unrecorded => string.Empty,
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>The pane's Account line across the pane: the account in full and whether to log in as it, amber when another account is logged in.</summary>
@@ -27,7 +25,6 @@ public static partial class Wording
         RowAccount.Known known => new("Account", $"{AccountInFull(known.Account)} · log in as {known.Account.Email} to resume it", TextTone.Amber, Span: 3),
         RowAccount.Unseen => new("Account", "not yet seen logged in; log in as its account once and Cader names it", TextTone.Amber, Span: 3),
         RowAccount.Unrecorded => new("Account", "not recorded by Claude Code for this session", TextTone.Plain, Span: 3),
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>The title of the dialog that renames an account's label.</summary>

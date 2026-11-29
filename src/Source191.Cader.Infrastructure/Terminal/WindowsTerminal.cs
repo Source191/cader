@@ -1,6 +1,5 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Adapters.Terminal;
 
@@ -18,13 +17,11 @@ public sealed class WindowsTerminal(IProcessRunner processes, ITerminalFragment 
         {
             ProgramLocation.Found found => found.Path,
             ProgramLocation.Missing => throw new TerminalException("Windows Terminal (wt.exe) was not found on the PATH, so no tab can be opened."),
-            _ => throw new UnreachableException(),
         };
         string shell = pwsh switch
         {
             ProgramLocation.Found found => found.Path,
             ProgramLocation.Missing => throw new TerminalException("PowerShell 7 (pwsh.exe) was not found on the PATH, so no tab can be opened."),
-            _ => throw new UnreachableException(),
         };
 
         string[] profile = fragment.Exists ? ["--profile", TerminalProfiles.SessionProfileName] : [];

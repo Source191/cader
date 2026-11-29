@@ -39,7 +39,7 @@ public closed record SettingsScope(SettingsField Field)
             ConfigRow.BeforeBranching => new BeforeBranching(),
             ConfigRow.SessionsRefresh => new SessionsRefresh(),
             ConfigRow.WorktreesRefresh => new WorktreesRefresh(),
-            _ => throw new ArgumentException($"A {row.GetType().Name} row has no dialog.", nameof(row)),
+            ConfigRow.CheckForUpdates or ConfigRow.DiagnosticLog or ConfigRow.Heading or ConfigRow.Setup or ConfigRow.Account => throw new ArgumentException($"A {row.GetType().Name} row has no dialog.", nameof(row)),
         };
     }
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 
 namespace Source191.Cader.Domain;
 
@@ -43,7 +42,6 @@ public sealed record EditorChoice
         {
             EditorChoiceValidation.Valid valid => valid.Editor,
             EditorChoiceValidation.Refused refused => throw new ArgumentException($"'{executable}' is not a usable custom editor: {refused.Problem}.", nameof(executable)),
-            _ => throw new UnreachableException(),
         };
     }
 

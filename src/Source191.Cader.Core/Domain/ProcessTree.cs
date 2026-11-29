@@ -1,4 +1,3 @@
-using System.Diagnostics;
 
 namespace Source191.Cader.Domain;
 
@@ -31,7 +30,6 @@ public sealed record ProcessTree(ProcessFacts Process, ProcessMeasure Usage, IRe
     {
         ProcessMeasure.Measured measured => measured.Usage.PrivateMemory,
         ProcessMeasure.Unmeasured => MemorySize.Zero,
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>
@@ -61,6 +59,5 @@ public sealed record ProcessTree(ProcessFacts Process, ProcessMeasure Usage, IRe
     {
         ProcessMeasure.Measured measured => measured.Usage.StartedAt,
         ProcessMeasure.Unmeasured => ancestorStartedAt,
-        _ => throw new UnreachableException(),
     };
 }

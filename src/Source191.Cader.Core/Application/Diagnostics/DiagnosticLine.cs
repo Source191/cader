@@ -43,14 +43,12 @@ public static class DiagnosticLine
     {
         Reading<int>.Read read => read.Value.ToString("N0", CultureInfo.InvariantCulture),
         Reading<int>.Unknown => UnknownWord,
-        _ => throw new UnreachableException(),
     };
 
     private static string PrivateMemory(Reading<MemorySize> reading) => reading switch
     {
         Reading<MemorySize>.Read read => Wording.Memory(read.Value),
         Reading<MemorySize>.Unknown => UnknownWord,
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>Whether a line is a crash: a failure at <see cref="FailureSite.Crash"/>, with or without a What after the site.</summary>

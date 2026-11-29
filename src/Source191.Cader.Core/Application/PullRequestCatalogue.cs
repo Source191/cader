@@ -2,7 +2,6 @@ using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using System.Collections.Concurrent;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -50,7 +49,6 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
             RepositoryAnswer.Listed { Full: false } listed => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
             RepositoryAnswer.Listed listed => FromItsOwnLookup(checkout, branch, listed.Repository),
             RepositoryAnswer.Unavailable unavailable => new PullRequestLookup.Missing(unavailable.Gap, unavailable.Host),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -66,7 +64,6 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         {
             PullRequestListing.Listed listed => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
             PullRequestListing.Unavailable unavailable => new PullRequestLookup.Missing(unavailable.Gap, new LookupHost.Known(repository.Host)),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -196,7 +193,6 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         {
             PullRequestListing.Listed listed => new RepositoryAnswer.Listed(repository, listed.PullRequests, clock.GetUtcNow()),
             PullRequestListing.Unavailable unavailable => new RepositoryAnswer.Unavailable(unavailable.Gap, new LookupHost.Known(repository.Host), clock.GetUtcNow()),
-            _ => throw new UnreachableException(),
         };
     }
 

@@ -26,6 +26,5 @@ public static class HereCommand
     {
         HereName.FolderName => folder.Name,
         HereName.Typed typed => typed.Text,
-        _ => throw new UnreachableException(),
     };
 }

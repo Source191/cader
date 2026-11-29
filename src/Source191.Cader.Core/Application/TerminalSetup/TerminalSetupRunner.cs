@@ -163,7 +163,6 @@ public sealed class TerminalSetupRunner(
             SoundArgument.Given given when !folders.FileExists(given.Path) => new SoundCheck.Refused(new TerminalSetupProblem.SoundNotFound(given.Path)),
             SoundArgument.Given given when !string.Equals(Path.GetExtension(given.Path), ".wav", StringComparison.OrdinalIgnoreCase) => new SoundCheck.Refused(new TerminalSetupProblem.SoundNotWav(given.Path)),
             SoundArgument.Given => new SoundCheck.Accepted(),
-            _ => throw new UnreachableException(),
         };
     }
 

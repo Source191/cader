@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Views;
 
@@ -18,7 +17,6 @@ public sealed record SessionRow(Session Session, SessionLocation Location, Head 
         SessionLocation.Outside outside => outside.Folder,
         SessionLocation.InRepository inRepository => inRepository.Name,
         SessionLocation.FolderGone gone => gone.Folder,
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>The branch's pull request, or why there is none; a row outside a repository has no branch to look up.</summary>

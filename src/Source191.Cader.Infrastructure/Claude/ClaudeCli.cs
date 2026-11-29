@@ -1,7 +1,6 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
@@ -81,7 +80,6 @@ public sealed class ClaudeCli(IProcessRunner processes, string executable) : ICl
     {
         ListedName.Named named => ["-n", named.Name.Value],
         ListedName.Unnamed => [],
-        _ => throw new UnreachableException(),
     };
 
     private async Task<ResumeResult> ResumeAsync(IReadOnlyList<string> arguments, FolderPath directory, CancellationToken cancellationToken)

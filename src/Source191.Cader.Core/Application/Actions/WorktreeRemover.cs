@@ -29,7 +29,6 @@ public sealed class WorktreeRemover(IGit git, ICreatedWorktrees createdWorktrees
             RemovalDecision.Refused refused => new RemoveWorktreeOutcome.Refused(refused.Reason),
             RemovalDecision.DeleteFolder deleteFolder => await DeleteFolderAsync(row, deleteFolder, cancellationToken),
             RemovalDecision.RemoveWorktree removeWorktree => await RemoveThroughGitAsync(row, removeWorktree, createdHere, cancellationToken),
-            _ => throw new UnreachableException(),
         };
     }
 

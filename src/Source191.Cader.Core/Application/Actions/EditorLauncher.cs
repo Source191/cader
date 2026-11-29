@@ -1,7 +1,6 @@
 using Source191.Cader.Application.Effects;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Actions;
 
@@ -22,7 +21,6 @@ public sealed class EditorLauncher(IEditorLocator locator, IDesktop desktop, IFo
         {
             ProgramLocation.Found found => await StartAsync(editor, found.Path, target, cancellationToken),
             ProgramLocation.Missing => new OpenInEditorOutcome.EditorNotFound(editor),
-            _ => throw new UnreachableException(),
         };
     }
 

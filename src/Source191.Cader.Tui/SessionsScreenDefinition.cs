@@ -3,7 +3,6 @@ using Source191.Cader.Application.Detail;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using Terminal.Gui.Drawing;
 
 namespace Source191.Cader.Tui;
@@ -62,7 +61,6 @@ internal sealed class SessionsScreenDefinition(StateTransitionNotifier notifier,
         SessionLocation.Outside => folders.For(first.Session.WorkingDirectory),
         SessionLocation.InRepository inRepository => inRepository.Name,
         SessionLocation.FolderGone => Wording.FolderGone(folders.For(first.Session.WorkingDirectory)),
-        _ => throw new UnreachableException(),
     };
 
     public IReadOnlyList<TextPart> Counts(SessionsViewState state) => Wording.SessionCounts(state.List.Rows, state.AutomatedRuns);

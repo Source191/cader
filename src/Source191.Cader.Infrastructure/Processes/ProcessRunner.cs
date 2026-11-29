@@ -84,7 +84,6 @@ public sealed class ProcessRunner(TimeSpan limit) : IProcessRunner
     {
         WorkingFolder.Inherited => string.Empty,
         WorkingFolder.At at => at.Path,
-        _ => throw new UnreachableException(),
     };
 
     internal static ProcessStartInfo StartInfo(ProcessRequest request, bool capture)

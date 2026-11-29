@@ -2,7 +2,6 @@ using Source191.Cader.Application.Detail;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 using System.Globalization;
 
 namespace Source191.Cader.Application;
@@ -99,14 +98,12 @@ public static partial class Wording
     {
         WaitingReason.Given given => new("Waiting", given.Text, TextTone.Amber, Span: 2),
         WaitingReason.None => new("Waiting", "nothing", TextTone.Plain, Span: 2),
-        _ => throw new UnreachableException(),
     };
 
     private static string MemoryLine(SessionMemory memory) => memory switch
     {
         SessionMemory.Measured measured => $"{Memory(measured.Size)} (m for the breakdown)",
         SessionMemory.NothingToMeasure => "nothing to measure",
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>Where in its repository the session runs: the main checkout, a path inside it, or a linked worktree's slug (its folder's name without the repository's).</summary>
@@ -115,7 +112,6 @@ public static partial class Wording
         SessionLocation.InRepository inRepository => PlaceIn(inRepository, row.Session.WorkingDirectory),
         SessionLocation.Outside => NotInARepository,
         SessionLocation.FolderGone => FolderGoneWords,
-        _ => throw new UnreachableException(),
     };
 
     private static string PlaceIn(SessionLocation.InRepository repository, FolderPath folder)
@@ -148,7 +144,6 @@ public static partial class Wording
         Head.OnBranch on => on.Branch.Value,
         Head.Detached => "none",
         Head.Unknown => "none",
-        _ => throw new UnreachableException(),
     };
 
     private static string PullRequestLine(PullRequestLookup lookup) => lookup is PullRequestLookup.Found ? $"{PullRequestCell(lookup)} (p opens it)" : "none";
@@ -183,7 +178,6 @@ public static partial class Wording
         (Head.OnBranch on, DetailFact<MergeState>.Known known) => $"{on.Branch.Value}, {(known.Value.Merged ? "merged" : "not merged")} into {known.Value.Into}",
         (Head.OnBranch on, DetailFact<MergeState>.Unavailable) => $"{on.Branch.Value}, merge state unavailable",
         (Head.OnBranch on, _) => on.Branch.Value,
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>The unpushed commits as far as they were read, then how many more; or the changed files; or that git could not be read.</summary>

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 
 namespace Source191.Cader.Domain;
 
@@ -17,7 +16,6 @@ public static class ClaudeCodeSupport
         {
             ClaudeVersionReport.NotRead => new ClaudeCodeVersion.Unknown(),
             ClaudeVersionReport.Printed printed => Judge(printed.Text),
-            _ => throw new UnreachableException(),
         };
     }
 

@@ -3,7 +3,6 @@ using Source191.Cader.Application.Launch;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Actions;
 
@@ -29,7 +28,6 @@ public sealed class StartSessionHandler(LaunchService service, OpenTabHandler ta
             LaunchOutcome.Started started => new StartSessionOutcome.StartedAndOpened(name, started.JobId, await OpenTabAsync(effect.Plan, started, cancellationToken), started.Update),
             LaunchOutcome.WorkspaceNotTrusted => await OpenTrustTabAsync(effect.Plan.Directory, cancellationToken),
             LaunchOutcome.Failed failed => new StartSessionOutcome.Failed(failed.Message),
-            _ => throw new UnreachableException(),
         };
     }
 

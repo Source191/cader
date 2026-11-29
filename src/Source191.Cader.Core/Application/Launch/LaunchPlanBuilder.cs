@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Launch;
 
@@ -15,7 +14,6 @@ public static class LaunchPlanBuilder
         {
             SessionNameValidation.Valid valid => Build(request, valid.Name, worktreeRoot, folderExists),
             SessionNameValidation.Refused refused => new LaunchPlanResult.Refused(new LaunchProblem.InvalidName(refused.Problem)),
-            _ => throw new UnreachableException(),
         };
     }
 

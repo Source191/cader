@@ -1,7 +1,6 @@
 using Source191.Cader.Application.Launch;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Views;
 
@@ -65,7 +64,6 @@ public sealed record WizardState(
     {
         WizardOrigin.Fixed pinned => new RepositoryPick.Picked(pinned.Choice),
         WizardOrigin.Anywhere => SelectedIndex is int index && Rows.ElementAtOrDefault(index) is WizardRow.Offered selected ? new RepositoryPick.Picked(selected.Choice) : new RepositoryPick.None(),
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>The first row that is a choice, or none when there is no choice to select.</summary>

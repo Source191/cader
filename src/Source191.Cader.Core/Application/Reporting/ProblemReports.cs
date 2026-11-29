@@ -1,7 +1,6 @@
 using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Reporting;
 
@@ -36,7 +35,6 @@ public sealed class ProblemReports(DiagnosticLog log, ProcessCounts counts, ICra
         {
             LastCrash.Recorded recorded => [Kept("Last crash"), .. CrashLines(recorded.Text), Kept(string.Empty)],
             LastCrash.None => [],
-            _ => throw new UnreachableException(),
         };
     }
 

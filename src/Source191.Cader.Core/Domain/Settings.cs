@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
@@ -83,7 +82,6 @@ public sealed record Settings
         {
             WorktreeRootChoice.At chosen => chosen.Folder,
             WorktreeRootChoice.BesideFirstRoot => (first.Parent ?? first).Combine("worktrees"),
-            _ => throw new UnreachableException(),
         };
 
         return new Settings(resolvedRoots, resolvedWorktreeRoot, editor, defaultBase, checkForUpdates, defaultPlace, diagnosticLog, beforeBranching, sessionsRefresh, worktreesRefresh);
@@ -186,7 +184,6 @@ public sealed record Settings
         {
             EditorChoiceValidation.Valid valid => new SettingsValidation.Valid(new Settings(roots, worktreeRoot, valid.Editor, text.Base, text.CheckForUpdates, text.Place, text.DiagnosticLog, text.BeforeBranching, sessionsRefresh, worktreesRefresh)),
             EditorChoiceValidation.Refused refused => Refused(refused.Problem),
-            _ => throw new UnreachableException(),
         };
     }
 

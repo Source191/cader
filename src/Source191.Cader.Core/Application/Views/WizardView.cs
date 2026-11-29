@@ -1,6 +1,5 @@
 using Source191.Cader.Application.Launch;
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application.Views;
 
@@ -122,7 +121,6 @@ public static class WizardView
         {
             LaunchPlanResult.Planned planned => new WizardUpdate(state, new WizardEffect.Launch(planned.Plan)),
             LaunchPlanResult.Refused refused => Changed(state with { Problem = new WizardProblem.Refused(refused.Problem), Focus = WizardField.Name }),
-            _ => throw new UnreachableException(),
         };
     }
 

@@ -1,6 +1,5 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -22,7 +21,6 @@ public sealed class AzureDevOpsPullRequests(IProcessRunner processes, ProgramLoc
     {
         ProgramLocation.Found found => ListAsync(found.Path, repository, checkout, branch, cancellationToken),
         ProgramLocation.Missing => Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(PullRequestGap.CliMissing)),
-        _ => throw new UnreachableException(),
     };
 
     /// <summary>The repository's latest pull requests in every state, each row carrying its own branch, so no branch is given to az.</summary>
@@ -30,7 +28,6 @@ public sealed class AzureDevOpsPullRequests(IProcessRunner processes, ProgramLoc
     {
         ProgramLocation.Found found => RunAsync(found.Path, repository, checkout, [], IPullRequests.RepositoryListingSize, cancellationToken),
         ProgramLocation.Missing => Task.FromResult<PullRequestListing>(new PullRequestListing.Unavailable(PullRequestGap.CliMissing)),
-        _ => throw new UnreachableException(),
     };
 
     private Task<PullRequestListing> ListAsync(string executable, RemoteRepository.AzureDevOps repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken) =>

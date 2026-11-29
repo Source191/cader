@@ -1,6 +1,5 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -152,7 +151,6 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
             NewestRelease.Found found => found.Version.ToString(),
             NewestRelease.None => null,
             NewestRelease.Unreadable unreadable => unreadable.Text,
-            _ => throw new UnreachableException(),
         };
     }
 

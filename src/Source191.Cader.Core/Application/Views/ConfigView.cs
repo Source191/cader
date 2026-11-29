@@ -1,6 +1,5 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using static Source191.Cader.Application.Views.ViewUpdate<Source191.Cader.Application.Views.ConfigViewState>;
 
@@ -60,7 +59,6 @@ public static class ConfigView
             AccountLabelValidation.Valid valid when AccountLabels.IsTaken(others, valid.Label) => Unchanged(state with { Message = new StatusMessage.InvalidAccountLabel(AccountLabelProblem.Taken) }),
             AccountLabelValidation.Valid valid => Effect(state with { Message = StatusMessage.None }, new RenameAccount(confirmed.Account, valid.Label)),
             AccountLabelValidation.Refused refused => Unchanged(state with { Message = new StatusMessage.InvalidAccountLabel(refused.Problem) }),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -96,7 +94,6 @@ public static class ConfigView
         {
             RowDecision.Act act => Effect(state with { Message = StatusMessage.None }, act.Effect),
             RowDecision.Explain explain => Unchanged(state with { Message = explain.Message }),
-            _ => throw new UnreachableException(),
         };
     }
 

@@ -3,7 +3,6 @@ using Source191.Cader.Application.TerminalSetup;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -48,7 +47,6 @@ public sealed class SetupFactsReader(ITerminalFragment fragment, ITerminalSettin
             NotificationChannelState.Configured other => new SetupState.OtherChannel(other.Value),
             NotificationChannelState.Unreadable => new SetupState.Unreadable(),
             NotificationChannelState.Missing or NotificationChannelState.Unset => new SetupState.NotSetUp(),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -58,7 +56,6 @@ public sealed class SetupFactsReader(ITerminalFragment fragment, ITerminalSettin
         {
             UpdateCheckRecord.Checked last => new SetupState.Checked(last.CheckedAt, last.Newest),
             UpdateCheckRecord.Never => new SetupState.Never(),
-            _ => throw new UnreachableException(),
         };
     }
 }

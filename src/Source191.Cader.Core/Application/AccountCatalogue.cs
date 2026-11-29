@@ -1,6 +1,5 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -49,7 +48,6 @@ public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, Ti
                 ? new RowAccount.Known(account, IsLoggedIn(now.Login, account))
                 : new RowAccount.Unseen(),
             SessionOwner.NotRecorded => new RowAccount.Unrecorded(),
-            _ => throw new UnreachableException(),
         };
     }
 

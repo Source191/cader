@@ -1,5 +1,4 @@
 using Source191.Cader.Ports;
-using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -18,7 +17,6 @@ public closed record RequiredPrograms
             (ClaudeLocation.Missing, _) => new Missing(Wording.ClaudeNotFound),
             (ClaudeLocation.Found, ProgramLocation.Missing) => new Missing(Wording.GitNotFound),
             (ClaudeLocation.Found foundClaude, ProgramLocation.Found foundGit) => new Found(foundClaude.Path, foundGit.Path),
-            _ => throw new UnreachableException(),
         };
     }
 

@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 using static Source191.Cader.Application.Views.ViewUpdate<Source191.Cader.Application.Views.SessionsViewState>;
 
 namespace Source191.Cader.Application.Views;
@@ -83,7 +82,6 @@ public static class SessionsView
         {
             RowDecision.Act act => Effect(state with { Message = StatusMessage.None }, act.Effect),
             RowDecision.Explain explain => Unchanged(state with { Message = explain.Message }),
-            _ => throw new UnreachableException(),
         };
     }
     /// <summary>
@@ -118,7 +116,6 @@ public static class SessionsView
         {
             Session.Background job => new RowDecision.Act(effect(job)),
             Session.Interactive => new RowDecision.Explain(new StatusMessage.RunsInOwnTerminal(row.Session.Name, row.HasTranscript)),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -137,7 +134,6 @@ public static class SessionsView
         {
             PullRequestLookup.Found found => new RowDecision.Act(new OpenPullRequest(found.PullRequest)),
             PullRequestLookup.Missing missing => new RowDecision.Explain(new StatusMessage.NoPullRequest(Wording.Name(row.Session.Name), missing.Gap, missing.Host)),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -149,7 +145,6 @@ public static class SessionsView
             Session.Background { Process: JobProcess.Running running } session => new RowDecision.Act(new ShowMemory(session, running.Id)),
             Session.Interactive session => new RowDecision.Act(new ShowMemory(session, session.ProcessId)),
             Session.Background => new RowDecision.Explain(new StatusMessage.NothingToMeasure(row.Session.Name)),
-            _ => throw new UnreachableException(),
         };
     }
     /// <summary>Every plain claude session that was never sent a message, in one go; the TUI confirms before closing.</summary>
@@ -189,7 +184,6 @@ public static class SessionsView
         {
             SessionNameValidation.Valid valid => Renamed(state, new RenameSession(confirmed.Session, valid.Name)),
             SessionNameValidation.Refused refused => Unchanged(state with { Message = new StatusMessage.InvalidName(refused.Problem) }),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -206,7 +200,6 @@ public static class SessionsView
             Session.Background => new RowDecision.Explain(new StatusMessage.AlreadyInBackground(row.Session.Name)),
             Session.Interactive { State.Kind: DisplayStateKind.Working } => new RowDecision.Explain(new StatusMessage.WorkingSoAdoptWaits(row.Session.Name)),
             Session.Interactive terminal => new RowDecision.Act(new AdoptSession(terminal)),
-            _ => throw new UnreachableException(),
         };
     }
 }

@@ -1,5 +1,4 @@
 using Source191.Cader.Domain;
-using System.Diagnostics;
 
 namespace Source191.Cader.Adapters.State;
 
@@ -13,7 +12,6 @@ internal sealed record TabFile(Guid Id, TabOwner SessionId, TabColour Colour, Da
     {
         TabClaim.Claimed claimed => new(registration.Id, registration.Owner, registration.Colour, registration.CreatedAt, claimed.ProcessId, claimed.StartedAt),
         TabClaim.Pending => new(registration.Id, registration.Owner, registration.Colour, registration.CreatedAt, ProcessId: null, ProcessStartedAt: null),
-        _ => throw new UnreachableException(),
     };
 
     public TabRegistration ToRegistration() => new(Id, SessionId, Colour, CreatedAt, ClaimOf(ProcessId, ProcessStartedAt));

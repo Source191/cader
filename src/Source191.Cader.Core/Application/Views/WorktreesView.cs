@@ -67,7 +67,6 @@ public static class WorktreesView
         {
             RowDecision.Act act => Effect(state with { Message = StatusMessage.None }, act.Effect),
             RowDecision.Explain explain => Unchanged(state with { Message = explain.Message }),
-            _ => throw new UnreachableException(),
         };
     }
 
@@ -135,7 +134,6 @@ public static class WorktreesView
     {
         PullRequestLookup.Found found => new RowDecision.Act(new OpenPullRequest(found.PullRequest)),
         PullRequestLookup.Missing missing => new RowDecision.Explain(new StatusMessage.NoPullRequest(row.Name, missing.Gap, missing.Host)),
-        _ => throw new UnreachableException(),
     };
 
     private static RowDecision Prune(WorktreeRow row)

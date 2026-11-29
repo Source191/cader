@@ -283,7 +283,6 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             {
                 ProcessTreeLookup.Found found => ShowBreakdown(context, MemoryBreakdown.Of(show.Session.Name, found.Tree)),
                 ProcessTreeLookup.NotMeasurable => new StatusMessage.NothingToMeasure(show.Session.Name),
-                _ => throw new UnreachableException(),
             });
     }
 
