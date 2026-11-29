@@ -229,7 +229,27 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         reports.Reports.Select(Described).ShouldBe(["0 of 2:", "1 of 2:", $"2 of 2: {BillingBranch}, {Fix123}, {OrdersBranch}"], "Northwind.Orders' rows wait for Northwind.Billing, before it by name");
     }
 
-    private const string BillingBranch = @"C:\Users\me\source\repos\Northwind.Billing\spike-invoices";
+    [Fact]
+    public async Task ReportNothingWhenOneRepositoryIsReadAgain()
+    {
+        ScriptOrdersWithFix123AndAnUnusedBranch();
+        ScriptBillingWithAnUnusedBranch();
+        await inventory.ScanAsync(reports, CancellationToken.None);
+        int first = reports.Reports.Count;
+
+        stale.Mark(FolderPath.From(Orders));
+        await inventory.ScanAsync(reports, CancellationToken.None);
+        int afterOne = reports.Reports.Count;
+        await inventory.ScanEveryRepositoryAsync(reports, CancellationToken.None);
+
+        first.ShouldBeGreaterThan(0, "the first scan reads both repositories");
+        afterOne.ShouldBe(first, "a rescan reading one repository again is over too soon to follow");
+        IReadOnlyList<ScanProgress> everything = [.. reports.Reports.Skip(afterOne)];
+        (everything[0].Read, everything[0].ToRead).ShouldBe((0, 2));
+        (everything[^1].Read, everything[^1].ToRead).ShouldBe((2, 2));
+    }
+
+    private const string BillingBranch =@"C:\Users\me\source\repos\Northwind.Billing\spike-invoices";
     private const string OrdersBranch = @"C:\Users\me\source\repos\Northwind.Orders\spike-refunds";
 
     /// <summary>A report's counts and its rows, a branch row named by its repository and branch.</summary>
