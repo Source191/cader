@@ -11,7 +11,7 @@ namespace Source191.Cader.Application.Diagnostics;
 /// it; marks may nest, and the outer piece includes the inner ones.
 /// Called on the UI thread only.
 /// </summary>
-public sealed class Heartbeat(TimeProvider clock, StallCounts stalls, DiagnosticLog log)
+public sealed class Heartbeat(TimeProvider clock, Func<TimeSpan> paused, StallCounts stalls, DiagnosticLog log)
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(250);
 
@@ -84,7 +84,7 @@ public sealed class Heartbeat(TimeProvider clock, StallCounts stalls, Diagnostic
         stalls.Add(lateness);
         if (lateness > Freeze)
         {
-            log.Record(longest is { } work ? new UiThreadStalledRunning(lateness, work.Work, work.Took) : new UiThreadStalled(lateness));
+            log.Record(longest is { } work ? new UiThreadStalledRunning(lateness, work.Work, work.Took, paused()) : new UiThreadStalled(lateness, TimeSpan.Zero));
         }
     }
 }
