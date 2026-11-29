@@ -195,11 +195,6 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         LayoutReadsSince(before).ShouldBeEmpty();
     }
 
-    private static bool IsListingOf(ProcessRequest request, string repository)
-    {
-        return request.Arguments[0] == "worktree" && request.WorkingDirectory == new WorkingFolder.At(repository);
-    }
-
     /// <summary>The repository of each worktree or branch listing run since that many runs, in the order they started.</summary>
     private List<string> LayoutReadsSince(int before)
     {

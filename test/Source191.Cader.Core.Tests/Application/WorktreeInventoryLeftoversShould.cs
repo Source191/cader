@@ -6,6 +6,7 @@ using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
+using static Source191.Cader.Core.Tests.Application.ScriptedGit;
 
 namespace Source191.Cader.Core.Tests.Application;
 
@@ -682,11 +683,6 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     private static bool IsListing(ProcessRequest request)
     {
         return request.Arguments[0] == "worktree";
-    }
-
-    private static bool IsListingOf(ProcessRequest request, string repository)
-    {
-        return request.Arguments[0] == "worktree" && request.WorkingDirectory == new WorkingFolder.At(repository);
     }
 
     /// <summary>Git's porcelain listing of a repository and its linked worktrees, each on its own branch.</summary>
