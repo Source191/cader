@@ -119,7 +119,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         FakePackageVersions packages = new(["0.9.0", "0.10.0"]);
         packages.Notes["0.10.0"] = changelog;
         InMemoryState state = new();
-        UpdateCheck updates = new(new ToolVersion("0.9.0"), () => true, state, packages, clock);
+        UpdateCheck updates = new(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => true, state, packages, clock);
         await updates.RunAsync(CancellationToken.None);
         await state.WriteLastRunAsync(ReleaseVersion("0.9.0"));
         WhatsNewAtStart shown = await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new FakePackagedReleaseNotes(changelog), log).DecideAsync();
@@ -266,7 +266,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         LaunchService launches = new(claude, git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, new WorktreeIncludeCopier(git), clock, new LaunchProgress(), new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
         EffectPorts ports = new(claude, git, new FakeProcessRegistry(), new FakeTranscripts(), new FakeWindowsTerminal(), store, clock, new FakeClipboard(), new FakeDesktop(), new FakeEditorLocator(), new FakeFolders(), new FakeCrashFile(), new FakeDiagnosticLogFiles());
 
-        return Composition.Handlers(ports, launches, new LaunchProgress(), new LaunchHold(), new TabScripts(Claude, OwnExecutable), TestSettings.Current(), accounts, new OwnProcess(4242, FolderPath.From(@"C:\Users\me"), new ProgramLocation.Missing()), log, DiagnosticLogFile);
+        return Composition.Handlers(ports, launches, new LaunchProgress(), new LaunchHold(), new TabScripts(Claude, OwnExecutable), TestSettings.Current(), accounts, new OwnProcess(4242, FolderPath.From(@"C:\Users\me"), InstallKind.Winget, UpdateChannel.Stable, FolderPath.From(@"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Source191.Cader_winget"), new ProgramLocation.Missing(), new ProgramLocation.Missing()), log, DiagnosticLogFile);
     }
 
     private async Task StartASessionWithAPromptAsync(ClaudeCli claude, GitCli git)

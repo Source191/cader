@@ -11,6 +11,7 @@ public sealed class TabScriptsShould
     private const string Claude = @"C:\Users\me\.local\bin\claude.exe";
     private const string OwnExecutable = @"C:\Users\me\.dotnet\tools\cader.exe";
     private const string Winget = @"C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe";
+    private const string PowerShell = @"C:\Program Files\PowerShell\7\pwsh.exe";
 
     private static readonly FolderPath Repository = FolderPath.From(@"C:\repos\Northwind.Orders");
 
@@ -68,8 +69,49 @@ public sealed class TabScriptsShould
         string[] lines = tab.Script.Split('\n');
         lines[0].ShouldBe("Wait-Process -Id '4242' -ErrorAction SilentlyContinue");
         lines[1].ShouldBe($"& '{Winget}' 'upgrade' '--id' 'Source191.Cader' '--exact' '--source' 'winget'", customMessage: "the upgrade must come from the source the check consulted, whatever other sources the machine has");
-        lines[2].ShouldBe($"if ($LASTEXITCODE -eq 0) {{ & '{OwnExecutable}' }} else {{ Write-Host {PowerShellScript.Quote(Wording.UpdateFailedHint)} -ForegroundColor Yellow }}");
+        lines[2].ShouldBe($"if ($LASTEXITCODE -eq 0) {{ & '{OwnExecutable}' }} else {{ Write-Host {PowerShellScript.Quote(Wording.WingetUpdateFailedHint)} -ForegroundColor Yellow }}");
         lines.Length.ShouldBe(3);
+    }
+
+    [Fact]
+    public void UpdateAScriptInstallWithACopyOfItsInstallScript()
+    {
+        FolderPath home = FolderPath.From(@"C:\Users\me");
+        TabScripts installed = new(Claude, @"C:\Users\me\AppData\Local\Programs\Cader\cader.exe");
+
+        TabLaunch tab = installed.ScriptUpdate(4242, home, PowerShell, @"C:\Users\me\AppData\Local\Programs\Cader\install.ps1", prerelease: false);
+
+        tab.Title.ShouldBe("Update Cader");
+        tab.StartingDirectory.ShouldBe(home);
+        tab.Colour.ShouldBe(TabPalette.Last);
+        tab.Script.Split('\n').ShouldBe([
+            "Wait-Process -Id '4242' -ErrorAction SilentlyContinue",
+            "$installer = Join-Path ([IO.Path]::GetTempPath()) ('cader-install-' + [Guid]::NewGuid().ToString('N') + '.ps1')",
+            @"Copy-Item -LiteralPath 'C:\Users\me\AppData\Local\Programs\Cader\install.ps1' -Destination $installer",
+            $"& '{PowerShell}' '-NoProfile' '-ExecutionPolicy' 'Bypass' '-File' $installer '-SkipPrerequisites'",
+            "$installed = $LASTEXITCODE",
+            "Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue",
+            $@"if ($installed -eq 0) {{ & 'C:\Users\me\AppData\Local\Programs\Cader\cader.exe' }} else {{ Write-Host {PowerShellScript.Quote(Wording.ScriptUpdateFailedHint)} -ForegroundColor Yellow }}",
+        ], customMessage: "the install replaces the folder its script sits in, so a copy runs; Cader starts again only when it succeeded");
+    }
+
+    [Fact]
+    public void KeepAPreviewInstallOnPreviews()
+    {
+        TabLaunch tab = scripts.ScriptUpdate(4242, FolderPath.From(@"C:\Users\me"), PowerShell, @"C:\Users\me\AppData\Local\Programs\Cader\install.ps1", prerelease: true);
+
+        tab.Script.Split('\n')[3].ShouldBe($"& '{PowerShell}' '-NoProfile' '-ExecutionPolicy' 'Bypass' '-File' $installer '-SkipPrerequisites' '-Prerelease'");
+    }
+
+    [Fact]
+    public void QuoteEveryPathInTheScriptUpdate()
+    {
+        TabLaunch tab = new TabScripts(Claude, @"C:\Users\O'Brien’s\AppData\Local\Programs\Cader\cader.exe")
+            .ScriptUpdate(4242, FolderPath.From(@"C:\Users\O'Brien’s"), @"C:\Users\O'Brien’s\pwsh\pwsh.exe", @"C:\Users\O'Brien’s\AppData\Local\Programs\Cader\install.ps1", prerelease: false);
+
+        tab.Script.ShouldContain(@"Copy-Item -LiteralPath 'C:\Users\O''Brien’’s\AppData\Local\Programs\Cader\install.ps1'");
+        tab.Script.ShouldContain(@"& 'C:\Users\O''Brien’’s\pwsh\pwsh.exe' '-NoProfile'");
+        tab.Script.ShouldContain(@"{ & 'C:\Users\O''Brien’’s\AppData\Local\Programs\Cader\cader.exe' }");
     }
 
     [Fact]

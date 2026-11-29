@@ -2,7 +2,6 @@ using Source191.Cader.Adapters.Packages;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using System.Net;
-using System.Text;
 
 namespace Source191.Cader.Infrastructure.Tests;
 
@@ -24,7 +23,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task ListTheStableVersionFoldersOfThePackagesManifests()
     {
-        StubHandler handler = new(_ => Json(Folders));
+        StubHttpHandler handler = new(_ => StubHttpHandler.Json(Folders));
         using WingetPackageVersions packages = new(Version, handler);
 
         VersionListing listing = await packages.ListAsync("Source191.Cader", TestContext.Current.CancellationToken);
@@ -39,7 +38,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task ListNothingForAPackageWithNoVersionsYet()
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => Json("[]")));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => StubHttpHandler.Json("[]")));
 
         VersionListing listing = await packages.ListAsync("Source191.Cader", TestContext.Current.CancellationToken);
 
@@ -49,7 +48,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task AnswerNothingLearnedWhenThePackageIsNotInTheRepository()
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound)));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound)));
 
         (await packages.ListAsync("Source191.Cader", TestContext.Current.CancellationToken)).ShouldBe(new VersionListing.NothingLearned());
     }
@@ -57,7 +56,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task AnswerNothingLearnedWhenRateLimited()
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)));
 
         (await packages.ListAsync("Source191.Cader", TestContext.Current.CancellationToken)).ShouldBe(new VersionListing.NothingLearned());
     }
@@ -69,7 +68,7 @@ public sealed class WingetPackageVersionsShould
     [InlineData("[ { \"type\": \"dir\" } ]")]
     public async Task AnswerNothingLearnedForAnUnreadableListing(string body)
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => Json(body)));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => StubHttpHandler.Json(body)));
 
         (await packages.ListAsync("Source191.Cader", TestContext.Current.CancellationToken)).ShouldBe(new VersionListing.NothingLearned());
     }
@@ -77,7 +76,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task AnswerNothingLearnedWhenTheRequestFails()
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => throw new HttpRequestException("no network")));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => throw new HttpRequestException("no network")));
 
         (await packages.ListAsync("Source191.Cader", TestContext.Current.CancellationToken)).ShouldBe(new VersionListing.NothingLearned());
     }
@@ -85,7 +84,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task AnswerNothingLearnedWhenTheRequestTimesOut()
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => throw new TaskCanceledException("timed out", new TimeoutException())));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => throw new TaskCanceledException("timed out", new TimeoutException())));
 
         (await packages.ListAsync("Source191.Cader", TestContext.Current.CancellationToken)).ShouldBe(new VersionListing.NothingLearned());
     }
@@ -93,7 +92,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task ReadTheNotesFromTheChangelogAtTheReleasesTag()
     {
-        StubHandler handler = new(_ => Text("## 0.21.0\n### Added\n- A key that opens the Northwind order (#171)\n"));
+        StubHttpHandler handler = new(_ => StubHttpHandler.Text("## 0.21.0\n### Added\n- A key that opens the Northwind order (#171)\n"));
         using WingetPackageVersions packages = new(Version, handler);
 
         PackageNotes notes = await packages.NotesAsync("Source191.Cader", ReleaseVersion("0.21.0"), TestContext.Current.CancellationToken);
@@ -107,7 +106,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task LearnNothingFromAMissingChangelog()
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound)));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound)));
 
         (await packages.NotesAsync("Source191.Cader", ReleaseVersion("0.21.0"), TestContext.Current.CancellationToken)).ShouldBe(new PackageNotes.NothingLearned());
     }
@@ -115,7 +114,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task LearnNothingWhenTheNotesRequestTimesOut()
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => throw new TaskCanceledException("timed out", new TimeoutException())));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => throw new TaskCanceledException("timed out", new TimeoutException())));
 
         (await packages.NotesAsync("Source191.Cader", ReleaseVersion("0.21.0"), TestContext.Current.CancellationToken)).ShouldBe(new PackageNotes.NothingLearned());
     }
@@ -123,7 +122,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public async Task LearnNothingWhenTheNotesRequestFails()
     {
-        using WingetPackageVersions packages = new(Version, new StubHandler(_ => throw new HttpRequestException("no network")));
+        using WingetPackageVersions packages = new(Version, new StubHttpHandler(_ => throw new HttpRequestException("no network")));
 
         (await packages.NotesAsync("Source191.Cader", ReleaseVersion("0.21.0"), TestContext.Current.CancellationToken)).ShouldBe(new PackageNotes.NothingLearned());
     }
@@ -131,7 +130,7 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public void GiveUpAfterThreeSeconds()
     {
-        WingetPackageVersions.Timeout.ShouldBe(TimeSpan.FromSeconds(3));
+        GitHubClient.Timeout.ShouldBe(TimeSpan.FromSeconds(3));
     }
 
     private static ReleaseVersion ReleaseVersion(string text)
@@ -139,21 +138,5 @@ public sealed class WingetPackageVersionsShould
         Source191.Cader.Domain.ReleaseVersion.TryParse(text, out ReleaseVersion? version).ShouldBeTrue();
 
         return version;
-    }
-
-    private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-
-    private static HttpResponseMessage Text(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "text/plain") };
-
-    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
-    {
-        public List<HttpRequestMessage> Requests { get; } = [];
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Requests.Add(request);
-
-            return Task.FromResult(answer(request));
-        }
     }
 }
