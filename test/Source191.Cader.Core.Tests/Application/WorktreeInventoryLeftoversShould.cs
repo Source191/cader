@@ -620,6 +620,42 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         cached.Select(row => (row.FolderName, row.Health, row.LeftoverFileCount)).ShouldBe(fresh.Select(row => (row.FolderName, row.Health, row.LeftoverFileCount)));
     }
 
+    [Fact]
+    public async Task DropARepositoryWhoseFolderWentAndItsCacheEntry()
+    {
+        string sibling = Path.Combine(Root, "Northwind.Orders-fix-123");
+        WorktreeInventory inventory = Inventory;
+        await inventory.ScanAsync(CancellationToken.None);
+
+        folders.DeleteTree(Repository);
+        IReadOnlyList<WorktreeRow> gone = await inventory.ScanAsync(CancellationToken.None);
+        folders.WithDirectory(Path.Combine(Repository, ".git", "objects")).WithDirectory(sibling);
+        processes.Answer(IsListing, new ProcessResult(0, Listing(Repository, sibling), string.Empty));
+        AnswerCounts(string.Empty, "0\n");
+        IReadOnlyList<WorktreeRow> cloned = await inventory.ScanAsync(CancellationToken.None);
+
+        gone.ShouldBeEmpty();
+        cloned.Select(row => row.FolderName).ShouldBe(["Northwind.Orders-fix-123"], "a repository cloned again where one went is read afresh");
+    }
+
+    [Fact]
+    public async Task ReadARepositoryAgainWhenAWorktreesGitFileGoes()
+    {
+        string sibling = Path.Combine(Root, "Northwind.Orders-fix-123");
+        folders.WithFile(Path.Combine(sibling, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/fix-123\n").WithFile(Path.Combine(sibling, "Program.cs"));
+        processes.Answer(IsListing, new ProcessResult(0, Listing(Repository, sibling), string.Empty));
+        AnswerCounts(string.Empty, "0\n");
+        WorktreeInventory inventory = Inventory;
+        await inventory.ScanAsync(CancellationToken.None);
+
+        folders.WithoutFile(Path.Combine(sibling, ".git"));
+        processes.Answer(IsListing, new ProcessResult(0, Listing(Repository, sibling) + "prunable gitdir file points to non-existent location\n", string.Empty));
+        WorktreeRow row = (await inventory.ScanAsync(CancellationToken.None)).Single();
+
+        processes.CapturedRequests.Count(IsListing).ShouldBe(2, "nothing in the git folder changed, but the disc did");
+        row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Broken, new HealthReason.GitFileGone()));
+    }
+
     private static bool IsCount(ProcessRequest request)
     {
         return request.Arguments[0] is "status" or "rev-list";
