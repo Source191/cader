@@ -45,7 +45,9 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
 
         return answer switch
         {
-            RepositoryAnswer.Listed listed when listed.Holds(branch) || !listed.Full => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
+            RepositoryAnswer.Listed listed when listed.Holds(branch) => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
+            RepositoryAnswer.Listed listed when !listed.MayLookUp(branch) => new PullRequestLookup.Missing(PullRequestGap.BranchNotGivenToAz, new LookupHost.Known(listed.Repository.Host)),
+            RepositoryAnswer.Listed { Full: false } listed => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
             RepositoryAnswer.Listed listed => FromItsOwnLookup(checkout, branch, listed.Repository),
             RepositoryAnswer.Unavailable unavailable => new PullRequestLookup.Missing(unavailable.Gap, unavailable.Host),
             _ => throw new UnreachableException(),
@@ -110,7 +112,7 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         DateTimeOffset now = clock.GetUtcNow();
         List<Task> lookups = [];
         bool startedBranch = false;
-        foreach (BranchName branch in onScreen.Where(branch => !listed.Holds(branch)))
+        foreach (BranchName branch in onScreen.Where(branch => !listed.Holds(branch) && listed.MayLookUp(branch)))
         {
             string key = KeyOf(checkout, branch);
             if (branchAnswers.TryGetValue(key, out BranchAnswer? own) && now - own.At < BranchWindow)
@@ -235,6 +237,9 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
             public bool Full => PullRequests.Count >= IPullRequests.RepositoryListingSize;
 
             public bool Holds(BranchName branch) => PullRequests.Any(row => row.Branch == branch);
+
+            /// <summary>Whether the branch may be looked up on its own: az.cmd is never given a name that is not plain text for a batch file.</summary>
+            public bool MayLookUp(BranchName branch) => Repository is not RemoteRepository.AzureDevOps || BatchFileArgument.IsSafe(branch.Value);
         }
 
         public sealed record Unavailable(PullRequestGap Gap, LookupHost Host, DateTimeOffset At) : RepositoryAnswer(At)
