@@ -10,8 +10,26 @@ public sealed class TabRegistrations(IReadOnlyList<TabRegistration> items)
     /// </summary>
     public IReadOnlyList<TabRegistration> For(Session session) => [.. items.Where(registration => IsOwnedBy(registration.Owner, session))];
 
-    /// <summary>The job-owned registrations to hand to the listed sessions.</summary>
-    public IReadOnlyList<TabRegistration> HandedOver(IReadOnlyList<Session> listed) => [.. items.Take(0)];
+    /// <summary>
+    /// Each claimed job-owned registration whose job a listed background session has, rewritten as owned by that session
+    /// with the same id, colour and claim, for the caller to write. A pending one is left with its job: the tab's
+    /// claim-tab writes the claimed registration back over the pending one it read, which would undo a hand-over written
+    /// between the two, or lose the claim.
+    /// </summary>
+    public IReadOnlyList<TabRegistration> HandedOver(IReadOnlyList<Session> listed)
+    {
+        List<TabRegistration> handed = [];
+        foreach (TabRegistration registration in items)
+        {
+            if (registration is { Owner: TabOwner.ForJob job, Claim: TabClaim.Claimed }
+                && listed.OfType<Session.Background>().FirstOrDefault(session => session.JobId == job.Id) is Session.Background owner)
+            {
+                handed.Add(registration with { Owner = new TabOwner.ForSession(owner.SessionId) });
+            }
+        }
+
+        return handed;
+    }
 
     public IReadOnlyList<TabRegistration> Live(DateTimeOffset now, IProcessRegistry processes) => [.. items.Where(registration => registration.IsLive(now, processes))];
 
