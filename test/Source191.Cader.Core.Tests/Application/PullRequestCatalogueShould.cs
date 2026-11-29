@@ -110,6 +110,23 @@ public sealed class PullRequestCatalogueShould : IDisposable
     }
 
     [Fact]
+    public async Task MatchAnUnsafeAzureBranchFromTheListingOnly()
+    {
+        RemoteRepository.AzureDevOps trading = new("northwind", "Trading", "Northwind.Orders");
+        BranchName halfOff = BranchName.From("fix/50%-off");
+        BranchName quoted = BranchName.From("say\"hi\"");
+        PullRequest fortyTwo = Open with { Host = PullRequestHost.AzureDevOps, Number = 42, CreatedAt = Open.CreatedAt.AddYears(1) };
+        processes.Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "https://dev.azure.com/northwind/Trading/_git/Northwind.Orders\n", string.Empty));
+        hosts.Answer(trading, new PullRequestListing.Listed([.. Others(99).PullRequests, new BranchPullRequest(halfOff, fortyTwo)]));
+
+        await catalogue.RefreshStaleAsync([(Checkout, halfOff), (Checkout, quoted)]);
+
+        hosts.Requests.ShouldBeEmpty("neither branch name may be given to az, though the listing is full");
+        catalogue.Find(Checkout, new Head.OnBranch(halfOff)).ShouldBe(new PullRequestLookup.Found(fortyTwo));
+        catalogue.Find(Checkout, new Head.OnBranch(quoted)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.BranchNotGivenToAz, new LookupHost.Known(PullRequestHost.AzureDevOps)));
+    }
+
+    [Fact]
     public async Task LookUpARepositoryOnceForSeveralBranches()
     {
         await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"c:\users\me\source\repos\Northwind.Orders\"), Spike), (Checkout, BranchName.From("refund-retry"))]);
