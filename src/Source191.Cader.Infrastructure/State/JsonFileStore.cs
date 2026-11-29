@@ -15,7 +15,7 @@ namespace Source191.Cader.Adapters.State;
 /// beside the file and is moved over it. The single-file recent.json of earlier versions is imported once and
 /// removed; the created.json, the descriptions\ folder and sessions.json of earlier versions are no longer read.
 /// </summary>
-public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts
+public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords
 {
     private const int RecentLimit = 10;
 
@@ -110,6 +110,10 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     }
 
     public Task WriteLastRunAsync(ReleaseVersion version) => WriteJsonAsync(LastRunPath, new LastRunFile(version.ToString()));
+
+    public Task<ClaudeVersionRecord> ReadClaudeVersionAsync() => Task.FromResult<ClaudeVersionRecord>(new ClaudeVersionRecord.None());
+
+    public Task WriteClaudeVersionAsync(ClaudeVersionRecord.Remembered record) => Task.CompletedTask;
 
     /// <summary>An entry whose id or label is not one is left out; the rest are kept, so one bad hand edit loses only itself.</summary>
     public async Task<IReadOnlyList<KnownAccount>> ReadAccountsAsync()

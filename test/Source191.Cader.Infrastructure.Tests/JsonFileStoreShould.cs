@@ -804,6 +804,33 @@ public sealed class JsonFileStoreShould : IDisposable
     }
 
     [Fact]
+    public async Task RoundTripTheClaudeVersionRecord()
+    {
+        ClaudeVersionRecord.Remembered record = new(new FileStamp(241_172_480, Noon.AddDays(-3)), "2.1.330");
+        (await Store.ReadClaudeVersionAsync()).ShouldBe(new ClaudeVersionRecord.None());
+
+        await Store.WriteClaudeVersionAsync(record);
+
+        (await Store.ReadClaudeVersionAsync()).ShouldBe(record);
+        string written = await File.ReadAllTextAsync(Path.Combine(folder, "claude-version.json"), TestContext.Current.CancellationToken);
+        written.ReplaceLineEndings("\n").ShouldBe("{\n  \"length\": 241172480,\n  \"lastWrite\": \"2026-10-20T12:00:00+00:00\",\n  \"version\": \"2.1.330\"\n}");
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{ \"length\": 241172480, \"lastWrite\": \"2026-10-20T12:00:00+00:00\" }")]
+    [InlineData("{ \"length\": 241172480, \"version\": \"2.1.330\" }")]
+    [InlineData("{ \"lastWrite\": \"2026-10-20T12:00:00+00:00\", \"version\": \"2.1.330\" }")]
+    [InlineData("{ \"length\": 241172480, \"lastWrite\": \"2026-10-20T12:00:00+00:00\", \"version\": null }")]
+    [InlineData("{ \"length\": 241172480, \"lastWrite\": \"2026-10-20T12:00:00+00:00\", \"version\": \"rubbish\" }")]
+    public async Task ReadAVersionRecordMissingAValueAsCorrupt(string json)
+    {
+        await WriteRawAsync("claude-version.json", json);
+
+        (await Store.ReadClaudeVersionAsync()).ShouldBe(new ClaudeVersionRecord.None());
+    }
+
+    [Fact]
     public async Task ReadAMissingOrCorruptUpdateCheckAsNever()
     {
         (await Store.ReadUpdateCheckAsync()).ShouldBe(new UpdateCheckRecord.Never());
