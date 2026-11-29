@@ -1,22 +1,30 @@
 ## ADDED Requirements
 
 ### Requirement: Cader knows how it was installed
-Cader SHALL tell how it was installed from the folder its executable really sits in, following a link: by the install script when that folder is `%LOCALAPPDATA%\Programs\Cader`, by winget when it is inside a winget package folder, and by hand otherwise.
+Cader SHALL tell how it was installed from the folder its executable really sits in, following a link, and its own version: as a local build when that folder is `%LOCALAPPDATA%\Cader\local` or its version is `<version>-local.<timestamp>`, by the install script when the folder is `%LOCALAPPDATA%\Programs\Cader`, by winget when it is inside a winget package folder, and by hand otherwise. A script install SHALL follow the channel its install recorded, the stable one when none is recorded.
 
 #### Scenario: A script install
 - **WHEN** Cader runs from C:\Users\me\AppData\Local\Programs\Cader\cader.exe
-- **THEN** it is a script install
+- **THEN** it is a script install on the stable channel
+
+#### Scenario: A script install of a preview
+- **WHEN** Cader runs from C:\Users\me\AppData\Local\Programs\Cader\cader.exe and its install recorded the preview channel
+- **THEN** it is a script install on the preview channel
 
 #### Scenario: A winget install started through its link
 - **WHEN** Cader is started through %LOCALAPPDATA%\Microsoft\WinGet\Links\cader.exe, a link to the executable in %LOCALAPPDATA%\Microsoft\WinGet\Packages\Source191.Cader_winget
 - **THEN** it is a winget install
+
+#### Scenario: A local build
+- **WHEN** Cader 0.22.0-local.20261129101500 runs from C:\Users\me\AppData\Local\Cader\local\cader.exe
+- **THEN** it is a local build
 
 #### Scenario: A zip extracted by hand
 - **WHEN** Cader runs from C:\Users\me\tools\cader\cader.exe
 - **THEN** it is a hand install
 
 ### Requirement: The update tab follows how Cader was installed
-For a winget install the update tab SHALL run `winget upgrade --id Source191.Cader --exact --source winget`. For a script install it SHALL run the `install.ps1` installed beside the program with PowerShell 7 by its full path, never reading or interpolating the script's text. For a hand install `U` SHALL open no tab, keep the console running and say that the release page has the new release.
+For a winget install the update tab SHALL run `winget upgrade --id Source191.Cader --exact --source winget`. For a script install it SHALL run the `install.ps1` installed beside the program with PowerShell 7 by its full path, never reading or interpolating the script's text, passing `-Prerelease` on the preview channel.
 
 #### Scenario: A winget install
 - **WHEN** a winget install has an update to 0.22.0 and the user chooses Update now
@@ -24,39 +32,27 @@ For a winget install the update tab SHALL run `winget upgrade --id Source191.Cad
 
 #### Scenario: A script install
 - **WHEN** a script install has an update to 0.22.0 and the user chooses Update now
-- **THEN** the update tab runs a copy of the installed `install.ps1` with PowerShell 7 by its full path, and starts Cader 0.22.0 only when the script succeeded
+- **THEN** the update tab runs a copy of the installed `install.ps1` with PowerShell 7 by its full path and `-SkipPrerequisites`, and starts Cader 0.22.0 only when the script succeeded
+
+#### Scenario: A script install on the preview channel
+- **WHEN** a preview-channel script install has an update to 0.23.0-preview.3 and the user chooses Update now
+- **THEN** the update tab runs the installed `install.ps1` with `-SkipPrerequisites -Prerelease`
+
+### Requirement: Hand installs and local builds are not updated in place
+For a hand install `U` SHALL open no tab, keep the console running and say that the release page has the new release. For a local build `U` SHALL offer no update and say to rerun `tools\install-local.ps1`. Cader SHALL NOT suggest switching how it is installed.
 
 #### Scenario: A hand install
 - **WHEN** a hand install has an update to 0.22.0 and the user presses `U` and chooses Update now
 - **THEN** no tab opens, Cader keeps running, and the status line says to press U and choose Release page to download 0.22.0
 
-### Requirement: A script install moves to winget once it is approved
-When the winget community repository lists Cader's package and winget is on the PATH, `U` on a script install SHALL offer to move to winget, announced once. A confirmed move SHALL open a tab that waits for this Cader to exit, runs `winget install --id Source191.Cader --exact --source winget`, and only when that succeeds runs the installed `uninstall.ps1` and starts the winget `cader`, keeping settings and state.
-
-#### Scenario: The package is approved
-- **WHEN** a script install of Cader 0.22.0 with winget on the PATH checks and the winget community repository lists Source191.Cader 0.22.0
-- **THEN** the status line says once that Cader is in winget and to press U to move to it, and `U` opens a dialogue with Move to winget, even though no newer release is known
-
-#### Scenario: A confirmed move
-- **WHEN** the user chooses Move to winget
-- **THEN** a tab opens, Cader quits, the tab installs Source191.Cader with winget, removes `%LOCALAPPDATA%\Programs\Cader` and its PATH entry, keeps `%LOCALAPPDATA%\Cader`, and starts the winget `cader`, and every background session is still listed
-
-#### Scenario: winget fails
-- **WHEN** `winget install` fails in the move tab
-- **THEN** the script install is left as it was, the tab stays open with a hint, and no Cader is started
-
-#### Scenario: Not yet approved, or no winget
-- **WHEN** the winget community repository does not list Source191.Cader, or winget is not on the PATH
-- **THEN** no move is offered and nothing about winget is said
-
-#### Scenario: After the move
-- **WHEN** the winget `cader` started by the move runs
-- **THEN** it is a winget install and no move is offered
+#### Scenario: A local build
+- **WHEN** the user presses `U` in a local build
+- **THEN** no dialogue opens and the status line says to rerun tools\install-local.ps1
 
 ## MODIFIED Requirements
 
 ### Requirement: Cader checks for a newer release at most once a day
-Cader SHALL ask for the newest release at most once in any 24 hours, recording when it last asked and what it found: a winget install asks the winget community repository, and a script or hand install asks GitHub for the latest stable release. When that release is newer than the running version, the check SHALL ask GitHub once for its changelog and record its notes. The check SHALL run in the background and SHALL NOT delay the first screen, a key or a refresh.
+Cader SHALL ask for the newest release at most once in any 24 hours, recording when it last asked and what it found: a winget install asks the winget community repository, any other install GitHub's releases, the newest including prereleases on the preview channel. When that release is newer than the running version, the check SHALL ask GitHub once for its changelog and record its notes. The check SHALL run in the background and SHALL NOT delay the first screen, a key or a refresh.
 
 #### Scenario: First start of the day
 - **WHEN** Cader starts and its last recorded check is more than 24 hours old
@@ -65,6 +61,10 @@ Cader SHALL ask for the newest release at most once in any 24 hours, recording w
 #### Scenario: A script install
 - **WHEN** a script install of Cader 0.21.1 checks and GitHub's latest stable release is v0.22.0
 - **THEN** it records 0.22.0 without asking the winget community repository
+
+#### Scenario: A script install on the preview channel
+- **WHEN** a preview-channel script install of Cader 0.22.0-preview.66 checks and GitHub's newest release is the prerelease v0.22.0-preview.67
+- **THEN** it records 0.22.0-preview.67 and offers it
 
 #### Scenario: A newer release is found
 - **WHEN** the check finds 0.21.0 while Cader 0.19.0 runs
@@ -98,8 +98,23 @@ Cader SHALL ask for the newest release at most once in any 24 hours, recording w
 - **WHEN** a winget install checks and v0.21.0 is a GitHub Release but its manifest is not yet in the winget community repository
 - **THEN** the check does not find 0.21.0 and no update to it is offered
 
+### Requirement: Development builds never check
+A Cader whose own version is a prerelease (a local or CI build) SHALL NOT check for updates and SHALL NOT offer one, unless it is a script install on the preview channel. A local build SHALL NOT check or offer one whatever its version.
+
+#### Scenario: Local build
+- **WHEN** Cader `0.10.0-local` starts
+- **THEN** no request is made and the header shows no update notice
+
+#### Scenario: A stable zip in the local builds' folder
+- **WHEN** Cader 0.22.0 runs from `%LOCALAPPDATA%\Cader\local`, put there by `tools\install-local.ps1 -FromArtifact`
+- **THEN** no request is made and the header shows no update notice
+
+#### Scenario: A preview installed by the script
+- **WHEN** Cader 0.22.0-preview.66 runs as a script install on the preview channel
+- **THEN** it checks for updates as a release does
+
 ### Requirement: The header names an available update
-When the newest recorded release is higher than the running version by semantic version precedence, the header's Cader version line SHALL name that release and the update key after Cader's own memory figure, inside the same brackets, drawn in amber. A prerelease SHALL be ignored, whichever source lists it.
+When the newest recorded release is higher than the running version by semantic version precedence, the header's Cader version line SHALL name that release and the update key after Cader's own memory figure, inside the same brackets, drawn in amber. A prerelease SHALL be ignored, whichever source lists it, except by a script install on the preview channel.
 
 #### Scenario: A newer release exists
 - **WHEN** Cader 0.9.0 runs using 29 MB and the newest recorded release is 0.10.0
@@ -108,6 +123,10 @@ When the newest recorded release is higher than the running version by semantic 
 #### Scenario: Already up to date
 - **WHEN** the newest recorded release equals the running version
 - **THEN** the header reads `Cader: 0.9.0 (29 MB)` with no notice
+
+#### Scenario: A recorded prerelease on the stable channel
+- **WHEN** Cader 0.22.0 on the stable channel starts with a record naming 0.23.0-preview.1
+- **THEN** the header shows no notice
 
 ### Requirement: The update key updates Cader in a new tab
 `U` in the sessions and worktrees views SHALL open the What's new dialogue and, when Update now is chosen for a winget or script install, open a Windows Terminal tab that waits for this Cader to exit, updates it as its install kind needs, and starts Cader again when the update succeeds; Cader SHALL then quit. Background sessions SHALL keep running.
@@ -125,5 +144,5 @@ When the newest recorded release is higher than the running version by semantic 
 - **THEN** the tab stays open showing the failure and a hint for that install kind, and Cader is not started again
 
 #### Scenario: No update known
-- **WHEN** the user presses `U` and no newer release is recorded and no move to winget is offered, or the check is off
+- **WHEN** the user presses `U` and no newer release is recorded, or the check is off
 - **THEN** no dialog opens and the status line says that Cader is up to date or that the check is off

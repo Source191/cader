@@ -15,6 +15,17 @@
 - **WHEN** the user PATH holds `%USERPROFILE%\bin` and the script adds its folder
 - **THEN** the entry still reads `%USERPROFILE%\bin`, unexpanded
 
+### Requirement: The install script installs previews on request
+With `-Prerelease`, the install script SHALL install the newest GitHub Release including prereleases, and SHALL record in the install folder whether it installed with `-Prerelease`, so that the update check and the update key follow the same channel. Without it, the script SHALL record the stable channel.
+
+#### Scenario: Trying a preview
+- **WHEN** the owner runs the install script with `-Prerelease` and the newest release is the prerelease 0.23.0-preview.2
+- **THEN** 0.23.0-preview.2 is installed and the install folder records the preview channel
+
+#### Scenario: Back to stable releases
+- **WHEN** the install script runs without `-Prerelease` over a preview install
+- **THEN** the newest stable release is installed and the install folder records the stable channel
+
 ### Requirement: The install script picks the build for the machine
 The install script SHALL download the zip for the machine's native architecture, or the `win-x64` zip on an Arm machine when the release has no `win-arm64` one, saying so.
 
@@ -65,19 +76,42 @@ Before installing Cader, the install script SHALL check for Windows Terminal, Po
 - **THEN** no prerequisite is checked or asked about
 
 ### Requirement: A script install is uninstalled with a script
-`uninstall.ps1`, run through `irm | iex` from the latest release's link, SHALL remove `%LOCALAPPDATA%\Programs\Cader` and every user PATH entry naming it and say what it removed, or succeed saying nothing is installed. It SHALL change nothing while a Cader from that folder runs, and SHALL NOT touch a winget install, `%LOCALAPPDATA%\Cader` or Windows Terminal, saying instead how to remove the last two.
+`uninstall.ps1`, run through `irm | iex` from the latest release's link, SHALL remove Windows Terminal's Cader profiles by running the installed `cader setup-terminal --remove`, then `%LOCALAPPDATA%\Programs\Cader` and every user PATH entry naming it, and say what it removed, or succeed saying nothing is installed. It SHALL change nothing while a Cader from the install folder runs, and SHALL NOT touch a winget install.
 
 #### Scenario: Uninstalling
 - **WHEN** Cader is installed by the script and the user runs the uninstall one-liner
-- **THEN** the folder and its PATH entry are gone, every other PATH entry is as it was, `%LOCALAPPDATA%\Cader` with `config.json` and the state files is untouched, and the script prints the `Remove-Item` line that would delete that folder and says to run `cader setup-terminal --remove` for the Terminal profiles
+- **THEN** the installed `cader setup-terminal --remove` runs first, then the folder and its PATH entry are gone and every other PATH entry is as it was
+
+#### Scenario: The profiles cannot be removed
+- **WHEN** the installed `cader.exe` is missing or `cader setup-terminal --remove` fails
+- **THEN** the script says so, names the command to run by hand, and still removes the folder and its PATH entry
 
 #### Scenario: Nothing installed
 - **WHEN** the uninstall one-liner runs and `%LOCALAPPDATA%\Programs\Cader` does not exist
 - **THEN** it says Cader is not installed there, changes nothing and does not fail
 
+#### Scenario: Cader is running
+- **WHEN** a Cader started from `%LOCALAPPDATA%\Programs\Cader` is running and the uninstall runs
+- **THEN** nothing is asked or removed, and the script says to quit Cader and run it again
+
 #### Scenario: A winget install beside it
 - **WHEN** a winget install of Cader exists and the uninstall one-liner runs
 - **THEN** the winget package folder and its link are untouched
+
+### Requirement: The uninstall keeps settings unless asked
+The uninstall script SHALL ask once whether to remove the settings and history as well, keeping them unless the user says yes or passes `-RemoveSettings`, and asking nothing in a non-interactive session. Removing them SHALL delete only the files Cader writes in `%LOCALAPPDATA%\Cader`, never its `local` folder.
+
+#### Scenario: Keeping settings
+- **WHEN** the user runs the uninstall and answers no, or just presses Enter
+- **THEN** `%LOCALAPPDATA%\Cader` with `config.json` and the state files is untouched, and the script says where they were kept
+
+#### Scenario: Removing settings too
+- **WHEN** the user runs the uninstall with `-RemoveSettings`, or answers yes
+- **THEN** `config.json`, the state files and the diagnostic logs in `%LOCALAPPDATA%\Cader` are deleted, and its `local` folder and any file Cader did not write stay
+
+#### Scenario: A non-interactive session
+- **WHEN** the uninstall runs where no one can answer
+- **THEN** it asks nothing and keeps the settings and history
 
 ### Requirement: Each release attaches the install scripts
 The release workflow SHALL attach `install.ps1` and `uninstall.ps1` to every GitHub Release, with build provenance attested as for the zips, so that the one-liners only ever run a released script.
@@ -90,12 +124,12 @@ The release workflow SHALL attach `install.ps1` and `uninstall.ps1` to every Git
 - **WHEN** a pull request changing `install.ps1` merges with a prerelease `Version`
 - **THEN** the one-liner still answers the latest stable release's script
 
-### Requirement: The README installs with the script while winget awaits approval
-Until the winget package is approved, the README SHALL give the install and uninstall one-liners, SHALL say which prerequisites the install script checks for and offers to install, and SHALL NOT mention winget.
+### Requirement: The README installs with the script
+The README SHALL give the install and uninstall one-liners, SHALL say which prerequisites the install script checks for and offers to install, and SHALL NOT mention winget or `-Prerelease`.
 
 #### Scenario: A person reads the README
-- **WHEN** a person reads the README before the winget package is approved
-- **THEN** it names no winget command, badge, banner or repository, and its privacy line names only GitHub
+- **WHEN** a person reads the README
+- **THEN** it names no winget command, badge, banner or repository and no `-Prerelease`, and its privacy line names only GitHub
 
 ## MODIFIED Requirements
 
@@ -111,7 +145,7 @@ The winget package SHALL declare Windows Terminal, PowerShell 7 and git as packa
 - **THEN** Claude Code is not installed, and starting Cader says Claude Code is missing as it does today
 
 #### Scenario: The README names what is left
-- **WHEN** a person reads the install section of the README before the winget package is approved
+- **WHEN** a person reads the install section of the README
 - **THEN** it gives the install script's one-liner, says the script checks for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later and offers to install any that is missing, that git's and PowerShell 7's installers may ask for an administrator, and links each one's own installer for doing it by hand
 
 ### Requirement: A release carries a self-contained build
