@@ -150,7 +150,7 @@ public sealed class FolderChangesShould : IDisposable
 
     private static bool CountsForARepository(FolderChange change)
     {
-        return ChangeFilter.Counts(WatchKind.Repository, change);
+        return ChangeFilter.EffectOf(WatchKind.Repository, change) is ChangeEffect.Rescan;
     }
 
     private static async Task UntilAsync(Func<bool> condition)

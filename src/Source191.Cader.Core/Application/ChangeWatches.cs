@@ -73,7 +73,7 @@ public sealed class ChangeWatches(IFolderChanges changes, RefreshSchedule sessio
             log.Record(new WatchTrouble(kind, WatchTroubleKind.Overflowed));
         }
 
-        if (ChangeFilter.Counts(kind, change))
+        if (ChangeFilter.EffectOf(kind, change) is ChangeEffect.Rescan)
         {
             schedule.Changed();
         }
