@@ -28,7 +28,7 @@ A worktree whose head is on a branch takes its last commit from that branch's ti
 
 ### 4. One `rev-parse` for a session folder
 
-`git rev-parse --path-format=absolute --show-toplevel --git-common-dir` prints the two answers on two lines in the order asked ([git rev-parse](https://git-scm.com/docs/git-rev-parse)); `IGit` gains one query answering both or null when git fails, and `AskGitAsync` uses it. The two old queries stay for their other callers.
+`git rev-parse --path-format=absolute --show-toplevel --git-common-dir` prints the two answers on two lines in the order asked ([git rev-parse](https://git-scm.com/docs/git-rev-parse)); `IGit` gains one query answering both or null when git fails, and `AskGitAsync` uses it. `RepositoryRootAsync` and `MainCheckoutOfAsync` have no other caller, so they are removed from `IGit`, `GitCli` and the null-free allow-list, and their tests move onto the new query.
 
 ## Risks / Trade-offs
 

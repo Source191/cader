@@ -52,7 +52,7 @@ public sealed class ConsoleLoadsShould : IDisposable
         RefreshSchedule schedule = new(() => RefreshInterval.Off, clock, new LaunchHold());
         watches = new ChangeWatches(changes, schedule, schedule, log);
         accounts = new AccountCatalogue(new ClaudeCli(new FakeProcessRunner(), Claude), store, clock);
-        catalogue = new PullRequestCatalogue(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git"), new FakePullRequests(), clock, new RefreshCounts(clock, new DiagnosticLog(clock, [])));
+        catalogue = new PullRequestCatalogue(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git", TimeProvider.System), new FakePullRequests(), clock, new RefreshCounts(clock, new DiagnosticLog(clock, [])));
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public sealed class ConsoleLoadsShould : IDisposable
 
     private ConsoleLoads Loads(FakeDiagnosticLogFiles logFiles)
     {
-        GitCli git = new(gitRuns, "git");
+        GitCli git = new(gitRuns, "git", TimeProvider.System);
         SessionRowEnricher enricher = new(git, folders, store, registry, clock, new FakeTranscripts(), catalogue, accounts);
         WorktreeInventory inventory = new(git, folders, settings, catalogue, new OriginPruner(git, clock, log), log);
         SetupFactsReader setup = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), store, logFiles, TestSettings.DefaultClaudeFolder, SettingsFile, log);

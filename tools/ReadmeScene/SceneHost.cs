@@ -56,7 +56,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         CrashFile crashFile = new(folders.State);
 
         ClaudeCli claude = new(processes, executables.Claude);
-        GitCli gitCli = new(processes, git);
+        GitCli gitCli = new(processes, git, TimeProvider.System);
         LaunchProgress progress = new();
         LaunchHold hold = new();
         BaseFetches fetches = new(gitCli, clock);

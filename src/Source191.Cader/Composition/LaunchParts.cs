@@ -16,7 +16,7 @@ internal sealed record LaunchParts(RequiredPrograms.Found Programs, ClaudeCli Cl
         {
             case RequiredPrograms.Found found:
                 ClaudeCli claude = new(parts.Processes, found.Claude);
-                GitCli git = new(parts.Processes, found.Git);
+                GitCli git = new(parts.Processes, found.Git, TimeProvider.System);
                 LaunchProgress progress = new();
                 BaseFetches fetches = new(git, TimeProvider.System);
                 LaunchService launchService = new(claude, git, new BaseUpdater(git, fetches), parts.Store, parts.Store, new WorktreeIncludeCopier(git), TimeProvider.System, progress, parts.Log);

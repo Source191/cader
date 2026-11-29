@@ -17,7 +17,7 @@ public sealed class PruneRepositoryHandlerShould
     public async Task ReportHowManyRegistrationsAPruneRemoved()
     {
         processes.AnswerInTurn(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/a\nHEAD a\nbranch refs/heads/main\n\nworktree C:/b\nHEAD b\nbranch refs/heads/x\n\nworktree C:/c\nHEAD c\nbranch refs/heads/y\n", string.Empty), new ProcessResult(0, "worktree C:/a\nHEAD a\nbranch refs/heads/main\n", string.Empty));
-        PruneRepositoryHandler handler = new(new GitCli(processes, "git"));
+        PruneRepositoryHandler handler = new(new GitCli(processes, "git", TimeProvider.System));
 
         Outcome message = await handler.HandleAsync(new PruneRepository(FolderPath.From(Repository)), CancellationToken.None);
 

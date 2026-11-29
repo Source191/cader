@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
@@ -12,14 +13,14 @@ public sealed class GitCliShould
 
     private readonly FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
 
-    private GitCli Git => new(processes, "git");
+    private GitCli Git => new(processes, "git", TimeProvider.System);
 
     private ProcessRequest Only => processes.CapturedRequests.Single();
 
     [Fact]
     public async Task RunTheExecutableItWasGiven()
     {
-        GitCli git = new(processes, @"C:\Program Files\Git\cmd\git.exe");
+        GitCli git = new(processes, @"C:\Program Files\Git\cmd\git.exe", TimeProvider.System);
 
         await git.CurrentBranchAsync(Worktree, CancellationToken.None);
 
@@ -117,14 +118,14 @@ public sealed class GitCliShould
         exception.Message.ShouldContain("rev-list");
     }
 
-    /// <summary>The queries (current branch, main checkout): a non-zero exit is no answer, not an error.</summary>
+    /// <summary>The queries (current branch, location): a non-zero exit is no answer, not an error.</summary>
     [Fact]
     public async Task AnswerNullWhenAQueryFails()
     {
         processes.AnswerAll(new ProcessResult(128, string.Empty, "fatal: not a git repository"));
 
         (await Git.CurrentBranchAsync(Worktree, CancellationToken.None)).ShouldBeNull();
-        (await Git.MainCheckoutOfAsync(Worktree, CancellationToken.None)).ShouldBeNull();
+        (await Git.LocateAsync(Worktree, CancellationToken.None)).ShouldBeNull();
     }
 
     [Theory]
@@ -289,7 +290,8 @@ public sealed class GitCliShould
         Only.ShouldSatisfyAllConditions(
             request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Repository)),
             request => request.Arguments.ShouldBe(["fetch", "origin", refspec]),
-            request => request.Variables.Count.ShouldBe(2),
+            request => request.Variables.Count.ShouldBe(3),
+            request => request.Variables["GIT_OPTIONAL_LOCKS"].ShouldBe("0"),
             request => request.Variables["GIT_TERMINAL_PROMPT"].ShouldBe("0"),
             request => request.Variables["GCM_INTERACTIVE"].ShouldBe("false"));
     }
@@ -302,7 +304,8 @@ public sealed class GitCliShould
         Only.ShouldSatisfyAllConditions(
             request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Repository)),
             request => request.Arguments.ShouldBe(["remote", "prune", "origin"]),
-            request => request.Variables.Count.ShouldBe(2),
+            request => request.Variables.Count.ShouldBe(3),
+            request => request.Variables["GIT_OPTIONAL_LOCKS"].ShouldBe("0"),
             request => request.Variables["GIT_TERMINAL_PROMPT"].ShouldBe("0"),
             request => request.Variables["GCM_INTERACTIVE"].ShouldBe("false"));
     }
@@ -375,12 +378,77 @@ public sealed class GitCliShould
         branch.Message.ShouldContain("Not possible to fast-forward");
     }
 
+    private static bool AsksForTheEmail(ProcessRequest request) => request.Arguments.SequenceEqual(["config", "--get", "user.email"]);
+
     [Fact]
-    public async Task SetNoVariablesForAnyOtherCommand()
+    public async Task ReadTheEmailOncePerRepositoryForTenMinutes()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero));
+        GitCli git = new(processes, "git", clock);
+        FolderPath other = FolderPath.From(@"C:\repos\Northwind.Billing");
+
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+        clock.Advance(TimeSpan.FromMinutes(9));
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+        await git.ListBranchesAsync(other, CancellationToken.None);
+
+        processes.CapturedRequests.Count(AsksForTheEmail).ShouldBe(2);
+        processes.CapturedRequests.Where(AsksForTheEmail).Select(request => request.WorkingDirectory).ShouldBe([new WorkingFolder.At(Repository), new WorkingFolder.At(other.Value)]);
+    }
+
+    [Fact]
+    public async Task ReadTheEmailAgainAfterTenMinutes()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero));
+        GitCli git = new(processes, "git", clock);
+
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+        clock.Advance(TimeSpan.FromMinutes(10));
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+
+        processes.CapturedRequests.Count(AsksForTheEmail).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task JudgeBranchesByTheEmailItKeptUntilItReadsItAgain()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero));
+        GitCli git = new(processes, "git", clock);
+        processes.Answer(request => request.Arguments[0] == "for-each-ref", new ProcessResult(0, "refs/remotes/origin/fix-123\0\0\02026-11-29T08:00:00+00:00\0<me@northwind.test>\0\n", string.Empty));
+        processes.Answer(AsksForTheEmail, new ProcessResult(0, "me@northwind.test\n", string.Empty));
+
+        (await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None)).Single().Mine.ShouldBeTrue();
+
+        processes.Answer(AsksForTheEmail, new ProcessResult(0, "someone@northwind.test\n", string.Empty));
+        clock.Advance(TimeSpan.FromMinutes(9));
+        (await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None)).Single().Mine.ShouldBeTrue();
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        (await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None)).Single().Mine.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task NotKeepAFailedEmailRead()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero));
+        GitCli git = new(processes, "git", clock);
+        processes.Answer(AsksForTheEmail, new ProcessResult(1, string.Empty, string.Empty));
+
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+
+        processes.CapturedRequests.Count(AsksForTheEmail).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task TurnOptionalLocksOffForEveryRun()
     {
         await Git.ListWorktreesAsync(Repository, CancellationToken.None);
+        await Git.CountChangedFilesAsync(Worktree, CancellationToken.None);
+        await Git.CurrentBranchAsync(Worktree, CancellationToken.None);
 
-        Only.Variables.ShouldBeEmpty();
+        processes.CapturedRequests.Count.ShouldBe(3);
+        processes.CapturedRequests.ShouldAllBe(request => request.Variables.Count == 1 && request.Variables["GIT_OPTIONAL_LOCKS"] == "0");
     }
 
     [Theory]
@@ -408,27 +476,6 @@ public sealed class GitCliShould
     }
 
     [Fact]
-    public async Task ReportNoRepositoryRootOutsideARepository()
-    {
-        processes.AnswerAll(new ProcessResult(128, string.Empty, "fatal: not a git repository"));
-
-        string? root = await Git.RepositoryRootAsync(@"C:\temp", CancellationToken.None);
-
-        Only.Arguments.ShouldBe(["rev-parse", "--show-toplevel"]);
-        root.ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task ReportTheRepositoryRootAsAWindowsPath()
-    {
-        processes.AnswerAll(new ProcessResult(0, "C:/repos/Northwind.Orders\n", string.Empty));
-
-        string? root = await Git.RepositoryRootAsync(@"C:\repos\Northwind.Orders\src", CancellationToken.None);
-
-        root.ShouldBe(@"C:\repos\Northwind.Orders");
-    }
-
-    [Fact]
     public async Task ListIgnoredFilesFromNulSeparatedOutput()
     {
         processes.AnswerAll(new ProcessResult(0, "src/appsettings.local.json\0secrets/key file.txt\0Café.local.json\0", string.Empty));
@@ -440,14 +487,24 @@ public sealed class GitCliShould
     }
 
     [Fact]
-    public async Task FindTheMainCheckoutOfALinkedWorktreeFromTheCommonDir()
+    public async Task LocateAFolderWithOneRevParseAskingForBothAnswers()
     {
-        processes.AnswerAll(new ProcessResult(0, "C:/repos/Northwind.Orders/.git\n", string.Empty));
+        processes.AnswerAll(new ProcessResult(0, "C:/repos/Northwind.Orders-fix-123\nC:/repos/Northwind.Orders/.git\n", string.Empty));
 
-        string? main = await Git.MainCheckoutOfAsync(Worktree, CancellationToken.None);
+        GitLocation? location = await Git.LocateAsync(Worktree, CancellationToken.None);
 
-        Only.Arguments.ShouldBe(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-        main.ShouldBe(@"C:\repos\Northwind.Orders");
+        Only.Arguments.ShouldBe(["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"]);
+        location.ShouldBe(new GitLocation(@"C:\repos\Northwind.Orders-fix-123", @"C:\repos\Northwind.Orders"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("C:/repos/Northwind.Orders-fix-123\n")]
+    public async Task AnswerNoLocationWhenRevParseFailsOrAnswersOnlyOneLine(string output)
+    {
+        processes.AnswerAll(new ProcessResult(output.Length == 0 ? 128 : 0, output, string.Empty));
+
+        (await Git.LocateAsync(Worktree, CancellationToken.None)).ShouldBeNull();
     }
 
     [Fact]

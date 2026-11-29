@@ -162,11 +162,11 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     public async Task KeepAFailedStartsFolderOutOfTheLog()
     {
         children.Throw(request => request.WorkingDirectory == new WorkingFolder.At(Worktree), new Win32Exception(267, $"The directory name {Worktree} is invalid"));
-        GitCli git = new(processes, "git");
+        GitCli git = new(processes, "git", TimeProvider.System);
 
         foreach (int _ in Enumerable.Range(0, 2))
         {
-            (await git.RepositoryRootAsync(Worktree, CancellationToken.None)).ShouldBeNull();
+            (await git.LocateAsync(Worktree, CancellationToken.None)).ShouldBeNull();
         }
 
         sink.Lines.ShouldHaveSingleItem().ShouldContain("not started git rev-parse: Win32Exception (error 267)");
@@ -218,7 +218,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     private async Task RunTheDailyFlowsAsync()
     {
         ClaudeCli claude = new(processes, Claude);
-        GitCli git = new(processes, "git");
+        GitCli git = new(processes, "git", TimeProvider.System);
         CrashRecorder crashes = new(log, new PerformanceCounts(counts, refreshes, new StallCounts(), new OwnProcessMeter(new FakeProcessRegistry(), Environment.ProcessId)), crashFile, clock);
 
         SessionListing listing = await LoadTheSessionsAsync(claude);

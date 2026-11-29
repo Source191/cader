@@ -28,11 +28,11 @@ public sealed class SessionRowEnricherShould : IDisposable
 
     public SessionRowEnricherShould()
     {
-        catalogue = new PullRequestCatalogue(new GitCli(remotes, "git"), hosts, clock, new RefreshCounts(clock, new DiagnosticLog(clock, [])));
+        catalogue = new PullRequestCatalogue(new GitCli(remotes, "git", TimeProvider.System), hosts, clock, new RefreshCounts(clock, new DiagnosticLog(clock, [])));
         accounts = new AccountCatalogue(new ClaudeCli(logins, @"C:\Users\me\.local\bin\claude.exe"), store, clock);
     }
 
-    private SessionRowEnricher Enricher => new(new GitCli(processes, "git"), folders, store, registry, clock, transcripts, catalogue, accounts);
+    private SessionRowEnricher Enricher => new(new GitCli(processes, "git", TimeProvider.System), folders, store, registry, clock, transcripts, catalogue, accounts);
 
     [Fact]
     public async Task CarryEachRowsPullRequest()
@@ -314,6 +314,19 @@ public sealed class SessionRowEnricherShould : IDisposable
     }
 
     [Fact]
+    public async Task LocateAFolderWithTwoGitRuns()
+    {
+        AnswerGit(@"C:\repos\Northwind.Orders-fix", root: "C:/repos/Northwind.Orders-fix", commonDir: "C:/repos/Northwind.Orders/.git", branch: "fix");
+        Session session = Session(@"C:\repos\Northwind.Orders-fix");
+
+        SessionRow row = (await Enricher.EnrichAsync([session], CancellationToken.None)).Single();
+
+        row.Location.ShouldBe(new SessionLocation.InRepository("Northwind.Orders", FolderPath.From(@"C:\repos\Northwind.Orders")));
+        row.Head.ShouldBe(new Head.OnBranch(BranchName.From("fix")));
+        processes.CapturedRequests.Select(request => request.Arguments[0]).ShouldBe(["rev-parse", "branch"]);
+    }
+
+    [Fact]
     public async Task AskGitOnceForAWorkingDirectoryWithinTheCacheWindow()
     {
         AnswerGit(@"C:\repos\Northwind.Orders", root: "C:/repos/Northwind.Orders", commonDir: "C:/repos/Northwind.Orders/.git", branch: "main");
@@ -380,8 +393,7 @@ public sealed class SessionRowEnricherShould : IDisposable
     private void AnswerGit(string directory, string root, string commonDir, string branch)
     {
         folders.WithDirectory(directory);
-        processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(directory) && request.Arguments.Contains("--show-toplevel"), new ProcessResult(0, root + "\n", string.Empty));
-        processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(directory) && request.Arguments.Contains("--git-common-dir"), new ProcessResult(0, commonDir + "\n", string.Empty));
+        processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(directory) && request.Arguments.Contains("--show-toplevel"), new ProcessResult(0, root + "\n" + commonDir + "\n", string.Empty));
         processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(directory) && request.Arguments.Contains("--show-current"), new ProcessResult(0, branch + "\n", string.Empty));
     }
 

@@ -13,7 +13,7 @@ public sealed class WorktreeInspectorShould
 
     private readonly FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
 
-    private WorktreeInspector Inspector => new(new GitCli(processes, "git"));
+    private WorktreeInspector Inspector => new(new GitCli(processes, "git", TimeProvider.System));
 
     [Fact]
     public async Task GatherFactsForARegisteredWorktree()
@@ -27,6 +27,19 @@ public sealed class WorktreeInspectorShould
 
         counts.ShouldBe(new WorktreeCounts(DirtyFiles: 2, UnpushedCommits: 3, LastCommitAt: new LastCommit.Made(new DateTimeOffset(2026, 10, 23, 12, 0, 0, TimeSpan.Zero))));
         processes.CapturedRequests.ShouldAllBe(request => request.WorkingDirectory == new WorkingFolder.At(Worktree.Value));
+    }
+
+    [Fact]
+    public async Task CountWithoutTheLastCommit()
+    {
+        processes
+            .Answer(request => request.Arguments.Contains("status"), new ProcessResult(0, " M a.cs\n", string.Empty))
+            .Answer(request => request.Arguments.Contains("rev-list"), new ProcessResult(0, "2\n", string.Empty));
+
+        WorktreeCounts counts = await Inspector.CountWithoutLastCommitAsync(Worktree, CancellationToken.None);
+
+        counts.ShouldBe(new WorktreeCounts(DirtyFiles: 1, UnpushedCommits: 2, LastCommitAt: new LastCommit.Unknown()));
+        processes.CapturedRequests.Select(request => request.Arguments[0]).ShouldBe(["status", "rev-list"]);
     }
 
     [Fact]

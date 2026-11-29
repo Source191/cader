@@ -270,7 +270,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         IReadOnlyList<GitWorktreeEntry> entries = await unreadableRepositories.RunAsync<IReadOnlyList<GitWorktreeEntry>>(repository, () => InSlotAsync(slots, () => git.ListWorktreesAsync(repository.Value, cancellationToken), cancellationToken), IsGitFailure, _ => []);
 
         List<FolderPath> paths = [];
-        List<Task<WorktreeRow>> rows = [];
+        List<Task<InspectedRow>> rows = [];
         foreach (GitWorktreeEntry entry in entries.Where(entry => !entry.IsMain))
         {
             if (!FolderPath.TryParse(entry.Path, out FolderPath? path))
@@ -283,11 +283,30 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         }
 
         Task<RepositoryBranches> branches = BranchesAsync(repository, entries, slots, cancellationToken);
+        InspectedRow[] inspected = await Task.WhenAll(rows);
+        RepositoryBranches listed = await branches;
 
-        return new Registrations(paths, await Task.WhenAll(rows), await branches);
+        return new Registrations(paths, await Task.WhenAll(inspected.Select(row => WithLastCommitAsync(row, listed, slots, cancellationToken))), listed);
     }
 
-    private async Task<WorktreeRow> RegisteredRowAsync(FolderPath repository, FolderPath path, GitWorktreeEntry entry, SemaphoreSlim slots, CancellationToken cancellationToken)
+    /// <summary>A row on a branch the listing covers takes that branch's tip time; only a head the listing does not cover (detached, unknown, or the listing failed) asks git for it.</summary>
+    private async Task<WorktreeRow> WithLastCommitAsync(InspectedRow inspected, RepositoryBranches listed, SemaphoreSlim slots, CancellationToken cancellationToken)
+    {
+        WorktreeRow row = inspected.Row;
+        if (!inspected.NeedsLastCommit)
+        {
+            return row;
+        }
+
+        if (row.Head is Head.OnBranch on && listed.Locals.FirstOrDefault(branch => branch.Name == on.Branch) is GitBranch.Local tip)
+        {
+            return row with { LastCommitAt = new LastCommit.Made(tip.TipAt) };
+        }
+
+        return row with { LastCommitAt = await InSlotAsync(slots, () => inspector.LastCommitAsync(row.Path, cancellationToken), cancellationToken) };
+    }
+
+    private async Task<InspectedRow> RegisteredRowAsync(FolderPath repository, FolderPath path, GitWorktreeEntry entry, SemaphoreSlim slots, CancellationToken cancellationToken)
     {
         // The disc decides whether the folder exists; git's prunable says only that its .git file is gone, and such a
         // folder may still hold work, so it is counted like any leftover.
@@ -296,32 +315,37 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
 
         return folderExists && !entry.IsPrunable
             ? await InspectedAsync(repository, path, entry, health, slots, cancellationToken)
-            : new WorktreeRow(repository, path, entry.Head, health, 0, 0, new LastCommit.Unknown(), new WorktreeSession.None(), CountLeftoverFiles(path), OwnerExists: true, FolderExists: folderExists);
+            : new InspectedRow(new WorktreeRow(repository, path, entry.Head, health, 0, 0, new LastCommit.Unknown(), new WorktreeSession.None(), CountLeftoverFiles(path), OwnerExists: true, FolderExists: folderExists), NeedsLastCommit: false);
     }
 
-    private async Task<WorktreeRow> InspectedAsync(FolderPath repository, FolderPath path, GitWorktreeEntry entry, WorktreeHealth health, SemaphoreSlim slots, CancellationToken cancellationToken)
+    /// <summary>A registered worktree's row as far as its own counts go; NeedsLastCommit says its last commit is still to come from the branch listing or git.</summary>
+    private sealed record InspectedRow(WorktreeRow Row, bool NeedsLastCommit);
+
+    private async Task<InspectedRow> InspectedAsync(FolderPath repository, FolderPath path, GitWorktreeEntry entry, WorktreeHealth health, SemaphoreSlim slots, CancellationToken cancellationToken)
     {
         return await unreadableWorktrees.RunAsync(
             path,
             async () =>
             {
-                WorktreeCounts counts = await InSlotAsync(slots, () => inspector.CountAsync(path, cancellationToken), cancellationToken);
+                WorktreeCounts counts = await InSlotAsync(slots, () => inspector.CountWithoutLastCommitAsync(path, cancellationToken), cancellationToken);
 
-                return new WorktreeRow(
-                    repository,
-                    path,
-                    entry.Head,
-                    health,
-                    counts.DirtyFiles,
-                    counts.UnpushedCommits,
-                    counts.LastCommitAt,
-                    new WorktreeSession.None(),
-                    LeftoverFileCount: 0,
-                    OwnerExists: true,
-                    FolderExists: true);
+                return new InspectedRow(
+                    new WorktreeRow(
+                        repository,
+                        path,
+                        entry.Head,
+                        health,
+                        counts.DirtyFiles,
+                        counts.UnpushedCommits,
+                        counts.LastCommitAt,
+                        new WorktreeSession.None(),
+                        LeftoverFileCount: 0,
+                        OwnerExists: true,
+                        FolderExists: true),
+                    NeedsLastCommit: true);
             },
             IsGitFailure,
-            _ => new WorktreeRow(repository, path, entry.Head, health, 0, 0, new LastCommit.Unknown(), new WorktreeSession.None(), 0, OwnerExists: true, FolderExists: true));
+            _ => new InspectedRow(new WorktreeRow(repository, path, entry.Head, health, 0, 0, new LastCommit.Unknown(), new WorktreeSession.None(), 0, OwnerExists: true, FolderExists: true), NeedsLastCommit: false));
     }
 
     private static bool IsGitFailure(Exception exception) => exception is GitException;
