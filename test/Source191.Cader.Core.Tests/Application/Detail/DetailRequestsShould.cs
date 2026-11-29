@@ -46,6 +46,7 @@ public sealed class DetailRequestsShould
         DetailStep.Rest rest = requests.Moved("invoice-pdf").ShouldBeOfType<DetailStep.Rest>();
 
         requests.Accept(first, Content("fix-123")).ShouldBeOfType<DetailAnswer.Dropped>();
+        requests.Ended();
         DetailRequest moved = Started(requests.Rested(rest.Ticket));
         requests.Accept(moved, Content("invoice-pdf")).ShouldBeOfType<DetailAnswer.Show>().Content.Title.ShouldBe("invoice-pdf");
     }
