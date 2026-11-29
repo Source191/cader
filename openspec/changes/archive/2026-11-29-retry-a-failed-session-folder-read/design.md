@@ -28,7 +28,7 @@ The cache entry outlives its window for this purpose: an entry past the window i
 
 ### 4. Overlap with the open stack
 
-`SessionRowEnricher` is changed by #391 (`AskGitAsync`) and #392 (`fewer-background-polls`, the account refresh in `EnrichAsync`), and `IGit` and `GitCli` by #391. This change touches only `LocateAsync`, `AskGitAsync`, `IGit.LocateAsync`, `GitLocation` and `GitCli.LocateAsync`, so it builds after both merge with no other conflict.
+`SessionRowEnricher` is changed by #391 (`AskGitAsync`) and #392 (`fewer-background-polls`, the account refresh in `EnrichAsync`), and `IGit` and `GitCli` by #391. This change touches only `LocateAsync`, `AskGitAsync`, `IGit.LocateAsync`, `GitLocation` and `GitCli.LocateAsync`, so it builds on both with no other conflict.
 
 ## Risks / Trade-offs
 

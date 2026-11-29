@@ -23,7 +23,7 @@ None.
 
 ## Delivery
 
-- **Order:** builds after `lighter-git-reads` (#391) merges, on its single `IGit.LocateAsync`; not part of the stack in `openspec\implementation-plan.md`. It touches `SessionRowEnricher`, which #391 and `fewer-background-polls` (#392) also change, so it starts once both are on `main`.
+- **Order:** step 9a of `openspec\implementation-plan.md`, built on `lighter-git-reads` (#391) and its single `IGit.LocateAsync`. It touches `SessionRowEnricher`, which #391 and `fewer-background-polls` (#392) also change, so it sits above both.
 - **Together:** one pull request.
 
 ## Out of scope
