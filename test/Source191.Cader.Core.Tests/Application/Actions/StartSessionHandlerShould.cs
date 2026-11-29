@@ -39,7 +39,7 @@ public sealed class StartSessionHandlerShould
         get
         {
             InMemoryState store = new();
-            GitCli git = new(processes, "git");
+            GitCli git = new(processes, "git", TimeProvider.System);
             FakeTimeProvider clock = new(Fixtures.Noon);
             LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, new WorktreeIncludeCopier(git), clock, progress, new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
             OpenTabHandler tabs = new(store, new FakeProcessRegistry(), terminal, clock, new TabScripts(Claude, OwnExecutable));

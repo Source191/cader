@@ -18,14 +18,14 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         .WithDirectory(Path.Combine(Root, "Northwind.Billing", ".git", "objects"))
         .WithDirectory(Path.Combine(Root, "Northwind.Notes", "docs"));
 
-    private readonly PullRequestCatalogue catalogue = new(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git"), new FakePullRequests(), new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
+    private readonly PullRequestCatalogue catalogue = new(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git", TimeProvider.System), new FakePullRequests(), new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
 
     private readonly WorktreeInventory inventory;
 
     public WorktreeInventoryRepositoriesShould()
     {
         FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
-        inventory = new WorktreeInventory(new GitCli(processes, "git"), folders, TestSettings.Current(Root), catalogue, new OriginPruner(new GitCli(processes, "git"), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+        inventory = new WorktreeInventory(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
     }
 
     [Fact]

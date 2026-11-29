@@ -15,7 +15,7 @@ public sealed class GitBranchDeletionShould : IDisposable
 {
     private readonly TemporaryGitRoot root = new();
 
-    private static GitCli Git => new(new ProcessRunner(TimeSpan.FromMinutes(1)), "git");
+    private static GitCli Git => new(new ProcessRunner(TimeSpan.FromMinutes(1)), "git", TimeProvider.System);
 
     [Fact]
     public async Task RefuseDashDForAMergedBranchWhoseUpstreamWasPruned()

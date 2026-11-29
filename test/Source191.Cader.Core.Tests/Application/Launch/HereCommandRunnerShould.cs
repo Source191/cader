@@ -26,7 +26,7 @@ public sealed class HereCommandRunnerShould : IDisposable
         get
         {
             ClaudeCli claude = new(processes, Claude);
-            GitCli git = new(processes, "git");
+            GitCli git = new(processes, "git", TimeProvider.System);
             InMemoryState state = new();
             LaunchService launches = new(claude, git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), state, state, new WorktreeIncludeCopier(git), new FakeTimeProvider(Fixtures.Noon), new LaunchProgress(), new Source191.Cader.Application.Diagnostics.DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
 

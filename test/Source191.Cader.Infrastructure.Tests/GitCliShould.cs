@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
@@ -12,14 +13,14 @@ public sealed class GitCliShould
 
     private readonly FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
 
-    private GitCli Git => new(processes, "git");
+    private GitCli Git => new(processes, "git", TimeProvider.System);
 
     private ProcessRequest Only => processes.CapturedRequests.Single();
 
     [Fact]
     public async Task RunTheExecutableItWasGiven()
     {
-        GitCli git = new(processes, @"C:\Program Files\Git\cmd\git.exe");
+        GitCli git = new(processes, @"C:\Program Files\Git\cmd\git.exe", TimeProvider.System);
 
         await git.CurrentBranchAsync(Worktree, CancellationToken.None);
 
@@ -375,6 +376,68 @@ public sealed class GitCliShould
 
         checkout.Message.ShouldContain("Not possible to fast-forward");
         branch.Message.ShouldContain("Not possible to fast-forward");
+    }
+
+    private static bool AsksForTheEmail(ProcessRequest request) => request.Arguments.SequenceEqual(["config", "--get", "user.email"]);
+
+    [Fact]
+    public async Task ReadTheEmailOncePerRepositoryForTenMinutes()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero));
+        GitCli git = new(processes, "git", clock);
+        FolderPath other = FolderPath.From(@"C:\repos\Northwind.Billing");
+
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+        clock.Advance(TimeSpan.FromMinutes(9));
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+        await git.ListBranchesAsync(other, CancellationToken.None);
+
+        processes.CapturedRequests.Count(AsksForTheEmail).ShouldBe(2);
+        processes.CapturedRequests.Where(AsksForTheEmail).Select(request => request.WorkingDirectory).ShouldBe([new WorkingFolder.At(Repository), new WorkingFolder.At(other.Value)]);
+    }
+
+    [Fact]
+    public async Task ReadTheEmailAgainAfterTenMinutes()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero));
+        GitCli git = new(processes, "git", clock);
+
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+        clock.Advance(TimeSpan.FromMinutes(10));
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+
+        processes.CapturedRequests.Count(AsksForTheEmail).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task JudgeBranchesByTheEmailItKeptUntilItReadsItAgain()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero));
+        GitCli git = new(processes, "git", clock);
+        processes.Answer(request => request.Arguments[0] == "for-each-ref", new ProcessResult(0, "refs/remotes/origin/fix-123\0\0\02026-11-29T08:00:00+00:00\0<me@northwind.test>\0\n", string.Empty));
+        processes.Answer(AsksForTheEmail, new ProcessResult(0, "me@northwind.test\n", string.Empty));
+
+        (await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None)).Single().Mine.ShouldBeTrue();
+
+        processes.Answer(AsksForTheEmail, new ProcessResult(0, "someone@northwind.test\n", string.Empty));
+        clock.Advance(TimeSpan.FromMinutes(9));
+        (await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None)).Single().Mine.ShouldBeTrue();
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        (await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None)).Single().Mine.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task NotKeepAFailedEmailRead()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 11, 29, 9, 0, 0, TimeSpan.Zero));
+        GitCli git = new(processes, "git", clock);
+        processes.Answer(AsksForTheEmail, new ProcessResult(1, string.Empty, string.Empty));
+
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+        await git.ListBranchesAsync(FolderPath.From(Repository), CancellationToken.None);
+
+        processes.CapturedRequests.Count(AsksForTheEmail).ShouldBe(2);
     }
 
     [Fact]

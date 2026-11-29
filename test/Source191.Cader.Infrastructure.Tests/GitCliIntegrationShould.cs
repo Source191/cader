@@ -12,7 +12,7 @@ namespace Source191.Cader.Infrastructure.Tests;
 public sealed class GitCliIntegrationShould : IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), "test-git-" + Guid.NewGuid().ToString("N"));
-    private readonly GitCli git = new(new ProcessRunner(TimeSpan.FromMinutes(1)), "git");
+    private readonly GitCli git = new(new ProcessRunner(TimeSpan.FromMinutes(1)), "git", TimeProvider.System);
 
     private string Repository => Path.Combine(root, "Northwind.Orders");
 

@@ -13,7 +13,7 @@ namespace Source191.Cader.Infrastructure.Tests;
 public sealed class WorktreeIncludeCopierShould : IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), "test-include-" + Guid.NewGuid().ToString("N"));
-    private readonly GitCli git = new(new ProcessRunner(TimeSpan.FromMinutes(1)), "git");
+    private readonly GitCli git = new(new ProcessRunner(TimeSpan.FromMinutes(1)), "git", TimeProvider.System);
 
     private string Repository => Path.Combine(root, "Northwind.Orders");
 
@@ -140,7 +140,7 @@ public sealed class WorktreeIncludeCopierShould : IDisposable
     {
         FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Join('\0', listing) + "\0", string.Empty));
 
-        return new WorktreeIncludeCopier(new GitCli(processes, "git"));
+        return new WorktreeIncludeCopier(new GitCli(processes, "git", TimeProvider.System));
     }
 
     private IReadOnlyList<string> FilesOutsideTheWorktree()

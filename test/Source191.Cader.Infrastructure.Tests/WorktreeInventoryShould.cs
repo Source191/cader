@@ -29,10 +29,10 @@ public sealed class WorktreeInventoryShould : IDisposable
     public WorktreeInventoryShould()
     {
         // The origin comes from a fake: a real git still running in the folder in the background would stop Dispose deleting it.
-        catalogue = new PullRequestCatalogue(new GitCli(remotes, "git"), hosts, TimeProvider.System, new RefreshCounts(TimeProvider.System, new DiagnosticLog(TimeProvider.System, [])));
+        catalogue = new PullRequestCatalogue(new GitCli(remotes, "git", TimeProvider.System), hosts, TimeProvider.System, new RefreshCounts(TimeProvider.System, new DiagnosticLog(TimeProvider.System, [])));
     }
 
-    private WorktreeInventory Inventory => new(new GitCli(new ProcessRunner(TimeSpan.FromMinutes(1)), "git"), new Folders(), TestSettings.Current(TestSettings.For([root.Path], root.WorktreeRoot)), catalogue, new OriginPruner(new GitCli(remotes, "git"), TimeProvider.System, new DiagnosticLog(TimeProvider.System, [])), new DiagnosticLog(TimeProvider.System, []));
+    private WorktreeInventory Inventory => new(new GitCli(new ProcessRunner(TimeSpan.FromMinutes(1)), "git", TimeProvider.System), new Folders(), TestSettings.Current(TestSettings.For([root.Path], root.WorktreeRoot)), catalogue, new OriginPruner(new GitCli(remotes, "git", TimeProvider.System), TimeProvider.System, new DiagnosticLog(TimeProvider.System, [])), new DiagnosticLog(TimeProvider.System, []));
 
     [Fact]
     public async Task CarryEachRowsPullRequest()

@@ -40,8 +40,8 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     public WorktreeInventoryBranchesShould()
     {
         FakeProcessRunner origin = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty)).Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "git@github.com:northwind/Northwind.Orders.git\n", string.Empty));
-        catalogue = new(new GitCli(origin, "git"), hosts, new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
-        pruner = new(new GitCli(processes, "git"), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+        catalogue = new(new GitCli(origin, "git", TimeProvider.System), hosts, new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
+        pruner = new(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
         // Recorded as each run starts, on the caller's path, so a prune the scan starts and never awaits is seen as the scan returns.
         processes.WhileRunning = request =>
         {
@@ -54,7 +54,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         };
     }
 
-    private WorktreeInventory Inventory => new(new GitCli(processes, "git"), folders, TestSettings.Current(Root), catalogue, pruner, new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+    private WorktreeInventory Inventory => new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, pruner, new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
 
     [Fact]
     public async Task ListABranchCheckedOutNowhereAsARowOfItsOwnWithNoFolder()

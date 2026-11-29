@@ -92,5 +92,5 @@ public sealed class DetailSourcesShould
 
     private DetailLoader Loader() => Loader(new InMemoryState(), clock);
 
-    private DetailLoader Loader(InMemoryState state, TimeProvider time) => new(new GitCli(processes, "git"), state, new SessionActivity(time), new DiagnosticLog(time, []));
+    private DetailLoader Loader(InMemoryState state, TimeProvider time) => new(new GitCli(processes, "git", TimeProvider.System), state, new SessionActivity(time), new DiagnosticLog(time, []));
 }

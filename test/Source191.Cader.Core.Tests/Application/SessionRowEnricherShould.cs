@@ -28,11 +28,11 @@ public sealed class SessionRowEnricherShould : IDisposable
 
     public SessionRowEnricherShould()
     {
-        catalogue = new PullRequestCatalogue(new GitCli(remotes, "git"), hosts, clock, new RefreshCounts(clock, new DiagnosticLog(clock, [])));
+        catalogue = new PullRequestCatalogue(new GitCli(remotes, "git", TimeProvider.System), hosts, clock, new RefreshCounts(clock, new DiagnosticLog(clock, [])));
         accounts = new AccountCatalogue(new ClaudeCli(logins, @"C:\Users\me\.local\bin\claude.exe"), store, clock);
     }
 
-    private SessionRowEnricher Enricher => new(new GitCli(processes, "git"), folders, store, registry, clock, transcripts, catalogue, accounts);
+    private SessionRowEnricher Enricher => new(new GitCli(processes, "git", TimeProvider.System), folders, store, registry, clock, transcripts, catalogue, accounts);
 
     [Fact]
     public async Task CarryEachRowsPullRequest()

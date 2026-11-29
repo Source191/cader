@@ -31,14 +31,14 @@ public sealed class LaunchServiceShould
     {
         get
         {
-            GitCli git = new(processes, "git");
+            GitCli git = new(processes, "git", TimeProvider.System);
             return new LaunchService(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), store, store, new WorktreeIncludeCopier(git), new FakeTimeProvider(Fixtures.Noon), progress, log);
         }
     }
 
     private LaunchService ServiceWith(FakeWorktreeIncludeCopier copier)
     {
-        GitCli git = new(processes, "git");
+        GitCli git = new(processes, "git", TimeProvider.System);
         return new LaunchService(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), store, store, copier, new FakeTimeProvider(Fixtures.Noon), progress, log);
     }
 
@@ -255,7 +255,7 @@ public sealed class LaunchServiceShould
     [Fact]
     public async Task CarryOnWhenTheRecentRepositoryCannotBeRecorded()
     {
-        GitCli git = new(processes, "git");
+        GitCli git = new(processes, "git", TimeProvider.System);
         LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), new RefusesToRecord(), store, new WorktreeIncludeCopier(git), new FakeTimeProvider(Fixtures.Noon), progress, log);
 
         LaunchOutcome outcome = await service.LaunchAsync(CurrentBranch, CancellationToken.None);

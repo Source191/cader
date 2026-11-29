@@ -13,7 +13,7 @@ public sealed class WorktreeInspectorShould
 
     private readonly FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
 
-    private WorktreeInspector Inspector => new(new GitCli(processes, "git"));
+    private WorktreeInspector Inspector => new(new GitCli(processes, "git", TimeProvider.System));
 
     [Fact]
     public async Task GatherFactsForARegisteredWorktree()

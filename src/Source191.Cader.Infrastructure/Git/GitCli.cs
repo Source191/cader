@@ -11,8 +11,14 @@ namespace Source191.Cader.Adapters.Git;
 /// <see href="https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw">Windows
 /// never resolves a bare name against the current directory</see>.
 /// </summary>
-public sealed class GitCli(IProcessRunner processes, string executable) : IGit
+public sealed class GitCli(IProcessRunner processes, string executable, TimeProvider time) : IGit
 {
+    // An email change is rare and only flips an origin branch's yours-flag, so ten minutes of staleness costs nothing a scan needs.
+    private static readonly TimeSpan EmailKept = TimeSpan.FromMinutes(10);
+
+    private readonly Lock emailsGate = new();
+    private readonly Dictionary<string, (DateTimeOffset ReadAt, string Email)> emails = [];
+
     // Windows' "The directory name is invalid": the working directory given to CreateProcess does not exist
     // (ERROR_DIRECTORY, https://learn.microsoft.com/windows/win32/debug/system-error-codes--0-499-).
     private const int ErrorDirectory = 267;
@@ -51,13 +57,38 @@ public sealed class GitCli(IProcessRunner processes, string executable) : IGit
     public Task FastForwardBranchAsync(FolderPath repository, BranchName branch, RemoteBranch target, CancellationToken cancellationToken) =>
         RunOrThrowAsync(repository.Value, ["fetch", ".", $"{TrackingRef(target)}:refs/heads/{branch.Value}"], cancellationToken);
 
-    /// <summary>The user's email is read and compared here, so it never leaves the adapter; git with none set answers no branch as yours.</summary>
+    /// <summary>The user's email is read and compared here, so it never leaves the adapter; git with none set answers no branch as yours. It is read at most once every ten minutes for a repository.</summary>
     public async Task<IReadOnlyList<GitBranch>> ListBranchesAsync(FolderPath repository, CancellationToken cancellationToken)
     {
         ProcessResult listing = await RunOrThrowAsync(repository.Value, ["for-each-ref", GitBranchListing.Format, "refs/heads", "refs/remotes/origin"], cancellationToken);
-        ProcessResult email = await RunAsync(repository.Value, ["config", "--get", "user.email"], cancellationToken);
 
-        return GitBranchListing.Parse(listing.StandardOutput, email.ExitCode == 0 ? email.StandardOutput.Trim() : string.Empty);
+        return GitBranchListing.Parse(listing.StandardOutput, await UserEmailAsync(repository, cancellationToken));
+    }
+
+    private async Task<string> UserEmailAsync(FolderPath repository, CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = time.GetUtcNow();
+        lock (emailsGate)
+        {
+            if (emails.TryGetValue(repository.Key, out (DateTimeOffset ReadAt, string Email) kept) && now - kept.ReadAt < EmailKept)
+            {
+                return kept.Email;
+            }
+        }
+
+        ProcessResult result = await RunAsync(repository.Value, ["config", "--get", "user.email"], cancellationToken);
+        if (result.ExitCode != 0)
+        {
+            return string.Empty;
+        }
+
+        string email = result.StandardOutput.Trim();
+        lock (emailsGate)
+        {
+            emails[repository.Key] = (now, email);
+        }
+
+        return email;
     }
 
     public async Task<IReadOnlyList<GitWorktreeEntry>> ListWorktreesAsync(string repository, CancellationToken cancellationToken)
