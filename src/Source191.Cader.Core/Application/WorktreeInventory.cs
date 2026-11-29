@@ -97,7 +97,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         // Never awaited: the rows show what the catalogue already holds, and the next rescan picks up what lands.
         _ = pullRequests.RefreshStaleAsync(BranchesOf([.. rows, .. originCandidates]));
 
-        IReadOnlyList<WorktreeRow> shown = await ShownAsync(rows, originCandidates, upstreams, sessions, cancellationToken);
+        IReadOnlyList<WorktreeRow> shown = await ShownAsync(rows, originCandidates, upstreams, sessions, slots, cancellationToken);
 
         // Never awaited: only the prune reaches origin, and the next rescan stops listing what it removed.
         _ = pruner.PruneDueAsync(shown.Where(row => row.Health.Kind is WorktreeHealthKind.Origin).Select(row => row.Repository));
@@ -164,26 +164,15 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// The rows with their sessions, pull requests and branch flags, then each origin candidate whose landed lookup flags
     /// it left behind or closed; one still looking, or flagged nothing, waits for a later scan.
     /// </summary>
-    private async Task<IReadOnlyList<WorktreeRow>> ShownAsync(IReadOnlyList<WorktreeRow> rows, IReadOnlyList<WorktreeRow> originCandidates, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, IReadOnlyList<Session> sessions, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<WorktreeRow>> ShownAsync(List<WorktreeRow> rows,IReadOnlyList<WorktreeRow> originCandidates, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, IReadOnlyList<Session> sessions, ReadSlots slots, CancellationToken cancellationToken)
     {
-        List<WorktreeRow> shown = [];
-        foreach (WorktreeRow row in rows)
-        {
-            // A branch row's path is its repository, so a session in the main checkout is not the branch's.
-            WorktreeRow withSession = row.Placement is Placement.NoFolder ? row : row with { Session = LiveSessionIn(row.Path, sessions) };
-            shown.Add(await FlaggedAsync(WithPullRequest(withSession), upstreams, cancellationToken));
-        }
+        // A branch row's path is its repository, so a session in the main checkout is not the branch's.
+        IEnumerable<WorktreeRow> withSessions = rows.Select(row => row.Placement is Placement.NoFolder ? row : row with { Session = LiveSessionIn(row.Path, sessions) });
 
-        foreach (WorktreeRow candidate in originCandidates)
-        {
-            WorktreeRow flagged = await FlaggedAsync(WithPullRequest(candidate), upstreams, cancellationToken);
-            if (flagged.Flag is BranchFlagKind.LeftBehind or BranchFlagKind.Closed)
-            {
-                shown.Add(flagged);
-            }
-        }
+        // Every row is checked at once, each count in a slot, and the rows keep their order whichever answers first.
+        WorktreeRow[] flagged = await Task.WhenAll(withSessions.Concat(originCandidates).Select(row => FlaggedAsync(WithPullRequest(row), upstreams, slots, cancellationToken)));
 
-        return shown;
+        return [.. flagged.Take(rows.Count), .. flagged.Skip(rows.Count).Where(candidate => candidate.Flag is BranchFlagKind.LeftBehind or BranchFlagKind.Closed)];
     }
 
     /// <summary>
@@ -191,14 +180,14 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// merged with a recorded head. A branch row's commits at risk are none only when that count is exactly zero: they are
     /// inside what merged. A count git could not make leaves them as they were.
     /// </summary>
-    private async Task<WorktreeRow> FlaggedAsync(WorktreeRow row, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, CancellationToken cancellationToken)
+    private async Task<WorktreeRow> FlaggedAsync(WorktreeRow row, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, ReadSlots slots, CancellationToken cancellationToken)
     {
         if (row.Head is not Head.OnBranch on)
         {
             return row;
         }
 
-        int? after = BranchFlags.TryMergedHead(row.PullRequest, out CommitId? head) ? await git.CountCommitsAfterAsync(row.Repository, RevisionOf(row, on.Branch), head, cancellationToken) : null;
+        int? after = BranchFlags.TryMergedHead(row.PullRequest, out CommitId? head) ? await slots.InSlotAsync(() => git.CountCommitsAfterAsync(row.Repository, RevisionOf(row, on.Branch), head, cancellationToken), cancellationToken) : null;
         Upstream upstream = upstreams.GetValueOrDefault((row.Repository, on.Branch), new Upstream.None());
 
         return row with
