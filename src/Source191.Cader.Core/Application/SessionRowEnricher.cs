@@ -7,12 +7,15 @@ using System.Diagnostics;
 namespace Source191.Cader.Application;
 
 /// <summary>
-/// Turns listed sessions into table rows by asking git about each working directory (cached, because that is
-/// three processes per directory) and checking for live tabs. A directory that no longer exists is never asked of git.
+/// Turns listed sessions into table rows by asking git about each working directory, up to eight at once (cached,
+/// because that is two processes per directory), and checking for live tabs. A directory that no longer exists is never asked of git.
 /// </summary>
 public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry tabs, IProcessRegistry processes, TimeProvider clock, ITranscripts transcripts, PullRequestCatalogue pullRequests, AccountCatalogue accounts)
 {
     private static readonly TimeSpan CacheWindow = TimeSpan.FromSeconds(30);
+
+    // As many folders located at once as the worktrees scan runs git reads.
+    private const int LocateSlots = 8;
 
     // Refreshes can overlap (the timer and the refresh after an action), so the cache must take concurrent writes.
     private readonly ConcurrentDictionary<FolderPath, (DateTimeOffset CachedAt, Located Located)> locations = new();
@@ -21,12 +24,13 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
     {
         IReadOnlyDictionary<SessionId, TabColour> liveTabs = await LiveTabsAsync();
         IReadOnlyList<ProcessFacts> processTable = processes.Snapshot();
+        IReadOnlyDictionary<FolderPath, Located> locatedFolders = await LocateEachAsync(sessions, cancellationToken);
 
         List<SessionRow> rows = [];
         List<(FolderPath Checkout, BranchName Branch)> branches = [];
         foreach (Session session in sessions)
         {
-            Located located = await LocateAsync(session.WorkingDirectory, cancellationToken);
+            Located located = locatedFolders[session.WorkingDirectory];
             LiveTab tab = liveTabs.TryGetValue(session.SessionId, out TabColour? colour) ? new LiveTab.Open(colour) : new LiveTab.None();
             SessionRow row = new(session, located.Location, located.Head, tab, transcripts.HasMessages(session.SessionId))
             {
@@ -93,6 +97,16 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
         }
 
         return colours;
+    }
+
+    /// <summary>Each distinct session folder located through a pool of eight, so two sessions in one folder share one read and no folder waits on another but for a slot.</summary>
+    private async Task<IReadOnlyDictionary<FolderPath, Located>> LocateEachAsync(IReadOnlyList<Session> sessions, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<FolderPath> directories = [.. sessions.Select(session => session.WorkingDirectory).Distinct()];
+        using ReadSlots slots = new(LocateSlots);
+        Located[] located = await Task.WhenAll(directories.Select(directory => slots.InSlotAsync(() => LocateAsync(directory, cancellationToken), cancellationToken)));
+
+        return directories.Zip(located).ToDictionary(pair => pair.First, pair => pair.Second);
     }
 
     private async Task<Located> LocateAsync(FolderPath directory, CancellationToken cancellationToken)
