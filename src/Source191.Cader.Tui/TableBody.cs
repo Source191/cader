@@ -77,7 +77,7 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
         detail = DetailReader<TRow>.For(definition.Detail, table, app, context.Diagnostics, context.Heartbeat, host);
 
         // In the middle of the table, whatever the pane under it takes, so the spinner never lands in the pane.
-        waiting = new WaitingIndicator(definition.WaitingText(initial)) { Y =Pos.Func(_ => table.Frame.Y + (table.Frame.Height / 2), table) };
+        waiting = new WaitingIndicator(definition.WaitingText(initial)) { Y = Pos.Func(_ => table.Frame.Y + (table.Frame.Height / 2), table) };
 
         View.Add(table, waiting, toolTips.Anchor);
         foreach (View part in detail.Views)

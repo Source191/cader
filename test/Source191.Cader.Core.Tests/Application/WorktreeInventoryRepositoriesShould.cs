@@ -249,7 +249,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         (everything[^1].Read, everything[^1].ToRead).ShouldBe((2, 2));
     }
 
-    private const string BillingBranch =@"C:\Users\me\source\repos\Northwind.Billing\spike-invoices";
+    private const string BillingBranch = @"C:\Users\me\source\repos\Northwind.Billing\spike-invoices";
     private const string OrdersBranch = @"C:\Users\me\source\repos\Northwind.Orders\spike-refunds";
 
     /// <summary>A report's counts and its rows, a branch row named by its repository and branch.</summary>
