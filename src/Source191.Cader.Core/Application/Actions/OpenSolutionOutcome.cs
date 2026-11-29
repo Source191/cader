@@ -3,7 +3,7 @@ using Source191.Cader.Application.Effects;
 namespace Source191.Cader.Application.Actions;
 
 /// <summary>What the solution key did.</summary>
-public abstract record OpenSolutionOutcome : Outcome
+public closed record OpenSolutionOutcome : Outcome
 {
     /// <summary>The solution was handed to Windows to open with its default application.</summary>
     public sealed record Opened(string FileName) : OpenSolutionOutcome;
