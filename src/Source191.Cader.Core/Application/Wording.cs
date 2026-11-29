@@ -618,7 +618,7 @@ public static partial class Wording
             StatusMessage.UpdateCheckOff => "The update check is off, or this is a development build; nothing to update to.",
             StatusMessage.Kept => "Kept.",
             StatusMessage.NothingToResume => "Nothing to resume.",
-        StatusMessage.NoSessionNeedsInput => "No session needs input.",
+            StatusMessage.NoSessionNeedsInput => "No session needs input.",
             StatusMessage.NoDialogFor missing => $"No dialog is defined for {missing.EffectName}.",
             StatusMessage.Working working => Working(working.Effect),
             StatusMessage.StillRunning still => $"Still running: {Working(still.Effect)}",

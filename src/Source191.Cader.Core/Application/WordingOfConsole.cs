@@ -9,7 +9,8 @@ public static partial class Wording
     private const int BarStart = 1;
     private const int BarGap = 2;
 
-    private static readonly string[] SecondBarRowForSessions = ["c", "f", "s", "p", "/", "?", "!", "q"];
+    private static readonly string[] SecondBarRowForWorktrees = ["c", "f", "s", "p", "/", "?", "!", "q"];
+    private static readonly string[] SecondBarRowForSessions = ["w", .. SecondBarRowForWorktrees];
     private static readonly string[] SecondBarRowForConfig = ["c", "f", "d", "/", "?", "!", "q"];
     private static readonly string[] FirstBarRowForWorktrees = ["d", "D", "P", "n", "o", "enter"];
 
@@ -109,7 +110,7 @@ public static partial class Wording
     {
         IReadOnlyList<string> first = [.. FirstBarRowForWorktrees, .. updateKnown ? ["U"] : Array.Empty<string>()];
 
-        return new KeyBar(Placed(WorktreesKeys, first, []), Placed(WorktreesKeys, SecondBarRowForSessions, []));
+        return new KeyBar(Placed(WorktreesKeys, first, []), Placed(WorktreesKeys, SecondBarRowForWorktrees, []));
     }
 
     private static string CountedState(DisplayStateKind kind, List<SessionRow> rows) => kind switch

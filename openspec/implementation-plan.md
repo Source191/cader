@@ -23,7 +23,7 @@ The fifteen open OpenSpec changes are built as one stack of pull requests, botto
 
 - [x] **Step 5:** `lighter-git-reads`. Sonnet 5.5, medium.
 - [x] **Step 6:** `fewer-background-polls`. Sonnet 5.5, medium.
-- [ ] **Step 7:** `jump-to-waiting-session`. Sonnet 5.5, medium.
+- [x] **Step 7:** `jump-to-waiting-session`. Sonnet 5.5, medium.
 - [ ] **Step 8:** `name-ui-stalls`. Opus 5.5, medium.
 - [ ] **Step 9:** `pull-requests-per-repository`. Opus 5.5, medium.
 - [ ] **Checkpoint B:** the owner runs step 9's build for an hour with the diagnostic log on and compares it with the hour measured on 21 November 2026 (worktrees scan, sessions enrichment, pull-request refresh, git, `az` and `claude` runs, stalls), then decides whether steps 10 to 12 go ahead as written, cut back or dropped.

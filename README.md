@@ -21,7 +21,7 @@ Five Claude Code sessions. A dozen terminal tabs. One of them finished ten minut
 - **See every session at once:** grouped by repository, with its state and pull request, on GitHub or Azure DevOps, whether it was started here or not.
 - **Start each in a fresh worktree:** sessions never trip over each other's changes.
 - **One coloured tab per session:** Enter opens it, or switches to it when it is open.
-- **Hear when one needs you:** the bell rings and its row turns amber.
+- **Hear when one needs you:** the bell rings and its row turns amber; `w` selects it, and Enter opens it.
 - **Close the terminal, keep the sessions:** they run under Claude Code's own supervisor, so they carry on with no terminal showing them, are still listed after a reboot and resume with one key.
 
 ## Why I built it
