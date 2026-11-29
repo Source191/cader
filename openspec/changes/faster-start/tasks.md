@@ -6,19 +6,21 @@ Each task is red, green, refactor, with a commit per step. State facts use `InMe
 
 ## 1. Remembered version
 
-- [ ] 1.1 `JsonFileStoreShould.RoundTripTheClaudeVersionRecord` and `ReadAVersionRecordMissingAValueAsCorrupt`: the record (length, last write time, version), `Ports\IClaudeVersionRecords`, and `InMemoryState` answering it. Commit.
-- [ ] 1.2 `ClaudeVersionMemoryShould.AnswerTheRememberedVersionForAnUnchangedExecutable`, `AnswerBeingReadForAChangedOne` and `RememberAVersionOnceRead`, over a fake file stamp and a scripted `IClaudeCli`. Commit.
+- [ ] 1.1 `JsonFileStoreShould.RoundTripTheClaudeVersionRecord` and `ReadAVersionRecordMissingAValueAsCorrupt`: the record (`Ports\ClaudeVersionRecord` over `Ports\FileStamp`: length, last write time, version), `Ports\IClaudeVersionRecords`, and `InMemoryState` answering it. Commit.
+- [ ] 1.2 `FoldersShould.StampAFileWithItsLengthAndLastWriteTime` and `StampNoMissingFile`: `IFolders.TryStampOf`, and `FakeFolders` stamping a file it is given. Commit.
+- [ ] 1.3 `ClaudeVersionMemoryShould.AnswerTheRememberedVersionForAnUnchangedExecutable`, `AnswerBeingReadForAChangedOne` and `RememberAVersionOnceRead`, over `FakeFolders` and `ClaudeCli` on a `FakeProcessRunner`. Commit.
 
 ## 2. Header and start record
 
-- [ ] 2.1 `HeaderSettingsRowShould.ShowTheVersionAsBeingRead` and `ShowTheVersionOnceKnown`, and the words in `Wording` with a `WordingShould` fact. Commit.
-- [ ] 2.2 `ClaudeVersionWatchShould.AnswerBeingReadUntilTheVersionArrives`, `AnswerTheVersionOnceItArrives` (after more than five seconds), `AnswerUnknownWhenTheReadFails`, `JudgeItAgainstTheMinimum` and `WaitAtMostTheStartUpTime` (`FakeTimeProvider`): `Application\ClaudeVersionWatch` (design 2). Commit.
-- [ ] 2.3 `StartedShould.RecordTheRememberedVersionAtOnce` and `RecordUnknownAfterFiveSecondsWithoutAnAnswer` (or the decision class the composition uses): `Started` is recorded once, with the remembered version, the version read within five seconds, or unknown. Commit.
+- [ ] 2.1 `ClaudeVersionWatchShould.AnswerBeingReadUntilTheVersionArrives`, `AnswerTheVersionOnceItArrives` (after more than five seconds), `AnswerUnknownWhenTheReadFails`, `JudgeItAgainstTheMinimum` and `WaitAtMostTheStartUpTime` (`FakeTimeProvider`): `Application\ClaudeVersionWatch` and `ClaudeCodeVersion.BeingRead` (design 2). Commit.
+- [ ] 2.2 `HeaderSettingsRowShould.ShowTheVersionAsBeingRead` and `ShowTheVersionOnceKnown`, and the words in `Wording` with a `WordingOfScreensShould` fact (where the settings row's facts are). Commit.
+- [ ] 2.3 `StartFactsShould.RecordTheRememberedVersionAtOnce`, `RecordUnknownAfterFiveSecondsWithoutAnAnswer` and `AnswerNoVersionUntilRecorded`: `Application\Diagnostics\StartFacts` records `Started` once, with the remembered version, the version read within five seconds, or unknown; `ProblemReports` reads its current facts. Commit.
 
 ## 3. First listing early
 
 - [ ] 3.1 `LatestSessionsShould.ShareAListingStartedFirstWithTheFirstLoad` and `StartNoSecondListingForTheFirstLoad`. Commit.
-- [ ] 3.2 `ConsoleComposition` starts the first listing after `LaunchParts`, starts `VersionAsync` with no five-second cancellation, no longer awaits it, and hands the header the `ClaudeVersionWatch`. The owner checks by hand in a scratch build started from a clean environment that the screen appears before `claude --version` returns on a first start and with the version at once on the second (the implementation plan, step 14); the agent verifies with the headless smoke check (`dotnet run -- smoke <exe> <worktree-folder>` from `tools\HeadlessTerminal`, exit 0). Commit.
+- [ ] 3.2 `ConsoleComposition` recalls the version, starts the first listing, no longer awaits the version, records the start facts in the background and hands the header the `ClaudeVersionWatch`; the refresh ticker redraws the frame when the Claude version changes (`ScreenContext.ClaudeVersion`). Commit.
+- [ ] 3.3 The owner checks by hand in a scratch build started from a clean environment that the screen appears before `claude --version` returns on a first start and with the version at once on the second (the implementation plan, step 14). The headless smoke check is not run locally (it stops for environmental reasons; the stack brief).
 
 ## 4. Release
 
