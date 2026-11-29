@@ -22,7 +22,7 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
 
     public async Task<IReadOnlyList<SessionRow>> EnrichAsync(IReadOnlyList<Session> sessions, CancellationToken cancellationToken)
     {
-        IReadOnlyDictionary<SessionId, TabColour> liveTabs = await LiveTabsAsync();
+        IReadOnlyDictionary<SessionId, TabColour> liveTabs = await LiveTabsAsync(sessions);
         IReadOnlyList<ProcessFacts> processTable = processes.Snapshot();
         IReadOnlyDictionary<FolderPath, Located> locatedFolders = await LocateEachAsync(sessions, cancellationToken);
 
@@ -77,22 +77,32 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
     private SessionMemory MemoryUnder(int root, IReadOnlyList<ProcessFacts> processTable) =>
         ProcessTree.Under(root, processTable, processes.UsageOf) is ProcessTreeLookup.Found found ? new SessionMemory.Measured(found.Tree.Total) : new SessionMemory.NothingToMeasure();
 
-    /// <summary>Each session with a live session tab and that tab's colour; stale registrations are removed on the way.</summary>
-    private async Task<IReadOnlyDictionary<SessionId, TabColour>> LiveTabsAsync()
+    /// <summary>
+    /// Each listed session with a live session tab and that tab's colour, a tab still owned by the session's job included;
+    /// on the way, stale registrations are removed and claimed job-owned ones are handed to their listed sessions.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<SessionId, TabColour>> LiveTabsAsync(IReadOnlyList<Session> sessions)
     {
         IReadOnlyList<TabRegistration> all = await tabs.ReadTabsAsync();
-        IReadOnlyList<TabRegistration> live = new TabRegistrations(all).Live(clock.GetUtcNow(), processes);
-        foreach (TabRegistration stale in all.Except(live))
+        IReadOnlyList<TabRegistration> current = new TabRegistrations(all).Live(clock.GetUtcNow(), processes);
+        foreach (TabRegistration stale in all.Except(current))
         {
             await tabs.RemoveTabAsync(stale.Id);
         }
 
-        Dictionary<SessionId, TabColour> colours = [];
-        foreach (TabRegistration registration in live)
+        TabRegistrations live = new(current);
+
+        foreach (TabRegistration handed in live.HandedOver(sessions))
         {
-            if (registration.Owner is TabOwner.ForSession owner)
+            await tabs.WriteTabAsync(handed);
+        }
+
+        Dictionary<SessionId, TabColour> colours = [];
+        foreach (Session session in sessions)
+        {
+            if (live.For(session) is [TabRegistration first, ..])
             {
-                colours.TryAdd(owner.Id, registration.Colour);
+                colours.TryAdd(session.SessionId, first.Colour);
             }
         }
 
