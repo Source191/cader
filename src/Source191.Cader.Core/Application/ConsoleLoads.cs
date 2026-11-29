@@ -27,7 +27,8 @@ public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enr
     {
         IReadOnlyList<Session> listed = await sessions.SessionsAsync(cancellationToken);
 
-        WorktreeRowsLoaded loaded = new(await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => inventory.ScanAsync(listed, cancellationToken)));
+        IReadOnlyList<WorktreeRow> scanned = await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => inventory.ScanAsync(cancellationToken));
+        WorktreeRowsLoaded loaded = new(WorktreeInventory.WithSessions(scanned, listed));
         FollowChanges();
 
         return loaded;

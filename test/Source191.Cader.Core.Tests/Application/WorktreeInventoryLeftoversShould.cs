@@ -39,7 +39,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
 
         processes.Answer(request => request.Arguments.Contains("rev-list"), new ProcessResult(0, "0\n", string.Empty));
 
-        await Inventory.ScanAsync([], CancellationToken.None);
+        await Inventory.ScanAsync(CancellationToken.None);
 
         processes.CapturedRequests.Where(request => request.WorkingDirectory == new WorkingFolder.At(worktree)).Select(request => request.Arguments[0]).ShouldBe(["status", "rev-list", "log"], ignoreOrder: true);
         processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("merge-base") || request.Arguments.Contains("symbolic-ref"));
@@ -54,8 +54,8 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
 
         WorktreeInventory inventory = Inventory;
 
-        await inventory.ScanAsync([], CancellationToken.None);
-        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync([], CancellationToken.None);
+        await inventory.ScanAsync(CancellationToken.None);
+        IReadOnlyList<WorktreeRow> second = await inventory.ScanAsync(CancellationToken.None);
 
         second.Single().Health.Kind.ShouldBe(WorktreeHealthKind.Orphan);
         Failed failed = log.Snapshot().Single().Event.ShouldBeOfType<Failed>();
@@ -69,7 +69,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string orphan = Path.Combine(Repository, ".claude", "worktrees", "fix-service-tests");
         folders.WithFile(Path.Combine(orphan, "Program.cs")).WithFile(Path.Combine(orphan, "src", "Tests.cs"));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Path.Value.ShouldBe(orphan);
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Orphan);
@@ -84,7 +84,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string orphan = Path.Combine(Repository, ".claude", "worktrees", "fix-service-tests");
         folders.WithFile(Path.Combine(orphan, "Program.cs")).WithFile(Path.Combine(orphan, ".git"), "gitdir: C:/gone");
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Broken);
         row.LeftoverFileCount.ShouldBe(1, "the .git pointer file does not count");
@@ -97,7 +97,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         folders.WithFile(Path.Combine(orphan, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/fix-service-tests\n")
             .WithDirectory(Path.Combine(Repository, ".git", "worktrees", "fix-service-tests"));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Orphan, new HealthReason.UnderClaudeWorktrees()), "an orphan never names an owner, so it is never elsewhere");
     }
@@ -107,7 +107,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     {
         folders.WithDirectory(Path.Combine(Root, "Northwind.Orders.worktrees")).WithDirectory(Path.Combine(Root, "just-a-folder"));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.FolderName.ShouldBe("Northwind.Orders.worktrees");
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Empty);
@@ -120,7 +120,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string sibling = Path.Combine(Root, "Northwind.Orders-republish");
         folders.WithFile(Path.Combine(sibling, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/republish\n").WithFile(Path.Combine(sibling, "notes.txt"));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Path.Value.ShouldBe(sibling);
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Broken);
@@ -137,7 +137,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
             .WithDirectory(@"D:\other\Northwind.Ledger\.git\worktrees\fix")
             .WithFile(Path.Combine(worktree, "notes.txt"));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Elsewhere);
         row.Health.Reason.ShouldBe(new HealthReason.RepositoryOutsideRoots(FolderPath.From(@"D:\other\Northwind.Ledger")));
@@ -151,7 +151,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string worktree = Path.Combine(WorktreeRoot, "Northwind.Orders-republish");
         folders.WithFile(Path.Combine(worktree, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/republish\n");
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Path.Value.ShouldBe(worktree);
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Broken);
@@ -164,7 +164,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string folder = Path.Combine(WorktreeRoot, "Northwind.Orders-fix-123");
         folders.WithDirectory(folder);
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Path.Value.ShouldBe(folder);
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Empty);
@@ -178,7 +178,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     {
         folders.WithFile(Path.Combine(WorktreeRoot, "Northwind.Notes", "notes.txt"));
 
-        (await Inventory.ScanAsync([], CancellationToken.None)).ShouldBeEmpty();
+        (await Inventory.ScanAsync(CancellationToken.None)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         folders.WithDirectory(folder);
         processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree C:/Users/me/source/worktrees/Northwind.Orders-fix-123\nHEAD b\nbranch refs/heads/fix-123\nprunable gitdir file points to non-existent location\n", string.Empty));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Broken);
         row.Health.Reason.ShouldBe(new HealthReason.GitFileGone());
@@ -201,7 +201,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         folders.WithDirectory(Path.Combine(Root, "Northwind.Billing"));
         WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(TestSettings.For([Root], worktreeRoot: Root)), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), log), log);
 
-        (await inventory.ScanAsync([], CancellationToken.None)).ShouldBeEmpty();
+        (await inventory.ScanAsync(CancellationToken.None)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         folders.WithFile(Path.Combine(sibling, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/republish\n");
         WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(TestSettings.For([Root], worktreeRoot: Root)), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), log), log);
 
-        (await inventory.ScanAsync([], CancellationToken.None)).Select(row => row.Path.Value).ShouldBe([sibling]);
+        (await inventory.ScanAsync(CancellationToken.None)).Select(row => row.Path.Value).ShouldBe([sibling]);
     }
 
     [Fact]
@@ -225,7 +225,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
 
         await settings.UpdateAsync(_ => TestSettings.For(Root, Work));
 
-        (await inventory.ScanAsync([], CancellationToken.None)).Select(row => row.Path.Value).ShouldBe([sibling]);
+        (await inventory.ScanAsync(CancellationToken.None)).Select(row => row.Path.Value).ShouldBe([sibling]);
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     {
         folders.WithDirectory(Path.Combine(Root, "Northwind.Ledger.worktrees")).WithDirectory(Path.Combine(Root, "Northwind.Billing.worktrees"));
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync([], CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
 
         rows.Select(row => row.FolderName).ShouldBe(["Northwind.Billing.worktrees", "Northwind.Ledger.worktrees"]);
     }
@@ -243,7 +243,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     {
         folders.WithDirectory(Path.Combine(WorktreeRoot, "Northwind.Orders-zeta")).WithDirectory(Path.Combine(WorktreeRoot, "Northwind.Orders-alpha"));
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync([], CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
 
         rows.Select(row => row.FolderName).ShouldBe(["Northwind.Orders-alpha", "Northwind.Orders-zeta"]);
     }
@@ -255,7 +255,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         folders.WithDirectory(worktree);
         processes.Answer(request => request.Arguments.Contains("--porcelain") && request.Arguments[0] == "worktree", new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree C:/Users/me/source/repos/Northwind.Orders/.claude/worktrees/fix-123\nHEAD b\nbranch refs/heads/fix-123\n", string.Empty));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Path.Value.ShouldBe(worktree);
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Ok);
@@ -267,7 +267,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string orphans = Path.Combine(Repository, ".claude", "worktrees");
         folders.WithFile(Path.Combine(orphans, "fix-b", "Program.cs")).WithFile(Path.Combine(orphans, "fix-a", "Program.cs"));
 
-        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync([], CancellationToken.None);
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(CancellationToken.None);
 
         rows.Select(row => row.FolderName).ShouldBe(["fix-a", "fix-b"]);
     }
@@ -283,7 +283,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         using PullRequestCatalogue lookups = new(new GitCli(origin, "git", TimeProvider.System), hosts, clock, new RefreshCounts(clock, log));
         WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), lookups, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), clock, log), log);
 
-        await inventory.ScanAsync([], CancellationToken.None);
+        await inventory.ScanAsync(CancellationToken.None);
         await hosts.WhenCalledAsync(1).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         hosts.Listings.ShouldBe([(new RemoteRepository.GitHub("northwind", "Northwind.Orders"), FolderPath.From(Root).Combine("Northwind.Orders"))]);
@@ -299,7 +299,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         processes.Answer(request => request.Arguments[0] == "rev-list", new ProcessResult(0, "3\n", string.Empty));
         processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, "2026-10-20T09:00:00+00:00\n", string.Empty));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Ok);
         row.DirtyFiles.ShouldBe(2);
@@ -317,7 +317,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         AnswerListingWithOneWorktree();
         processes.Answer(request => request.Arguments[0] == "status", new ProcessResult(128, string.Empty, "fatal: not a git repository"));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Ok);
         row.DirtyFiles.ShouldBe(0);
@@ -333,7 +333,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string worktree = Path.Combine(Root, "Northwind.Orders-fix-123");
         AnswerListingWithOneWorktree();
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Broken, new HealthReason.FolderGone()));
         row.FolderExists.ShouldBeFalse();
@@ -348,7 +348,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         folders.WithFile(Path.Combine(worktree, "Program.cs"));
         processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree C:/Users/me/source/repos/Northwind.Orders-fix-123\nHEAD b\nbranch refs/heads/fix-123\nprunable gitdir file points to non-existent location\n", string.Empty));
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Broken, new HealthReason.GitFileGone()));
         row.LeftoverFileCount.ShouldBe(1);
@@ -362,7 +362,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     {
         processes.Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree relative/Northwind.Orders-fix-123\nHEAD b\nbranch refs/heads/fix-123\n", string.Empty));
 
-        (await Inventory.ScanAsync([], CancellationToken.None)).ShouldBeEmpty();
+        (await Inventory.ScanAsync(CancellationToken.None)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -371,7 +371,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string folder = Path.Combine(WorktreeRoot, "Northwind.Orders-garbled");
         folders.WithFile(Path.Combine(folder, ".git"), "not a pointer\n");
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Broken, new HealthReason.RegistrationGone()));
         row.Repository.Value.ShouldBe(WorktreeRoot);
@@ -384,7 +384,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         string sibling = Path.Combine(Root, "Northwind.Orders-republish");
         folders.WithFile(Path.Combine(sibling, ".git"), "gitdir: C:/gone/Northwind.Orders\n");
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Broken);
         row.Repository.Value.ShouldBe(Root);
@@ -398,7 +398,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         folders.WithFile(Path.Combine(worktree, ".git"), "gitdir: ../../../../../other/Northwind.Ledger/.git/worktrees/fix\n")
             .WithDirectory(@"C:\other\Northwind.Ledger\.git\worktrees\fix");
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Health.Kind.ShouldBe(WorktreeHealthKind.Elsewhere);
         row.Repository.Value.ShouldBe(@"C:\other\Northwind.Ledger");
@@ -413,7 +413,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         processes.Answer(request => IsListingOf(request, Billing), new ProcessResult(0, Listing(Billing, worktree), string.Empty));
         AnswerCounts(dirty: " M Program.cs\n", unpushed: "3\n");
 
-        WorktreeRow row = (await Inventory.ScanAsync([], CancellationToken.None)).Single();
+        WorktreeRow row = (await Inventory.ScanAsync(CancellationToken.None)).Single();
 
         row.Path.Value.ShouldBe(worktree);
         row.Repository.Value.ShouldBe(Billing);
@@ -434,7 +434,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         HeldRuns runs = new(IsListing);
         runs.Attach(processes);
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(CancellationToken.None);
         try
         {
             runs.CountStarted(IsListing).ShouldBe(2, "both repositories are listed at once");
@@ -466,7 +466,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         HeldRuns runs = new(IsStatus);
         runs.Attach(processes);
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(CancellationToken.None);
         try
         {
             await runs.WhenStarted(IsStatus, 3).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -486,7 +486,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         HeldRuns runs = new(IsListing);
         runs.Attach(processes);
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(CancellationToken.None);
         try
         {
             runs.CountStarted(IsListing).ShouldBe(8);
@@ -507,7 +507,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         runs.Attach(processes);
         using CancellationTokenSource cancellation = new();
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], cancellation.Token);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(cancellation.Token);
         try
         {
             runs.CountStarted(IsListing).ShouldBe(8);
@@ -543,7 +543,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         HeldRuns runs = new(IsListing);
         runs.Attach(processes);
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(CancellationToken.None);
         try
         {
             await runs.WhenStarted(IsListing, 2).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -576,7 +576,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         runs.Attach(processes);
         using CancellationTokenSource cancellation = new();
 
-        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], cancellation.Token);
+        Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync(cancellation.Token);
         int startedBeforeCancelling;
         try
         {

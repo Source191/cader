@@ -40,7 +40,8 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// <summary>The repositories under the roots that the latest scan found, in name order; none before the first scan.</summary>
     public IReadOnlyList<FolderPath> Repositories => latestRepositories.Value;
 
-    public async Task<IReadOnlyList<WorktreeRow>> ScanAsync(IReadOnlyList<Session> sessions, CancellationToken cancellationToken)
+    /// <summary>The rows as git and the disc give them, each with no session; <see cref="WithSessions"/> marks the sessions once a listing has arrived, so no git read waits for one.</summary>
+    public async Task<IReadOnlyList<WorktreeRow>> ScanAsync(CancellationToken cancellationToken)
     {
         Settings snapshot = settings.Value;
         List<WorktreeRow> rows = [];
@@ -97,7 +98,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         // Never awaited: the rows show what the catalogue already holds, and the next rescan picks up what lands.
         _ = pullRequests.RefreshStaleAsync(BranchesOf([.. rows, .. originCandidates]));
 
-        IReadOnlyList<WorktreeRow> shown = await ShownAsync(rows, originCandidates, upstreams, sessions, slots, cancellationToken);
+        IReadOnlyList<WorktreeRow> shown = await ShownAsync(rows, originCandidates, upstreams, slots, cancellationToken);
 
         // Never awaited: only the prune reaches origin, and the next rescan stops listing what it removed.
         _ = pruner.PruneDueAsync(shown.Where(row => row.Health.Kind is WorktreeHealthKind.Origin).Select(row => row.Repository));
@@ -160,17 +161,19 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     private WorktreeRow EmptyLeftover(FolderPath root, FolderPath folder) =>
         Leftover(root, folder, new WorktreeObservation.Unregistered(new GitPointer.NoGitFile(), UnregisteredFolder.EmptyLeftover), ownerExists: false);
 
-    /// <summary>
-    /// The rows with their sessions, pull requests and branch flags, then each origin candidate whose landed lookup flags
-    /// it left behind or closed; one still looking, or flagged nothing, waits for a later scan.
-    /// </summary>
-    private async Task<IReadOnlyList<WorktreeRow>> ShownAsync(List<WorktreeRow> rows,IReadOnlyList<WorktreeRow> originCandidates, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, IReadOnlyList<Session> sessions, ReadSlots slots, CancellationToken cancellationToken)
-    {
+    /// <summary>The scanned rows with the live session working in each folder; a row with no folder of its own (a branch or origin row) has none.</summary>
+    public static IReadOnlyList<WorktreeRow> WithSessions(IReadOnlyList<WorktreeRow> rows, IReadOnlyList<Session> sessions) =>
         // A branch row's path is its repository, so a session in the main checkout is not the branch's.
-        IEnumerable<WorktreeRow> withSessions = rows.Select(row => row.Placement is Placement.NoFolder ? row : row with { Session = LiveSessionIn(row.Path, sessions) });
+        [.. rows.Select(row => row.Placement is Placement.NoFolder ? row : row with { Session = LiveSessionIn(row.Path, sessions) })];
 
+    /// <summary>
+    /// The rows with their pull requests and branch flags, then each origin candidate whose landed lookup flags it left
+    /// behind or closed; one still looking, or flagged nothing, waits for a later scan.
+    /// </summary>
+    private async Task<IReadOnlyList<WorktreeRow>> ShownAsync(List<WorktreeRow> rows, IReadOnlyList<WorktreeRow> originCandidates, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, ReadSlots slots, CancellationToken cancellationToken)
+    {
         // Every row is checked at once, each count in a slot, and the rows keep their order whichever answers first.
-        WorktreeRow[] flagged = await Task.WhenAll(withSessions.Concat(originCandidates).Select(row => FlaggedAsync(WithPullRequest(row), upstreams, slots, cancellationToken)));
+        WorktreeRow[] flagged = await Task.WhenAll(rows.Concat(originCandidates).Select(row => FlaggedAsync(WithPullRequest(row), upstreams, slots, cancellationToken)));
 
         return [.. flagged.Take(rows.Count), .. flagged.Skip(rows.Count).Where(candidate => candidate.Flag is BranchFlagKind.LeftBehind or BranchFlagKind.Closed)];
     }
@@ -243,7 +246,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
             rows.AddRange(counted is int count ? [BranchRow(repository, branch, WorktreeHealth.CheckedOutNowhere) with { UnpushedCommits = count }] : []);
         }
 
-        return new RepositoryBranches(rows,[.. yours.Where(branch => branch.Name != originDefault?.Branch).Select(branch => BranchRow(repository, branch, WorktreeHealth.OnlyOnOrigin))], locals);
+        return new RepositoryBranches(rows, [.. yours.Where(branch => branch.Name != originDefault?.Branch).Select(branch => BranchRow(repository, branch, WorktreeHealth.OnlyOnOrigin))], locals);
     }
 
     private static WorktreeRow BranchRow(FolderPath repository, GitBranch branch, WorktreeHealth health) =>

@@ -43,7 +43,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     [Fact]
     public async Task KnowTheRepositoriesTheLatestScanFound()
     {
-        await inventory.ScanAsync([], CancellationToken.None);
+        await inventory.ScanAsync(CancellationToken.None);
 
         inventory.Repositories.ShouldBe([FolderPath.From(Path.Combine(Root, "Northwind.Billing")), FolderPath.From(Path.Combine(Root, "Northwind.Orders"))]);
     }
@@ -55,7 +55,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         processes.Answer(request => request.Arguments[0] == "rev-list", new ProcessResult(0, "0\n", string.Empty));
         processes.Answer(request => request.Arguments[0] == "log", new ProcessResult(0, OtherCommitTime + "\n", string.Empty));
 
-        return (await inventory.ScanAsync([], CancellationToken.None)).Single();
+        return (await inventory.ScanAsync(CancellationToken.None)).Single();
     }
 
     private int LogRuns => processes.CapturedRequests.Count(request => request.Arguments[0] == "log");
@@ -99,6 +99,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         processes.AnswerBranches(Orders, Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"), Local("spike-refunds", string.Empty));
         folders.WithDirectory(Path.Combine(Root, "Northwind.Orders-fix-123"));
         processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(Orders) && request.Arguments.Contains("--porcelain"), new ProcessResult(0, MainOnMainAndFix123InItsWorktree, string.Empty));
+        processes.Answer(request => request.Arguments[0] == "rev-list", new ProcessResult(0, "0\n", string.Empty));
         Session inWorktree = new Session.Interactive(SessionId.From("81cdb0f9-0000-4000-8000-000000000001"), Listed.As("fix-tests"), FolderPath.From(Path.Combine(Root, "Northwind.Orders-fix-123", "src")), Fixtures.Noon, DisplayState.Working, ProcessId: 4242);
         Session inMainCheckout = new Session.Interactive(SessionId.From("81cdb0f9-0000-4000-8000-000000000002"), Listed.As("orders"), FolderPath.From(Orders), Fixtures.Noon, DisplayState.Working, ProcessId: 4343);
 
