@@ -38,7 +38,7 @@ public static partial class Wording
             SaveSettingsOutcome => "Settings saved.",
             RenameAccountOutcome.Renamed renamed => $"Account {renamed.OldLabel.Value} is now {renamed.NewLabel.Value}.",
             RenameAccountOutcome.Unchanged unchanged => $"Account {unchanged.Label.Value} keeps its label.",
-            ToggleUpdateCheckOutcome toggled => toggled.On ? "The update check is on: the winget community repository is asked at most once a day." : "The update check is off.",
+            ToggleUpdateCheckOutcome toggled => toggled.On ? "The update check is on: GitHub is asked at most once a day." : "The update check is off.",
             ClearDiagnosticLogOutcome cleared => Describe(cleared),
             ToggleDiagnosticLogOutcome logged => logged.On ? $"The diagnostic log is on: it is now written to {logged.File}." : "The diagnostic log is off.",
             ProblemReportOutcome.Opened => "Opened a problem report in your browser; describe the problem there and submit it.",
@@ -46,6 +46,7 @@ public static partial class Wording
             ProblemReportOutcome.Copied => "Copied the problem report to the clipboard.",
             UpdateStartedOutcome update => $"Updating to {update.Newest} in a new tab; it starts again there when it is done.",
             WingetMissingOutcome missing => $"winget was not found on the PATH, so Cader cannot install {missing.Newest} itself: press U and choose Release page to download it.",
+            UpdateByHandOutcome hand => $"This copy of Cader cannot update itself: press U and choose Release page to download {hand.Newest}.",
             _ => outcome.ToString(),
         };
     }
@@ -89,6 +90,7 @@ public static partial class Wording
             ProblemReportOutcome.Copied => StatusTone.Success,
             UpdateStartedOutcome => StatusTone.Success,
             WingetMissingOutcome => StatusTone.Failure,
+            UpdateByHandOutcome => StatusTone.Failure,
             _ => StatusTone.Notice,
         };
     }

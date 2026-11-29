@@ -17,6 +17,7 @@ public sealed record SelfUpdate : ViewEffect, IDialogEffect
             UpdateStatus.Available available => new UpdateDecision.Ask(available.Current, available.Newest, notes.Between(available.Current, available.Newest)),
             UpdateStatus.UpToDate => new UpdateDecision.Refuse(new StatusMessage.UpToDate()),
             UpdateStatus.Off => new UpdateDecision.Refuse(new StatusMessage.UpdateCheckOff()),
+            UpdateStatus.LocalBuild => new UpdateDecision.Refuse(new StatusMessage.LocalBuild()),
             _ => throw new UnreachableException(),
         };
     }

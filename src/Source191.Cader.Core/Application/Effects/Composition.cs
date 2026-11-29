@@ -40,6 +40,6 @@ public static class Composition
             .Register(new RenameAccountHandler(accounts))
             .Register(new ToggleDiagnosticLogHandler(settings, diagnosticLogFile))
             .Register(new ClearDiagnosticLogHandler(ports.LogFiles, log))
-            .Register(new StartUpdateHandler(ports.Terminal, scripts, own));
+            .Register(new StartUpdateHandler(ports.Terminal, ports.Folders, scripts, own));
     }
 }

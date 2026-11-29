@@ -2,7 +2,7 @@
 
 BeforeAll {
     $script:Script = Join-Path $PSScriptRoot '..\..\.github\scripts\Compress-WingetBuild.ps1'
-    $script:Files = @('CHANGELOG.md', 'libonigwrap.dll', 'THIRD-PARTY-NOTICES.txt', 'cader.exe', 'logo.ico')
+    $script:Files = @('CHANGELOG.md', 'libonigwrap.dll', 'THIRD-PARTY-NOTICES.txt', 'cader.exe', 'install.ps1', 'logo.ico', 'uninstall.ps1')
 
     # The smallest bytes that carry a PE header: the DOS header's e_lfanew at 0x3C points at "PE\0\0" and the machine field.
     function New-FakeLibrary([string] $Path, [uint16] $Machine) {
@@ -39,7 +39,7 @@ BeforeAll {
 }
 
 Describe 'Compress-WingetBuild' {
-    It 'names the <RuntimeIdentifier> zip for the version and runtime and holds the five files' -ForEach @(
+    It 'names the <RuntimeIdentifier> zip for the version and runtime and holds the seven files' -ForEach @(
         @{ RuntimeIdentifier = 'win-x64'; Machine = [uint16]0x8664 }
         @{ RuntimeIdentifier = 'win-arm64'; Machine = [uint16]0xAA64 }
     ) {
@@ -74,6 +74,13 @@ Describe 'Compress-WingetBuild' {
 
         $result.ExitCode | Should -Be 1
         $result.Output | Should -Match 'missing logo\.ico'
+    }
+
+    It 'fails naming a missing <Name>, which U and the uninstall run from the install folder' -ForEach @(@{ Name = 'install.ps1' }, @{ Name = 'uninstall.ps1' }) {
+        $result = Invoke-Compress (New-PublishFolder 0x8664 -Leave $Name) 'win-x64'
+
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match "missing $([regex]::Escape($Name))"
     }
 
     It 'fails naming a file it must not ship' {

@@ -140,7 +140,7 @@ public sealed class UpdateCheckShould
     {
         packages.Answer = new VersionListing.Listed(["0.10.0"]);
         bool enabled = true;
-        UpdateCheck check = new(Running, () => enabled, state, packages, clock);
+        UpdateCheck check = new(Running, UpdateChannel.Stable, () => enabled, state, packages, clock);
         await check.RunAsync(TestContext.Current.CancellationToken);
 
         enabled = false;
@@ -302,5 +302,39 @@ public sealed class UpdateCheckShould
         return notes;
     }
 
-    private UpdateCheck Check(ToolVersion running, bool enabled = true) => new(running, () => enabled, state, packages, clock);
+    [Fact]
+    public async Task FollowPreviewsOnThePreviewChannel()
+    {
+        packages.Answer = new VersionListing.Listed(["0.22.0-preview.67", "0.21.1"]);
+        UpdateCheck check = Check(new ToolVersion("0.22.0-preview.66"), channel: UpdateChannel.Preview);
+
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        packages.Calls.ShouldBe(1);
+        check.Status.ShouldBe(new UpdateStatus.Available(ReleaseVersions.Version("0.22.0-preview.66"), ReleaseVersions.Version("0.22.0-preview.67")));
+    }
+
+    [Fact]
+    public async Task NeverOfferARecordedPrereleaseOnTheStableChannel()
+    {
+        await state.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(Fixtures.Noon.AddHours(-1), NewestRelease.Recorded("0.10.0-preview.1")));
+        UpdateCheck check = Check(Running);
+
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        check.Status.ShouldBe(new UpdateStatus.UpToDate());
+    }
+
+    [Fact]
+    public async Task NeverRequestForALocalBuild()
+    {
+        UpdateCheck check = Check(new ToolVersion("0.22.0"), channel: UpdateChannel.Local);
+
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        packages.Calls.ShouldBe(0);
+        check.Status.ShouldBe(new UpdateStatus.LocalBuild());
+    }
+
+    private UpdateCheck Check(ToolVersion running, bool enabled = true, UpdateChannel channel = UpdateChannel.Stable) => new(running, channel, () => enabled, state, packages, clock);
 }

@@ -74,6 +74,12 @@ public sealed class WordingOfOutcomesShould
     }
 
     [Fact]
+    public void PointACopyThatCannotUpdateItselfAtTheReleasePage()
+    {
+        Wording.Describe(new UpdateByHandOutcome("0.22.0")).ShouldBe("This copy of Cader cannot update itself: press U and choose Release page to download 0.22.0.");
+    }
+
+    [Fact]
     public void SaySettingsSaved()
     {
         Wording.Describe(new SaveSettingsOutcome()).ShouldBe("Settings saved.");
@@ -82,7 +88,7 @@ public sealed class WordingOfOutcomesShould
     [Fact]
     public void SayWhetherTheUpdateCheckIsOn()
     {
-        Wording.Describe(new ToggleUpdateCheckOutcome(On: true)).ShouldBe("The update check is on: the winget community repository is asked at most once a day.");
+        Wording.Describe(new ToggleUpdateCheckOutcome(On: true)).ShouldBe("The update check is on: GitHub is asked at most once a day.");
         Wording.Describe(new ToggleUpdateCheckOutcome(On: false)).ShouldBe("The update check is off.");
         Wording.Describe(new RenameAccountOutcome.Renamed(AccountLabel.From("1"), AccountLabel.From("work"))).ShouldBe("Account 1 is now work.");
         Wording.Describe(new RenameAccountOutcome.Unchanged(AccountLabel.From("work"))).ShouldBe("Account work keeps its label.");

@@ -8,5 +8,8 @@ public abstract record UpdateStatus
 
     public sealed record UpToDate : UpdateStatus;
 
+    /// <summary>A build of <c>tools\install-local.ps1</c>, which follows no releases and is updated by running that script again.</summary>
+    public sealed record LocalBuild : UpdateStatus;
+
     public sealed record Available(ReleaseVersion Current, ReleaseVersion Newest) : UpdateStatus;
 }

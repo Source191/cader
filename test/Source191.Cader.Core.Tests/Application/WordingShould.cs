@@ -325,6 +325,12 @@ public sealed class WordingShould
     }
 
     [Fact]
+    public void SayALocalBuildIsUpdatedByInstallLocal()
+    {
+        Wording.Describe(new StatusMessage.LocalBuild()).ShouldBe(@"This is a local build: rerun tools\install-local.ps1 to update it.");
+    }
+
+    [Fact]
     public void SayTheUpdateTabIsOpening()
     {
         Wording.Working(new StartUpdate(ReleaseVersions.Version("0.10.0"))).ShouldBe("Opening a tab to update to 0.10.0...");
@@ -1252,7 +1258,13 @@ public sealed class WordingShould
     [Fact]
     public void HintWhatToDoWhenTheUpgradeFails()
     {
-        Wording.UpdateFailedHint.ShouldBe("Cader: the upgrade failed. If winget says a file is in use, quit every Cader that is still open; if it found no newer package, winget may not have this release yet. Then press U in Cader again.");
+        Wording.WingetUpdateFailedHint.ShouldBe("Cader: the upgrade failed. If winget says a file is in use, quit every Cader that is still open; if it found no newer package, winget may not have this release yet. Then press U in Cader again.");
+    }
+
+    [Fact]
+    public void HintWhatToDoWhenTheInstallScriptFails()
+    {
+        Wording.ScriptUpdateFailedHint.ShouldBe("Cader: the update failed. If it says Cader is running, quit every Cader that is still open, then press U in Cader again, or run the install command from the README.");
     }
 
     [Fact]

@@ -5,8 +5,9 @@
 
 .DESCRIPTION
     The publish folder (dotnet publish src\Source191.Cader -p:PublishProfile=<runtime identifier>) must hold cader.exe,
-    Terminal.Gui's native libonigwrap.dll, and the three files the program reads or must carry beside itself: CHANGELOG.md
-    (the notes of the running version), logo.ico (the Windows Terminal profiles' icon) and THIRD-PARTY-NOTICES.txt. Anything
+    Terminal.Gui's native libonigwrap.dll, and the files the program reads or must carry beside itself: CHANGELOG.md
+    (the notes of the running version), logo.ico (the Windows Terminal profiles' icon), THIRD-PARTY-NOTICES.txt, and
+    install.ps1 and uninstall.ps1 (which the U key runs to update a script install, and which remove it). Anything
     else, a PDB or an XML documentation file above all, fails the build rather than shipping, and so does a missing file, and
     so does a libonigwrap.dll built for the other architecture than the runtime identifier names (read from its PE header).
     The zip is flat, so winget extracts every file beside cader.exe. It is named cader_<version>_<runtime identifier>.zip, is
@@ -27,7 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$expected = @('CHANGELOG.md', 'libonigwrap.dll', 'THIRD-PARTY-NOTICES.txt', 'cader.exe', 'logo.ico')
+$expected = @('CHANGELOG.md', 'libonigwrap.dll', 'THIRD-PARTY-NOTICES.txt', 'cader.exe', 'install.ps1', 'logo.ico', 'uninstall.ps1')
 $machines = @{ 'win-x64' = 0x8664; 'win-arm64' = 0xAA64 }
 $Destination = Join-Path $DestinationFolder "cader_$($Version)_$RuntimeIdentifier.zip"
 

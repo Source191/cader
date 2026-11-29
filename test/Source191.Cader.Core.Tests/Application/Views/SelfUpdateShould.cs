@@ -43,4 +43,10 @@ public sealed class SelfUpdateShould
     {
         SelfUpdate.Decide(new UpdateStatus.Off(), ReleaseNotes.None).ShouldBe(new UpdateDecision.Refuse(new StatusMessage.UpdateCheckOff()));
     }
+
+    [Fact]
+    public void SendALocalBuildBackToInstallLocal()
+    {
+        SelfUpdate.Decide(new UpdateStatus.LocalBuild(), ReleaseNotes.None).ShouldBe(new UpdateDecision.Refuse(new StatusMessage.LocalBuild()));
+    }
 }

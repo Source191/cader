@@ -78,7 +78,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             counts.Refreshes);
         ScreenClipboard clipboard = new();
         using WingetPackageVersions packageVersions = new(version, new HttpClientHandler());
-        UpdateCheck updates = new(version, () => false, store, packageVersions, clock);
+        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, clock);
 
         WindowsTerminal terminal = new(processes, fragment, programs.Locate("wt"), programs.Locate("pwsh"));
         Desktop desktop = new(processes, programs.Locate("pwsh"));
@@ -86,7 +86,8 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         DiagnosticLogFiles logFiles = new(Path.Combine(folders.State, "cader.log"));
         EffectPorts ports = new(claude, gitCli, processRegistry, transcripts, terminal, store, clock, clipboard, desktop, editors, fileFolders, crashFile, logFiles);
         TabScripts tabScripts = new(executables.Claude, ownPath);
-        OwnProcess own = new(Environment.ProcessId, home, new ProgramLocation.Missing());
+        // The scene never checks or updates: a hand install with neither winget nor PowerShell to update with.
+        OwnProcess own = new(Environment.ProcessId, home, InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(AppContext.BaseDirectory), new ProgramLocation.Missing(), new ProgramLocation.Missing());
         EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"));
 
         ProblemReports reports = new(log, counts.Processes, crashFile, start, settings, clock);

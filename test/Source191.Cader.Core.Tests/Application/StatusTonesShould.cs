@@ -106,6 +106,7 @@ public sealed class StatusTonesShould
         [typeof(ProblemReportOutcome.Copied)] = StatusTone.Success,
         [typeof(UpdateStartedOutcome)] = StatusTone.Success,
         [typeof(WingetMissingOutcome)] = StatusTone.Failure,
+        [typeof(UpdateByHandOutcome)] = StatusTone.Failure,
 
         [typeof(OpenReleasePageOutcome.Opened)] = StatusTone.Success,
         [typeof(OpenReleasePageOutcome.NotOpened)] = StatusTone.Failure,
@@ -257,6 +258,7 @@ public sealed class StatusTonesShould
         [typeof(StatusMessage.UpToDate)] = StatusTone.Success,
         [typeof(StatusMessage.NewerReleaseFound)] = StatusTone.Notice,
         [typeof(StatusMessage.UpdateCheckOff)] = StatusTone.Notice,
+        [typeof(StatusMessage.LocalBuild)] = StatusTone.Notice,
         [typeof(StatusMessage.NoDialogFor)] = StatusTone.Failure,
         [typeof(StatusMessage.Working)] = StatusTone.Working,
         [typeof(StatusMessage.StillRunning)] = StatusTone.Notice,

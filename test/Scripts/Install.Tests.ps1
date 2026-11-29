@@ -1,0 +1,404 @@
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.0.0' }
+
+# install.ps1, dot-sourced so it only defines its functions. Nothing here reaches GitHub, the real %LOCALAPPDATA%, the
+# real PATH, winget or the Claude Code installer: each is behind a function the tests replace.
+BeforeAll {
+    $script:InstallScript = Join-Path $PSScriptRoot '..\..\install.ps1'
+    . (Join-Path $PSScriptRoot 'fixtures\InstallScriptFixtures.ps1')
+    . $script:InstallScript
+
+    function Invoke-Install {
+        param([string] $Architecture = 'x64', [switch] $Prerelease, [switch] $WithPrerequisites)
+        Install-Cader -LocalAppData $script:LocalAppData -Architecture $Architecture -Prerelease:$Prerelease -SkipPrerequisites:(-not $WithPrerequisites) 6>&1 | Out-String
+    }
+}
+
+Describe 'Install-Cader' {
+    BeforeEach {
+        $script:LocalAppData = New-FixtureFolder $TestDrive
+        $script:Temporary = New-FixtureFolder $TestDrive
+        $script:Folder = Join-Path $script:LocalAppData 'Programs\Cader'
+        $script:UserPath = 'C:\Windows\System32;%USERPROFILE%\bin'
+        $script:Release = New-FixtureRelease -Root $TestDrive
+        $script:Steps = @()
+        Mock Get-CaderRelease { $script:Release }
+        Mock Save-CaderZip { Copy-Item -LiteralPath $Url -Destination $Destination }
+        Mock Get-CaderTemporaryFolder { $script:Temporary }
+        Mock Get-CaderUserPath { $script:UserPath }
+        Mock Set-CaderUserPath { $script:UserPath = $Value }
+        Mock Send-CaderSettingChange { }
+        Mock Add-CaderToSessionPath { }
+        Mock Get-CaderProcess { @() }
+        Mock Find-CaderOnPath { Join-Path $script:Folder 'cader.exe' }
+        Mock Get-CaderVersion { (Get-Content -LiteralPath $Path -TotalCount 1).Split(' ')[0] }
+    }
+
+    It 'installs the x64 zip into Programs\Cader, adds the folder to the user PATH once and says what it installed' {
+        $output = Invoke-Install
+
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.22.0 win-x64'
+        $script:UserPath | Should -Be "C:\Windows\System32;%USERPROFILE%\bin;$script:Folder"
+        $output | Should -Match ([regex]::Escape("Installed Cader 0.22.0 (win-x64) in $script:Folder"))
+        Should -Invoke Send-CaderSettingChange -Times 1 -Exactly
+    }
+
+    It 'records the stable channel' {
+        Invoke-Install | Out-Null
+
+        (Get-Content (Join-Path $script:Folder 'update-channel.txt')).Trim() | Should -Be 'stable'
+    }
+
+    It 'picks the arm64 zip on an Arm machine' {
+        $script:Release = New-FixtureRelease -Root $TestDrive -Runtimes 'win-x64', 'win-arm64'
+
+        $output = Invoke-Install -Architecture arm64
+
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.22.0 win-arm64'
+        $output | Should -Not -Match 'emulation'
+    }
+
+    It 'falls back to x64 on an Arm machine when the release has no Arm build, saying it runs under emulation' {
+        $output = Invoke-Install -Architecture arm64
+
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.22.0 win-x64'
+        $output | Should -Match 'emulation'
+    }
+
+    It 'fails when the release has no zip for the machine' {
+        $script:Release = New-FixtureRelease -Root $TestDrive -Runtimes 'win-arm64'
+
+        { Invoke-Install } | Should -Throw '*no zip for this machine*'
+        $script:Folder | Should -Not -Exist
+    }
+
+    It 'replaces an older copy, leaving no file of the old zip, and says which version it replaced' {
+        New-FixtureInstall $script:LocalAppData -Extra 'old.dll' | Out-Null
+
+        $output = Invoke-Install
+
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.22.0 win-x64'
+        Join-Path $script:Folder 'old.dll' | Should -Not -Exist
+        $output | Should -Match 'replacing 0\.21\.1'
+        "$script:Folder.new" | Should -Not -Exist
+        "$script:Folder.old" | Should -Not -Exist
+    }
+
+    It 'leaves the old copy when the download fails' {
+        New-FixtureInstall $script:LocalAppData | Out-Null
+        Mock Save-CaderZip { throw 'Could not download.' }
+
+        { Invoke-Install } | Should -Throw
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.21.1 win-x64'
+    }
+
+    It 'refuses when the digest does not match, leaving the old copy' {
+        New-FixtureInstall $script:LocalAppData | Out-Null
+        $script:Release.assets[0].digest = 'sha256:' + ('0' * 64)
+
+        { Invoke-Install } | Should -Throw '*SHA-256*'
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.21.1 win-x64'
+    }
+
+    It 'leaves no temporary file, after a success or a failure' {
+        Invoke-Install | Out-Null
+        $script:Release.assets[0].digest = 'sha256:' + ('0' * 64)
+        { Invoke-Install } | Should -Throw
+
+        Get-ChildItem -LiteralPath $script:Temporary | Should -BeNullOrEmpty
+    }
+
+    It 'unblocks the zip before expanding it' {
+        Mock Unblock-File { $script:Steps += 'unblock' }
+        Mock Expand-CaderZip { $script:Steps += 'expand'; Expand-Archive -LiteralPath $Zip -DestinationPath $Destination }
+
+        Invoke-Install | Out-Null
+
+        $script:Steps | Should -Be @('unblock', 'expand')
+    }
+
+    It 'refuses while Cader runs from the folder, downloading nothing' {
+        New-FixtureInstall $script:LocalAppData | Out-Null
+        Mock Get-CaderProcess { @([pscustomobject]@{ Id = 4242 }) }
+
+        { Invoke-Install } | Should -Throw '*4242*quit Cader and run this again*'
+        Should -Invoke Get-CaderRelease -Times 0 -Exactly
+        Should -Invoke Save-CaderZip -Times 0 -Exactly
+    }
+
+    It 'adds the PATH entry only once, when an entry <Entry> names the folder already' -ForEach @(
+        @{ Entry = 'with a trailing backslash'; Spelling = { "$script:Folder\" } }
+        @{ Entry = 'in another case'; Spelling = { $script:Folder.ToUpperInvariant() } }
+    ) {
+        $script:UserPath = "C:\Windows\System32;$(& $Spelling)"
+        $before = $script:UserPath
+
+        $output = Invoke-Install
+
+        $script:UserPath | Should -Be $before
+        Should -Invoke Set-CaderUserPath -Times 0 -Exactly
+        $output | Should -Not -Match 'PATH'
+    }
+
+    It 'keeps unexpanded entries as they are' {
+        Invoke-Install | Out-Null
+
+        $script:UserPath.Split(';') | Should -Contain '%USERPROFILE%\bin'
+    }
+
+    It 'never calls exit, so a failure inside iex leaves the window open' {
+        $ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script:InstallScript).Path, [ref]$null, [ref]$null)
+
+        $ast.FindAll({ param($node) $node -is [Management.Automation.Language.ExitStatementAst] }, $true) | Should -BeNullOrEmpty
+        Mock Get-CaderRelease { throw 'GitHub lists no stable release of Cader yet.' }
+        { Invoke-Install } | Should -Throw '*no stable release*'
+    }
+
+    It 'changes nothing in Constrained Language Mode and names the release page' {
+        Mock Get-CaderLanguageMode { 'ConstrainedLanguage' }
+
+        { Invoke-Install } | Should -Throw '*https://github.com/Source191/cader/releases*'
+        Should -Invoke Get-CaderRelease -Times 0 -Exactly
+        $script:Folder | Should -Not -Exist
+    }
+
+    It 'warns when another Cader comes first on the PATH' {
+        Mock Find-CaderOnPath { 'C:\Users\me\AppData\Local\Microsoft\WinGet\Links\cader.exe' }
+
+        $output = Invoke-Install
+
+        $output | Should -Match ([regex]::Escape('C:\Users\me\AppData\Local\Microsoft\WinGet\Links\cader.exe'))
+    }
+
+    It 'installs the newest release including previews with -Prerelease and records the preview channel' {
+        $script:Release = New-FixtureRelease -Root $TestDrive -Version '0.23.0-preview.2' -Prerelease
+
+        Invoke-Install -Prerelease | Out-Null
+
+        Should -Invoke Get-CaderRelease -Times 1 -Exactly -ParameterFilter { $Prerelease }
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.23.0-preview.2 win-x64'
+        (Get-Content (Join-Path $script:Folder 'update-channel.txt')).Trim() | Should -Be 'preview'
+    }
+
+    It 'returns a preview install to the stable channel without -Prerelease' {
+        New-FixtureInstall $script:LocalAppData -Version '0.23.0-preview.2' -Channel 'preview' | Out-Null
+
+        Invoke-Install | Out-Null
+
+        Should -Invoke Get-CaderRelease -Times 1 -Exactly -ParameterFilter { -not $Prerelease }
+        (Get-Content (Join-Path $script:Folder 'update-channel.txt')).Trim() | Should -Be 'stable'
+    }
+}
+
+Describe 'Get-CaderRelease' {
+    It 'takes the first release that is not a draft with -Prerelease' {
+        Mock Invoke-CaderGitHub {
+            , @(
+                [pscustomobject]@{ tag_name = 'v0.23.0-preview.3'; draft = $true; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.23.0-preview.2'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.22.0'; draft = $false; prerelease = $false; assets = @() }
+            )
+        }
+
+        (Get-CaderRelease -Prerelease).tag_name | Should -Be 'v0.23.0-preview.2'
+        Should -Invoke Invoke-CaderGitHub -ParameterFilter { $Path -eq 'releases?per_page=30' }
+    }
+
+    It 'asks for the latest stable release otherwise' {
+        Mock Invoke-CaderGitHub { [pscustomobject]@{ tag_name = 'v0.22.0'; draft = $false; prerelease = $false; assets = @() } }
+
+        (Get-CaderRelease).tag_name | Should -Be 'v0.22.0'
+        Should -Invoke Invoke-CaderGitHub -ParameterFilter { $Path -eq 'releases/latest' }
+    }
+}
+
+Describe 'The user PATH in the registry' {
+    BeforeEach {
+        $script:Key = 'TestRegistry:\Environment'
+        New-Item -Path $script:Key -Force | Out-Null
+        New-ItemProperty -Path $script:Key -Name Path -Value '%USERPROFILE%\bin;C:\tools' -PropertyType ExpandString -Force | Out-Null
+    }
+
+    It 'reads the PATH raw, its variables unexpanded' {
+        Get-CaderUserPath -Key $script:Key | Should -Be '%USERPROFILE%\bin;C:\tools'
+    }
+
+    It 'writes it back as an expandable string' {
+        Set-CaderUserPath -Value '%USERPROFILE%\bin;C:\tools;C:\Users\me\AppData\Local\Programs\Cader' -Key $script:Key
+
+        $item = Get-Item -LiteralPath $script:Key
+        $item.GetValueKind('Path') | Should -Be ([Microsoft.Win32.RegistryValueKind]::ExpandString)
+        $item.GetValue('Path', '', 'DoNotExpandEnvironmentNames') | Should -Be '%USERPROFILE%\bin;C:\tools;C:\Users\me\AppData\Local\Programs\Cader'
+    }
+}
+
+Describe 'Get-CaderNativeArchitecture' {
+    It 'answers x64 or arm64 for this machine' {
+        Get-CaderNativeArchitecture | Should -BeIn @('x64', 'arm64')
+    }
+}
+
+Describe 'install.ps1 under Windows PowerShell 5.1' {
+    It 'installs a local zip' -Skip:(-not (Test-Path "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe")) {
+        $localAppData = New-FixtureFolder $TestDrive
+        $harness = Join-Path $PSScriptRoot 'fixtures\Install-Under51.ps1'
+
+        $output = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $harness -Script (Resolve-Path $script:InstallScript).Path -LocalAppData $localAppData 2>&1 | Out-String
+
+        $LASTEXITCODE | Should -Be 0 -Because $output
+        (Get-Content (Join-Path $localAppData 'Programs\Cader\cader.exe')) | Should -Be '0.22.0 win-x64'
+        $output | Should -Match 'Installed Cader 0\.22\.0 \(win-x64\)'
+    }
+}
+
+Describe 'Prerequisites' {
+    BeforeEach {
+        $script:Winget = 'C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe'
+        Mock Test-CaderWindowsTerminal { $true }
+        Mock Test-CaderPowerShell7 { $true }
+        Mock Test-CaderGit { $true }
+        Mock Get-CaderClaudeCodeVersion { '2.1.312' }
+        Mock Find-CaderWinget { $script:Winget }
+        Mock Test-CaderInteractive { $true }
+        Mock Read-CaderAnswer { 'y' }
+        Mock Invoke-CaderWinget { 0 }
+        Mock Install-CaderClaudeCode { 0 }
+        Mock Update-CaderSessionPath { }
+    }
+
+    It 'asks nothing when nothing is missing' {
+        Invoke-CaderPrerequisites 6>&1 | Out-Null
+
+        Should -Invoke Read-CaderAnswer -Times 0 -Exactly
+    }
+
+    It 'lists what is missing and asks once' {
+        Mock Test-CaderGit { $false }
+        Mock Get-CaderClaudeCodeVersion { $null }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match 'git'
+        $output | Should -Match 'Claude Code'
+        Should -Invoke Read-CaderAnswer -Times 1 -Exactly
+    }
+
+    It 'installs each with winget from the winget source' {
+        Mock Test-CaderWindowsTerminal { $false }
+        Mock Test-CaderPowerShell7 { $false }
+        Mock Test-CaderGit { $false }
+
+        Invoke-CaderPrerequisites 6>&1 | Out-Null
+
+        Should -Invoke Invoke-CaderWinget -Times 1 -Exactly -ParameterFilter { $Winget -eq $script:Winget -and ($Arguments -join ' ') -eq 'install --id Microsoft.WindowsTerminal --exact --source winget --accept-package-agreements --accept-source-agreements' }
+        Should -Invoke Invoke-CaderWinget -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -eq 'install --id Microsoft.PowerShell --exact --source winget --accept-package-agreements --accept-source-agreements --scope user' }
+        Should -Invoke Invoke-CaderWinget -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -eq 'install --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements --scope user' }
+        Should -Invoke Update-CaderSessionPath -Times 1 -Exactly
+    }
+
+    It 'runs Claude Code''s installer when agreed, in the same prompt' {
+        Mock Test-CaderGit { $false }
+        Mock Get-CaderClaudeCodeVersion { $null }
+
+        Invoke-CaderPrerequisites 6>&1 | Out-Null
+
+        Should -Invoke Install-CaderClaudeCode -Times 1 -Exactly
+        Should -Invoke Read-CaderAnswer -Times 1 -Exactly
+    }
+
+    It 'says which installers may ask for an administrator' {
+        Mock Test-CaderPowerShell7 { $false }
+        Mock Test-CaderGit { $false }
+        Mock Get-CaderClaudeCodeVersion { $null }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match 'PowerShell 7 and git may ask for an administrator'
+    }
+
+    It 'counts an old Claude Code as missing, naming the version found' {
+        Mock Get-CaderClaudeCodeVersion { '2.1.300' }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match '2\.1\.300 found'
+        Should -Invoke Install-CaderClaudeCode -Times 1 -Exactly
+    }
+
+    It 'goes on after a failed prerequisite' {
+        Mock Test-CaderPowerShell7 { $false }
+        Mock Test-CaderGit { $false }
+        Mock Invoke-CaderWinget { 1 } -ParameterFilter { $Arguments -contains 'Microsoft.PowerShell' }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match 'PowerShell 7 did not install'
+        Should -Invoke Invoke-CaderWinget -Times 1 -Exactly -ParameterFilter { $Arguments -contains 'Git.Git' }
+    }
+
+    It 'prints what is missing without winget, naming no winget command and asking nothing' {
+        Mock Find-CaderWinget { $null }
+        Mock Test-CaderGit { $false }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match ([regex]::Escape('https://git-scm.com/downloads/win'))
+        $output | Should -Not -Match 'winget'
+        Should -Invoke Read-CaderAnswer -Times 0 -Exactly
+        Should -Invoke Invoke-CaderWinget -Times 0 -Exactly
+    }
+
+    It 'prints what is missing when declined' {
+        Mock Read-CaderAnswer { 'n' }
+        Mock Get-CaderClaudeCodeVersion { $null }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match ([regex]::Escape('irm https://claude.ai/install.ps1 | iex'))
+        Should -Invoke Install-CaderClaudeCode -Times 0 -Exactly
+    }
+
+    It 'asks nothing when the session is not interactive' {
+        Mock Test-CaderInteractive { $false }
+        Mock Test-CaderGit { $false }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match ([regex]::Escape('winget install --id Git.Git --exact --source winget'))
+        Should -Invoke Read-CaderAnswer -Times 0 -Exactly
+        Should -Invoke Invoke-CaderWinget -Times 0 -Exactly
+    }
+
+    It 'installs Cader whatever the answer' -ForEach @(@{ Answer = 'y' }, @{ Answer = 'n' }) {
+        $script:LocalAppData = New-FixtureFolder $TestDrive
+        $script:Temporary = New-FixtureFolder $TestDrive
+        $script:UserPath = ''
+        $script:Release = New-FixtureRelease -Root $TestDrive
+        $script:Answer = $Answer
+        Mock Read-CaderAnswer { $script:Answer }
+        Mock Test-CaderGit { $false }
+        Mock Invoke-CaderWinget { 1 }
+        Mock Get-CaderRelease { $script:Release }
+        Mock Save-CaderZip { Copy-Item -LiteralPath $Url -Destination $Destination }
+        Mock Get-CaderTemporaryFolder { $script:Temporary }
+        Mock Get-CaderUserPath { $script:UserPath }
+        Mock Set-CaderUserPath { $script:UserPath = $Value }
+        Mock Send-CaderSettingChange { }
+        Mock Add-CaderToSessionPath { }
+        Mock Get-CaderProcess { @() }
+        Mock Find-CaderOnPath { $null }
+
+        Invoke-Install -WithPrerequisites | Out-Null
+
+        Join-Path $script:LocalAppData 'Programs\Cader\cader.exe' | Should -Exist
+        Should -Invoke Read-CaderAnswer -Times 1 -Exactly
+    }
+
+    It 'skips the check with -SkipPrerequisites, passed through a scriptblock as the README gives it' {
+        Mock Install-Cader { $script:Skipped = [bool]$SkipPrerequisites }
+        $script:Skipped = $false
+
+        & ([scriptblock]::Create((Get-Content -LiteralPath $script:InstallScript -Raw))) -SkipPrerequisites
+
+        $script:Skipped | Should -BeTrue
+    }
+}

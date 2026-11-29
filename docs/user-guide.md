@@ -16,22 +16,22 @@ Everything Cader does, in more detail than the [README](../README.md). In the co
 
 ## Installing
 
-It runs on Windows 10 or 11. The one program you install yourself is Claude Code 2.1.309 or later, with its native installer (winget's own Claude Code package can be older than Cader needs, and does not update itself):
+It runs on Windows 10 or 11. Install it from Windows PowerShell or PowerShell 7, with no administrator rights:
 
 ```powershell
-irm https://claude.ai/install.ps1 | iex   # Claude Code
-[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$HOME\.local\bin", 'User')   # puts claude on the PATH
-winget install Source191.Cader
+irm https://github.com/Source191/cader/releases/latest/download/install.ps1 | iex
 ```
 
 Open a new terminal, run `claude` once to sign in, then `cader`.
 
-- **What winget brings:** Windows Terminal, PowerShell 7 and git, if any of them is missing. Cader carries its own .NET runtime.
+- **What the script brings:** it checks for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later and offers, once, to install any that is missing (Claude Code with its own installer); git's and PowerShell 7's installers may ask for an administrator. With no one to answer, or when you say no, it says how to install each and installs Cader anyway. Cader carries its own .NET runtime.
+- **Where it goes:** `%LOCALAPPDATA%\Programs\Cader`, added once to your user PATH. The script picks the build for your machine, checks the download's SHA-256 against the release, and changes nothing while a Cader from that folder runs.
+- **Skipping the check:** `& ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -SkipPrerequisites`, for when you install the prerequisites yourself: [Windows Terminal](https://learn.microsoft.com/windows/terminal/install), [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows), [git](https://git-scm.com/downloads/win), and Claude Code with `irm https://claude.ai/install.ps1 | iex` (then add `~\.local\bin` to your PATH).
 - **Pull requests:** the GitHub CLI (`gh auth login`) or the Azure CLI (`az extension add --name azure-devops`, `az login`) fills in the PR column. Without them the column stays blank.
-- **Upgrading:** it tells you when a newer release is out; `U` shows what changed and upgrades it with winget in a tab of its own. With it closed, `winget upgrade Source191.Cader` does the same.
-- **Uninstalling:** `winget uninstall Source191.Cader` removes it and leaves your settings and your Claude Code sessions alone.
-- **Without winget:** download `cader_<version>_win-x64.zip`, or `cader_<version>_win-arm64.zip` on an Arm machine, from the [latest release](https://github.com/Source191/cader/releases/latest), check it with `gh attestation verify <zip> --repo Source191/cader`, extract it to a folder of your own and add that folder to your PATH. Windows Terminal, PowerShell 7 and git are then yours to install, and `U` can only show what changed and the release page.
-- **Previews:** each preview is a [GitHub prerelease](https://github.com/Source191/cader/releases) with the same zip; extract it to any folder and run `cader.exe` from there. It never replaces the winget install, and previews never reach winget.
+- **Upgrading:** it tells you when a newer release is out; `U` shows what changed and updates it in a tab of its own, which runs the install script that came with your copy. With Cader closed, running the install command again does the same.
+- **Uninstalling:** `irm https://github.com/Source191/cader/releases/latest/download/uninstall.ps1 | iex` removes Cader's Windows Terminal profiles, the program and its PATH entry, and asks once whether to remove your settings and history in `%LOCALAPPDATA%\Cader` too (No unless you say yes; `-RemoveSettings` through the `[scriptblock]::Create` form says yes). Your Claude Code sessions are never touched.
+- **By hand:** download `cader_<version>_win-x64.zip`, or `cader_<version>_win-arm64.zip` on an Arm machine, from the [latest release](https://github.com/Source191/cader/releases/latest), check it with `gh attestation verify <zip> --repo Source191/cader`, extract it to a folder of your own and add that folder to your PATH. The prerequisites are then yours to install, and `U` can only show what changed and the release page.
+- **Previews:** each preview is a [GitHub prerelease](https://github.com/Source191/cader/releases) with the same zip; extract it to any folder and run `cader.exe` from there. It never replaces your installed copy.
 
 Start Cader from an ordinary Windows Terminal tab, not inside a Claude Code session, which turns colour off in every tab Cader opens.
 
@@ -129,7 +129,7 @@ The Config tab edits the settings, which are kept in `%LOCALAPPDATA%\Cader\confi
 - **Default place:** where the wizard starts a session: a new worktree, or the repository's current branch.
 - **Sessions refresh:** how often the Sessions tab lists the sessions on its own, in whole seconds from 0 to 3600; every 30 seconds until you change it (a value you saved earlier is kept, so choose 5 to list as often as before). The list also refreshes within about two seconds of Claude Code recording a session starting, ending or changing state, whichever tab is shown, so the timer is only a safety net and the longer default costs nothing you can see. 0 turns the timer off: the list still refreshes as the console opens, when Claude Code records a change, after an action and on F5.
 - **Worktrees refresh:** how often the Worktrees tab rescans while it is shown, in whole seconds from 0 to 3600; every 15 seconds until you change it. The worktrees are also rescanned within about two seconds of a worktree being added or removed, a branch being checked out, or a folder appearing in or leaving a repository root, even while the tab is hidden, so the tab is up to date when you show it; the timer is a safety net for what that cannot see, such as commits and fetches. 0 turns the timer off: it still rescans when shown, when git records such a change, after an action and on F5. A slow scan of many repositories is never joined by another, and changes in a burst start at most one scan a second.
-- **Check for updates:** whether to ask the winget community repository once a day for a newer release.
+- **Check for updates:** whether to ask GitHub once a day for a newer release.
 - **Diagnostic log:** whether Cader also writes its diagnostic log to a file, named on the Diagnostic log file row; Enter turns it on or off at once. It is off until you turn it on.
 
 Under the Setup heading the grey rows are read, not edited. **Claude folder** names the folder Cader reads Claude Code's transcripts and settings from, `~\.claude` unless Cader was started with `CLAUDE_CONFIG_DIR` set to a full path (the row says when it came from there, and when the value was not a full path, such as a relative or `~` one, and so was not used); the Claude bell row and `cader setup-terminal` read and write that folder's `settings.json`. **Settings file** and **Diagnostic log file** show the full path of `config.json` and of `%LOCALAPPDATA%\Cader\cader.log` as plain text you can select and copy from the terminal; the log row also says whether the log is on or off and the file's size (KB below 1 MB, then MB to one decimal), or that nothing has been written to it yet. When `cader.log` reaches 10 MB it becomes `cader.log.1` and a new one starts; while that older file exists a **Diagnostic log file (older)** row after the log row shows its size and path. Every row answers `c` (copy the path) and `f`: on the Settings file and both diagnostic log file rows `f` opens the file itself in the editor chosen above (a log that does not exist yet is reported, and Diagnostic log turns it on), and on any other row it opens the folder. `d` on either diagnostic log file row clears the log: it asks first, naming each file and its size, then deletes `cader.log` and `cader.log.1` and says how much went. The events a problem report carries are kept, and while Diagnostic log is on a new `cader.log` starts with the next event; a file another program has open is kept, and the status line says to try again.
@@ -195,7 +195,7 @@ The key bar shows the keys for the selected row. Left and Right switch tabs on e
 
 ## Privacy
 
-It sends nothing but a daily, anonymous check of the winget community repository on GitHub for a newer release, and of that release's changelog (turn it off with Check for updates), and the problem reports you choose to submit. It stores no credential and records nothing personal: its diagnostics are numbers, durations, versions and names of its own, never a path, a prompt or program output. The accounts it remembers (email, organisation and label) stay in `accounts.json` on your machine and never reach the diagnostic log or a problem report.
+It sends nothing but a daily, anonymous request to GitHub for Cader's newest release and that release's changelog (turn it off with Check for updates), and the problem reports you choose to submit. It stores no credential and records nothing personal: its diagnostics are numbers, durations, versions and names of its own, never a path, a prompt or program output. The accounts it remembers (email, organisation and label) stay in `accounts.json` on your machine and never reach the diagnostic log or a problem report.
 
 ## Troubleshooting
 

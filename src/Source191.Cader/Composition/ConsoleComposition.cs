@@ -14,6 +14,7 @@ using Source191.Cader.Application.Launch;
 using Source191.Cader.Application.Reporting;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
+using Source191.Cader.Ports;
 using Source191.Cader.Tui;
 using HandlerComposition = Source191.Cader.Application.Effects.Composition;
 
@@ -40,11 +41,27 @@ internal static class ConsoleComposition
         using AccountCatalogue accounts = new(launch.Claude, parts.Store, TimeProvider.System);
         await accounts.LoadAsync();
         ScreenClipboard clipboard = new();
-        using WingetPackageVersions packageVersions = new(parts.Version, new HttpClientHandler());
+        // How this copy was installed, from the folder it really runs from (winget's link followed) and its version, decides
+        // where the update check asks, which releases it follows and what U does.
+        FolderPath program = FolderPath.From(parts.OwnFolder);
+        InstallKind installed = InstallKinds.Of(
+            program,
+            parts.Version,
+            FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
+            FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)));
+        UpdateChannel channel = UpdateChannels.Of(installed, program, folders);
+        using WingetPackageVersions wingetVersions = new(parts.Version, new HttpClientHandler());
+        using GitHubReleaseVersions releaseVersions = new(parts.Version, channel, new HttpClientHandler());
+        IPackageVersions packageVersions = UpdateSources.For(installed) switch
+        {
+            UpdateSource.WingetCommunity => wingetVersions,
+            UpdateSource.GitHubReleases => releaseVersions,
+        };
         string updateCheckOptOut = Environment.GetEnvironmentVariable(UpdateCheckOptOut.VariableName) ?? string.Empty;
         UpdateCheckSwitch updateSwitch = new(settings, updateCheckOptOut);
-        UpdateCheck updates = new(parts.Version, updateSwitch.IsOn, parts.Store, packageVersions, TimeProvider.System);
-        EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, home, transcripts, folders, clipboard);
+        UpdateCheck updates = new(parts.Version, channel, updateSwitch.IsOn, parts.Store, packageVersions, TimeProvider.System);
+        OwnProcess own = new(Environment.ProcessId, home, installed, channel, program, parts.Programs.Locate("winget"), parts.Programs.Locate("pwsh"));
+        EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, own, transcripts, folders, clipboard);
         ClaudeVersionReport claudeVersionReport = await claudeVersion;
         Started start = parts.RecordStart(claudeVersionReport);
 
@@ -80,7 +97,7 @@ internal static class ConsoleComposition
         LaunchParts launch,
         CurrentSettings settings,
         AccountCatalogue accounts,
-        FolderPath home,
+        OwnProcess own,
         ClaudeTranscripts transcripts,
         Folders folders,
         ScreenClipboard clipboard)
@@ -92,7 +109,6 @@ internal static class ConsoleComposition
             launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store,
             TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
         TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable);
-        OwnProcess own = new(Environment.ProcessId, home, parts.Programs.Locate("winget"));
 
         return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
     }

@@ -6,15 +6,16 @@ using System.Diagnostics;
 namespace Source191.Cader.Application;
 
 /// <summary>
-/// The newest release the console knows of and its notes: read from the record at start, then asked of the winget community repository
-/// at most once a day, the notes only when that release is newer than the running one and none are recorded for it.
+/// The newest release the console knows of and its notes: read from the record at start, then asked of the source the install kind
+/// follows (<see cref="UpdateSources"/>) at most once a day, on the copy's <see cref="UpdateChannel"/>, the notes only when that
+/// release is newer than the running one and none are recorded for it.
 /// <see cref="ScreenLoop"/> runs <see cref="RunAsync"/> on a pool thread as the console opens; the settings row, the
 /// update key and the screen read <see cref="Status"/>, <see cref="Notes"/> and <see cref="TakeAnnouncement"/>, which
 /// never wait for it. A failed request records nothing, so the next start tries again.
 /// </summary>
-public sealed class UpdateCheck(ToolVersion running, Func<bool> enabled, IUpdateCheckRecords records, IPackageVersions packages, TimeProvider clock)
+public sealed class UpdateCheck(ToolVersion running, UpdateChannel channel, Func<bool> enabled, IUpdateCheckRecords records, IPackageVersions packages, TimeProvider clock)
 {
-    /// <summary>The winget package the check looks up and the update tab upgrades.</summary>
+    /// <summary>The winget package the check looks up and the winget update tab upgrades.</summary>
     public const string PackageId = "Source191.Cader";
 
     /// <summary>The winget source the check follows, and the only one the update tab upgrades from, whatever else the machine has configured.</summary>
@@ -24,7 +25,7 @@ public sealed class UpdateCheck(ToolVersion running, Func<bool> enabled, IUpdate
     private readonly SharedSnapshot<StatusMessage> announcement = new(StatusMessage.None);
 
     /// <summary>What the update key and the settings row offer now, read on every use so turning the setting off applies at once.</summary>
-    public UpdateStatus Status => UpdateCheckRule.Offer(running, enabled(), known.Value.Newest);
+    public UpdateStatus Status => UpdateCheckRule.Offer(running, channel, enabled(), known.Value.Newest);
 
     /// <summary>The newest release's notes, or <see cref="ReleaseNotes.None"/> when none were read.</summary>
     public ReleaseNotes Notes => known.Value.Notes;
@@ -47,8 +48,8 @@ public sealed class UpdateCheck(ToolVersion running, Func<bool> enabled, IUpdate
         DateTimeOffset now = clock.GetUtcNow();
         (KnownRelease recorded, bool due) = await records.ReadUpdateCheckAsync() switch
         {
-            UpdateCheckRecord.Checked last => (new KnownRelease(last.Newest, last.NewestNotes), UpdateCheckRule.ShouldCheck(running, enabled(), last.CheckedAt, now)),
-            UpdateCheckRecord.Never => (new KnownRelease(new NewestRelease.None(), ReleaseNotes.None), UpdateCheckRule.ShouldCheck(running, enabled())),
+            UpdateCheckRecord.Checked last => (new KnownRelease(last.Newest, last.NewestNotes), UpdateCheckRule.ShouldCheck(running, channel, enabled(), last.CheckedAt, now)),
+            UpdateCheckRecord.Never => (new KnownRelease(new NewestRelease.None(), ReleaseNotes.None), UpdateCheckRule.ShouldCheck(running, channel, enabled())),
             _ => throw new UnreachableException(),
         };
         known.Replace(recorded);
@@ -62,11 +63,11 @@ public sealed class UpdateCheck(ToolVersion running, Func<bool> enabled, IUpdate
             return;
         }
 
-        NewestRelease found = UpdateCheckRule.Newest(listed.Versions);
+        NewestRelease found = UpdateCheckRule.Newest(listed.Versions, channel);
         ReleaseNotes notes = await NotesOfAsync(found, recorded, cancellationToken);
         await records.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(now, found, notes));
         known.Replace(new KnownRelease(found, notes));
-        if (UpdateCheckRule.Offer(running, enabled(), found) is UpdateStatus.Available available && IsNewerThan(available.Newest, recorded.Newest))
+        if (UpdateCheckRule.Offer(running, channel, enabled(), found) is UpdateStatus.Available available && IsNewerThan(available.Newest, recorded.Newest))
         {
             announcement.Replace(new StatusMessage.NewerReleaseFound(available.Newest));
         }
@@ -75,7 +76,7 @@ public sealed class UpdateCheck(ToolVersion running, Func<bool> enabled, IUpdate
     /// <summary>The notes of a release worth offering: those already recorded for it, or else asked for once; none for a release that is not newer.</summary>
     private async Task<ReleaseNotes> NotesOfAsync(NewestRelease found, KnownRelease recorded, CancellationToken cancellationToken)
     {
-        if (UpdateCheckRule.Offer(running, enabled(), found) is not UpdateStatus.Available available)
+        if (UpdateCheckRule.Offer(running, channel, enabled(), found) is not UpdateStatus.Available available)
         {
             return ReleaseNotes.None;
         }

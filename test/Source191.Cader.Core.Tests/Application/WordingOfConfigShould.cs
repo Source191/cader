@@ -205,7 +205,7 @@ public sealed class WordingOfConfigShould
     [InlineData(SetupItem.OlderDiagnosticLogFile, "cader.log becomes this file at 10 MB and a new one starts; f opens it, c copies its path and d clears the log.")]
     [InlineData(SetupItem.TerminalProfiles, "Run cader setup-terminal, then restart Windows Terminal, to add the profiles.")]
     [InlineData(SetupItem.ClaudeBell, "Run cader setup-terminal to make Claude ring the terminal bell when a session needs you.")]
-    [InlineData(SetupItem.LastUpdateCheck, "The winget community repository is asked at most once a day; turn the check on or off with Check for updates.")]
+    [InlineData(SetupItem.LastUpdateCheck, "GitHub is asked at most once a day; turn the check on or off with Check for updates.")]
     public void SayHowEachNamedPieceOfSetupIsChanged(SetupItem item, string how)
     {
         Wording.Describe(item).ShouldBe(how);
@@ -279,10 +279,10 @@ public sealed class WordingOfConfigShould
     }
 
     [Fact]
-    public void NameTheWingetCommunityRepositoryAsTheUpdateSource()
+    public void NameGitHubAsTheUpdateSourceWhicheverWayCaderWasInstalled()
     {
-        Wording.ConfigDescription(new ConfigRow.CheckForUpdates(On: true)).ShouldBe("Whether to ask the winget community repository once a day for a newer release, which U then installs.");
-        Wording.Describe(SetupItem.LastUpdateCheck).ShouldBe("The winget community repository is asked at most once a day; turn the check on or off with Check for updates.");
-        Wording.ConfigDescription(new ConfigRow.Setup(SetupItem.LastUpdateCheck, new SetupState.Never())).ShouldBe("When the winget community repository was last asked for a newer release, and the newest it found.");
+        Wording.ConfigDescription(new ConfigRow.CheckForUpdates(On: true)).ShouldBe("Whether to ask GitHub once a day for a newer release, which U then installs.");
+        Wording.Describe(SetupItem.LastUpdateCheck).ShouldBe("GitHub is asked at most once a day; turn the check on or off with Check for updates.");
+        Wording.ConfigDescription(new ConfigRow.Setup(SetupItem.LastUpdateCheck, new SetupState.Never())).ShouldBe("When GitHub was last asked for a newer release, and the newest it found.");
     }
 }
