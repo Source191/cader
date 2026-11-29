@@ -103,8 +103,8 @@ public interface IGit
     /// <summary>Null when git fails or the head is detached.</summary>
     Task<string?> CurrentBranchAsync(string directory, CancellationToken cancellationToken);
 
-    /// <summary>The checkout's root and its main checkout from one git run; null when git fails, as it does outside a repository.</summary>
-    Task<GitLocation?> LocateAsync(string directory, CancellationToken cancellationToken);
+    /// <summary>The checkout's root and its main checkout from one git run, or that the folder is outside a repository, or that the read failed.</summary>
+    Task<GitLocationRead> LocateAsync(string directory, CancellationToken cancellationToken);
 
     /// <summary>The origin remote's URL as git has it; null when git fails, as it does when there is no origin.</summary>
     Task<string?> OriginUrlAsync(string repository, CancellationToken cancellationToken);

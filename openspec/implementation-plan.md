@@ -26,14 +26,20 @@ The fifteen open OpenSpec changes are built as one stack of pull requests, botto
 - [x] **Step 7:** `jump-to-waiting-session`. Sonnet 5.5, medium.
 - [x] **Step 8:** `name-ui-stalls`. Opus 5.5, medium.
 - [x] **Step 9:** `pull-requests-per-repository`. Opus 5.5, medium.
-- [x] **Checkpoint B:** the owner runs step 9's build for an hour with the diagnostic log on and compares it with the hour measured on 21 November 2026 (worktrees scan, sessions enrichment, pull-request refresh, git, `az` and `claude` runs, stalls), then decides whether steps 10 to 12 go ahead as written, cut back or dropped.
+
+**Follow-ups**
+
+- [x] **Step 9a:** `retry-a-failed-session-folder-read` (#396). Sonnet 5.5, low.
+- [ ] **Step 9b:** `install-from-github-releases` (#397). Opus 5.5, high.
+
+- [x] **Checkpoint B:** the timing hour with the diagnostic log on, comparing step 9's build with the hour measured on 21 November 2026, was skipped on the owner's decision (29 November 2026); the owner times the finished stack in use instead, then decides whether steps 10 to 12 go ahead as written, cut back or dropped.
 
 **The scan**
 
 - [ ] **Step 10:** `parallel-scan-reads`. Opus 5.5, high.
 - [ ] **Step 11:** `rescan-only-what-changed`. Opus 5.5, high.
 - [ ] **Step 12:** `show-refresh-progress`. Opus 5.5, high.
-- [ ] **Checkpoint C:** the same hour with step 12's build; the owner reviews before the user-facing steps.
+- [ ] **Checkpoint C:** the same timing hour with step 12's build was skipped on the owner's decision (29 November 2026); the owner times the finished stack in use instead and reviews before the user-facing steps.
 
 **How it feels**
 
@@ -49,6 +55,7 @@ The fifteen open OpenSpec changes are built as one stack of pull requests, botto
 - **`name-ui-stalls` before the scan,** so the stall lines in the timing runs can be compared.
 - **`ignore-reused-branch-pull-requests` before `pull-requests-per-repository`,** so its catalogue facts guard the branch's creation time through the rework.
 - **`report-what-removals-and-launches-did` before `open-new-session-tab-sooner`,** which then removes the listing it guards.
+- **The two follow-ups come straight after step 9** so they merge sooner, and `install-from-github-releases` before the scan.
 - **The riskiest, owner-checked change last.**
 
 ## Rules for each pull request
