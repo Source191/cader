@@ -4,7 +4,7 @@ namespace Source191.Cader.Domain;
 /// What removing a worktree should do: refuse, remove it through git, or delete a leftover folder. Each case holds
 /// only what applies to it.
 /// </summary>
-public abstract record RemovalDecision
+public closed record RemovalDecision
 {
     /// <summary>
     /// Nothing is removed. CanBeForced says whether force-remove would go ahead: true when only work would be lost,
