@@ -1,0 +1,34 @@
+# Tasks
+
+**Implement with:** Opus 5.5 at medium effort: the notes change is a pure domain rule with sociable tests, and the tab change is a script line built from an adapter's argument list, with the security rules for wt.exe arguments and PowerShell quoting to keep.
+
+Each task is red, green, refactor, with a commit per step.
+
+## 1. Domain: Unreleased entries and the preview section
+
+- [ ] 1.1 `ReleaseNotesShould.ReadTheUnreleasedEntries` (kinds and order kept, Internal included, control characters dropped, unknown lines skipped) and `ReadAChangelogWithOnlyUnreleasedEntries` (the Unreleased-only case leaves `AnswerFalseForTextWithNoVersionSection`); `ReleaseNotes.Unreleased`. Verify `ReleaseNotesShould` passes.
+- [ ] 1.2 `ReleaseNotesShould.ListAPreviewsEntriesTheRunningCopyLacks`, `MatchAnEntryOnlyUnderTheSameHeading` and `ListEveryPreviewEntryWithoutTheRunningCopysNotes`; `ReleaseNotes.PreviewSection`. Verify `ReleaseNotesShould` passes.
+
+## 2. Application: the decision, the check and the words
+
+- [ ] 2.1 `SelfUpdateShould.ListThePreviewsNewEntriesBeforeTheStableSections`, `SayTheNotesAreUnreadOnlyWhenNoneAreRecorded`, `ListAnEmptyRangeAsRead` and `ListAPreviewWithoutOwnNotesAsUnchecked`; `Domain\ReleaseChanges`, `UpdateDecision.Ask.Changes`, `SelfUpdate.Decide(status, notes, ownNotes)`. Verify `SelfUpdateShould` passes.
+- [ ] 2.2 `UpdateCheckShould.ReadTheOwnNotesWhenAPreviewIsOffered` (from the record and after a check) and `NotReadTheOwnNotesForAStableOffer`; `UpdateCheck.OwnNotes` from `IPackagedReleaseNotes`, `FakePackagedReleaseNotes()` answering nothing learned for the other constructions. Verify `UpdateCheckShould` passes.
+- [ ] 2.3 `WordingOfReleaseNotesShould.HeadAPreviewSectionWithItsVersionAndPreview`, `SayNothingNoticeableForAnEmptyRange`, `SayTheOwnNotesWereNotRead`, with `SayTheNotesCouldNotBeRead` on `ReleaseChanges.Unread`; `WhatsNewBeforeUpdate(ReleaseChanges)`, and `DialogEffects` passing `updates.OwnNotes`. Verify the facts pass.
+- [ ] 2.4 `JsonFileStoreShould.KeepTheUnreleasedEntriesOfRecordedNotes`: a recorded changelog with an Unreleased section reads back with its entries. Verify it passes.
+
+## 3. Adapters and the update tabs
+
+- [ ] 3.1 `WindowsTerminalArgumentsShould.OpenTheConsoleInTheCaderProfile`, `OpenTheConsoleByItsPathWithoutAProfile` (no `--title`, `--tabColor` or `--suppressApplicationTitle`) and `EscapeSemicolonsInTheConsoleTab`; `WindowsTerminalArguments.ForConsoleTab`. Verify they pass.
+- [ ] 3.2 `WindowsTerminalShould.AnswerTheConsoleTabInTheCaderProfileWhenTheFragmentExists`, `AnswerAPlainConsoleTabOtherwise` and `RefuseAConsoleTabWithoutWt`; `Ports\WindowsTerminalCall`, `IWindowsTerminal.ConsoleTab`, `FakeWindowsTerminal.ConsoleTab`. Verify they pass.
+- [ ] 3.3 `TabScriptsShould.WaitUpgradeWithWingetAndOpenCaderInAFreshTab`, `UpdateAScriptInstallWithACopyOfItsInstallScript` (the success branch opens the fresh tab and exits; the failure branch keeps its hint) and the quoting facts; `TabScripts.Update` and `ScriptUpdate` take the terminal, `StartUpdateHandler` passes it (`StartUpdateHandlerShould` asserts the fresh tab's call). Verify they pass.
+- [ ] 3.4 Wire `ConsoleComposition` (one `PackagedReleaseNotes` for `WhatsNewOnStart` and `UpdateCheck`) and `tools\ReadmeScene\SceneHost`. Verify `dotnet build -c Debug`.
+
+## 4. Facts, docs and release
+
+- [ ] 4.1 `.claude\rules\installing.md` (what the update tab does on success), `windows.md` (wt.exe is a GUI program, so PowerShell does not wait for it), evidence in `docs\verified-facts\windows.md`; verify `Assert-ClaudeContextBudget.ps1 -Root .` passes.
+- [ ] 4.2 `Version` 0.22.0-preview.74 and a `CHANGELOG.md` Fixed line; verify `Assert-VersionBumped.ps1`.
+- [ ] 4.3 The check list: build, Core tests, solution tests, `dotnet format --verify-no-changes`, `openspec validate --changes --strict`.
+
+## Workflow follow-up
+
+- Archive the change with `openspec archive preview-update-notes -y` in the same pull request.
