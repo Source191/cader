@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>Why the removal rules said no, or what they did instead, as a fact; <c>Wording</c> turns each case into the words shown.</summary>
-public abstract record RemovalReason
+public closed record RemovalReason
 {
 
     public sealed record LiveSession(ListedName Name) : RemovalReason;
