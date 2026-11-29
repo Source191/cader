@@ -19,14 +19,13 @@ Stryker on Core: the tool, the workflow and the rules for reading a score. The m
 - `dotnet stryker --version` is a dashboard option, not the tool's version: read the version with `dotnet tool list`.
 - Scope a hand run with `--mutate "**/Domain/*.cs"` style globs, never solution-relative paths. The config takes no `skip-version-check`: pass `--skip-version-check` on the command line. Reports land in `StrykerOutput\<timestamp>\reports`.
 - A run's fixed part is about 2.5 minutes (build, then per-test coverage), and `--since` is checked only after it, so a mistyped committish costs that too (13 November 2026, Stryker 5.0.0).
-- `--since` takes a sha or a ref name, not `<sha>~1`. In a linked git worktree it resolves the main checkout's paths and tests nothing, so measure in an ordinary clone (CI is one). A changed non-C# file in the test project, `stryker-config.json` included, makes it test every mutant.
+- `--since` takes a sha or a ref name after a colon (`--since:<sha>`; a space reads it as an unknown argument), not `<sha>~1`. In a linked git worktree it resolves the main checkout's paths and tests nothing, so measure in an ordinary clone (CI is one). A changed non-C# file in the test project, `stryker-config.json` included, makes it test every mutant.
 - A changed test counts every mutant it covers as changed, and the shared fixtures and architecture tests cover nearly everything, so a release that touches tests costs 6 to 8 minutes and one that changes no Core code about 3 (13 November 2026).
 
 ## Roslyn and C# 15
 
-- Stryker compiles the mutated Core with its bundled Roslyn: 5.0.0 and 5.1.0 carry Roslyn 5.9.0 (checked 14 November 2026), which reads `latest` as C# 14, so C# 15 syntax in Core stops the run (CS8652) and scores 0 %. Core is therefore held at `LangVersion` 14 (its README).
-- When a Stryker release bundles a Roslyn that knows C# 15: raise the pin, prove it with a run scoped to a Core file using C# 15 syntax, raise Core to 15, then do the sweep deferred from upgrade-to-net11.
-- That sweep: mark Domain's and Ports' hierarchies `closed` (`System.Runtime.CompilerServices.IsClosedTypeAttribute` for `ClosedHierarchiesShould`), widen `SourceConventionsShould.DeclareEveryHierarchyOutsideCoreClosed`, drop the throwing discard arms over them, and check whether `ChildCommandWords`, `ChildCommand` and `PullRequestCatalogue` can take `with(...)`.
+- Stryker compiles the mutated Core with its bundled Roslyn, not the SDK's: 5.0.0 and 5.1.0 carried Roslyn 5.9.0, which read C# 15 syntax as an error (CS8652) and scored 0 %, so Core was held at C# 14 until 5.2.0 (29 November 2026), which carries Roslyn 5.12.0 and compiles C# 15 Core.
+- Before raising the pin, read the new release's `Microsoft.CodeAnalysis.CSharp.dll` version in `%USERPROFILE%\.nuget\packages\dotnet-stryker\<version>\tools`: a Roslyn older than the SDK's may not know the language version Core uses.
 - The tool runs on .NET 10 and drives the `net11.0` test project under `mtp` (14 November 2026).
 
 ## Reading a score
