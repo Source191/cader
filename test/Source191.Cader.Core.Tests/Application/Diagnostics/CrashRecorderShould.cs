@@ -21,7 +21,7 @@ public sealed class CrashRecorderShould
         refreshes = new RefreshCounts(clock, log);
         StallCounts stalls = new();
         stalls.Add(TimeSpan.FromMilliseconds(180));
-        recorder = new CrashRecorder(log, new PerformanceCounts(counts, refreshes, stalls, new OwnProcessMeter(new FakeProcessRegistry(), Environment.ProcessId)), crashFile, clock);
+        recorder = new CrashRecorder(log, new PerformanceCounts(counts, refreshes, stalls, new DurationSample(), new OwnProcessMeter(new FakeProcessRegistry(), Environment.ProcessId)), crashFile, clock);
         refreshes.Add(RefreshPart.WorktreesScan, TimeSpan.FromMilliseconds(800));
         counts.Add(ChildCommand.For(new ProcessRequest("git", ["status"], WorkingFolder.Inherit)), 0, TimeSpan.FromMilliseconds(12));
     }

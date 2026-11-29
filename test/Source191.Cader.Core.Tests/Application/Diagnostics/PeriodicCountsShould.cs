@@ -18,7 +18,7 @@ public sealed class PeriodicCountsShould
         log = new DiagnosticLog(clock, [sink]);
         ProcessCounts processes = new();
         processes.Add(ChildCommand.For(new ProcessRequest("git", ["status"], WorkingFolder.Inherit)), 0, TimeSpan.FromMilliseconds(12));
-        counts = new PerformanceCounts(processes, new RefreshCounts(clock, log), new StallCounts(), new OwnProcessMeter(new FakeProcessRegistry().Holding(Environment.ProcessId, 1240).Using(Environment.ProcessId, clock.GetUtcNow(), MemorySize.FromMegabytes(96)), Environment.ProcessId));
+        counts = new PerformanceCounts(processes, new RefreshCounts(clock, log), new StallCounts(), new DurationSample(), new OwnProcessMeter(new FakeProcessRegistry().Holding(Environment.ProcessId, 1240).Using(Environment.ProcessId, clock.GetUtcNow(), MemorySize.FromMegabytes(96)), Environment.ProcessId));
     }
 
     [Fact]
