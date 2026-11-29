@@ -1,7 +1,7 @@
 namespace Source191.Cader.Application;
 
 /// <summary>What a look for a folder's solution found.</summary>
-public abstract record SolutionSearch
+public closed record SolutionSearch
 {
     /// <summary>Neither the folder nor its src folder holds a solution.</summary>
     public sealed record None : SolutionSearch;
