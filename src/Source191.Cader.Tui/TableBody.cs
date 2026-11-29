@@ -37,6 +37,7 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
     private readonly LoadSequence sequence = new();
     private bool isShown;
     private int inFlight;
+    private int loading;
 
     public TableBody(IScreenDefinition<TState, TRow> definition, DialogEffects dialogs, EffectDispatcher dispatcher, Func<LoadScope, IProgress<ViewInput>, CancellationToken, Task<ViewInput>> load, TimeProvider clock, ScreenContext context, IApplication app, ITabHost host, TState initial)
     {
@@ -112,6 +113,8 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
 
     public bool Running => inFlight > 0;
 
+    public bool Loading => loading > 0;
+
     /// <summary>Drops the detail still being read, then disposes the tab's view and everything in it; the console removes it from the window first, so nothing is disposed twice.</summary>
     public void Dispose()
     {
@@ -127,6 +130,9 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
     public void TriggerLoad(LoadScope scope)
     {
         int ticket = sequence.Begin();
+        // Counted from here until the result reaches the UI thread, whatever started the load, so the counts' mark comes and goes with it.
+        loading++;
+        host.FrameChanged();
         Posted soFar = new(input => app.Invoke(() =>
         {
             if (sequence.AcceptPartial(ticket))
@@ -140,8 +146,10 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
 
             app.Invoke(() =>
             {
+                loading--;
                 if (!sequence.Accept(ticket))
                 {
+                    host.FrameChanged();
                     return;
                 }
 

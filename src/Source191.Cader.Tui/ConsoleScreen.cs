@@ -255,7 +255,7 @@ public sealed class ConsoleScreen(
         public void FrameChanged()
         {
             ShowSettings();
-            ShowCounts(Active.Counts);
+            ShowCounts(Wording.CountsLine(Active.Counts, Active.Loading));
             ShowFrameTitle(Active.FrameTitle);
             ShowBar(Active.Bar(screen.context.UpdateKnown()).FittedTo(ScreenWidth));
             Announce(screen.context.TakeAnnouncement());
@@ -400,7 +400,7 @@ public sealed class ConsoleScreen(
         /// <summary>The table's title at the right end of the tab titles' row, a cell from the edge; cut at its end with an ellipsis when it would reach the counts, and left out when not even that fits.</summary>
         private void ShowFrameTitle(TextPart title)
         {
-            int countsEnd = HeaderSpan() + 2 + string.Join(Wording.Dot.Text, shownCounts.Select(part => part.Text)).Length;
+            int countsEnd = HeaderSpan() + 2 + shownCounts.Sum(part => part.Text.Length);
             int room = Math.Max(ScreenWidth - 1 - (countsEnd + 2), 0);
             // Under two cells (an ellipsis and one character) the title is left out, so nothing is drawn over the counts.
             string text = room switch
@@ -415,7 +415,7 @@ public sealed class ConsoleScreen(
             frameTitle.SetScheme(Palette.Plain(Palette.ForTone(title.Tone)));
         }
 
-        /// <summary>The counts after the tab strip's titles, each in its tone and joined by a grey dot; rebuilt only when they change.</summary>
+        /// <summary>The counts line after the tab strip's titles (<see cref="Wording.CountsLine"/>), each part in its tone; rebuilt only when it changes.</summary>
         private void ShowCounts(IReadOnlyList<TextPart> parts)
         {
             if (parts.SequenceEqual(shownCounts))
@@ -424,7 +424,7 @@ public sealed class ConsoleScreen(
             }
 
             shownCounts = parts;
-            Fill(counts, Joined(parts, Wording.Dot));
+            Fill(counts, parts);
         }
 
         /// <summary>Replaces a row's labels with one per part, in its tone, each after the last.</summary>
@@ -442,9 +442,6 @@ public sealed class ConsoleScreen(
                 x += part.Text.Length;
             }
         }
-
-        /// <summary>The parts with the separator between each two.</summary>
-        private static IReadOnlyList<TextPart> Joined(IReadOnlyList<TextPart> parts, TextPart separator) => [.. parts.SelectMany((part, index) => index == 0 ? [part] : new[] { separator, part })];
 
         /// <summary>The strip's width: each title with a border cell either side, adjacent tabs sharing one (measured with the spike of 30 October 2026); the titles never change, so neither does this.</summary>
         private int HeaderSpan() => sessions.View.Title.Length + worktrees.View.Title.Length + config.View.Title.Length + 4;

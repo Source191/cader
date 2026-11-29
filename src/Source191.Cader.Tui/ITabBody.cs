@@ -25,6 +25,9 @@ internal interface ITabBody
     /// <summary>Whether an action this tab started is still running, which the status line shows with its spinner.</summary>
     bool Running { get; }
 
+    /// <summary>Whether a load of this tab is running, from any cause, which the console marks after its counts.</summary>
+    bool Loading { get; }
+
     void OnKey(GuiKey key);
 
     void Press(Key key);
