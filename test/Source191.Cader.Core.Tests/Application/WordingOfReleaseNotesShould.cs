@@ -55,7 +55,7 @@ public sealed class WordingOfReleaseNotesShould
     {
         IReadOnlyList<ReleaseSection> sections = Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0"));
 
-        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(sections);
+        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed(sections));
 
         lines[0].ShouldBe("0.21.0");
         lines[^1].ShouldBe("Update now quits the console and updates it in a new tab; background sessions keep running.");
@@ -64,7 +64,7 @@ public sealed class WordingOfReleaseNotesShould
     [Fact]
     public void LeaveABlankLineBeforeWhatUpdateNowDoes()
     {
-        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0")));
+        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed(Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0"))));
 
         lines[^2].ShouldBe(string.Empty);
     }
@@ -95,7 +95,7 @@ public sealed class WordingOfReleaseNotesShould
     [Fact]
     public void SayTheNotesCouldNotBeRead()
     {
-        Wording.WhatsNewBeforeUpdate([])[0].ShouldBe("The notes for this release could not be read; Release page shows them on GitHub.");
+        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Unread())[0].ShouldBe("The notes for this release could not be read; Release page shows them on GitHub.");
     }
 
     [Fact]

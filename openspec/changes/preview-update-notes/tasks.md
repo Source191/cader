@@ -6,12 +6,12 @@ Each task is red, green, refactor, with a commit per step.
 
 ## 1. Domain: Unreleased entries and the preview section
 
-- [ ] 1.1 `ReleaseNotesShould.ReadTheUnreleasedEntries` (kinds and order kept, Internal included, control characters dropped, unknown lines skipped) and `ReadAChangelogWithOnlyUnreleasedEntries` (the Unreleased-only case leaves `AnswerFalseForTextWithNoVersionSection`); `ReleaseNotes.Unreleased`. Verify `ReleaseNotesShould` passes.
-- [ ] 1.2 `ReleaseNotesShould.ListAPreviewsEntriesTheRunningCopyLacks`, `MatchAnEntryOnlyUnderTheSameHeading` and `ListEveryPreviewEntryWithoutTheRunningCopysNotes`; `ReleaseNotes.PreviewSection`. Verify `ReleaseNotesShould` passes.
+- [x] 1.1 `ReleaseNotesShould.ReadTheUnreleasedEntries` (kinds and order kept, Internal included, control characters dropped, unknown lines skipped) and `ReadAChangelogWithOnlyUnreleasedEntries` (the Unreleased-only case leaves `AnswerFalseForTextWithNoVersionSection`); `ReleaseNotes.Unreleased`. Verify `ReleaseNotesShould` passes.
+- [x] 1.2 `ReleaseNotesShould.ListAPreviewsEntriesTheRunningCopyLacks`, `MatchAnEntryOnlyUnderTheSameHeadingAndAnywhereInTheRunningCopy` and `ListEveryPreviewEntryWithoutTheRunningCopysNotes`; `ReleaseNotes.PreviewSection`. Verify `ReleaseNotesShould` passes.
 
 ## 2. Application: the decision, the check and the words
 
-- [ ] 2.1 `SelfUpdateShould.ListThePreviewsNewEntriesBeforeTheStableSections`, `SayTheNotesAreUnreadOnlyWhenNoneAreRecorded`, `ListAnEmptyRangeAsRead` and `ListAPreviewWithoutOwnNotesAsUnchecked`; `Domain\ReleaseChanges`, `UpdateDecision.Ask.Changes`, `SelfUpdate.Decide(status, notes, ownNotes)`. Verify `SelfUpdateShould` passes.
+- [x] 2.1 `SelfUpdateShould.ListThePreviewsNewEntriesBeforeTheStableSections`, `SayTheNotesAreUnreadOnlyWhenNoneAreRecorded`, `ListAnEmptyRangeAsRead` and `ListAPreviewWithoutOwnNotesAsUnchecked`; `Domain\ReleaseChanges`, `UpdateDecision.Ask.Changes`, `SelfUpdate.Decide(status, notes, ownNotes)`. Verify `SelfUpdateShould` passes.
 - [ ] 2.2 `UpdateCheckShould.ReadTheOwnNotesWhenAPreviewIsOffered` (from the record and after a check) and `NotReadTheOwnNotesForAStableOffer`; `UpdateCheck.OwnNotes` from `IPackagedReleaseNotes`, `FakePackagedReleaseNotes()` answering nothing learned for the other constructions. Verify `UpdateCheckShould` passes.
 - [ ] 2.3 `WordingOfReleaseNotesShould.HeadAPreviewSectionWithItsVersionAndPreview`, `SayNothingNoticeableForAnEmptyRange`, `SayTheOwnNotesWereNotRead`, with `SayTheNotesCouldNotBeRead` on `ReleaseChanges.Unread`; `WhatsNewBeforeUpdate(ReleaseChanges)`, and `DialogEffects` passing `updates.OwnNotes`. Verify the facts pass.
 - [ ] 2.4 `JsonFileStoreShould.KeepTheUnreleasedEntriesOfRecordedNotes`: a recorded changelog with an Unreleased section reads back with its entries. Verify it passes.

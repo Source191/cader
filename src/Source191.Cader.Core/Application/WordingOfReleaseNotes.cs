@@ -22,11 +22,18 @@ public static partial class Wording
     public static string WhatsNewAfterUpdateTitle(ReleaseVersion running) => $"What's new in {running}";
 
     /// <summary>The dialog's lines before an update: what changed, newest release first, then what Update now does.</summary>
-    public static IReadOnlyList<string> WhatsNewBeforeUpdate(IReadOnlyList<ReleaseSection> sections) =>
-        [.. WhatsNewLines(sections), string.Empty, "Update now quits the console and updates it in a new tab; background sessions keep running."];
+    public static IReadOnlyList<string> WhatsNewBeforeUpdate(ReleaseChanges changes) =>
+        [.. ChangeLines(changes), string.Empty, "Update now quits the console and updates it in a new tab; background sessions keep running."];
 
     /// <summary>The dialog's lines on the first start of a new version: what changed, newest release first.</summary>
     public static IReadOnlyList<string> WhatsNewAfterUpdate(IReadOnlyList<ReleaseSection> sections) => WhatsNewLines(sections);
+
+    private static IReadOnlyList<string> ChangeLines(ReleaseChanges changes) => changes switch
+    {
+        ReleaseChanges.Unread => WhatsNewLines([]),
+        ReleaseChanges.Listed listed => WhatsNewLines(listed.Sections),
+        ReleaseChanges.ListedWithoutOwnNotes listed => WhatsNewLines(listed.Sections),
+    };
 
     /// <summary>
     /// Each release's version, then its entries under their headings in the changelog's order, each ending with its pull
