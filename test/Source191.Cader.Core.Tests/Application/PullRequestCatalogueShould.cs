@@ -384,6 +384,25 @@ public sealed class PullRequestCatalogueShould : IDisposable
         catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "the branch was deleted and made again under the same name");
     }
 
+    [Fact]
+    public async Task ReadEachBranchsCreationWithItsRepositorysLookup()
+    {
+        hosts.Answer(Orders, new PullRequestListing.Listed([new BranchPullRequest(Fix, MergedBeforeTheBranch), new BranchPullRequest(Spike, MergedBeforeTheBranch)]));
+        processes.Answer(IsReflog, Reflog(MergedAt.AddHours(18)));
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+        ReflogsRead().ShouldBe(["refs/heads/fix-123"]);
+
+        clock.Advance(TimeSpan.FromSeconds(10));
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+
+        hosts.Listings.Count.ShouldBe(1, "the repository's answer is still fresh");
+        ReflogsRead().ShouldBe(["refs/heads/fix-123", "refs/heads/spike-cache"], "a branch first shown while its repository's answer is fresh has its creation read then");
+        catalogue.Find(Checkout, OnFix).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "spike was made again after its pull request merged");
+    }
+
+    private IReadOnlyList<string> ReflogsRead() => [.. processes.CapturedRequests.Where(IsReflog).Select(request => request.Arguments[^1])];
+
     private static bool IsReflog(ProcessRequest request) => request.Arguments is ["reflog", ..];
 
     private static ProcessResult Reflog(DateTimeOffset created) =>
