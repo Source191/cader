@@ -4,7 +4,7 @@ using Source191.Cader.Ports;
 namespace Source191.Cader.Application.Views;
 
 /// <summary>What was read about a piece of setup.</summary>
-public abstract record SetupState
+public closed record SetupState
 {
     /// <summary>Not read yet: the setup is read off the UI thread when the tab is shown.</summary>
     public sealed record Reading : SetupState;
