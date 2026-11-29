@@ -300,7 +300,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         children.OnRun = _ => clock.Advance(TimeSpan.FromSeconds(4));
         try
         {
-            IReadOnlyList<WorktreeRow> rows = await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => inventory.ScanAsync([], CancellationToken.None));
+            IReadOnlyList<WorktreeRow> rows = await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => inventory.ScanAsync(CancellationToken.None));
             rows.ShouldNotBeEmpty("the scan read the Northwind fixtures");
         }
         finally

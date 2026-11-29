@@ -40,7 +40,8 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// <summary>The repositories under the roots that the latest scan found, in name order; none before the first scan.</summary>
     public IReadOnlyList<FolderPath> Repositories => latestRepositories.Value;
 
-    public async Task<IReadOnlyList<WorktreeRow>> ScanAsync(IReadOnlyList<Session> sessions, CancellationToken cancellationToken)
+    /// <summary>The rows as git and the disc give them, each with no session; <see cref="WithSessions"/> marks the sessions once a listing has arrived, so no git read waits for one.</summary>
+    public async Task<IReadOnlyList<WorktreeRow>> ScanAsync(CancellationToken cancellationToken)
     {
         Settings snapshot = settings.Value;
         List<WorktreeRow> rows = [];
@@ -73,7 +74,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         candidates.AddRange(underWorktreeRoot.Where(child => folders.FileExists(IOPath.Combine(child.Value, ".git"))));
 
         // Read together, merged in name order: a repository's orphans are judged against its own registrations and those before it, as a serial scan judged them.
-        using SemaphoreSlim slots = new(ScanSlots);
+        using ReadSlots slots = new(ScanSlots);
         Registrations[] found = await Task.WhenAll(repositories.Select(repository => RegisteredRowsAsync(repository, slots, cancellationToken)));
         HashSet<FolderPath> registered = [];
         List<WorktreeRow> originCandidates = [];
@@ -97,7 +98,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         // Never awaited: the rows show what the catalogue already holds, and the next rescan picks up what lands.
         _ = pullRequests.RefreshStaleAsync(BranchesOf([.. rows, .. originCandidates]));
 
-        IReadOnlyList<WorktreeRow> shown = await ShownAsync(rows, originCandidates, upstreams, sessions, cancellationToken);
+        IReadOnlyList<WorktreeRow> shown = await ShownAsync(rows, originCandidates, upstreams, slots, cancellationToken);
 
         // Never awaited: only the prune reaches origin, and the next rescan stops listing what it removed.
         _ = pruner.PruneDueAsync(shown.Where(row => row.Health.Kind is WorktreeHealthKind.Origin).Select(row => row.Repository));
@@ -160,30 +161,21 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     private WorktreeRow EmptyLeftover(FolderPath root, FolderPath folder) =>
         Leftover(root, folder, new WorktreeObservation.Unregistered(new GitPointer.NoGitFile(), UnregisteredFolder.EmptyLeftover), ownerExists: false);
 
+    /// <summary>The scanned rows with the live session working in each folder; a row with no folder of its own (a branch or origin row) has none.</summary>
+    public static IReadOnlyList<WorktreeRow> WithSessions(IReadOnlyList<WorktreeRow> rows, IReadOnlyList<Session> sessions) =>
+        // A branch row's path is its repository, so a session in the main checkout is not the branch's.
+        [.. rows.Select(row => row.Placement is Placement.NoFolder ? row : row with { Session = LiveSessionIn(row.Path, sessions) })];
+
     /// <summary>
-    /// The rows with their sessions, pull requests and branch flags, then each origin candidate whose landed lookup flags
-    /// it left behind or closed; one still looking, or flagged nothing, waits for a later scan.
+    /// The rows with their pull requests and branch flags, then each origin candidate whose landed lookup flags it left
+    /// behind or closed; one still looking, or flagged nothing, waits for a later scan.
     /// </summary>
-    private async Task<IReadOnlyList<WorktreeRow>> ShownAsync(IReadOnlyList<WorktreeRow> rows, IReadOnlyList<WorktreeRow> originCandidates, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, IReadOnlyList<Session> sessions, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<WorktreeRow>> ShownAsync(List<WorktreeRow> rows, IReadOnlyList<WorktreeRow> originCandidates, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, ReadSlots slots, CancellationToken cancellationToken)
     {
-        List<WorktreeRow> shown = [];
-        foreach (WorktreeRow row in rows)
-        {
-            // A branch row's path is its repository, so a session in the main checkout is not the branch's.
-            WorktreeRow withSession = row.Placement is Placement.NoFolder ? row : row with { Session = LiveSessionIn(row.Path, sessions) };
-            shown.Add(await FlaggedAsync(WithPullRequest(withSession), upstreams, cancellationToken));
-        }
+        // Every row is checked at once, each count in a slot, and the rows keep their order whichever answers first.
+        WorktreeRow[] flagged = await Task.WhenAll(rows.Concat(originCandidates).Select(row => FlaggedAsync(WithPullRequest(row), upstreams, slots, cancellationToken)));
 
-        foreach (WorktreeRow candidate in originCandidates)
-        {
-            WorktreeRow flagged = await FlaggedAsync(WithPullRequest(candidate), upstreams, cancellationToken);
-            if (flagged.Flag is BranchFlagKind.LeftBehind or BranchFlagKind.Closed)
-            {
-                shown.Add(flagged);
-            }
-        }
-
-        return shown;
+        return [.. flagged.Take(rows.Count), .. flagged.Skip(rows.Count).Where(candidate => candidate.Flag is BranchFlagKind.LeftBehind or BranchFlagKind.Closed)];
     }
 
     /// <summary>
@@ -191,14 +183,14 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// merged with a recorded head. A branch row's commits at risk are none only when that count is exactly zero: they are
     /// inside what merged. A count git could not make leaves them as they were.
     /// </summary>
-    private async Task<WorktreeRow> FlaggedAsync(WorktreeRow row, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, CancellationToken cancellationToken)
+    private async Task<WorktreeRow> FlaggedAsync(WorktreeRow row, IReadOnlyDictionary<(FolderPath, BranchName), Upstream> upstreams, ReadSlots slots, CancellationToken cancellationToken)
     {
         if (row.Head is not Head.OnBranch on)
         {
             return row;
         }
 
-        int? after = BranchFlags.TryMergedHead(row.PullRequest, out CommitId? head) ? await git.CountCommitsAfterAsync(row.Repository, RevisionOf(row, on.Branch), head, cancellationToken) : null;
+        int? after = BranchFlags.TryMergedHead(row.PullRequest, out CommitId? head) ? await slots.InSlotAsync(() => git.CountCommitsAfterAsync(row.Repository, RevisionOf(row, on.Branch), head, cancellationToken), cancellationToken) : null;
         Upstream upstream = upstreams.GetValueOrDefault((row.Repository, on.Branch), new Upstream.None());
 
         return row with
@@ -216,7 +208,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// One branch listing per repository. An empty worktree listing is one git could not give (a real one always has the
     /// main checkout), so nothing says which branches are free, and no branch is listed.
     /// </summary>
-    private async Task<RepositoryBranches> BranchesAsync(FolderPath repository, IReadOnlyList<GitWorktreeEntry> entries, SemaphoreSlim slots, CancellationToken cancellationToken)
+    private async Task<RepositoryBranches> BranchesAsync(FolderPath repository, IReadOnlyList<GitWorktreeEntry> entries, ReadSlots slots, CancellationToken cancellationToken)
     {
         if (entries.Count == 0)
         {
@@ -233,9 +225,9 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// origin candidate for each branch of yours only on origin but its default; origin's default is asked for only when
     /// there is either. A branch row whose commits at risk git cannot count is left out: nothing at risk is never guessed.
     /// </summary>
-    private async Task<RepositoryBranches> ListedBranchesAsync(FolderPath repository, HashSet<BranchName> checkedOut, SemaphoreSlim slots, CancellationToken cancellationToken)
+    private async Task<RepositoryBranches> ListedBranchesAsync(FolderPath repository, HashSet<BranchName> checkedOut, ReadSlots slots, CancellationToken cancellationToken)
     {
-        IReadOnlyList<GitBranch> listed = await InSlotAsync(slots, () => git.ListBranchesAsync(repository, cancellationToken), cancellationToken);
+        IReadOnlyList<GitBranch> listed = await slots.InSlotAsync(() => git.ListBranchesAsync(repository, cancellationToken), cancellationToken);
         IReadOnlyList<GitBranch.Local> locals = [.. listed.OfType<GitBranch.Local>()];
         IReadOnlyList<GitBranch.Local> free = [.. locals.Where(branch => !checkedOut.Contains(branch.Name))];
         IReadOnlyList<GitBranch.OriginOnly> yours = [.. listed.OfType<GitBranch.OriginOnly>().Where(branch => branch.Mine)];
@@ -244,12 +236,14 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
             return new RepositoryBranches([], [], locals);
         }
 
-        RemoteBranch? originDefault = RemoteBranch.TryParse(await InSlotAsync(slots, () => git.DefaultRemoteBranchAsync(repository.Value, cancellationToken), cancellationToken), out RemoteBranch? parsed) ? parsed : null;
+        RemoteBranch? originDefault = RemoteBranch.TryParse(await slots.InSlotAsync(() => git.DefaultRemoteBranchAsync(repository.Value, cancellationToken), cancellationToken), out RemoteBranch? parsed) ? parsed : null;
+        // Counted together, each in a slot, and kept in the listing's order whichever answers first.
+        IReadOnlyList<GitBranch.Local> unused = [.. free.Where(branch => !(branch.Upstream is Upstream.Tracking tracking && tracking.Branch == originDefault))];
+        int?[] atRisk = await Task.WhenAll(unused.Select(branch => uncountableBranches.RunAsync<int?>(repository, async () => await slots.InSlotAsync(() => git.CountCommitsOnNoRemoteAsync(repository, branch.Name, cancellationToken), cancellationToken), IsGitFailure, _ => null)));
         List<WorktreeRow> rows = [];
-        foreach (GitBranch.Local branch in free.Where(branch => !(branch.Upstream is Upstream.Tracking tracking && tracking.Branch == originDefault)))
+        foreach ((GitBranch.Local branch, int? counted) in unused.Zip(atRisk))
         {
-            int? atRisk = await uncountableBranches.RunAsync<int?>(repository, async () => await InSlotAsync(slots, () => git.CountCommitsOnNoRemoteAsync(repository, branch.Name, cancellationToken), cancellationToken), IsGitFailure, _ => null);
-            rows.AddRange(atRisk is int count ? [BranchRow(repository, branch, WorktreeHealth.CheckedOutNowhere) with { UnpushedCommits = count }] : []);
+            rows.AddRange(counted is int count ? [BranchRow(repository, branch, WorktreeHealth.CheckedOutNowhere) with { UnpushedCommits = count }] : []);
         }
 
         return new RepositoryBranches(rows, [.. yours.Where(branch => branch.Name != originDefault?.Branch).Select(branch => BranchRow(repository, branch, WorktreeHealth.OnlyOnOrigin))], locals);
@@ -264,10 +258,10 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         public static readonly RepositoryBranches None = new([], [], []);
     }
 
-    private async Task<Registrations> RegisteredRowsAsync(FolderPath repository, SemaphoreSlim slots, CancellationToken cancellationToken)
+    private async Task<Registrations> RegisteredRowsAsync(FolderPath repository, ReadSlots slots, CancellationToken cancellationToken)
     {
         // One unusable folder must not blank the whole view.
-        IReadOnlyList<GitWorktreeEntry> entries = await unreadableRepositories.RunAsync<IReadOnlyList<GitWorktreeEntry>>(repository, () => InSlotAsync(slots, () => git.ListWorktreesAsync(repository.Value, cancellationToken), cancellationToken), IsGitFailure, _ => []);
+        IReadOnlyList<GitWorktreeEntry> entries = await unreadableRepositories.RunAsync<IReadOnlyList<GitWorktreeEntry>>(repository, () => slots.InSlotAsync(() => git.ListWorktreesAsync(repository.Value, cancellationToken), cancellationToken), IsGitFailure, _ => []);
 
         List<FolderPath> paths = [];
         List<Task<InspectedRow>> rows = [];
@@ -290,7 +284,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     }
 
     /// <summary>A row on a branch the listing covers takes that branch's tip time; only a head the listing does not cover (detached, unknown, or the listing failed) asks git for it.</summary>
-    private async Task<WorktreeRow> WithLastCommitAsync(InspectedRow inspected, RepositoryBranches listed, SemaphoreSlim slots, CancellationToken cancellationToken)
+    private async Task<WorktreeRow> WithLastCommitAsync(InspectedRow inspected, RepositoryBranches listed, ReadSlots slots, CancellationToken cancellationToken)
     {
         WorktreeRow row = inspected.Row;
         if (!inspected.NeedsLastCommit)
@@ -303,10 +297,10 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
             return row with { LastCommitAt = new LastCommit.Made(tip.TipAt) };
         }
 
-        return row with { LastCommitAt = await InSlotAsync(slots, () => inspector.LastCommitAsync(row.Path, cancellationToken), cancellationToken) };
+        return row with { LastCommitAt = await slots.InSlotAsync(() => inspector.LastCommitAsync(row.Path, cancellationToken), cancellationToken) };
     }
 
-    private async Task<InspectedRow> RegisteredRowAsync(FolderPath repository, FolderPath path, GitWorktreeEntry entry, SemaphoreSlim slots, CancellationToken cancellationToken)
+    private async Task<InspectedRow> RegisteredRowAsync(FolderPath repository, FolderPath path, GitWorktreeEntry entry, ReadSlots slots, CancellationToken cancellationToken)
     {
         // The disc decides whether the folder exists; git's prunable says only that its .git file is gone, and such a
         // folder may still hold work, so it is counted like any leftover.
@@ -321,13 +315,13 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// <summary>A registered worktree's row as far as its own counts go; NeedsLastCommit says its last commit is still to come from the branch listing or git.</summary>
     private sealed record InspectedRow(WorktreeRow Row, bool NeedsLastCommit);
 
-    private async Task<InspectedRow> InspectedAsync(FolderPath repository, FolderPath path, GitWorktreeEntry entry, WorktreeHealth health, SemaphoreSlim slots, CancellationToken cancellationToken)
+    private async Task<InspectedRow> InspectedAsync(FolderPath repository, FolderPath path, GitWorktreeEntry entry, WorktreeHealth health, ReadSlots slots, CancellationToken cancellationToken)
     {
         return await unreadableWorktrees.RunAsync(
             path,
             async () =>
             {
-                WorktreeCounts counts = await InSlotAsync(slots, () => inspector.CountWithoutLastCommitAsync(path, cancellationToken), cancellationToken);
+                WorktreeCounts counts = await inspector.CountWithoutLastCommitAsync(path, slots, cancellationToken);
 
                 return new InspectedRow(
                     new WorktreeRow(
@@ -349,22 +343,6 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     }
 
     private static bool IsGitFailure(Exception exception) => exception is GitException;
-
-    /// <summary>One git read once a slot is free, the slot held only while it runs, so no read waits on another for a slot; a read still waiting when the scan is cancelled never starts.</summary>
-    private static async Task<T> InSlotAsync<T>(SemaphoreSlim slots, Func<Task<T>> read, CancellationToken cancellationToken)
-    {
-        // Checked once the slot is held, not while waiting: a slot freed as the scan is cancelled can reach a waiter before its cancellation does.
-        await slots.WaitAsync(CancellationToken.None);
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return await read();
-        }
-        finally
-        {
-            slots.Release();
-        }
-    }
 
     private IEnumerable<WorktreeRow> OrphanRows(FolderPath repository, HashSet<FolderPath> registered)
     {

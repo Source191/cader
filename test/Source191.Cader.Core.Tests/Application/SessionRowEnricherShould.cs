@@ -447,6 +447,75 @@ public sealed class SessionRowEnricherShould : IDisposable
         RevParseRuns.ShouldBe(3);
     }
 
+    [Fact]
+    public async Task LocateUpToEightFoldersAtOnce()
+    {
+        Session[] sessions = [.. Enumerable.Range(1, 10).Select(number => InWorktree($"fix-{number:00}"))];
+        HeldRuns runs = new(IsRevParse);
+        runs.Attach(processes);
+
+        Task<IReadOnlyList<SessionRow>> enriching = Enricher.EnrichAsync(sessions, CancellationToken.None);
+        try
+        {
+            await runs.WhenStarted(IsRevParse, 8).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            runs.CountStarted(IsRevParse).ShouldBe(8, "the other two wait for a free slot");
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        (await enriching).Count.ShouldBe(10);
+        runs.MostAtOnce.ShouldBe(8);
+    }
+
+    [Fact]
+    public async Task LocateAFolderSharedByTwoSessionsOnce()
+    {
+        Session first = InWorktree("fix-shared");
+        Session second = Session(@"C:\repos\Northwind.Orders-fix-shared");
+
+        IReadOnlyList<SessionRow> rows = await Enricher.EnrichAsync([first, second], CancellationToken.None);
+
+        rows.Select(row => row.Location).Distinct().ShouldHaveSingleItem().ShouldBe(new SessionLocation.InRepository("Northwind.Orders", FolderPath.From(@"C:\repos\Northwind.Orders")));
+        RevParseRuns.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task KeepTheListingsOrder()
+    {
+        string[] branches = ["fix-a", "fix-b", "fix-c", "fix-d"];
+        Session[] sessions = [.. branches.Select(InWorktree)];
+        HeldRuns runs = new(IsRevParse);
+        runs.Attach(processes);
+
+        Task<IReadOnlyList<SessionRow>> enriching = Enricher.EnrichAsync(sessions, CancellationToken.None);
+        try
+        {
+            await runs.WhenStarted(IsRevParse, branches.Length).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            await runs.OpenInTurn(IsRevParse, [.. branches.Reverse().Select(branch => $@"C:\repos\Northwind.Orders-{branch}")]);
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        (await enriching).Select(row => (row.Session.SessionId, row.Head)).ShouldBe(
+            [.. sessions.Zip(branches, (session, branch) => (session.SessionId, (Head)new Head.OnBranch(BranchName.From(branch))))],
+            "the last folder answered first, yet each row keeps its own branch in the listing's order");
+    }
+
+    private static bool IsRevParse(ProcessRequest request) => request.Arguments.Contains("--show-toplevel");
+
+    /// <summary>A session in a worktree of Northwind.Orders on the branch of that name, git answering for its folder.</summary>
+    private Session.Background InWorktree(string branch)
+    {
+        string folder = $@"C:\repos\Northwind.Orders-{branch}";
+        AnswerGit(folder, root: folder.Replace('\\', '/'), commonDir: "C:/repos/Northwind.Orders/.git", branch: branch);
+
+        return Session(folder);
+    }
+
     private int RevParseRuns => processes.CapturedRequests.Count(request => request.Arguments.Contains("--show-toplevel"));
 
     private static ProcessResult Located(string root) => new(0, root + "\nC:/repos/Northwind.Orders/.git\n", string.Empty);
