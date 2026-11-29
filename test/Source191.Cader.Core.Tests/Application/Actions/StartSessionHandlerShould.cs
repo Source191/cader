@@ -30,6 +30,7 @@ public sealed class StartSessionHandlerShould
     private readonly HeardProgress progress = new();
     private readonly LaunchHold hold = new();
     private readonly InMemoryState store = new();
+    private readonly FakeProcessRegistry registry = new();
 
     private static LaunchPlan Plan => new(
         FolderPath.From(Repository), SessionName.From("Fix flaky tests"), new LaunchPlace.CurrentBranch(),
@@ -42,7 +43,7 @@ public sealed class StartSessionHandlerShould
             GitCli git = new(processes, "git", TimeProvider.System);
             FakeTimeProvider clock = new(Fixtures.Noon);
             LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, new WorktreeIncludeCopier(git), clock, progress, new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
-            OpenTabHandler tabs = new(store, new FakeProcessRegistry(), terminal, clock, new TabScripts(Claude, OwnExecutable));
+            OpenTabHandler tabs = new(store, registry, terminal, clock, new TabScripts(Claude, OwnExecutable));
 
             return new StartSessionHandler(service, tabs, terminal, new TabScripts(Claude, OwnExecutable), progress, hold);
         }
@@ -86,6 +87,19 @@ public sealed class StartSessionHandlerShould
         tab.Colour.ShouldBe(registration.Colour);
         tab.Script.ShouldContain($"'claim-tab' '{registration.Id:N}'");
         tab.Script.ShouldContain($"& '{Claude}' 'attach' '81cdb0f9'");
+    }
+
+    [Fact]
+    public async Task TakeAColourNoLiveTabUses()
+    {
+        DateTimeOffset started = Fixtures.Noon.AddMinutes(-5);
+        registry.Running(4000, started);
+        await store.WriteTabAsync(TabRegistration.Pending(new TabOwner.ForSession(SessionId.From("sess-2")), TabPalette.Default[0], started).ClaimedBy(4000, started));
+
+        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
+
+        outcome.ShouldBeOfType<StartSessionOutcome.StartedAndOpened>().Tab.ShouldBe(new OpenTabOutcome.Opened(Listed.As("Fix flaky tests"), TabPalette.Default[1].Name, ColourReused: false));
+        terminal.Opened.Single().Colour.ShouldBe(TabPalette.Default[1]);
     }
 
     [Fact]
