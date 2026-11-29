@@ -10,7 +10,7 @@ Each task is red, green, refactor, with a commit per step, except the spike. Hea
 
 ## 2. Heartbeat
 
-- [ ] 2.1 `HeartbeatShould.NameWorkBegunAndEndedOutsideAMark` and `NestABeginInsideAMark`: `Begin` and `End`, with `Mark` built on them. Verify the existing `HeartbeatShould` facts still pass. Commit.
+- [x] 2.1 `HeartbeatShould.NameWorkBegunAndEndedOutsideAMark` and `NestABeginInsideAMark`: `Begin` and `End`, with `Mark` built on them. Verify the existing `HeartbeatShould` facts still pass. Commit. Done, with `TimeAnEndOnlySinceTheLastBeat` and `BeginAndEndWithoutAllocating`; `End` answers the time it kept, for the draw counts.
 - [ ] 2.2 `HeartbeatShould.GiveTheCollectorsPauseSinceTheLastBeat` over a scripted `Func<TimeSpan>`: `UiThreadStalled` and `UiThreadStalledRunning` gain the pause; `DiagnosticLineShould` words it. Commit.
 - [ ] 2.3 `PerformanceCountsShould.WriteTheDrawCounts`: a `DurationSample` for draws in `PerformanceCounts`, written by `PeriodicCounts` and the crash file. `DiagnosticEventsShould` still passes. Commit.
 
