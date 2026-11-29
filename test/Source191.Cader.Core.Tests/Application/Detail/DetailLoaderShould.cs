@@ -130,6 +130,21 @@ public sealed class DetailLoaderShould
     }
 
     [Fact]
+    public async Task KeepAFailedFactUnavailableOnItsOwn()
+    {
+        await state.RecordCreatedWorktreeAsync(new CreatedWorktree(Worktree, BranchName.From("invoice-pdf"), Repository, new DateTimeOffset(2026, 10, 23, 9, 14, 0, TimeSpan.Zero)));
+        processes
+            .Throw(request => request.Arguments.Contains("merge-base"), new InvalidOperationException("git could not be started"))
+            .Answer(request => request.Arguments.Contains("log"), new ProcessResult(0, "a1b2c3d\t2026-10-30T10:00:00+00:00\tSplit the invoice totals\n", string.Empty));
+
+        WorktreeDetail detail = await Loader().WorktreeAsync(WorktreeRowOf(unpushed: 1, dirty: 0), listRows: 4, CancellationToken.None);
+
+        detail.Merge.ShouldBeOfType<DetailFact<MergeState>.Unavailable>();
+        detail.Created.ShouldBeOfType<WorktreeOrigin.CreatedHere>();
+        detail.Commits.ShouldBeOfType<DetailFact<IReadOnlyList<UnpushedCommit>>.Known>().Value.Single().Subject.ShouldBe("Split the invoice totals");
+    }
+
+    [Fact]
     public async Task ListTheChangedFilesWhenNothingIsUnpushed()
     {
         processes.Answer(request => request.Arguments.Contains("status"), new ProcessResult(0, " M Invoice.cs\n?? Totals.cs\n", string.Empty));
