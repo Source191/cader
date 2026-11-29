@@ -3,7 +3,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Actions;
 
 /// <summary>A session that did not resume, and why.</summary>
-public abstract record ResumeNote(ListedName Name)
+public closed record ResumeNote(ListedName Name)
 {
     /// <summary>The session has no transcript, so there is nothing to resume.</summary>
     public sealed record NeverSentAMessage(ListedName Name) : ResumeNote(Name);
