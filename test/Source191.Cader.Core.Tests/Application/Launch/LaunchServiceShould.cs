@@ -213,6 +213,15 @@ public sealed class LaunchServiceShould
     }
 
     [Fact]
+    public async Task AnswerStartedWithoutListing()
+    {
+        LaunchOutcome outcome = await Service.LaunchAsync(CurrentBranch, CancellationToken.None);
+
+        outcome.ShouldBeAssignableTo<LaunchOutcome.Started>().ShouldNotBeNull().JobId.ShouldBe(JobId.From("81cdb0f9"));
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("agents"));
+    }
+
+    [Fact]
     public async Task ReportTheListedSessionAfterAStart()
     {
         LaunchOutcome outcome = await Service.LaunchAsync(CurrentBranch, CancellationToken.None);
@@ -315,7 +324,7 @@ public sealed class LaunchServiceShould
     {
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree);
 
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Fetch), LaunchStage.Fetching, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude, LaunchStage.FindingSession));
+        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Fetch), LaunchStage.Fetching, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
     }
 
     [Fact]
@@ -323,7 +332,7 @@ public sealed class LaunchServiceShould
     {
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree with { BeforeBranching = BeforeBranching.None });
 
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.None), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude, LaunchStage.FindingSession));
+        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.None), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
     }
 
     [Fact]
@@ -331,7 +340,7 @@ public sealed class LaunchServiceShould
     {
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(CurrentBranch);
 
-        reported.ShouldBe(Steps(LaunchSteps.WithoutANewWorktree(CurrentBranch.Name), LaunchStage.StartingClaude, LaunchStage.FindingSession));
+        reported.ShouldBe(Steps(LaunchSteps.WithoutANewWorktree(CurrentBranch.Name), LaunchStage.StartingClaude));
     }
 
     [Fact]
@@ -346,7 +355,6 @@ public sealed class LaunchServiceShould
         heard.Single(step => step.Stage == LaunchStage.Fetching).RunsBefore.ShouldBe(Index(requests, IsFetchFromOrigin));
         heard.Single(step => step.Stage == LaunchStage.CreatingWorktree).RunsBefore.ShouldBe(Index(requests, request => request.Arguments.Contains("add")));
         heard.Single(step => step.Stage == LaunchStage.StartingClaude).RunsBefore.ShouldBe(Index(requests, request => request.Arguments.Contains("--bg")));
-        heard.Single(step => step.Stage == LaunchStage.FindingSession).RunsBefore.ShouldBe(Index(requests, request => request.Arguments.Contains("agents")));
     }
 
     [Fact]
@@ -364,7 +372,7 @@ public sealed class LaunchServiceShould
 
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree);
 
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude, LaunchStage.FindingSession));
+        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
     }
 
     [Fact]
