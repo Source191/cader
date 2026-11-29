@@ -1,7 +1,10 @@
+using Source191.Cader.Adapters.Files;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Adapters.Processes;
+using Source191.Cader.Application;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
+using System.Collections.Concurrent;
 
 namespace Source191.Cader.Infrastructure.Tests;
 
@@ -11,6 +14,9 @@ namespace Source191.Cader.Infrastructure.Tests;
 [Trait("Category", "Integration")]
 public sealed class GitCliIntegrationShould : IDisposable
 {
+    // Long enough for the watcher to deliver a command's last changes before the next command runs.
+    private static readonly TimeSpan Settling = TimeSpan.FromMilliseconds(400);
+
     private readonly string root = Path.Combine(Path.GetTempPath(), "test-git-" + Guid.NewGuid().ToString("N"));
     private readonly GitCli git = new(new ProcessRunner(TimeSpan.FromMinutes(1)), "git", TimeProvider.System);
 
@@ -567,6 +573,111 @@ public sealed class GitCliIntegrationShould : IDisposable
 
         (await git.BranchCreatedAtAsync(repository, BranchName.From("main"), TestContext.Current.CancellationToken)).ShouldBeNull();
     }
+    /// <summary>
+    /// Every git command whose result a worktrees row shows writes, in the repository's git folder, a name the change
+    /// filter marks the repository for, so the scan after it never reuses the layout read before it.
+    /// </summary>
+    [Fact]
+    public async Task MarkTheRepositoryForEveryCommandARowDependsOn()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await CloneABareOriginAsync();
+        await RunGitAsync("branch", "spike");
+        ConcurrentQueue<FolderChange> heard = new();
+        using IDisposable watch = new FolderChanges().Watch(FolderPath.From(Path.Combine(Repository, ".git")), subfolders: true, heard.Enqueue);
+        string pruned = Path.Combine(root, "Northwind.Orders-fix-125");
+
+        (string Command, Func<Task> Run)[] commands =
+        [
+            ("worktree add", () => git.AddWorktreeAsync(Repository, Worktree, "fix-123", "main", cancellationToken)),
+            ("commit in a worktree", () => CommitInAsync(Worktree, "Fix.cs", "class Fix;")),
+            ("commit in the main checkout", () => CommitInAsync(Repository, "Main.cs", "class Main;")),
+            ("switch", () => OutputOfGitAsync(Worktree, "switch", "-q", "-c", "fix-124")),
+            ("branch create", () => RunGitAsync("branch", "spike-2")),
+            ("branch delete", () => RunGitAsync("branch", "-D", "spike-2")),
+            ("upstream set", () => RunGitAsync("branch", "--set-upstream-to=origin/main", "spike")),
+            ("worktree lock", () => RunGitAsync("worktree", "lock", Worktree)),
+            ("worktree unlock", () => RunGitAsync("worktree", "unlock", Worktree)),
+            ("fetch from a local remote", async () =>
+            {
+                await PushFromElsewhereAsync("Tax.cs", "class Tax;");
+                await RunGitAsync("fetch", "-q", "origin");
+            }),
+            ("rebase", () => OutputOfGitAsync(Worktree, "rebase", "-q", "origin/main")),
+            ("references packed", () => RunGitAsync("pack-refs", "--all")),
+            ("origin pruned", async () =>
+            {
+                await OutputOfGitAsync(Elsewhere, "push", "-q", "origin", "main:gone");
+                await RunGitAsync("fetch", "-q", "origin");
+                await OutputOfGitAsync(Elsewhere, "push", "-q", "origin", "--delete", "gone");
+                await Eventually.QuietAsync(heard, Settling);
+                heard.Clear();
+                await git.PruneOriginAsync(FolderPath.From(Repository), cancellationToken);
+            }),
+            ("worktree remove", () => git.RemoveWorktreeAsync(Repository, Worktree, force: true, cancellationToken)),
+            ("worktree prune", async () =>
+            {
+                await git.AddWorktreeAsync(Repository, pruned, "fix-125", "main", cancellationToken);
+                Directory.Delete(pruned, recursive: true);
+                await Eventually.QuietAsync(heard, Settling);
+                heard.Clear();
+                await git.PruneWorktreesAsync(Repository, cancellationToken);
+            }),
+        ];
+
+        foreach ((string command, Func<Task> run) in commands)
+        {
+            await Eventually.QuietAsync(heard, Settling);
+            heard.Clear();
+            await run();
+            await Eventually.UntilAsync(() => heard.Any(MarksTheRepository), $"{command} wrote nothing that marks the repository");
+        }
+    }
+
+    /// <summary>The scan's own reads, Cader's pull request lookups' and the detail pane's never write a name that marks the repository, or every scan would make the next read it again.</summary>
+    [Fact]
+    public async Task LeaveTheRepositoryUnmarkedByTheScansOwnReads()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await CloneABareOriginAsync();
+        await git.AddWorktreeAsync(Repository, Worktree, "fix-123", "main", cancellationToken);
+        await RunGitAsync("branch", "spike");
+        await CommitInAsync(Worktree, "Fix.cs", "class Fix;");
+        CommitId head = CommitId.From(await OutputOfGitAsync(Repository, "rev-parse", "main"));
+        File.SetLastWriteTimeUtc(Path.Combine(Worktree, "README.md"), DateTime.UtcNow.AddMinutes(5));
+        ConcurrentQueue<FolderChange> heard = new();
+        using IDisposable watch = new FolderChanges().Watch(FolderPath.From(Path.Combine(Repository, ".git")), subfolders: true, heard.Enqueue);
+        await Eventually.QuietAsync(heard, Settling);
+        heard.Clear();
+        FolderPath repository = FolderPath.From(Repository);
+
+        await git.ListWorktreesAsync(Repository, cancellationToken);
+        await git.ListBranchesAsync(repository, cancellationToken);
+        await git.DefaultRemoteBranchAsync(Repository, cancellationToken);
+        await git.CountCommitsOnNoRemoteAsync(repository, BranchName.From("spike"), cancellationToken);
+        await git.CountCommitsAfterAsync(repository, "refs/heads/fix-123", head, cancellationToken);
+        await git.BranchCreatedAtAsync(repository, BranchName.From("fix-123"), cancellationToken);
+        await git.OriginUrlAsync(Repository, cancellationToken);
+        foreach (string checkout in new[] { Repository, Worktree })
+        {
+            await git.CountChangedFilesAsync(checkout, cancellationToken);
+            await git.CountUnpushedCommitsAsync(checkout, cancellationToken);
+            await git.LastCommitAtAsync(checkout, cancellationToken);
+            await git.UnpushedCommitsAsync(checkout, 20, cancellationToken);
+            await git.ChangedFilesAsync(checkout, 20, cancellationToken);
+            await git.LocateAsync(checkout, cancellationToken);
+            await git.CurrentBranchAsync(checkout, cancellationToken);
+        }
+
+        await Eventually.QuietAsync(heard, Settling);
+        heard.Where(MarksTheRepository).ShouldBeEmpty();
+    }
+
+    private static bool MarksTheRepository(FolderChange change)
+    {
+        return ChangeFilter.EffectOf(WatchKind.Repository, change) is not ChangeEffect.None;
+    }
+
     private async Task CreateRepositoryWithOneCommitAsync()
     {
         Directory.CreateDirectory(Repository);
