@@ -4,16 +4,18 @@ using Source191.Cader.Ports;
 namespace Source191.Cader.TestDoubles;
 
 /// <summary>
-/// Answers each repository with its canned listing (an empty one by default), narrowed to the branch asked for as a
-/// host narrows it, and records each call's repository and branch. Hold keeps every call open until Release (or ReleaseOne,
+/// Answers each repository with its canned listing (an empty one by default): whole for a repository listing, narrowed
+/// to the branch asked for, as a host narrows it, for a branch lookup. Calls records every call's repository, Listings
+/// each repository listing and Requests each branch lookup. Hold keeps every call open until Release (or ReleaseOne,
 /// for the oldest), so a test can watch what happens while a lookup is still running; WhenCalledAsync completes once
-/// that many calls have been recorded.
+/// that many calls of either kind have been recorded.
 /// </summary>
 public sealed class FakePullRequests : IPullRequests
 {
     private readonly Lock gate = new();
     private readonly Dictionary<RemoteRepository, PullRequestListing> listings = [];
-    private readonly List<(RemoteRepository Repository, BranchName Branch)> calls = [];
+    private readonly List<RemoteRepository> calls = [];
+    private readonly List<(RemoteRepository Repository, BranchName Branch)> branchCalls = [];
     private readonly List<(RemoteRepository Repository, FolderPath Checkout)> listingCalls = [];
     private readonly Queue<TaskCompletionSource> holds = [];
     private readonly List<(int Count, TaskCompletionSource Reached)> waiters = [];
@@ -25,7 +27,7 @@ public sealed class FakePullRequests : IPullRequests
         {
             lock (gate)
             {
-                return [.. calls.Select(call => call.Repository)];
+                return [.. calls];
             }
         }
     }
@@ -36,7 +38,7 @@ public sealed class FakePullRequests : IPullRequests
         {
             lock (gate)
             {
-                return [.. calls];
+                return [.. branchCalls];
             }
         }
     }
@@ -52,8 +54,23 @@ public sealed class FakePullRequests : IPullRequests
         }
     }
 
-    public Task<PullRequestListing> ListRepositoryAsync(RemoteRepository repository, FolderPath checkout, CancellationToken cancellationToken) =>
-        Task.FromResult<PullRequestListing>(new PullRequestListing.Listed([]));
+    public async Task<PullRequestListing> ListRepositoryAsync(RemoteRepository repository, FolderPath checkout, CancellationToken cancellationToken)
+    {
+        Task wait;
+        lock (gate)
+        {
+            listingCalls.Add((repository, checkout));
+            calls.Add(repository);
+            wait = HoldForThisCall();
+            NotifyWaiters();
+        }
+
+        await wait.WaitAsync(cancellationToken);
+        lock (gate)
+        {
+            return listings.TryGetValue(repository, out PullRequestListing? listing) ? listing : new PullRequestListing.Listed([]);
+        }
+    }
 
     public FakePullRequests Answer(RemoteRepository repository, PullRequestListing listing)
     {
@@ -118,7 +135,8 @@ public sealed class FakePullRequests : IPullRequests
         Task wait;
         lock (gate)
         {
-            calls.Add((repository, branch));
+            branchCalls.Add((repository, branch));
+            calls.Add(repository);
             wait = HoldForThisCall();
             NotifyWaiters();
         }
