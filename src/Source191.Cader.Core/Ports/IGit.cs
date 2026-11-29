@@ -103,12 +103,6 @@ public interface IGit
     /// <summary>Null when git fails or the head is detached.</summary>
     Task<string?> CurrentBranchAsync(string directory, CancellationToken cancellationToken);
 
-    /// <summary>The checkout's root as a Windows path; null when git fails, as it does outside a repository.</summary>
-    Task<string?> RepositoryRootAsync(string directory, CancellationToken cancellationToken);
-
-    /// <summary>The main checkout a linked worktree belongs to; null when git fails.</summary>
-    Task<string?> MainCheckoutOfAsync(string directory, CancellationToken cancellationToken);
-
     /// <summary>The checkout's root and its main checkout from one git run; null when git fails, as it does outside a repository.</summary>
     Task<GitLocation?> LocateAsync(string directory, CancellationToken cancellationToken);
 

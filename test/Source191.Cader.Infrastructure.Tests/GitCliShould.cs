@@ -118,14 +118,14 @@ public sealed class GitCliShould
         exception.Message.ShouldContain("rev-list");
     }
 
-    /// <summary>The queries (current branch, main checkout): a non-zero exit is no answer, not an error.</summary>
+    /// <summary>The queries (current branch, location): a non-zero exit is no answer, not an error.</summary>
     [Fact]
     public async Task AnswerNullWhenAQueryFails()
     {
         processes.AnswerAll(new ProcessResult(128, string.Empty, "fatal: not a git repository"));
 
         (await Git.CurrentBranchAsync(Worktree, CancellationToken.None)).ShouldBeNull();
-        (await Git.MainCheckoutOfAsync(Worktree, CancellationToken.None)).ShouldBeNull();
+        (await Git.LocateAsync(Worktree, CancellationToken.None)).ShouldBeNull();
     }
 
     [Theory]
@@ -476,27 +476,6 @@ public sealed class GitCliShould
     }
 
     [Fact]
-    public async Task ReportNoRepositoryRootOutsideARepository()
-    {
-        processes.AnswerAll(new ProcessResult(128, string.Empty, "fatal: not a git repository"));
-
-        string? root = await Git.RepositoryRootAsync(@"C:\temp", CancellationToken.None);
-
-        Only.Arguments.ShouldBe(["rev-parse", "--show-toplevel"]);
-        root.ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task ReportTheRepositoryRootAsAWindowsPath()
-    {
-        processes.AnswerAll(new ProcessResult(0, "C:/repos/Northwind.Orders\n", string.Empty));
-
-        string? root = await Git.RepositoryRootAsync(@"C:\repos\Northwind.Orders\src", CancellationToken.None);
-
-        root.ShouldBe(@"C:\repos\Northwind.Orders");
-    }
-
-    [Fact]
     public async Task ListIgnoredFilesFromNulSeparatedOutput()
     {
         processes.AnswerAll(new ProcessResult(0, "src/appsettings.local.json\0secrets/key file.txt\0Café.local.json\0", string.Empty));
@@ -505,17 +484,6 @@ public sealed class GitCliShould
 
         Only.Arguments.ShouldBe(["ls-files", "--others", "--ignored", "--exclude-standard", "-z"]);
         ignored.ShouldBe(["src/appsettings.local.json", "secrets/key file.txt", "Café.local.json"]);
-    }
-
-    [Fact]
-    public async Task FindTheMainCheckoutOfALinkedWorktreeFromTheCommonDir()
-    {
-        processes.AnswerAll(new ProcessResult(0, "C:/repos/Northwind.Orders/.git\n", string.Empty));
-
-        string? main = await Git.MainCheckoutOfAsync(Worktree, CancellationToken.None);
-
-        Only.Arguments.ShouldBe(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-        main.ShouldBe(@"C:\repos\Northwind.Orders");
     }
 
     [Fact]
