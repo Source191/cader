@@ -5,7 +5,7 @@ namespace Source191.Cader.Ports;
 /// output. Failed: the CLI failed, or printed a note such as that a copy was started; Message is its error output or
 /// that note.
 /// </summary>
-public abstract record ResumeResult(string Message)
+public closed record ResumeResult(string Message)
 {
     public sealed record Continued(string Message) : ResumeResult(Message);
 
