@@ -40,6 +40,7 @@ public sealed class ConsoleLoadsShould : IDisposable
     private readonly CurrentSettings settings = TestSettings.Current(Root);
     private readonly PullRequestCatalogue catalogue;
     private readonly AccountCatalogue accounts;
+    private readonly RecordingSink sink = new();
     private readonly DiagnosticLog log;
     private readonly RefreshCounts refreshes;
     private readonly FakeFolderChanges changes = new();
@@ -47,7 +48,7 @@ public sealed class ConsoleLoadsShould : IDisposable
 
     public ConsoleLoadsShould()
     {
-        log = new DiagnosticLog(clock, []);
+        log = new DiagnosticLog(clock, [sink]);
         refreshes = new RefreshCounts(clock, log);
         RefreshSchedule schedule = new(() => RefreshInterval.Off, clock, new LaunchHold());
         watches = new ChangeWatches(changes, schedule, schedule, log);
@@ -138,17 +139,58 @@ public sealed class ConsoleLoadsShould : IDisposable
     }
 
     [Fact]
-    public async Task TimeTheScanWithoutItsWaitForTheFirstListing()
+    public async Task StartTheFirstScanBeforeTheFirstListingReturns()
     {
-        claudeRuns.OnRun = _ => clock.Advance(TimeSpan.FromSeconds(9));
+        TaskCompletionSource listingHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        claudeRuns.WhileRunning = _ => listingHeld.Task;
+        HeldRuns git = new(_ => false);
+        git.Attach(gitRuns);
         ConsoleLoads loads = Loads();
 
+        Task<ViewInput> listing = loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
         Task<ViewInput> scan = loads.ScanWorktreesAsync(TestContext.Current.CancellationToken);
-        await loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            await git.WhenStarted(request => request.Arguments[0] == "worktree", 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            scan.IsCompleted.ShouldBeFalse("its rows wait for the listing");
+        }
+        finally
+        {
+            listingHeld.TrySetResult();
+        }
+
+        await listing;
+        WorktreeRow row = (await scan).ShouldBeOfType<WorktreeRowsLoaded>().Rows.ShouldHaveSingleItem();
+        row.Session.ShouldBe(new WorktreeSession.Running(SessionId.From("81cdb0f9-1111"), Listed.As("fix-orders")), "the rows shown after the listing mark its sessions");
+    }
+
+    [Fact]
+    public async Task TimeTheScanWithoutTheWaitForTheListing()
+    {
+        TaskCompletionSource listingHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        claudeRuns.WhileRunning = _ => listingHeld.Task;
+        claudeRuns.OnRun = _ => clock.Advance(TimeSpan.FromSeconds(9));
+        gitRuns.OnRun = _ => clock.Advance(TimeSpan.FromSeconds(1));
+        ConsoleLoads loads = Loads();
+
+        Task<ViewInput> listing = loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
+        Task<ViewInput> scan = loads.ScanWorktreesAsync(TestContext.Current.CancellationToken);
+        int scanRuns;
+        try
+        {
+            // The scan's git runs take a second each, so its count is written as a slow line before the listing returns.
+            await sink.WhenWritten(line => line.Contains("slow refresh worktrees scan", StringComparison.Ordinal)).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            scanRuns = gitRuns.CapturedRequests.Count;
+        }
+        finally
+        {
+            listingHeld.TrySetResult();
+        }
+
+        await listing;
         await scan;
 
-        refreshes.Snapshot().Single(count => count.Part == RefreshPart.WorktreesScan).Durations.Longest.ShouldBe(TimeSpan.Zero, "git took no time on the fake clock; the 9 s were the listing's");
-        log.Snapshot().Select(timed => timed.Event).ShouldBe([new RefreshSlow(RefreshPart.SessionsListing, TimeSpan.FromSeconds(9))]);
+        refreshes.Snapshot().Single(count => count.Part == RefreshPart.WorktreesScan).Durations.Longest.ShouldBe(TimeSpan.FromSeconds(scanRuns), "git's runs alone; the listing's 9 s came after them");
     }
 
     [Fact]
