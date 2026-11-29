@@ -8,7 +8,8 @@ namespace Source191.Cader.Application.Diagnostics;
 /// first beat does. Terminal.Gui keeps running timeouts under a modal dialog, so a dialog needs no restart. Work the
 /// screen runs through <see cref="Mark"/>, or between <see cref="Begin"/> and <see cref="End"/> for work it does not call, is
 /// timed since the later of its start and the last beat, and a freeze names the longest piece marked since the beat before
-/// it; marks may nest, and the outer piece includes the inner ones.
+/// it; marks may nest, and the outer piece includes the inner ones. A freeze also gives how long the garbage collector
+/// paused the process since the beat before, from <c>paused</c>, the process's total pause so far.
 /// Called on the UI thread only.
 /// </summary>
 public sealed class Heartbeat(TimeProvider clock, Func<TimeSpan> paused, StallCounts stalls, DiagnosticLog log)
@@ -25,6 +26,7 @@ public sealed class Heartbeat(TimeProvider clock, Func<TimeSpan> paused, StallCo
 
     private readonly Stack<(CodeName Work, long Started)> open = new();
     private long previous;
+    private TimeSpan pausedBefore;
     private bool beaten;
     private (CodeName Work, TimeSpan Took)? longest;
 
@@ -63,17 +65,19 @@ public sealed class Heartbeat(TimeProvider clock, Func<TimeSpan> paused, StallCo
     public void Beat()
     {
         long now = clock.GetTimestamp();
+        TimeSpan pausedNow = paused();
         if (beaten)
         {
-            Judge(clock.GetElapsedTime(previous, now));
+            Judge(clock.GetElapsedTime(previous, now), pausedNow - pausedBefore);
         }
 
         longest = null;
         previous = now;
+        pausedBefore = pausedNow;
         beaten = true;
     }
 
-    private void Judge(TimeSpan gap)
+    private void Judge(TimeSpan gap, TimeSpan pause)
     {
         TimeSpan lateness = gap - Interval;
         if (gap > Sleep || lateness <= Stall)
@@ -84,7 +88,7 @@ public sealed class Heartbeat(TimeProvider clock, Func<TimeSpan> paused, StallCo
         stalls.Add(lateness);
         if (lateness > Freeze)
         {
-            log.Record(longest is { } work ? new UiThreadStalledRunning(lateness, work.Work, work.Took, paused()) : new UiThreadStalled(lateness, TimeSpan.Zero));
+            log.Record(longest is { } work ? new UiThreadStalledRunning(lateness, work.Work, work.Took, pause) : new UiThreadStalled(lateness, pause));
         }
     }
 }
