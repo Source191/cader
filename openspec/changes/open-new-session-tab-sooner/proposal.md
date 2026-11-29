@@ -7,7 +7,7 @@ A session started from the wizard took 7 to 11.5 s from F5 to its tab in the mea
 ## What Changes
 
 - A session started from the wizard opens in its own tab as soon as `claude --bg` reports its job id, before any listing, and the status line names the tab's colour as today.
-- The tab's registration is first owned by the job and is handed to the session once a listing names the session id; until then every key that finds a session's tabs (Enter, stop, rename, delete, the TAB block) finds it by the job id.
+- The tab's registration is first owned by the job and is handed to the session once a listing names the session id and the tab has claimed it; until then every key that finds a session's tabs (Enter, stop, rename, delete, the TAB block) finds it by the job id.
 - A launch no longer runs a listing of its own; the refresh that follows the launch (the launch hold's release) lists the new session.
 - "Started, press Enter on it once it appears" goes: the tab opens whether or not the supervisor lists the job yet, so the requirement that a started session is never reported as failed keeps only its recent-repository part.
 
@@ -19,7 +19,7 @@ None.
 
 ### Modified Capabilities
 
-- `session-launch`: a session started from the wizard opens in its tab as soon as its job id is known, listed or not.
+- `session-launch`: a session started from the wizard opens in its tab as soon as its job id is known, listed or not, and the launch counts one step fewer.
 
 ## Delivery
 
@@ -36,7 +36,7 @@ None.
 - `Domain\TabOwner`: a `ForJob(JobId)` case; `TabRegistrations` finds a background session's tabs by its session id or its job id.
 - `Application\Launch\LaunchService`: no listing after the start, and so no catch around it; `LaunchOutcome.Listed` and `NotListedYet` give way to one started outcome carrying the job id; `LaunchSteps` loses its "finding the session" step.
 - `Application\Actions\StartSessionHandler` and `OpenTabHandler`: open the tab from the plan and the job id; `TabScripts.Attach` takes what it needs without a listed session.
-- `Application\SessionRowEnricher` (live tabs) and the handlers that close a session's tabs (`SessionTabs`): find job-owned registrations; the first listing that names the session re-owns the registration.
+- `Application\SessionRowEnricher` (live tabs) and the handlers that close a session's tabs (`SessionTabs`): find job-owned registrations; the first listing that names the session hands a claimed registration over to it.
 - `.claude\rules\security.md` (registrations and their owners) and `.claude\rules\claude-code.md` (the job id is the first 8 characters of the session id, already recorded).
 - `CHANGELOG.md` and `Version` in `src\Source191.Cader\Source191.Cader.csproj`.
 - **Implement with:** Opus 5.5 at high effort (reason above).

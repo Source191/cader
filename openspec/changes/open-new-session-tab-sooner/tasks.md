@@ -6,19 +6,19 @@ Each task is red, green, refactor, with a commit per step. Tab facts use `InMemo
 
 ## 1. Domain
 
-- [ ] 1.1 `TabRegistrationsShould.FindABackgroundSessionsTabByItsJobId` and `FindNoInteractiveSessionsTabByAJobId`: `TabOwner.ForJob`; fix every switch the closed hierarchy now fails (`ClosedHierarchiesShould`). Commit.
-- [ ] 1.2 `TabRegistrationsShould.ReOwnAJobsTabToItsSession` (same id, colour and claim). Commit.
+- [ ] 1.1 `TabRegistrationsShould.FindABackgroundSessionsTabByItsJobId` and `FindNoInteractiveSessionsTabByAJobId`: `TabOwner.ForJob`, `TabRegistrations.For(Session)`; `JsonFileStoreShould.RoundTripAJobOwnedTab` (the owner written as `job:<job id>`); fix every switch the closed hierarchy now fails (`ClosedHierarchiesShould`). Commit.
+- [ ] 1.2 `TabRegistrationsShould.HandAClaimedJobsTabToItsSession` (same id, colour and claim) and `KeepAPendingJobsTabUntilItIsClaimed`. Commit.
 
 ## 2. Launch
 
 - [ ] 2.1 `LaunchServiceShould.AnswerStartedWithoutListing` (the scripted CLI sees no `agents` call after `--bg`) and `LaunchStepsShould.HaveNoFindingStep`. The `ClaudeCliException` and `ProcessTimedOutException` catch around the listing that `report-what-removals-and-launches-did` added goes with the listing, and so do its two `LaunchServiceShould` facts; its recent-repository guard and `CarryOnWhenTheRecentRepositoryCannotBeRecorded` stay. Commit.
-- [ ] 2.2 Check in the headless terminal, with a throwaway session in a scratch linked worktree under `%TEMP%`, whether `claude attach <job id>` run straight after `claude --bg` answers attaches before the supervisor lists the job; record the answer with the date and CLI version in `.claude\rules\claude-code.md`, then `claude rm` the session. If it refuses, add a short retry to `TabScripts.Attach` with `TabScriptsShould.RetryAnAttachTheSupervisorRefusesAtFirst`. Commit.
+- [ ] 2.2 Whether `claude attach <job id>` run straight after `claude --bg` answers attaches before the supervisor lists the job: the hand-off check (task 4.1) runs `cader here`, which attaches that way once 2.1 is in; record the answer with the date and CLI version in `.claude\rules\claude-code.md`. The agent starts no session of its own. If attach refuses, add a short retry to `TabScripts.Attach` with `TabScriptsShould.RetryAnAttachTheSupervisorRefusesAtFirst`. Commit.
 - [ ] 2.3 `StartSessionHandlerShould.OpenTheTabFromTheJobId` (a job-owned pending registration, `claude attach <job id>` in the script) and `OpenTheTabWhenTheJobIsNotListedYet`; `OpenTabHandlerShould` keeps its listed-row facts. Wording for the removed "press Enter once it appears" outcome goes with its fact. Commit.
 
-## 3. Finding and re-owning
+## 3. Finding and handing over
 
-- [ ] 3.1 `SessionRowEnricherShould.ShowAJobOwnedTabsColour` and `ReOwnAJobOwnedTabOnceListed`. Commit.
-- [ ] 3.2 `SessionTabsShould.CloseAJobOwnedTab` (stop, rename, delete) and `StopHandlerShould.CloseTheTabOfASessionStartedMomentsAgo`; run the re-own and a close in both orders. Commit.
+- [ ] 3.1 `SessionRowEnricherShould.ShowAJobOwnedTabsColour` and `HandAJobOwnedTabToItsSessionOnceListed`. Commit.
+- [ ] 3.2 `SessionTabsShould.CloseAJobOwnedTab` (stop, rename and delete all close through it) and `StopSessionHandlerShould.CloseTheTabOfASessionStartedMomentsAgo`; run the hand-over and a close in both orders. Commit.
 - [ ] 3.3 `.claude\rules\security.md`, Processes and identities: who may own a registration and that the owner never confirms a shell. Commit.
 
 ## 4. Checks and release
@@ -29,4 +29,4 @@ Each task is red, green, refactor, with a commit per step. Tab facts use `InMemo
 ## Workflow follow-up
 
 - Archive the change in the pull request that completes it.
-- This is the stack's last step, so the same pull request deletes `openspec\implementation-plan.md`.
+- Tick step 15 in `openspec\implementation-plan.md` and add step 16 under Finishing (closing the mutation gaps across the stack, issue #388), which now deletes the plan file instead of this step.
