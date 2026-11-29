@@ -9,7 +9,7 @@ namespace Source191.Cader.Application;
 /// The console's loads: a Sessions refresh, a Worktrees scan and a Config read, each a <see cref="ViewInput"/> for its
 /// tab, and the Config rows shown while the setup is being read. The scan reads the Sessions tab's latest listing and
 /// runs none of its own. The listing, the enrichment and the scan are each timed as a refresh part; the scan's wait for the
-/// first listing is not part of its time.
+/// first listing comes after its git reads and is not part of its time.
 /// </summary>
 public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enricher, WorktreeInventory inventory, SetupFactsReader setup, CurrentSettings settings, IFolders folders, AccountCatalogue accounts, RefreshCounts refreshes, ChangeWatches watches, ClaudeFolder claudeFolder)
 {
@@ -22,13 +22,14 @@ public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enr
         return new RowsLoaded(rows) { AutomatedRuns = enricher.Measure(listing.AutomatedRuns) };
     }
 
-    /// <summary>The Worktrees tab's rows, with the sessions of the Sessions tab's latest listing, waiting for the first; then the watches follow the repositories it found.</summary>
+    /// <summary>
+    /// The Worktrees tab's rows: git is read at once, then the rows take the sessions of the Sessions tab's latest listing,
+    /// waiting for the first; then the watches follow the repositories it found. Only the git reads are timed.
+    /// </summary>
     public async Task<ViewInput> ScanWorktreesAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<Session> listed = await sessions.SessionsAsync(cancellationToken);
-
         IReadOnlyList<WorktreeRow> scanned = await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => inventory.ScanAsync(cancellationToken));
-        WorktreeRowsLoaded loaded = new(WorktreeInventory.WithSessions(scanned, listed));
+        WorktreeRowsLoaded loaded = new(WorktreeInventory.WithSessions(scanned, await sessions.SessionsAsync(cancellationToken)));
         FollowChanges();
 
         return loaded;

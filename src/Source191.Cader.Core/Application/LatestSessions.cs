@@ -5,8 +5,8 @@ namespace Source191.Cader.Application;
 
 /// <summary>
 /// The sessions of the Sessions tab's latest listing, held for the worktrees scan so it runs no listing of its own.
-/// The Sessions tab lists through <see cref="ListAsync"/> and a scan reads <see cref="SessionsAsync"/>, which waits
-/// until the first listing has returned, whether it succeeded or failed, so the start-up scan never competes with it.
+/// The Sessions tab lists through <see cref="ListAsync"/> and a scan, once its git reads are done, reads
+/// <see cref="SessionsAsync"/>, which waits until the first listing has returned, whether it succeeded or failed.
 /// The sessions are an empty list until a listing succeeds and are kept through a later failure; never null.
 /// </summary>
 public sealed class LatestSessions(IClaudeCli claude)
