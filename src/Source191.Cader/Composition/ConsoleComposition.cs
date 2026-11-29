@@ -120,7 +120,7 @@ internal static class ConsoleComposition
 
         Heartbeat heartbeat = new(TimeProvider.System, GC.GetTotalPauseDuration, parts.Counts.Stalls, parts.Log);
 
-        return new ScreenContext(Wording.TabTitle, header.Rows, () => updates.Status is UpdateStatus.Available, updates.TakeAnnouncement, clipboard, parts.Log, heartbeat, new RunningEffects());
+        return new ScreenContext(Wording.TabTitle, header.Rows, () => updates.Status is UpdateStatus.Available, updates.TakeAnnouncement, clipboard, parts.Log, heartbeat, parts.Counts.Draws, new RunningEffects());
     }
 
     private static ConsoleLoads Loads(

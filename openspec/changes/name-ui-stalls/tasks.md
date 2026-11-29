@@ -16,7 +16,7 @@ Each task is red, green, refactor, with a commit per step, except the spike. Hea
 
 ## 3. Screen wiring
 
-- [ ] 3.1 `ConsoleScreen` begins and ends `CodeName`s for layout and drawing on the events the spike found, adding each draw's time to the draw counts; the composition passes `GC.GetTotalPauseDuration`. Verify with the headless smoke check (`dotnet run -- smoke <exe> <worktree-folder>` from `tools\HeadlessTerminal`, exit 0); the owner sees the draw count line in the timing run at the implementation plan's checkpoint B (turning the log on is a saving key). Commit.
+- [x] 3.1 `ConsoleScreen` begins and ends `CodeName`s for layout and drawing on the events the spike found, adding each draw's time to the draw counts; the composition passes `GC.GetTotalPauseDuration`. Verify with the headless smoke check (`dotnet run -- smoke <exe> <worktree-folder>` from `tools\HeadlessTerminal`, exit 0); the owner sees the draw count line in the timing run at the implementation plan's checkpoint B (turning the log on is a saving key). Commit. Done: the begin-once and end-if-begun rules are `Tui\LayoutAndDrawMarks` (`LayoutAndDrawMarksShould`), naming `View.Layout` and `View.Draw`; `ScreenContext` carries the draw counts. The smoke check runs in CI, not locally; seeing a stall named and the draw line in a real session is deferred to checkpoint B.
 
 ## 4. Release
 

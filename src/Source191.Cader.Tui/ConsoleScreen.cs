@@ -119,6 +119,7 @@ public sealed class ConsoleScreen(
         private readonly TableBody<WorktreesViewState, WorktreeRow> worktrees;
         private readonly TableBody<ConfigViewState, ConfigRow> config;
         private readonly List<object> timers = [];
+        private readonly LayoutAndDrawMarks marks;
         private ConsoleTab active;
         private ConsoleTab? shownTab;
         private ViewEffect leaving = new Quit();
@@ -175,6 +176,13 @@ public sealed class ConsoleScreen(
             Window.KeyDown += (_, key) => Active.OnKey(key);
             tabs.ValueChanged += (_, _) => OnTabClicked();
             Window.Initialized += (_, _) => Show(active);
+
+            marks = new LayoutAndDrawMarks(context.Heartbeat, context.Draws);
+            Window.SubViewLayout += (_, _) => marks.LayoutBegun();
+            Window.SubViewsLaidOut += (_, _) => marks.LayoutEnded();
+            Window.ClearingViewport += (_, _) => marks.DrawBegun();
+            Window.DrawingSubViews += (_, _) => marks.DrawBegun();
+            app.LayoutAndDrawComplete += PassEnded;
 
             StartRefreshing();
             sessions.Redraw();
@@ -265,11 +273,12 @@ public sealed class ConsoleScreen(
             timers.Clear();
         }
 
-        /// <summary>Takes the tabs out of the strip and disposes them, then the window and the rest of its views.</summary>
+        /// <summary>Stops marking the application's passes, takes the tabs out of the strip and disposes them, then the window and the rest of its views.</summary>
         public void Dispose()
         {
             // Removing a tab selects the next in the strip; under the guard that is not taken as a click, which would show it and read its detail.
             binding = true;
+            app.LayoutAndDrawComplete -= PassEnded;
             tabs.Remove(sessions.View);
             tabs.Remove(worktrees.View);
             tabs.Remove(config.View);
@@ -280,6 +289,8 @@ public sealed class ConsoleScreen(
         }
 
         private int ScreenWidth => Window.Viewport.Width > 0 ? Window.Viewport.Width : app.Screen.Width;
+
+        private void PassEnded(object? sender, EventArgs args) => marks.PassEnded();
 
         /// <summary>
         /// Shows a tab: selects it in the strip (ignoring the change event that raises), records it, rescans the worktrees
