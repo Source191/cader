@@ -51,7 +51,7 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
         };
     }
 
-    private WorktreeInventory Inventory => new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, pruner, new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+    private WorktreeInventory Inventory => new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, pruner, new StaleRepositories(), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
 
     [Fact]
     public async Task ListABranchCheckedOutNowhereAsARowOfItsOwnWithNoFolder()
