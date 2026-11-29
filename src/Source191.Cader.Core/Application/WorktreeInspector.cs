@@ -23,6 +23,18 @@ public sealed class WorktreeInspector(IGit git)
         await git.CountUnpushedCommitsAsync(worktree.Value, cancellationToken),
         new LastCommit.Unknown());
 
+    /// <summary>The same counts for a scan, each read in a slot of its own and the two started together.</summary>
+    public async Task<WorktreeCounts> CountWithoutLastCommitAsync(FolderPath worktree, ReadSlots slots, CancellationToken cancellationToken)
+    {
+        Task<int> dirty = slots.InSlotAsync(() => git.CountChangedFilesAsync(worktree.Value, cancellationToken), cancellationToken);
+        Task<int> unpushed = slots.InSlotAsync(() => git.CountUnpushedCommitsAsync(worktree.Value, cancellationToken), cancellationToken);
+
+        // Both awaited together, so a failure of one never leaves the other unobserved.
+        await Task.WhenAll(dirty, unpushed);
+
+        return new WorktreeCounts(await dirty, await unpushed, new LastCommit.Unknown());
+    }
+
     public async Task<LastCommit> LastCommitAsync(FolderPath worktree, CancellationToken cancellationToken) =>
         await git.LastCommitAtAsync(worktree.Value, cancellationToken) is DateTimeOffset at ? new LastCommit.Made(at) : new LastCommit.Unknown();
 

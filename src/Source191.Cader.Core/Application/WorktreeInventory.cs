@@ -327,7 +327,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
             path,
             async () =>
             {
-                WorktreeCounts counts = await slots.InSlotAsync(() => inspector.CountWithoutLastCommitAsync(path, cancellationToken), cancellationToken);
+                WorktreeCounts counts = await inspector.CountWithoutLastCommitAsync(path, slots, cancellationToken);
 
                 return new InspectedRow(
                     new WorktreeRow(
