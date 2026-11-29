@@ -30,7 +30,7 @@ The fifteen open OpenSpec changes are built as one stack of pull requests, botto
 **Follow-ups**
 
 - [x] **Step 9a:** `retry-a-failed-session-folder-read` (#396). Sonnet 5.5, low.
-- [ ] **Step 9b:** `install-from-github-releases` (#397). Opus 5.5, high.
+- [x] **Step 9b:** `install-from-github-releases` (#397). Opus 5.5, high.
 
 - [x] **Checkpoint B:** the timing hour with the diagnostic log on, comparing step 9's build with the hour measured on 21 November 2026, was skipped on the owner's decision (29 November 2026); the owner times the finished stack in use instead, then decides whether steps 10 to 12 go ahead as written, cut back or dropped.
 
