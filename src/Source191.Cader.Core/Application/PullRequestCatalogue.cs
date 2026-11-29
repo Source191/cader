@@ -98,13 +98,25 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
     }
 
     /// <summary>
-    /// Once the repository's answer is in, looks up on its own each on-screen branch a full listing lacks whose own
-    /// answer is older than fifteen minutes; true when this refresh started the repository's lookup or any branch's.
+    /// Once the repository's answer is in, reads the creation of each on-screen branch that has none yet (one first
+    /// shown while the answer was fresh, or that joined a lookup another refresh started), then looks up on its own
+    /// each on-screen branch a full listing lacks whose own answer is older than fifteen minutes; true when this refresh
+    /// started the repository's lookup or any branch's.
     /// </summary>
     private async Task<bool> LookUpMissingBranchesAsync(Task repositoryLookup, bool startedRepository, FolderPath checkout, IReadOnlyList<BranchName> onScreen)
     {
         await repositoryLookup;
-        if (!repositories.TryGetValue(checkout.Key, out RepositoryAnswer? answer) || answer is not RepositoryAnswer.Listed { Full: true } listed)
+        if (!repositories.TryGetValue(checkout.Key, out RepositoryAnswer? answer) || answer is not RepositoryAnswer.Listed listed)
+        {
+            return startedRepository;
+        }
+
+        foreach (BranchName branch in onScreen.Where(branch => !created.ContainsKey(KeyOf(checkout, branch))))
+        {
+            await ReadCreationOrNoneAsync(checkout, branch);
+        }
+
+        if (!listed.Full)
         {
             return startedRepository;
         }
@@ -217,6 +229,19 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         finally
         {
             slots.Release();
+        }
+    }
+
+    /// <summary>A creation read outside a lookup, which nothing awaits: a git that cannot run records none.</summary>
+    private async Task ReadCreationOrNoneAsync(FolderPath checkout, BranchName branch)
+    {
+        try
+        {
+            await ReadCreationAsync(checkout, branch);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            created[KeyOf(checkout, branch)] = new RecordedTime.NotRecorded();
         }
     }
 
