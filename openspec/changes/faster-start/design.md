@@ -20,7 +20,7 @@ Why: the bug hunt's two cold starts both took over five seconds, and a version g
 
 ### 3. The first listing before the screen
 
-`LatestSessions.StartFirst(CancellationToken)` starts the listing on a pool thread and keeps its task; the next `ListAsync`, the Sessions tab's first load, takes that task instead of starting its own, and the reservation in `RunningLoads` covers it as today. The first scan's wait for the first listing (`SessionsAsync`) is released by it as by any listing. The composition calls it once `LaunchParts` has found Claude Code and the version has been recalled, before the settings, accounts and screen are built, so the listing runs while they are.
+`LatestSessions.StartFirst(CancellationToken)` starts the listing on a pool thread and keeps its task; the next `ListAsync`, the Sessions tab's first load, takes that task instead of starting its own, and the reservation in `RunningLoads` covers it as today. The first scan's wait for the first listing (`SessionsAsync`) is released by it as by any listing. The composition calls it once `LaunchParts` has found Claude Code, the settings have been read (so the log file sees the run when Diagnostic log is on) and the version has been recalled, before the accounts, the update check and the screen are built, so the listing runs while they are. The README scene (`tools\ReadmeScene`) starts its listing the same way but still awaits its version, so its captures always show one.
 
 ## Risks / Trade-offs
 

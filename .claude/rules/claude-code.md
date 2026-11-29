@@ -19,7 +19,7 @@ Re-verify these, and move the date and version above, whenever a change accepts 
 
 ## Listing
 
-- **Version:** `claude --version` prints `2.1.310 (Claude Code)`; `IClaudeCli.VersionAsync` takes the leading dotted number (`NotRead` on failure) once per run for the settings row.
+- **Version:** `claude --version` prints `2.1.310 (Claude Code)`; `IClaudeCli.VersionAsync` takes the leading dotted number (`NotRead` on failure) for the settings row, run only when the executable's length or last write time differs from `claude-version.json` (`ClaudeVersionMemory`), with no limit but the child program's.
 - **`claude agents --json [--all]`** is the scripting surface. Fields: pid, id, cwd, kind (interactive or background), startedAt, sessionId, name, status (busy, idle, waiting), state (working, blocked, done, failed, stopped), waitingFor. The job `id` is the first 8 characters of `sessionId`. A stopped session is a row without pid or status.
 - **Automated runs:** an interactive row with a pid and no `status` is an automated run (`Domain\AutomatedRun`, sorted out in `ClaudeAgentsListing`), never a session row: the Agent SDK (the security-guidance plugin's background review is one) and `claude -p` are listed that way for their whole lives.
 - **A terminal `claude`** registers without a status and has `idle` about 130 ms later (2026-10-30, CLI 2.1.314). `claude logs <id>` never registers. Automated runs' count and memory end the Sessions counts (`◇ 1 automated 216 MB`); how long a `claude -p` stays listed is in `checks.md`.
