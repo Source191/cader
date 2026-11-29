@@ -23,7 +23,7 @@ None.
 
 ## Delivery
 
-- **Order:** step 12 of the stack in `openspec\implementation-plan.md`, the last before checkpoint C. Depends on `rescan-only-what-changed` (the per-repository reads it reports on); land it straight after that change. Its rows wait for the first sessions listing, as `parallel-scan-reads` requires (design 1).
+- **Order:** step 12 of the stack in `openspec\implementation-plan.md`, the last before checkpoint C. Depends on `rescan-only-what-changed` (the per-repository reads it reports on); land it straight after that change. Its rows wait for the first sessions listing, as `parallel-scan-reads` requires (design 2).
 - **Together:** the progressive rows and the refresh mark ship in one pull request, as both report a refresh's progress through the same load path.
 
 ## Out of scope
@@ -34,9 +34,10 @@ None.
 
 ## Impact
 
-- `Application\WorktreeInventory`: an `IProgress` of the rows read so far, in name order, and the count read out of the count to read.
-- `Application\ConsoleLoads`, `Application\Views\WorktreesView` and `WorktreesViewState`: a partial rows input that keeps the selection and filter as a full one does, accepted only for the newest load; a scan-progress fact for the waiting words and the title.
-- `Tui\TableBody`: partial inputs carry their load's ticket through `LoadSequence`; `Tui\ConsoleScreen.ShowCounts` adds the mark while the shown tab's `RunningLoads` has a load running.
+- `Application\WorktreeInventory`: an `IProgress` of the rows read so far, in name order, and the count read out of the count to read, from a scan that reads more than one repository again.
+- `Application\ConsoleLoads` and a new `PartialWorktreeRows`: the count at once, the rows only once the first sessions listing has returned, marked with its sessions.
+- `Application\Views\WorktreesView` and `WorktreesViewState`: a partial rows input that keeps the selection and filter as a full one does; a scan count for the waiting words and the title.
+- `Tui\TableBody`: partial inputs carry their load's ticket through `LoadSequence`, accepted only for the newest load; it counts its loads in flight, and `Tui\ConsoleScreen` adds the mark while the shown tab has one.
 - `Application\Wording`: the waiting words with the count, the title's progress and the mark, with their facts.
 - `CHANGELOG.md` and `Version` in `src\Source191.Cader\Source191.Cader.csproj`; `.claude\rules\console-refreshing.md` and `.claude\rules\console-screen.md`, Layout.
 - **Implement with:** Opus 5.5 at high effort (reason above).

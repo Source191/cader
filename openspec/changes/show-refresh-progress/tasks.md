@@ -6,19 +6,20 @@ Each task is red, green, refactor, with a commit per step.
 
 ## 1. Scan progress
 
-- [ ] 1.1 `WorktreeInventoryRepositoriesShould.ReportTheRowsOfEachPrefixReadInNameOrder` and `ReportNothingWhileTheFirstRepositoryIsUnread`, with a runner that releases repositories out of order; `ScanProgress` (rows, read, to read). Commit.
-- [ ] 1.2 `WorktreeInventoryRepositoriesShould.ReportNoRowsBeforeTheSessionsArrive` (a sessions task left pending while two repositories are read: nothing reported until it completes, then both at once). Commit.
-- [ ] 1.3 `WorktreeInventoryLeftoversShould.LeaveWorktreeRootLeftoversToTheFinalRows`: a prefix holds no broken worktree or empty folder under the worktree root. Commit.
+- [ ] 1.1 `WorktreeInventoryRepositoriesShould.ReportTheRowsOfEachPrefixReadInNameOrder` and `ReportNoRowsWhileTheFirstRepositoryIsUnread`, with `HeldRuns` releasing repositories out of order; `ScanProgress` (rows, read, to read) through `ScanAsync`'s and `ScanEveryRepositoryAsync`'s `IProgress<ScanProgress>`. Commit.
+- [ ] 1.2 `WorktreeInventoryRepositoriesShould.ReportNothingWhenOneRepositoryIsReadAgain` (a rescan reading one marked repository reports nothing; one reading every repository reports). Commit.
+- [ ] 1.3 `WorktreeInventoryLeftoversShould.LeaveWorktreeRootLeftoversToTheFinalRows`: a prefix holds no broken worktree, no empty folder under the worktree root and no empty leftover under a root. Commit.
+- [ ] 1.4 `ConsoleLoadsShould.ReportNoRowsBeforeTheSessionsArrive` (the first sessions listing held while two repositories are read: the counts arrive with no rows until it returns, then both repositories' rows at once, marked with its sessions); `PartialWorktreeRows`. Commit.
 
 ## 2. Reducer and wording
 
-- [ ] 2.1 `WorktreesViewShould.ShowPartialRowsOnlyWhileUnloaded`, `KeepTheSelectionFromPartialToFinalRows` and `IgnorePartialRowsOnceLoaded`. Commit.
-- [ ] 2.2 `WordingOfScreensShould.CountTheRepositoriesRead` (the waiting words and the title's progress) and `WordingShould.MarkARefreshDim`. Commit.
+- [ ] 2.1 `WorktreesViewShould.ShowPartialRowsOnlyWhileUnloaded`, `KeepTheSelectionFromPartialToFinalRows` and `IgnorePartialRowsOnceLoaded`; `WorktreeRowsPartial`, `ScanCount` and `ListSelection.LoadSoFar`. Commit.
+- [ ] 2.2 `WordingOfScreensShould.CountTheRepositoriesRead` (the waiting words and the title's progress) and `WordingShould.MarkARefreshDim` (`Wording.CountsLine`). Commit.
 
 ## 3. Screen
 
-- [ ] 3.1 `LoadSequenceShould.AcceptAPartialInputOnlyForTheNewestTicket` and `DropAPartialInputAfterItsFinal`; `TableBody` hands a progress that posts partial inputs with the load's ticket. Commit.
-- [ ] 3.2 `ConsoleScreen.FrameChanged` appends the mark while the shown tab's `RunningLoads` holds a running load, and a load's start and end redraw the frame. Verify with the headless smoke check (`dotnet run -- smoke <exe> <worktree-folder>` from `tools\HeadlessTerminal`, exit 0) and a capture of the first scan filling from the top in a scratch build. Commit.
+- [ ] 3.1 `LoadSequenceShould.AcceptAPartialInputOnlyForTheNewestTicket` and `DropAPartialInputAfterItsFinal`; `TableBody` hands a progress that posts partial inputs with the load's ticket, and the waiting indicator words the state's count. Commit.
+- [ ] 3.2 `ConsoleScreen.FrameChanged` draws `Wording.CountsLine` with the shown tab's `Loading` (its loads in flight), and a load's start and end redraw the frame. Verify with the headless smoke check (`dotnet run -- smoke <exe> <worktree-folder>` from `tools\HeadlessTerminal`, exit 0) and a capture of the first scan filling from the top in a scratch build. Commit.
 
 ## 4. Release
 
