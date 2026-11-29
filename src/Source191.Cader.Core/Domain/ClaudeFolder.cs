@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>The folder Claude Code keeps its settings and transcripts in, and where Cader's choice of it came from.</summary>
-public abstract record ClaudeFolder(FolderPath Folder)
+public closed record ClaudeFolder(FolderPath Folder)
 {
     /// <summary>What Claude Code does with <c>CLAUDE_CONFIG_DIR</c>, except that a relative or <c>~</c> value, which the CLI reads against its own working folder, is refused.</summary>
     public static ClaudeFolder From(string? variable, FolderPath home)
