@@ -90,6 +90,32 @@ public sealed class WindowsTerminalArgumentsShould
     }
 
     [Fact]
+    public void OpenTheConsoleInTheCaderProfile()
+    {
+        WindowsTerminalArguments.ForConsoleProfileTab(FolderPath.From(@"C:\Users\me")).ShouldBe(["-w", "0", "new-tab", "--profile", "Cader", "--startingDirectory", @"C:\Users\me"]);
+    }
+
+    [Fact]
+    public void OpenTheConsoleByItsPathWithoutAProfile()
+    {
+        IReadOnlyList<string> arguments = WindowsTerminalArguments.ForConsoleTab(@"C:\Users\me\AppData\Local\Programs\Cader\cader.exe", FolderPath.From(@"C:\Users\me"));
+
+        arguments.ShouldBe(["-w", "0", "new-tab", "--startingDirectory", @"C:\Users\me", @"C:\Users\me\AppData\Local\Programs\Cader\cader.exe"]);
+        arguments.ShouldNotContain("--title", customMessage: "a fixed title, colour or suppressed application title would block the console's own");
+        arguments.ShouldNotContain("--tabColor");
+        arguments.ShouldNotContain("--suppressApplicationTitle");
+    }
+
+    [Fact]
+    public void EscapeSemicolonsInTheConsoleTab()
+    {
+        FolderPath home = FolderPath.From(@"C:\Users\me;too");
+
+        WindowsTerminalArguments.ForConsoleTab(@"C:\Tools;Cader\cader.exe", home).ShouldBe(["-w", "0", "new-tab", "--startingDirectory", @"C:\Users\me\;too", @"C:\Tools\;Cader\cader.exe"]);
+        WindowsTerminalArguments.ForConsoleProfileTab(home)[^1].ShouldBe(@"C:\Users\me\;too");
+    }
+
+    [Fact]
     public void PutTheTabOptionsBeforeTheCommand()
     {
         Arguments.IndexOf("--suppressApplicationTitle").ShouldBeLessThan(Arguments.IndexOf(Pwsh));
