@@ -16,6 +16,9 @@ public static partial class Wording
 
     public static readonly TextPart Dot = new(" · ", TextTone.Grey);
 
+    /// <summary>The counts beside the tabs as drawn: joined by a grey dot, then a dim ↻ while the shown tab's load runs.</summary>
+    public static IReadOnlyList<TextPart> CountsLine(IReadOnlyList<TextPart> counts, bool refreshing) => throw new NotImplementedException();
+
     /// <summary>The console's settings row, labels orange and values white, an available update in amber: Cader and Claude; the roots are on the Config tab.</summary>
     public static IReadOnlyList<TextPart> SettingsRow(ToolVersion tool, ClaudeCodeVersion claude, UpdateStatus update, MemorySize ownMemory) =>
         [Label("Cader "), .. OwnVersion(tool, update, ownMemory), Dot, Label("Claude "), Value(ClaudeVersion(claude))];

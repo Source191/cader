@@ -26,6 +26,18 @@ public sealed class WordingShould
     private static readonly Session.Interactive Terminal = Sessions.Terminal("fix-123", 4242);
     private static readonly WorktreeRow Worktree = Worktrees.Row(WorktreeHealthKind.Ok);
 
+    [Fact]
+    public void MarkARefreshDim()
+    {
+        TextPart ok = new("5 ok", TextTone.Plain);
+        TextPart changes = new("2 with changes", TextTone.Amber);
+
+        Wording.CountsLine([ok, changes], refreshing: false).ShouldBe([ok, Wording.Dot, changes]);
+        Wording.CountsLine([ok, changes], refreshing: true).ShouldBe([ok, Wording.Dot, changes, new TextPart(" ", TextTone.Plain), new TextPart("↻", TextTone.Grey)]);
+        Wording.CountsLine([], refreshing: true).ShouldBe([new TextPart("↻", TextTone.Grey)], "a first load has no counts to follow");
+        Wording.CountsLine([], refreshing: false).ShouldBeEmpty();
+    }
+
     public static TheoryData<Type> StatusMessageCases => [.. typeof(StatusMessage).GetNestedTypes().Where(type => type.IsAssignableTo(typeof(StatusMessage)))];
 
     [Theory]

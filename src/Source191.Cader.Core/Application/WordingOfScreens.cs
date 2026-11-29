@@ -204,6 +204,9 @@ public static partial class Wording
         ConsoleTab.Config => "Reading the settings",
     };
 
+    /// <summary>The Worktrees tab's waiting words with the count of the scan running.</summary>
+    public static string WaitingText(ScanCount count) => throw new NotImplementedException();
+
     /// <summary>The words before the banner's failure message; a closed enum, so a new tab fails the build here.</summary>
     public static string LoadFailurePrefix(ConsoleTab tab) => tab switch
     {

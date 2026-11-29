@@ -210,6 +210,18 @@ public sealed class WordingOfScreensShould
     }
 
     [Fact]
+    public void CountTheRepositoriesRead()
+    {
+        TableTitle title = new("worktree", Shown: 3, Total: 3, Filter: string.Empty, Selected: "Northwind.Orders-fix-123");
+
+        Wording.WaitingText(ScanCount.None).ShouldBe("Scanning worktrees");
+        Wording.WaitingText(new ScanCount(0, 55)).ShouldBe("Scanning worktrees: 0 of 55 repositories");
+        Wording.Describe(title with { Scanning = new ScanCount(23, 55) }).ShouldBe("3 worktrees, selected: Northwind.Orders-fix-123, scanning 23 of 55 repositories");
+        Wording.Describe(title with { Filter = "fix", Scanning = new ScanCount(2, 55) }).ShouldBe("3 of 3 worktrees match \"fix\", selected: Northwind.Orders-fix-123, scanning 2 of 55 repositories");
+        Wording.Describe(title).ShouldBe("3 worktrees, selected: Northwind.Orders-fix-123");
+    }
+
+    [Fact]
     public void DescribeAFilterThatMatchesNothingOrTheOnlyRow()
     {
         Wording.Describe(new TableTitle("worktree", Shown: 0, Total: 12, Filter: "zzz", Selected: null)).ShouldBe("0 of 12 worktrees match \"zzz\"");
