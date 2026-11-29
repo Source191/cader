@@ -253,6 +253,7 @@ public sealed class StatusTonesShould
         [typeof(StatusMessage.WizardTooSmall)] = StatusTone.Notice,
         [typeof(StatusMessage.Kept)] = StatusTone.Hint,
         [typeof(StatusMessage.NothingToResume)] = StatusTone.Hint,
+        [typeof(StatusMessage.NoSessionNeedsInput)] = StatusTone.Hint,
         [typeof(StatusMessage.UpToDate)] = StatusTone.Success,
         [typeof(StatusMessage.NewerReleaseFound)] = StatusTone.Notice,
         [typeof(StatusMessage.UpdateCheckOff)] = StatusTone.Notice,

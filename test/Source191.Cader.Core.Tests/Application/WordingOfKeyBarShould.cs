@@ -15,7 +15,7 @@ public sealed class WordingOfKeyBarShould
     private static readonly SessionRow EmptyTerminal = Terminal("sess-3", "repos-93", hasTranscript: false);
     private static readonly SessionRow BusyTerminal = Terminal("sess-4", "repos-94", hasTranscript: true);
 
-    private static readonly string[] SecondSessionsRow = ["c Copy path", "f Open folder", "s Open solution", "p Open PR", "/ Filter", "? Help", "! Report", "q Quit"];
+    private static readonly string[] SecondSessionsRow = ["w Waiting", "c Copy path", "f Open folder", "s Open solution", "p Open PR", "/ Filter", "? Help", "! Report", "q Quit"];
 
     [Fact]
     public void NameTheKeysForARunningBackgroundSession()

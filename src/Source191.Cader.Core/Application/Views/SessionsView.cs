@@ -46,6 +46,7 @@ public static class SessionsView
             { Name: KeyName.Character, Character: 'p' } => RowAction(state, PullRequestOf),
             { Name: KeyName.Character, Character: 'm' } => RowAction(state, Memory), { Name: KeyName.Character, Character: 'n' } => Effect(state, new OpenLaunchWizard()),
             { Name: KeyName.Character, Character: 'R' } => ResumeAll(state),
+            { Name: KeyName.Character, Character: 'w' } => SelectNextWaiting(state),
             _ when SharedKeys.TryFor(key, out ViewEffect? shared) => Effect(state, shared),
             _ when TabKeys.TryFor(key, out ViewEffect? tab) => Effect(state, tab),
             _ => Unchanged(state),
@@ -100,6 +101,14 @@ public static class SessionsView
         return sessions.Length == 0
             ? Unchanged(state with { Message = new StatusMessage.NothingToResume() })
             : Effect(state with { Message = StatusMessage.None }, new ResumeSessions(sessions));
+    }
+
+    /// <summary>The next shown session that needs input after the selected row, in table order and wrapping to the top; with none, the selection stays.</summary>
+    private static ViewUpdate<SessionsViewState> SelectNextWaiting(SessionsViewState state)
+    {
+        return state.List.TryMoveToNext(row => row.Session.State.Kind is DisplayStateKind.NeedsInput, out ListSelection<SessionRow>? moved)
+            ? Unchanged(state with { List = moved, Message = StatusMessage.None })
+            : Unchanged(state with { Message = new StatusMessage.NoSessionNeedsInput() });
     }
 
     /// <summary>A key that acts on a supervised job; a terminal session gets the status message that says why it cannot.</summary>

@@ -88,6 +88,9 @@ public abstract record StatusMessage
     /// <summary>R found no stopped or failed session among the shown rows.</summary>
     public sealed record NothingToResume : StatusMessage;
 
+    /// <summary>w found no shown session that needs input.</summary>
+    public sealed record NoSessionNeedsInput : StatusMessage;
+
     /// <summary>The update key found no newer release.</summary>
     public sealed record UpToDate : StatusMessage;
 

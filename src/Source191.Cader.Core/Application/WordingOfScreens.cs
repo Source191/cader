@@ -138,6 +138,7 @@ public static partial class Wording
         new(Key.Of('x'), "Stop", "stop", Tip: "Stop the session; it stays listed as stopped and can be resumed later."),
         new(Key.Of('d'), "Delete", "delete, and its worktree if nothing is lost", Tip: "Delete the session, and its worktree too when no work would be lost."),
         new(Key.Of('R'), "Resume", "resume every stopped or failed session shown, each in its own tab", Tip: "Resume each stopped or failed session shown, in its own tab; / filters which."),
+        new(Key.Of('w'), "Waiting", "select the next session that needs input", Tip: "Select the next session that needs input, wrapping to the top."),
         new(Key.Of('C'), "Close empty", "close tabs of unused terminal sessions", Tip: "Close the tabs of terminal sessions that were never sent a message."),
         new(Key.Of('b'), "Adopt", "move a terminal session into the background", Tip: "Move a plain claude session from its own tab into the background."),
         new(Key.Of('/'), "Filter", "filter", Tip: "Type to show only the rows that match; Esc clears the filter."),

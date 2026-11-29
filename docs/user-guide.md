@@ -98,6 +98,7 @@ The settings (see [Configuration](#configuration)), then a Setup heading with wh
 - **Delete:** `d` deletes a session, and its worktree too when no work would be lost: never one with uncommitted changes, unpushed commits, a lock or another live session.
 - **When its folder has gone:** a session whose folder was deleted sits under a heading reading folder gone: and the folder's label, after the repositories, and its detail pane says so too, and resting the pointer on its row says so. Enter (on one without a process), `r` and `R` leave it alone, because a resume cannot land in a folder that no longer exists; `d` deletes it.
 - **Adopt:** `b` moves a plain `claude` started in its own tab under Cader's supervision, so it survives the tab closing.
+- **Jump to a waiting session:** `w` selects the next shown session that needs input after the selected row, wrapping to the top, so Enter then opens it; with none, the selection stays and the status line says so. The filter narrows which rows it steps through.
 - **Close empty tabs:** `C` closes the tabs of terminal sessions that were never sent a message.
 - **From a folder you are already in:** `cader here [name] [--prompt <text>]` starts a supervised session there, on the current branch, in the same tab, and lists it on the Sessions tab. Ctrl+Z detaches; the session keeps running.
 
@@ -178,6 +179,7 @@ The key bar shows the keys for the selected row. Left and Right switch tabs on e
 | D | | Force remove, or delete a branch row's branch, after typing its name | |
 | R | Resume every stopped or failed session shown | | |
 | P | | Prune stale registrations | |
+| w | Select the next session that needs input | | |
 | C | Close tabs of unused terminal sessions | | |
 | b | Adopt a terminal session | | |
 | o | | Open a PowerShell tab there | |

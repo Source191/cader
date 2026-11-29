@@ -34,7 +34,7 @@ public sealed class WordingOfKeysAndColumnsShould
         Wording.SessionsKeys.Select(key => $"{key.Key} {key.Hint}").ShouldBe(
         [
             "enter Open", "n New session", "r Rename", "x Stop", "d Delete",
-            "R Resume", "C Close empty", "b Adopt", "/ Filter", "? Help", "q Quit",
+            "R Resume", "w Waiting", "C Close empty", "b Adopt", "/ Filter", "? Help", "q Quit",
             "c Copy path", "f Open folder", "s Open solution", "p Open PR", "m Memory", "U Update", "! Report", .. TabKeys,
         ]);
         Wording.WorktreesKeys.Select(key => $"{key.Key} {key.Hint}").ShouldBe(
@@ -139,15 +139,15 @@ public sealed class WordingOfKeysAndColumnsShould
             Enter  open in its own tab, or switch to it          n      new session
             r      rename (restarts the session)                 x      stop
             d      delete, and its worktree if nothing is lost   R      resume every stopped or failed session shown, each in its own tab
-            C      close tabs of unused terminal sessions        b      move a terminal session into the background
-            /      filter                                        ?      help
-            q      quit                                          c      copy the folder path
-            f      open the folder in your editor                s      open its solution
-            p      open its pull request in the browser          m      what its memory is made of
-            U      update in a new tab                           !      report a problem on GitHub
-            ←      the tab to the left                           →      the tab to the right
-            <      scroll the columns left                       >      scroll the columns right
-            F5     refresh this tab now
+            w      select the next session that needs input      C      close tabs of unused terminal sessions
+            b      move a terminal session into the background   /      filter
+            ?      help                                          q      quit
+            c      copy the folder path                          f      open the folder in your editor
+            s      open its solution                             p      open its pull request in the browser
+            m      what its memory is made of                    U      update in a new tab
+            !      report a problem on GitHub                    ←      the tab to the left
+            →      the tab to the right                          <      scroll the columns left
+            >      scroll the columns right                      F5     refresh this tab now
 
             Columns
             NAME     the session name given at launch, or the folder name for an unnamed one, under a heading
