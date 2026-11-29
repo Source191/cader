@@ -7,7 +7,7 @@ namespace Source191.Cader.Application;
 /// The two programs the console and <c>cader here</c> cannot start without: both full paths, or the sentence that says
 /// why one cannot be run, which is printed once and answered with exit code 1.
 /// </summary>
-public abstract record RequiredPrograms
+public closed record RequiredPrograms
 {
     public static RequiredPrograms Check(ClaudeLocation claude, ProgramLocation git)
     {
