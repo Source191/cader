@@ -51,5 +51,53 @@ public sealed class SessionTabsShould
         (await store.ReadTabsAsync()).ShouldBe([another]);
     }
 
+    [Fact]
+    public async Task CloseAJobOwnedTab()
+    {
+        await store.WriteTabAsync(JobTab());
+
+        TabClosure closure = await Tabs.CloseAsync(Session);
+
+        closure.ShouldBe(TabClosure.Closed);
+        processes.EndedCleanly.ShouldBe([4000]);
+        (await store.ReadTabsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task CloseAJobOwnedTabHandedToItsSessionFirst()
+    {
+        await store.WriteTabAsync(JobTab());
+        foreach (TabRegistration handed in new TabRegistrations(await store.ReadTabsAsync()).HandedOver([Session]))
+        {
+            await store.WriteTabAsync(handed);
+        }
+
+        TabClosure closure = await Tabs.CloseAsync(Session);
+
+        closure.ShouldBe(TabClosure.Closed);
+        processes.EndedCleanly.ShouldBe([4000]);
+        (await store.ReadTabsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task LeaveOnlyAStaleTabWhenTheHandOverLandsAfterTheClose()
+    {
+        await store.WriteTabAsync(JobTab());
+        IReadOnlyList<TabRegistration> readByTheRefresh = await store.ReadTabsAsync();
+
+        TabClosure closure = await Tabs.CloseAsync(Session);
+        foreach (TabRegistration handed in new TabRegistrations(readByTheRefresh).HandedOver([Session]))
+        {
+            await store.WriteTabAsync(handed);
+        }
+
+        closure.ShouldBe(TabClosure.Closed);
+        processes.EndedCleanly.ShouldBe([4000]);
+        new TabRegistrations(await store.ReadTabsAsync()).Live(Fixtures.Noon, processes).ShouldBeEmpty("the shell the written-back registration names has ended, so the next refresh removes it");
+    }
+
+    /// <summary>The tab the wizard opened for the session's job, claimed by shell 4000.</summary>
+    private static TabRegistration JobTab() => TabRegistration.Pending(new TabOwner.ForJob(Session.JobId), TabPalette.Default[0], Fixtures.Noon.AddMinutes(-6)).ClaimedBy(4000, Fixtures.Noon.AddMinutes(-5));
+
     private static TabRegistration Registration(SessionId session, DateTimeOffset createdAt) => TabRegistration.Pending(new TabOwner.ForSession(session), TabPalette.Default[0], createdAt);
 }
