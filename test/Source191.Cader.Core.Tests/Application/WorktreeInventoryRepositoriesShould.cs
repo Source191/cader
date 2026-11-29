@@ -196,6 +196,57 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         LayoutReadsSince(before).ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task ReportTheRowsOfEachPrefixReadInNameOrder()
+    {
+        ScriptOrdersWithFix123AndAnUnusedBranch();
+        ScriptBillingWithAnUnusedBranch();
+        HeldRuns runs = new(request => request.WorkingDirectory != new WorkingFolder.At(Billing));
+        runs.Attach(processes);
+        Task<IReadOnlyList<WorktreeRow>> scan = inventory.ScanAsync(reports, CancellationToken.None);
+
+        await reports.WhenReported(report => report.Read == 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        runs.OpenAll();
+        IReadOnlyList<WorktreeRow> rows = await scan;
+
+        reports.Reports.Select(Described).ShouldBe(["0 of 2:", $"1 of 2: {BillingBranch}", $"2 of 2: {BillingBranch}, {Fix123}, {OrdersBranch}"]);
+        reports.Reports[^1].Rows.ShouldBe(rows, "a prefix's rows are the finished scan's, pull requests and flags included");
+    }
+
+    [Fact]
+    public async Task ReportNoRowsWhileTheFirstRepositoryIsUnread()
+    {
+        ScriptOrdersWithFix123AndAnUnusedBranch();
+        ScriptBillingWithAnUnusedBranch();
+        HeldRuns runs = new(request => request.WorkingDirectory == new WorkingFolder.At(Billing));
+        runs.Attach(processes);
+        Task<IReadOnlyList<WorktreeRow>> scan = inventory.ScanAsync(reports, CancellationToken.None);
+
+        await reports.WhenReported(report => report.Read == 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        runs.OpenAll();
+        await scan;
+
+        reports.Reports.Select(Described).ShouldBe(["0 of 2:", "1 of 2:", $"2 of 2: {BillingBranch}, {Fix123}, {OrdersBranch}"], "Northwind.Orders' rows wait for Northwind.Billing, before it by name");
+    }
+
+    private const string BillingBranch = @"C:\Users\me\source\repos\Northwind.Billing\spike-invoices";
+    private const string OrdersBranch = @"C:\Users\me\source\repos\Northwind.Orders\spike-refunds";
+
+    /// <summary>A report's counts and its rows, a branch row named by its repository and branch.</summary>
+    private static string Described(ScanProgress report)
+    {
+        IEnumerable<string> rows = report.Rows.Select(row => row.Placement is Placement.NoFolder && row.Head is Head.OnBranch on ? Path.Combine(row.Path.Value, on.Branch.Value) : row.Path.Value);
+
+        return $"{report.Read} of {report.ToRead}: {string.Join(", ", rows)}".TrimEnd();
+    }
+
+    /// <summary>Northwind.Billing with main in its main checkout and spike-invoices checked out nowhere.</summary>
+    private void ScriptBillingWithAnUnusedBranch()
+    {
+        processes.AnswerBranches(Billing, Local("main", "refs/remotes/origin/main"), Local("spike-invoices", string.Empty));
+        processes.Answer(request => request.WorkingDirectory == new WorkingFolder.At(Billing) && request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Billing\nHEAD c\nbranch refs/heads/main\n", string.Empty));
+    }
+
     /// <summary>The repository of each worktree or branch listing run since that many runs, in the order they started.</summary>
     private List<string> LayoutReadsSince(int before)
     {

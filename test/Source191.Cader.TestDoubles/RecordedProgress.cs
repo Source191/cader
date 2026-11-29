@@ -26,7 +26,7 @@ public sealed class RecordedProgress<T> : IProgress<T>
         lock (gate)
         {
             reports.Add(value);
-            foreach ((Func<T, bool> matches, TaskCompletionSource reached) in waiters.Where(waiter => waiter.Matches(value)))
+            foreach ((_, TaskCompletionSource reached) in waiters.Where(waiter => waiter.Matches(value)))
             {
                 reached.TrySetResult();
             }
