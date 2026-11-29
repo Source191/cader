@@ -30,7 +30,6 @@ public sealed class NullFreeModelsShould
         new(typeof(IGit), "LastCommitAtAsync", "git answers nothing when it fails or the worktree has no commits"),
         new(typeof(IGit), "DefaultRemoteBranchAsync", "git answers nothing when it fails or origin has no HEAD"),
         new(typeof(IGit), "CurrentBranchAsync", "git answers nothing when it fails or the head is detached"),
-        new(typeof(IGit), "LocateAsync", "git answers nothing outside a repository"),
         new(typeof(IGit), "OriginUrlAsync", "git answers nothing when there is no origin"),
         new(typeof(IProcessRegistry), "StartTimeOf", "the process has gone or its start time is refused to Cader"),
         new(typeof(IProcessRegistry), "ParentOf", "the process has gone or lists no parent"),

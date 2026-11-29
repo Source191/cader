@@ -118,14 +118,13 @@ public sealed class GitCliShould
         exception.Message.ShouldContain("rev-list");
     }
 
-    /// <summary>The queries (current branch, location): a non-zero exit is no answer, not an error.</summary>
+    /// <summary>The current branch query: a non-zero exit is no answer, not an error.</summary>
     [Fact]
     public async Task AnswerNullWhenAQueryFails()
     {
         processes.AnswerAll(new ProcessResult(128, string.Empty, "fatal: not a git repository"));
 
         (await Git.CurrentBranchAsync(Worktree, CancellationToken.None)).ShouldBeNull();
-        (await Git.LocateAsync(Worktree, CancellationToken.None)).ShouldBeNull();
     }
 
     [Theory]
@@ -491,20 +490,30 @@ public sealed class GitCliShould
     {
         processes.AnswerAll(new ProcessResult(0, "C:/repos/Northwind.Orders-fix-123\nC:/repos/Northwind.Orders/.git\n", string.Empty));
 
-        GitLocation? location = await Git.LocateAsync(Worktree, CancellationToken.None);
+        GitLocationRead location = await Git.LocateAsync(Worktree, CancellationToken.None);
 
         Only.Arguments.ShouldBe(["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"]);
-        location.ShouldBe(new GitLocation(@"C:\repos\Northwind.Orders-fix-123", @"C:\repos\Northwind.Orders"));
+        location.ShouldBe(new GitLocationRead.Located(new GitLocation(@"C:\repos\Northwind.Orders-fix-123", @"C:\repos\Northwind.Orders")));
+    }
+
+    [Fact]
+    public async Task AnswerNotARepositoryWhenGitSaysSo()
+    {
+        processes.AnswerAll(new ProcessResult(128, string.Empty, "fatal: not a git repository (or any of the parent directories): .git"));
+
+        (await Git.LocateAsync(Worktree, CancellationToken.None)).ShouldBe(new GitLocationRead.NotARepository());
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("C:/repos/Northwind.Orders-fix-123\n")]
-    public async Task AnswerNoLocationWhenRevParseFailsOrAnswersOnlyOneLine(string output)
+    [InlineData(128, "", "fatal: detected dubious ownership in repository")]
+    [InlineData(-1, "", "")]
+    [InlineData(0, "", "")]
+    [InlineData(0, "C:/repos/Northwind.Orders-fix-123\n", "")]
+    public async Task AnswerFailedForAnyOtherFailureOrOnlyOneLine(int exitCode, string output, string error)
     {
-        processes.AnswerAll(new ProcessResult(output.Length == 0 ? 128 : 0, output, string.Empty));
+        processes.AnswerAll(new ProcessResult(exitCode, output, error));
 
-        (await Git.LocateAsync(Worktree, CancellationToken.None)).ShouldBeNull();
+        (await Git.LocateAsync(Worktree, CancellationToken.None)).ShouldBe(new GitLocationRead.Failed());
     }
 
     [Fact]

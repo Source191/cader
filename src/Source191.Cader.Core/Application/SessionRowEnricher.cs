@@ -117,7 +117,7 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
 
     private async Task<Located> AskGitAsync(FolderPath directory, CancellationToken cancellationToken)
     {
-        if (await git.LocateAsync(directory.Value, cancellationToken) is not GitLocation located)
+        if (await git.LocateAsync(directory.Value, cancellationToken) is not GitLocationRead.Located { Location: GitLocation located })
         {
             return new Located(new SessionLocation.Outside(directory.Name), new Head.Unknown());
         }

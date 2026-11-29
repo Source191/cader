@@ -264,19 +264,25 @@ public sealed class GitCli(IProcessRunner processes, string executable, TimeProv
 
     /// <summary>
     /// One run asks for both answers; they come on two lines in the order asked
-    /// (<see href="https://git-scm.com/docs/git-rev-parse">git rev-parse</see>). Anything but two lines is no answer.
+    /// (<see href="https://git-scm.com/docs/git-rev-parse">git rev-parse</see>). Exit 128 saying "not a git repository" is a folder
+    /// outside one; any other failure, or anything but two lines, is a failed read.
     /// </summary>
-    public async Task<GitLocation?> LocateAsync(string directory, CancellationToken cancellationToken)
+    public async Task<GitLocationRead> LocateAsync(string directory, CancellationToken cancellationToken)
     {
         ProcessResult result = await RunAsync(directory, ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"], cancellationToken);
+        if (result.ExitCode == 128 && result.StandardError.Contains("not a git repository", StringComparison.Ordinal))
+        {
+            return new GitLocationRead.NotARepository();
+        }
+
         if (result.ExitCode != 0 || Lines(result.StandardOutput) is not [string top, string common])
         {
-            return null;
+            return new GitLocationRead.Failed();
         }
 
         string root = ToWindowsPath(top);
 
-        return new GitLocation(root, Path.GetDirectoryName(ToWindowsPath(common)) ?? root);
+        return new GitLocationRead.Located(new GitLocation(root, Path.GetDirectoryName(ToWindowsPath(common)) ?? root));
     }
 
     public async Task<string?> OriginUrlAsync(string repository, CancellationToken cancellationToken)
