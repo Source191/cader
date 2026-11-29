@@ -4,7 +4,7 @@ using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Actions;
 
 /// <summary>What renaming did: renamed, refused, or failed and either restored or left for the user to resume.</summary>
-public abstract record RenameSessionOutcome : Outcome
+public closed record RenameSessionOutcome : Outcome
 {
     public sealed record NoMessages(ListedName Name) : RenameSessionOutcome;
 
