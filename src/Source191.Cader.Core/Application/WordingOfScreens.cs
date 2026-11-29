@@ -90,19 +90,23 @@ public static partial class Wording
             : [Value($"{version})")];
     }
 
-    /// <summary>The table's title: "7 sessions, selected: fix-123", or "2 of 7 sessions match "templates", selected: templates-sync" while a filter is set.</summary>
+    /// <summary>
+    /// The table's title: "7 sessions, selected: fix-123", or "2 of 7 sessions match "templates", selected: templates-sync"
+    /// while a filter is set, then how far a scan still running has got: ", scanning 23 of 55 repositories".
+    /// </summary>
     public static string Describe(TableTitle title)
     {
         string selection = title.Selected is null ? string.Empty : $", selected: {title.Selected}";
+        string scanning = title.Scanning == ScanCount.None ? string.Empty : $", scanning {RepositoriesRead(title.Scanning)}";
 
         if (string.IsNullOrWhiteSpace(title.Filter))
         {
-            return $"{Counted(title)}{selection}";
+            return $"{Counted(title)}{selection}{scanning}";
         }
 
         string verb = title.Total == 1 ? "matches" : "match";
 
-        return $"{title.Shown} of {Counted(title)} {verb} \"{title.Filter}\"{selection}";
+        return $"{title.Shown} of {Counted(title)} {verb} \"{title.Filter}\"{selection}{scanning}";
     }
 
     /// <summary>The rows by kind, leaving out a kind with none: "10 worktrees, 3 branches", "3 branches", or "0 worktrees" when there is nothing.</summary>
@@ -204,8 +208,10 @@ public static partial class Wording
         ConsoleTab.Config => "Reading the settings",
     };
 
-    /// <summary>The Worktrees tab's waiting words with the count of the scan running.</summary>
-    public static string WaitingText(ScanCount count) => throw new NotImplementedException();
+    /// <summary>The Worktrees tab's waiting words, with the count of the scan running when it counts: "Scanning worktrees: 23 of 55 repositories".</summary>
+    public static string WaitingText(ScanCount count) => count == ScanCount.None ? WaitingText(ConsoleTab.Worktrees) : $"{WaitingText(ConsoleTab.Worktrees)}: {RepositoriesRead(count)}";
+
+    private static string RepositoriesRead(ScanCount count) => $"{count.Read} of {count.ToRead} repositories";
 
     /// <summary>The words before the banner's failure message; a closed enum, so a new tab fails the build here.</summary>
     public static string LoadFailurePrefix(ConsoleTab tab) => tab switch

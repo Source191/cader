@@ -13,8 +13,8 @@ Each task is red, green, refactor, with a commit per step.
 
 ## 2. Reducer and wording
 
-- [ ] 2.1 `WorktreesViewShould.ShowPartialRowsOnlyWhileUnloaded`, `KeepTheSelectionFromPartialToFinalRows` and `IgnorePartialRowsOnceLoaded`; `WorktreeRowsPartial`, `ScanCount` and `ListSelection.LoadSoFar`. Commit.
-- [ ] 2.2 `WordingOfScreensShould.CountTheRepositoriesRead` (the waiting words and the title's progress) and `WordingShould.MarkARefreshDim` (`Wording.CountsLine`). Commit.
+- [x] 2.1 `WorktreesViewShould.ShowPartialRowsOnlyWhileUnloaded`, `KeepTheSelectionFromPartialToFinalRows` and `IgnorePartialRowsOnceLoaded`; `WorktreeRowsPartial`, `ScanCount` and `ListSelection.LoadSoFar`. Commit.
+- [x] 2.2 `WordingOfScreensShould.CountTheRepositoriesRead` (the waiting words and the title's progress) and `WordingShould.MarkARefreshDim` (`Wording.CountsLine`). Commit.
 
 ## 3. Screen
 
