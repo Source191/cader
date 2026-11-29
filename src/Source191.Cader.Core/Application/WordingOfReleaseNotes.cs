@@ -28,30 +28,25 @@ public static partial class Wording
     /// <summary>The dialog's lines on the first start of a new version: what changed, newest release first.</summary>
     public static IReadOnlyList<string> WhatsNewAfterUpdate(IReadOnlyList<ReleaseSection> sections) => WhatsNewLines(sections);
 
+    /// <summary>Unread notes say so; notes read with nothing in the range say there is nothing to notice, never that they could not be read.</summary>
     private static IReadOnlyList<string> ChangeLines(ReleaseChanges changes) => changes switch
     {
-        ReleaseChanges.Unread => WhatsNewLines([]),
+        ReleaseChanges.Unread => ["The notes for this release could not be read; Release page shows them on GitHub."],
+        ReleaseChanges.Listed { Sections.Count: 0 } => ["The notes name no changes you would notice in this update."],
         ReleaseChanges.Listed listed => WhatsNewLines(listed.Sections),
-        ReleaseChanges.ListedWithoutOwnNotes listed => WhatsNewLines(listed.Sections),
+        ReleaseChanges.ListedWithoutOwnNotes listed => ["This copy's own notes could not be read, so some of these changes may already be in it.", string.Empty, .. WhatsNewLines(listed.Sections)],
     };
 
     /// <summary>
     /// Each release's version, then its entries under their headings in the changelog's order, each ending with its pull
-    /// request number as written; a blank line between releases. No sections means the notes could not be read.
+    /// request number as written; a blank line between releases.
     /// </summary>
-    private static IReadOnlyList<string> WhatsNewLines(IReadOnlyList<ReleaseSection> sections)
-    {
-        if (sections.Count == 0)
-        {
-            return ["The notes for this release could not be read; Release page shows them on GitHub."];
-        }
-
-        return [.. sections.SelectMany((section, index) => index == 0 ? SectionLines(section) : [string.Empty, .. SectionLines(section)])];
-    }
+    private static IReadOnlyList<string> WhatsNewLines(IReadOnlyList<ReleaseSection> sections) =>
+        [.. sections.SelectMany((section, index) => index == 0 ? SectionLines(section) : [string.Empty, .. SectionLines(section)])];
 
     private static IEnumerable<string> SectionLines(ReleaseSection section)
     {
-        yield return section.Version.ToString();
+        yield return SectionHeading(section.Version);
         if (section.Entries.Count == 0)
         {
             yield return "  No changes you would notice.";
@@ -67,6 +62,9 @@ public static partial class Wording
             }
         }
     }
+
+    /// <summary>A release's version; a prerelease's section, of its Unreleased entries, says it is a preview.</summary>
+    private static string SectionHeading(ReleaseVersion version) => version.IsPrerelease ? $"{version} (preview)" : version.ToString();
 
     private static string ChangeHeading(ChangeKind kind) => kind switch
     {
