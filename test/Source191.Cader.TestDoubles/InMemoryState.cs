@@ -22,6 +22,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private Exception? nextRecordFailure;
     private Task nextAccountWrite = Task.CompletedTask;
     private Task nextConfigWrite = Task.CompletedTask;
+    private Task nextCreatedRead = Task.CompletedTask;
 
     public Task<IReadOnlyList<TabRegistration>> ReadTabsAsync()
     {
@@ -74,11 +75,28 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<CreatedWorktree>> ReadCreatedWorktreesAsync()
+    /// <summary>Makes the next <c>ReadCreatedWorktreesAsync</c> wait for the task before reading, as a slow state file would.</summary>
+    public void HoldNextCreatedWorktreesRead(Task until)
     {
         lock (gate)
         {
-            return Task.FromResult<IReadOnlyList<CreatedWorktree>>([.. created]);
+            nextCreatedRead = until;
+        }
+    }
+
+    public async Task<IReadOnlyList<CreatedWorktree>> ReadCreatedWorktreesAsync()
+    {
+        Task held;
+        lock (gate)
+        {
+            held = nextCreatedRead;
+            nextCreatedRead = Task.CompletedTask;
+        }
+
+        await held;
+        lock (gate)
+        {
+            return [.. created];
         }
     }
 

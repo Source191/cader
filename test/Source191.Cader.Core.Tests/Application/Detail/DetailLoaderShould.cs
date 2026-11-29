@@ -130,6 +130,27 @@ public sealed class DetailLoaderShould
     }
 
     [Fact]
+    public async Task ReadAWorktreesIndependentFactsTogether()
+    {
+        TaskCompletionSource origin = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        state.HoldNextCreatedWorktreesRead(origin.Task);
+        HeldRuns runs = new(_ => true);
+        runs.Attach(processes);
+
+        Task<WorktreeDetail> reading = Loader().WorktreeAsync(WorktreeRowOf(unpushed: 12, dirty: 0), listRows: 4, CancellationToken.None);
+
+        // The origin record and both git reads are held, so the merge check and the commits can only both start if nothing waits for another.
+        await runs.WhenStarted(request => request.Arguments.Contains("symbolic-ref") || request.Arguments.Contains("log"), 2).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        origin.SetResult();
+        runs.OpenAll();
+        WorktreeDetail detail = await reading;
+
+        detail.Merge.ShouldBeOfType<DetailFact<MergeState>.Known>();
+        detail.Commits.ShouldBeOfType<DetailFact<IReadOnlyList<UnpushedCommit>>.Known>();
+        runs.MostAtOnce.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task KeepAFailedFactUnavailableOnItsOwn()
     {
         await state.RecordCreatedWorktreeAsync(new CreatedWorktree(Worktree, BranchName.From("invoice-pdf"), Repository, new DateTimeOffset(2026, 10, 23, 9, 14, 0, TimeSpan.Zero)));
