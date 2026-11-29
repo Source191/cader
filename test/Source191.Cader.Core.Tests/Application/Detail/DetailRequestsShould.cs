@@ -11,6 +11,7 @@ public sealed class DetailRequestsShould
         DetailRequests requests = new();
 
         DetailRequest first = Started(requests.Ask("fix-123"));
+        requests.Ended();
         DetailRequest second = Started(requests.Ask("fix-123"));
 
         (first.Number, second.Number).ShouldBe((1, 2));
@@ -54,6 +55,7 @@ public sealed class DetailRequestsShould
     {
         DetailRequests requests = new();
         DetailRequest older = Started(requests.Ask("Northwind.Orders-fix-123"));
+        requests.Ended();
         DetailRequest newer = Started(requests.Ask("Northwind.Orders-fix-123"));
         requests.Accept(newer, Content("newer")).ShouldBeOfType<DetailAnswer.Show>();
 
@@ -144,6 +146,80 @@ public sealed class DetailRequestsShould
         DetailRequest first = Started(requests.Ask("fix-123"));
 
         first.ShouldBe(new DetailRequest(1, "fix-123"));
+    }
+
+    [Fact]
+    public void HoldARequestWhileAReadRuns()
+    {
+        DetailRequests requests = new();
+        Started(requests.Ask("fix-123"));
+
+        DetailStep.Rest rest = requests.Moved("fix-456").ShouldBeOfType<DetailStep.Rest>();
+
+        requests.Rested(rest.Ticket).ShouldBeOfType<DetailStep.Wait>();
+        requests.Ask("fix-456").ShouldBeOfType<DetailStep.Wait>();
+    }
+
+    [Fact]
+    public void StartOnlyTheLatestHeldRequestWhenTheReadEnds()
+    {
+        DetailRequests requests = new();
+        Started(requests.Ask("fix-123"));
+        requests.Rested(requests.Moved("fix-456").ShouldBeOfType<DetailStep.Rest>().Ticket).ShouldBeOfType<DetailStep.Wait>();
+        requests.Rested(requests.Moved("fix-789").ShouldBeOfType<DetailStep.Rest>().Ticket).ShouldBeOfType<DetailStep.Wait>();
+
+        DetailRequest next = Started(requests.Ended());
+
+        next.Key.ShouldBe("fix-789");
+        requests.Ended().ShouldBeOfType<DetailStep.Wait>();
+    }
+
+    [Fact]
+    public void StartNothingWhenTheReadEndsWithNothingHeld()
+    {
+        DetailRequests requests = new();
+        Started(requests.Ask("fix-123"));
+
+        requests.Ended().ShouldBeOfType<DetailStep.Wait>();
+
+        Started(requests.Ask("fix-123")).Number.ShouldBe(2);
+    }
+
+    [Fact]
+    public void StartNothingWhenTheSelectionMovedOnFromTheHeldRow()
+    {
+        DetailRequests requests = new();
+        Started(requests.Ask("fix-123"));
+        requests.Rested(requests.Moved("fix-456").ShouldBeOfType<DetailStep.Rest>().Ticket).ShouldBeOfType<DetailStep.Wait>();
+        DetailStep.Rest rest = requests.Moved("fix-789").ShouldBeOfType<DetailStep.Rest>();
+
+        requests.Ended().ShouldBeOfType<DetailStep.Wait>();
+
+        Started(requests.Rested(rest.Ticket)).Key.ShouldBe("fix-789");
+    }
+
+    [Fact]
+    public void StartNothingWhenTheSelectionClearedMeanwhile()
+    {
+        DetailRequests requests = new();
+        Started(requests.Ask("fix-123"));
+        requests.Ask("fix-123").ShouldBeOfType<DetailStep.Wait>();
+
+        requests.Cleared();
+
+        requests.Ended().ShouldBeOfType<DetailStep.Wait>();
+    }
+
+    [Fact]
+    public void StartNothingHeldOnceTheTabIsHidden()
+    {
+        DetailRequests requests = new();
+        Started(requests.Ask("fix-123"));
+        requests.Ask("fix-123").ShouldBeOfType<DetailStep.Wait>();
+
+        requests.Hidden();
+
+        requests.Ended().ShouldBeOfType<DetailStep.Wait>();
     }
 
     private static DetailRequest Started(DetailStep step) => step.ShouldBeOfType<DetailStep.Start>().Request;

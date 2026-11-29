@@ -42,6 +42,9 @@ public sealed class DetailRequests
         return new DetailStep.Start(new DetailRequest(++asked, key));
     }
 
+    /// <summary>The read started last has ended, answered or not: the request held meanwhile starts, if its row is still selected.</summary>
+    public DetailStep Ended() => Ask(selected);
+
     /// <summary>The tab was hidden: a rest still waiting reads nothing.</summary>
     public void Hidden() => resting = 0;
 
