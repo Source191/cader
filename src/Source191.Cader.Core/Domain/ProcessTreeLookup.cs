@@ -1,7 +1,7 @@
 namespace Source191.Cader.Domain;
 
 /// <summary>A process tree looked up by its root: the tree, or the reason there is none to measure.</summary>
-public abstract record ProcessTreeLookup
+public closed record ProcessTreeLookup
 {
     public sealed record Found(ProcessTree Tree) : ProcessTreeLookup;
 
