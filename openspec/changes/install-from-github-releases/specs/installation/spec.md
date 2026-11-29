@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Stable releases install with a script
-`install.ps1` at the repository root, run through `irm | iex` from its raw address on `main` in Windows PowerShell 5.1 or PowerShell 7 with no administrator rights, SHALL install the newest stable GitHub Release into `%LOCALAPPDATA%\Programs\Cader`, replacing any older copy, add that folder to the user PATH once, never the machine PATH, and say what it installed and where. Running it again SHALL upgrade.
+`install.ps1` at the repository root, run through `irm | iex` from `https://github.com/Source191/cader/releases/latest/download/install.ps1` in Windows PowerShell 5.1 or PowerShell 7 with no administrator rights, SHALL install the newest stable GitHub Release into `%LOCALAPPDATA%\Programs\Cader`, replacing any older copy, add that folder to the user PATH once, never the machine PATH, and say what it installed and where. Running it again SHALL upgrade.
 
 #### Scenario: A first install
 - **WHEN** a user with no administrator rights runs the one-liner on an x64 machine and the newest stable release is 0.22.0
@@ -65,11 +65,11 @@ Before installing Cader, the install script SHALL check for Windows Terminal, Po
 - **THEN** no prerequisite is checked or asked about
 
 ### Requirement: A script install is uninstalled with a script
-`uninstall.ps1` at the repository root, run as `irm https://raw.githubusercontent.com/Source191/cader/main/uninstall.ps1 | iex`, SHALL remove `%LOCALAPPDATA%\Programs\Cader` and every user PATH entry naming it, and say what it removed. It SHALL succeed and say so when Cader is not installed there, SHALL change nothing while a Cader from that folder runs, and SHALL NOT touch a winget install, `%LOCALAPPDATA%\Cader` or Windows Terminal's files.
+`uninstall.ps1`, run through `irm | iex` from the latest release's link, SHALL remove `%LOCALAPPDATA%\Programs\Cader` and every user PATH entry naming it and say what it removed, or succeed saying nothing is installed. It SHALL change nothing while a Cader from that folder runs, and SHALL NOT touch a winget install, `%LOCALAPPDATA%\Cader` or Windows Terminal, saying instead how to remove the last two.
 
 #### Scenario: Uninstalling
 - **WHEN** Cader is installed by the script and the user runs the uninstall one-liner
-- **THEN** the folder and its PATH entry are gone, every other PATH entry is as it was, and `%LOCALAPPDATA%\Cader` with `config.json` and the state files is untouched
+- **THEN** the folder and its PATH entry are gone, every other PATH entry is as it was, `%LOCALAPPDATA%\Cader` with `config.json` and the state files is untouched, and the script prints the `Remove-Item` line that would delete that folder and says to run `cader setup-terminal --remove` for the Terminal profiles
 
 #### Scenario: Nothing installed
 - **WHEN** the uninstall one-liner runs and `%LOCALAPPDATA%\Programs\Cader` does not exist
@@ -78,6 +78,17 @@ Before installing Cader, the install script SHALL check for Windows Terminal, Po
 #### Scenario: A winget install beside it
 - **WHEN** a winget install of Cader exists and the uninstall one-liner runs
 - **THEN** the winget package folder and its link are untouched
+
+### Requirement: Each release attaches the install scripts
+The release workflow SHALL attach `install.ps1` and `uninstall.ps1` to every GitHub Release, with build provenance attested as for the zips, so that the one-liners only ever run a released script.
+
+#### Scenario: A stable release
+- **WHEN** a push to main raises `Version` to 0.22.0
+- **THEN** the GitHub Release v0.22.0 carries `install.ps1` and `uninstall.ps1` with attestations, and `https://github.com/Source191/cader/releases/latest/download/install.ps1` answers that release's script
+
+#### Scenario: A change to the script on main
+- **WHEN** a pull request changing `install.ps1` merges with a prerelease `Version`
+- **THEN** the one-liner still answers the latest stable release's script
 
 ### Requirement: The README installs with the script while winget awaits approval
 Until the winget package is approved, the README SHALL give the install and uninstall one-liners, SHALL say which prerequisites the install script checks for and offers to install, and SHALL NOT mention winget.
@@ -104,11 +115,11 @@ The winget package SHALL declare Windows Terminal, PowerShell 7 and git as packa
 - **THEN** it gives the install script's one-liner, says the script checks for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later and offers to install any that is missing, that git's and PowerShell 7's installers may ask for an administrator, and links each one's own installer for doing it by hand
 
 ### Requirement: A release carries a self-contained build
-Every release published by the release workflow, stable or prerelease, SHALL attach a zip of the self-contained single-file `win-x64` build to its GitHub Release, with build provenance attested for the repository's release workflow. The zip SHALL hold the executable, every file it reads from beside itself, including the changelog and the icon, and the install script that updates it.
+Every release published by the release workflow, stable or prerelease, SHALL attach a zip of the self-contained single-file `win-x64` build to its GitHub Release, with build provenance attested for the repository's release workflow. The zip SHALL hold the executable, every file it reads from beside itself, including the changelog and the icon, and the install and uninstall scripts that update and remove it.
 
 #### Scenario: A stable release
 - **WHEN** a push to main raises `Version` to 0.21.0
-- **THEN** the GitHub Release v0.21.0 carries `cader_0.21.0_win-x64.zip` with a provenance attestation, and the zip holds `cader.exe`, `CHANGELOG.md`, `logo.ico` and `install.ps1`
+- **THEN** the GitHub Release v0.21.0 carries `cader_0.21.0_win-x64.zip` with a provenance attestation, and the zip holds `cader.exe`, `CHANGELOG.md`, `logo.ico`, `install.ps1` and `uninstall.ps1`
 
 #### Scenario: A prerelease
 - **WHEN** a push to main raises `Version` to 0.21.0-preview.3

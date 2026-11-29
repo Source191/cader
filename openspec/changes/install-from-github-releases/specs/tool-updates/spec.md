@@ -30,6 +30,29 @@ For a winget install the update tab SHALL run `winget upgrade --id Source191.Cad
 - **WHEN** a hand install has an update to 0.22.0 and the user presses `U` and chooses Update now
 - **THEN** no tab opens, Cader keeps running, and the status line says to press U and choose Release page to download 0.22.0
 
+### Requirement: A script install moves to winget once it is approved
+When the winget community repository lists Cader's package and winget is on the PATH, `U` on a script install SHALL offer to move to winget, announced once. A confirmed move SHALL open a tab that waits for this Cader to exit, runs `winget install --id Source191.Cader --exact --source winget`, and only when that succeeds runs the installed `uninstall.ps1` and starts the winget `cader`, keeping settings and state.
+
+#### Scenario: The package is approved
+- **WHEN** a script install of Cader 0.22.0 with winget on the PATH checks and the winget community repository lists Source191.Cader 0.22.0
+- **THEN** the status line says once that Cader is in winget and to press U to move to it, and `U` opens a dialogue with Move to winget, even though no newer release is known
+
+#### Scenario: A confirmed move
+- **WHEN** the user chooses Move to winget
+- **THEN** a tab opens, Cader quits, the tab installs Source191.Cader with winget, removes `%LOCALAPPDATA%\Programs\Cader` and its PATH entry, keeps `%LOCALAPPDATA%\Cader`, and starts the winget `cader`, and every background session is still listed
+
+#### Scenario: winget fails
+- **WHEN** `winget install` fails in the move tab
+- **THEN** the script install is left as it was, the tab stays open with a hint, and no Cader is started
+
+#### Scenario: Not yet approved, or no winget
+- **WHEN** the winget community repository does not list Source191.Cader, or winget is not on the PATH
+- **THEN** no move is offered and nothing about winget is said
+
+#### Scenario: After the move
+- **WHEN** the winget `cader` started by the move runs
+- **THEN** it is a winget install and no move is offered
+
 ## MODIFIED Requirements
 
 ### Requirement: Cader checks for a newer release at most once a day
@@ -102,5 +125,5 @@ When the newest recorded release is higher than the running version by semantic 
 - **THEN** the tab stays open showing the failure and a hint for that install kind, and Cader is not started again
 
 #### Scenario: No update known
-- **WHEN** the user presses `U` and no newer release is recorded, or the check is off
+- **WHEN** the user presses `U` and no newer release is recorded and no move to winget is offered, or the check is off
 - **THEN** no dialog opens and the status line says that Cader is up to date or that the check is off
