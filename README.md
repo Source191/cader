@@ -1,11 +1,5 @@
 # Cader
 
-[![winget: awaiting approval](https://img.shields.io/badge/winget-awaiting_approval-FF8C00?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/microsoft/winget-pkgs/pull/479528)
-
-> [!IMPORTANT]
-> ## 🚀 Nearly here: Cader is in the queue for winget
-> The package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/479528). Until it lands, `winget install Source191.Cader` will not find it. Watch that pull request, and come back when it merges.
-
 ![Cader: every agent session in one tab, still there after a reboot. Beside it, the icon: two branches curving from one node into a C, with a star in its opening](https://raw.githubusercontent.com/Source191/cader/main/assets/header/readme-banner.png)
 
 <a href="https://buymeacoffee.com/simonvane"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-orange.png" alt="Buy me a coffee" height="40"></a> &nbsp; [![Built by Simon Vane](https://img.shields.io/badge/Built_by-Simon_Vane-0A66C2?style=for-the-badge)](https://www.linkedin.com/in/simonvane/)
@@ -40,18 +34,36 @@ It is built in the gaps between rate limits. If it saves you ten minutes a day, 
 
 ## Install
 
+In Windows PowerShell or PowerShell 7, on Windows 10 or 11, with no administrator rights:
+
 ```powershell
-winget install Source191.Cader
+irm https://github.com/Source191/cader/releases/latest/download/install.ps1 | iex
 ```
 
-That brings Windows Terminal, PowerShell 7 and git if any of them is missing, and Cader carries its own .NET. winget picks the build for your machine, native on both x64 and Arm Windows 11. On x64 it needs a processor with the x86-64-v2 instructions (SSE4.2 and POPCNT, which Windows 11 already requires), as .NET 11 does. The one thing it cannot bring is Claude Code 2.1.309 or later, which comes from its own installer:
+It first checks for what Cader needs (Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later) and offers, once, to install any that is missing; git's and PowerShell 7's installers may ask for an administrator, but Cader's own install never does. Then it installs the newest release in `%LOCALAPPDATA%\Programs\Cader`, the build for your machine (native on both x64 and Arm Windows 11), checks the download against the release and adds that folder to your PATH. Cader carries its own .NET; on x64 it needs a processor with the x86-64-v2 instructions (SSE4.2 and POPCNT, which Windows 11 already requires), as .NET 11 does.
+
+To install the prerequisites yourself instead, use each one's own installer: [Windows Terminal](https://learn.microsoft.com/windows/terminal/install), [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows), [git](https://git-scm.com/downloads/win) and Claude Code:
 
 ```powershell
 irm https://claude.ai/install.ps1 | iex
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$HOME\.local\bin", 'User')   # puts claude on the PATH
 ```
 
-Open a new terminal, run `claude` once to sign in, then `cader`. It tells you when a newer release is out, and `U` upgrades it. The [user guide](https://github.com/Source191/cader/blob/main/docs/user-guide.md#installing) covers installing without winget, previews and uninstalling.
+Then skip the check:
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -SkipPrerequisites
+```
+
+Open a new terminal, run `claude` once to sign in, then `cader`. It tells you when a newer release is out, and `U` updates it; running the install command again does the same. The [user guide](https://github.com/Source191/cader/blob/main/docs/user-guide.md#installing) covers the rest.
+
+## Uninstall
+
+```powershell
+irm https://github.com/Source191/cader/releases/latest/download/uninstall.ps1 | iex
+```
+
+It removes Cader's Windows Terminal profiles, the program and its PATH entry, and asks once whether to remove your settings and history too: they stay unless you say yes. To remove them without being asked, pass `-RemoveSettings` through the same `[scriptblock]::Create` form as above. Your Claude Code sessions are never touched.
 
 ## Getting started
 
@@ -75,6 +87,6 @@ Got your first session running? Buy me a sliver of a Claude Max plan:
 - **User guide:** [docs/user-guide.md](https://github.com/Source191/cader/blob/main/docs/user-guide.md), every key, column, setting and command.
 - **In the tool:** `?` on any tab, and a tooltip on every column header and key; `cader --help` for the commands.
 - **What changed:** [CHANGELOG.md](https://github.com/Source191/cader/blob/main/CHANGELOG.md).
-- **Privacy:** it sends nothing but a daily, anonymous check of the winget community repository on GitHub for a newer release, and of that release's changelog (turn it off on the Config tab), and the problem reports you choose to submit. It stores no credential and records nothing personal.
+- **Privacy:** it sends nothing but a daily, anonymous request to GitHub for Cader's newest release and that release's changelog (turn it off on the Config tab), and the problem reports you choose to submit. It stores no credential and records nothing personal.
 - **Security:** to report a vulnerability, see [SECURITY.md](https://github.com/Source191/cader/blob/main/SECURITY.md).
 - **Contributing:** [CONTRIBUTING.md](https://github.com/Source191/cader/blob/main/CONTRIBUTING.md).
