@@ -51,6 +51,9 @@ public sealed class FakeProcessRunner : IProcessRunner
     /// </summary>
     public Func<ProcessRequest, Task> WhileRunning { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>Called as each captured run ends, answered or thrown, so a test can count the runs going at once.</summary>
+    public Action<ProcessRequest> OnEnded { get; set; } = _ => { };
+
     public FakeProcessRunner Answer(Func<ProcessRequest, bool> matches, ProcessResult result)
     {
         rules.Insert(0, new Rule(matches, new Queue<ProcessResult>([result])));
@@ -85,19 +88,26 @@ public sealed class FakeProcessRunner : IProcessRunner
 
     public async Task<ProcessResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken)
     {
-        await WhileRunning(request);
-        await Task.Yield();
-        OnRun(request);
-        lock (gate)
+        try
         {
-            captured.Add(request);
-            Exception? thrown = failure ?? failures.FirstOrDefault(rule => rule.Matches(request))?.Exception;
-            if (thrown is not null)
+            await WhileRunning(request);
+            await Task.Yield();
+            OnRun(request);
+            lock (gate)
             {
-                throw thrown;
-            }
+                captured.Add(request);
+                Exception? thrown = failure ?? failures.FirstOrDefault(rule => rule.Matches(request))?.Exception;
+                if (thrown is not null)
+                {
+                    throw thrown;
+                }
 
-            return rules.First(rule => rule.Matches(request)).Next();
+                return rules.First(rule => rule.Matches(request)).Next();
+            }
+        }
+        finally
+        {
+            OnEnded(request);
         }
     }
 

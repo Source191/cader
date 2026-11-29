@@ -432,7 +432,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         processes.Answer(request => IsListingOf(request, Repository), new ProcessResult(0, Listing(Repository, ordersWorktree), string.Empty));
         AnswerCounts(dirty: string.Empty, unpushed: "0\n");
         HeldRuns runs = new(IsListing);
-        processes.WhileRunning = runs.WhileRunning;
+        runs.Attach(processes);
 
         Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
         try
@@ -464,7 +464,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         }
 
         HeldRuns runs = new(IsStatus);
-        processes.WhileRunning = runs.WhileRunning;
+        runs.Attach(processes);
 
         Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
         try
@@ -484,7 +484,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     {
         string[] repositories = TenRepositories();
         HeldRuns runs = new(IsListing);
-        processes.WhileRunning = runs.WhileRunning;
+        runs.Attach(processes);
 
         Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], CancellationToken.None);
         try
@@ -504,7 +504,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     {
         string[] repositories = TenRepositories();
         HeldRuns runs = new(IsListing);
-        processes.WhileRunning = runs.WhileRunning;
+        runs.Attach(processes);
         using CancellationTokenSource cancellation = new();
 
         Task<IReadOnlyList<WorktreeRow>> scan = Inventory.ScanAsync([], cancellation.Token);
@@ -574,93 +574,5 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     public void Dispose()
     {
         catalogue.Dispose();
-    }
-
-    /// <summary>
-    /// Records every git run as it starts and holds the matching ones open, per folder, until the test opens them, so a
-    /// fact can count what has started at once without sleeping.
-    /// </summary>
-    private sealed class HeldRuns(Func<ProcessRequest, bool> held)
-    {
-        private readonly Lock gate = new();
-        private readonly List<ProcessRequest> started = [];
-        private readonly Dictionary<WorkingFolder, TaskCompletionSource> holds = [];
-        private readonly List<Waiter> waiters = [];
-        private bool allOpen;
-
-        public Task WhileRunning(ProcessRequest request)
-        {
-            lock (gate)
-            {
-                started.Add(request);
-                foreach (Waiter waiter in waiters.Where(waiter => started.Count(waiter.Matches) >= waiter.Count))
-                {
-                    waiter.Reached.TrySetResult();
-                }
-
-                return held(request) ? HoldOf(request.WorkingDirectory).Task : Task.CompletedTask;
-            }
-        }
-
-        public int CountStarted(Func<ProcessRequest, bool> matches)
-        {
-            lock (gate)
-            {
-                return started.Count(matches);
-            }
-        }
-
-        public Task WhenStarted(Func<ProcessRequest, bool> matches, int count)
-        {
-            lock (gate)
-            {
-                Waiter waiter = new(matches, count, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
-                waiters.Add(waiter);
-                if (started.Count(matches) >= count)
-                {
-                    waiter.Reached.TrySetResult();
-                }
-
-                return waiter.Reached.Task;
-            }
-        }
-
-        public void Open(string folder)
-        {
-            lock (gate)
-            {
-                HoldOf(new WorkingFolder.At(folder)).TrySetResult();
-            }
-        }
-
-        public void OpenAll()
-        {
-            lock (gate)
-            {
-                allOpen = true;
-                foreach (TaskCompletionSource hold in holds.Values)
-                {
-                    hold.TrySetResult();
-                }
-            }
-        }
-
-        private TaskCompletionSource HoldOf(WorkingFolder folder)
-        {
-            if (!holds.TryGetValue(folder, out TaskCompletionSource? hold))
-            {
-                hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                holds[folder] = hold;
-            }
-
-            if (allOpen)
-            {
-                hold.TrySetResult();
-            }
-
-            return hold;
-        }
-
-        private sealed record Waiter(Func<ProcessRequest, bool> Matches, int Count, TaskCompletionSource Reached);
     }
 }
