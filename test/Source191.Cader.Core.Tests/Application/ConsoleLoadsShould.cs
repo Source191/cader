@@ -46,6 +46,7 @@ public sealed class ConsoleLoadsShould : IDisposable
     private readonly FakeFolderChanges changes = new();
     private readonly StaleRepositories stale = new();
     private readonly ChangeWatches watches;
+    private readonly RecordedProgress<ViewInput> inputs = new();
 
     public ConsoleLoadsShould()
     {
@@ -75,7 +76,7 @@ public sealed class ConsoleLoadsShould : IDisposable
         ConsoleLoads loads = Loads();
 
         await loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
-        ViewInput scanned = await loads.ScanWorktreesAsync(LoadScope.WhatChanged, TestContext.Current.CancellationToken);
+        ViewInput scanned = await loads.ScanWorktreesAsync(LoadScope.WhatChanged, inputs, TestContext.Current.CancellationToken);
 
         WorktreeRow row = scanned.ShouldBeOfType<WorktreeRowsLoaded>().Rows.ShouldHaveSingleItem();
         row.Path.ShouldBe(FolderPath.From(Worktree));
@@ -149,7 +150,7 @@ public sealed class ConsoleLoadsShould : IDisposable
         ConsoleLoads loads = Loads();
 
         Task<ViewInput> listing = loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
-        Task<ViewInput> scan = loads.ScanWorktreesAsync(LoadScope.WhatChanged, TestContext.Current.CancellationToken);
+        Task<ViewInput> scan = loads.ScanWorktreesAsync(LoadScope.WhatChanged, inputs, TestContext.Current.CancellationToken);
         try
         {
             await git.WhenStarted(request => request.Arguments[0] == "worktree", 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -175,7 +176,7 @@ public sealed class ConsoleLoadsShould : IDisposable
         ConsoleLoads loads = Loads();
 
         Task<ViewInput> listing = loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
-        Task<ViewInput> scan = loads.ScanWorktreesAsync(LoadScope.WhatChanged, TestContext.Current.CancellationToken);
+        Task<ViewInput> scan = loads.ScanWorktreesAsync(LoadScope.WhatChanged, inputs, TestContext.Current.CancellationToken);
         int scanRuns;
         try
         {
@@ -234,7 +235,7 @@ public sealed class ConsoleLoadsShould : IDisposable
         loads.FollowChanges();
         await loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
 
-        await loads.ScanWorktreesAsync(LoadScope.WhatChanged, TestContext.Current.CancellationToken);
+        await loads.ScanWorktreesAsync(LoadScope.WhatChanged, inputs, TestContext.Current.CancellationToken);
 
         changes.Live.Select(watch => watch.Folder.Value).ShouldContain(Path.Combine(Repository, ".git"));
         changes.Live.Count.ShouldBe(4);
@@ -245,12 +246,12 @@ public sealed class ConsoleLoadsShould : IDisposable
     {
         ConsoleLoads loads = Loads();
         await loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
-        await loads.ScanWorktreesAsync(LoadScope.WhatChanged, TestContext.Current.CancellationToken);
+        await loads.ScanWorktreesAsync(LoadScope.WhatChanged, inputs, TestContext.Current.CancellationToken);
         int afterFirst = ListingRuns;
 
-        await loads.ScanWorktreesAsync(LoadScope.WhatChanged, TestContext.Current.CancellationToken);
+        await loads.ScanWorktreesAsync(LoadScope.WhatChanged, inputs, TestContext.Current.CancellationToken);
         int afterTimed = ListingRuns;
-        await loads.ScanWorktreesAsync(LoadScope.Everything, TestContext.Current.CancellationToken);
+        await loads.ScanWorktreesAsync(LoadScope.Everything, inputs, TestContext.Current.CancellationToken);
 
         (afterTimed - afterFirst).ShouldBe(0, "a timed rescan or a show reuses what the last scan read");
         (ListingRuns - afterTimed).ShouldBe(1, "F5 and the reload after an action read every repository again");

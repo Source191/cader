@@ -24,7 +24,7 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
     private readonly IScreenDefinition<TState, TRow> definition;
     private readonly DialogEffects dialogs;
     private readonly EffectDispatcher dispatcher;
-    private readonly Func<LoadScope, CancellationToken, Task<ViewInput>> load;
+    private readonly Func<LoadScope, IProgress<ViewInput>, CancellationToken, Task<ViewInput>> load;
     private readonly TimeProvider clock;
     private readonly ScreenContext context;
     private readonly IApplication app;
@@ -38,7 +38,7 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
     private bool isShown;
     private int inFlight;
 
-    public TableBody(IScreenDefinition<TState, TRow> definition, DialogEffects dialogs, EffectDispatcher dispatcher, Func<LoadScope, CancellationToken, Task<ViewInput>> load, TimeProvider clock, ScreenContext context, IApplication app, ITabHost host, TState initial)
+    public TableBody(IScreenDefinition<TState, TRow> definition, DialogEffects dialogs, EffectDispatcher dispatcher, Func<LoadScope, IProgress<ViewInput>, CancellationToken, Task<ViewInput>> load, TimeProvider clock, ScreenContext context, IApplication app, ITabHost host, TState initial)
     {
         this.definition = definition;
         this.dialogs = dialogs;
@@ -76,7 +76,7 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
         detail = DetailReader<TRow>.For(definition.Detail, table, app, context.Diagnostics, context.Heartbeat, host);
 
         // In the middle of the table, whatever the pane under it takes, so the spinner never lands in the pane.
-        waiting = new WaitingIndicator(definition.WaitingText) { Y = Pos.Func(_ => table.Frame.Y + (table.Frame.Height / 2), table) };
+        waiting = new WaitingIndicator(definition.WaitingText(initial)) { Y =Pos.Func(_ => table.Frame.Y + (table.Frame.Height / 2), table) };
 
         View.Add(table, waiting, toolTips.Anchor);
         foreach (View part in detail.Views)
@@ -119,12 +119,24 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
         View.Dispose();
     }
 
+    /// <summary>
+    /// Starts the load on a pool thread; what it reports while it runs is applied on the UI thread only while it is the
+    /// newest load and its result has not landed (<see cref="LoadSequence.AcceptPartial"/>), and its result only when no
+    /// later load's has (<see cref="LoadSequence.Accept"/>).
+    /// </summary>
     public void TriggerLoad(LoadScope scope)
     {
         int ticket = sequence.Begin();
+        Posted soFar = new(input => app.Invoke(() =>
+        {
+            if (sequence.AcceptPartial(ticket))
+            {
+                Apply(input);
+            }
+        }));
         Task.Run(async () =>
         {
-            ViewInput input = await Attempt.RunAsync(Diagnostics, FailureSite.Load, CodeName.For(typeof(TState)), () => load(scope, CancellationToken.None), exception => new LoadFailed(exception.Message));
+            ViewInput input = await Attempt.RunAsync(Diagnostics, FailureSite.Load, CodeName.For(typeof(TState)), () => load(scope, soFar, CancellationToken.None), exception => new LoadFailed(exception.Message));
 
             app.Invoke(() =>
             {
@@ -241,7 +253,8 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
         scroll.Show(sizing.Source(lines, now), index, State.List.SelectedKey, State.List.Filter);
         sizing.RestoreOffset();
 
-        waiting.Show(isShown && !State.List.Loaded && State.Banner is LoadBanner.None);
+        // Until the first rows arrive, which a load still running may show before it returns.
+        waiting.Show(isShown && !State.List.Loaded && State.List.Rows.Count == 0 && State.Banner is LoadBanner.None, definition.WaitingText(State));
         AskForDetail(refreshed: false);
         View.SetNeedsDraw();
         host.FrameChanged();
@@ -286,6 +299,12 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
         }
 
         Redraw();
+    }
+
+    /// <summary>A load's reports, handed to the UI thread as they are made; nothing is captured, so a report never waits on the thread it came from.</summary>
+    private sealed class Posted(Action<ViewInput> post) : IProgress<ViewInput>
+    {
+        public void Report(ViewInput value) => post(value);
     }
 
     /// <summary>The Sessions tab's answer, run from this tab: the effect goes to its handler, so its outcome shows on this tab's status line, or the reason is shown here.</summary>

@@ -20,8 +20,8 @@ internal interface IScreenDefinition<TState, TRow>
     /// <summary>How the tab is kept fresh on a timer.</summary>
     TabRefresh Refresh { get; }
 
-    /// <summary>Shown with a spinner over the empty table until the first load arrives.</summary>
-    string WaitingText { get; }
+    /// <summary>Shown with a spinner over the empty table until the first rows arrive, in the words the state calls for.</summary>
+    string WaitingText(TState state);
 
     /// <summary>The words before the banner's failure message, such as "listing failed".</summary>
     string LoadFailurePrefix { get; }

@@ -21,7 +21,7 @@ namespace Source191.Cader.Tui;
 public sealed class ConsoleScreen(
     Func<CancellationToken, Task<ViewInput>> loadSessions,
     RunningLoads listings,
-    Func<LoadScope, CancellationToken, Task<ViewInput>> scanWorktrees,
+    Func<LoadScope, IProgress<ViewInput>, CancellationToken, Task<ViewInput>> scanWorktrees,
     RunningLoads scans,
     Func<CancellationToken, Task<ViewInput>> readConfig,
     Func<IReadOnlyList<ConfigRow>> settingRows,
@@ -40,7 +40,7 @@ public sealed class ConsoleScreen(
     : IConsoleScreen
 {
     private readonly Func<CancellationToken, Task<ViewInput>> loadSessions = loadSessions;
-    private readonly Func<LoadScope, CancellationToken, Task<ViewInput>> scanWorktrees = scanWorktrees;
+    private readonly Func<LoadScope, IProgress<ViewInput>, CancellationToken, Task<ViewInput>> scanWorktrees = scanWorktrees;
     private readonly RunningLoads listings = listings;
     private readonly RunningLoads scans = scans;
     private readonly Func<CancellationToken, Task<ViewInput>> readConfig = readConfig;
@@ -148,9 +148,9 @@ public sealed class ConsoleScreen(
             settings = [.. Enumerable.Range(0, SettingsRows).Select(row => new View { X = 0, Y = row, Width = Dim.Fill(), Height = 1 })];
             tabs = new Tabs { X = 0, Y = StripTop, Width = Dim.Fill(), Height = Dim.Fill(2) };
             tabs.SetScheme(Palette.Plain(Palette.Grey));
-            sessions = new TableBody<SessionsViewState, SessionRow>(new SessionsScreenDefinition(screen.notifier, screen.activity, screen.claudeExecutable, screen.folders, new SessionDetails(screen.details, screen.clock), screen.sessionsRefresh), screen.dialogs, screen.dispatcher, (_, token) => screen.loadSessions(token), screen.clock, context, app, this, initial.Sessions);
+            sessions = new TableBody<SessionsViewState, SessionRow>(new SessionsScreenDefinition(screen.notifier, screen.activity, screen.claudeExecutable, screen.folders, new SessionDetails(screen.details, screen.clock), screen.sessionsRefresh), screen.dialogs, screen.dispatcher, (_, _, token) => screen.loadSessions(token), screen.clock, context, app, this, initial.Sessions);
             worktrees = new TableBody<WorktreesViewState, WorktreeRow>(new WorktreesScreenDefinition(screen.folders, new WorktreeDetails(screen.details, screen.clock), screen.worktreesRefresh), screen.dialogs, screen.dispatcher, screen.scanWorktrees, screen.clock, context, app, this, initial.Worktrees);
-            config = new TableBody<ConfigViewState, ConfigRow>(new ConfigScreenDefinition(screen.clock), screen.dialogs, screen.dispatcher, (_, token) => screen.readConfig(token), screen.clock, context, app, this, initial.Config);
+            config = new TableBody<ConfigViewState, ConfigRow>(new ConfigScreenDefinition(screen.clock), screen.dialogs, screen.dispatcher, (_, _, token) => screen.readConfig(token), screen.clock, context, app, this, initial.Config);
             tabs.Add(sessions.View, worktrees.View, config.View);
             Array.ForEach([sessions.View, worktrees.View, config.View], view => view.SetScheme(Palette.TabFrame()));
             ReleaseNavigationKeys(tabs, sessions.View, worktrees.View, config.View);

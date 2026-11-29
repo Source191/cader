@@ -27,7 +27,7 @@ public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enr
     /// only those that changed), then the rows take the sessions of the Sessions tab's latest listing, waiting for the
     /// first; then the watches follow the repositories it found. Only the git reads are timed.
     /// </summary>
-    public async Task<ViewInput> ScanWorktreesAsync(LoadScope scope, CancellationToken cancellationToken)
+    public async Task<ViewInput> ScanWorktreesAsync(LoadScope scope, IProgress<ViewInput> progress, CancellationToken cancellationToken)
     {
         IProgress<ScanProgress> partial = new Progress<ScanProgress>();
         IReadOnlyList<WorktreeRow> scanned = await refreshes.TimeAsync(RefreshPart.WorktreesScan, () => scope switch
