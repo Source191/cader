@@ -77,6 +77,12 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         }
 
         latestRepositories.Replace([.. repositories]);
+        // A repository gone from the roots takes its layout with it, so one cloned again in its place is read afresh.
+        foreach (FolderPath gone in layouts.Keys.Except(repositories).ToList())
+        {
+            layouts.TryRemove(gone, out _);
+        }
+
         IReadOnlyList<FolderPath> underWorktreeRoot = [.. WorktreeRootChildren(snapshot)];
         candidates.AddRange(underWorktreeRoot.Where(child => folders.FileExists(IOPath.Combine(child.Value, ".git"))));
 
@@ -270,10 +276,20 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
 
     /// <summary>
     /// The layout a scan kept for this repository, unless it is five minutes old (the safety net for a change no watch
-    /// reported) or the repository was marked stale after its read began.
+    /// reported), the repository was marked stale after its read began, or a linked worktree's folder or .git file has come
+    /// or gone on disc since, which git's listing reads (as prunable) but nothing in the git folder records.
     /// </summary>
     private RepositoryLayout? Reusable(FolderPath repository, ScanStart start) =>
-        layouts.TryGetValue(repository, out RepositoryLayout? layout) && start.At - layout.Start.At < LayoutLife && !stale.MarkedSince(repository, layout.Start.Stamp) ? layout : null;
+        layouts.TryGetValue(repository, out RepositoryLayout? layout)
+        && start.At - layout.Start.At < LayoutLife
+        && !stale.MarkedSince(repository, layout.Start.Stamp)
+        && layout.OnDisc.SequenceEqual(OnDisc(layout.Entries))
+            ? layout
+            : null;
+
+    /// <summary>Whether each linked worktree's folder and its .git file exist, in the listing's order.</summary>
+    private IReadOnlyList<(bool Folder, bool GitFile)> OnDisc(IReadOnlyList<GitWorktreeEntry> entries) =>
+        [.. entries.Where(entry => !entry.IsMain).Select(entry => FolderPath.TryParse(entry.Path, out FolderPath? path) ? (folders.DirectoryExists(path.Value), folders.FileExists(IOPath.Combine(path.Value, ".git"))) : (false, false))];
 
     /// <summary>Keeps a layout unless one read by a later scan is already held, so an earlier scan that ends last never puts back what it read before.</summary>
     private void Keep(FolderPath repository, RepositoryLayout layout) => layouts.AddOrUpdate(repository, layout, (_, held) => held.Start.Stamp > layout.Start.Stamp ? held : layout);
@@ -303,7 +319,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         Task<RepositoryBranches> branches = held is null ? BranchesAsync(repository, entries, slots, cancellationToken) : Task.FromResult(held.Branches);
         InspectedRow[] inspected = await Task.WhenAll(rows);
         RepositoryBranches listed = await branches;
-        RepositoryLayout layout = held ?? new RepositoryLayout(entries, listed, start);
+        RepositoryLayout layout = held ?? new RepositoryLayout(entries, OnDisc(entries), listed, start);
         // An empty worktree listing is one git could not give; a read that failed anywhere is read again by the next scan.
         if (held is null && entries.Count > 0 && listed.Complete)
         {
@@ -316,8 +332,8 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// <summary>When a scan began: the stamp its layouts are judged stale against, and the time their age is counted from.</summary>
     private sealed record ScanStart(long Stamp, DateTimeOffset At);
 
-    /// <summary>What the scan reads per repository and keeps between scans: git's worktree listing, the branches with their counts, and when the read began.</summary>
-    private sealed record RepositoryLayout(IReadOnlyList<GitWorktreeEntry> Entries, RepositoryBranches Branches, ScanStart Start);
+    /// <summary>What the scan reads per repository and keeps between scans: git's worktree listing with what the disc held for it, the branches with their counts, and when the read began.</summary>
+    private sealed record RepositoryLayout(IReadOnlyList<GitWorktreeEntry> Entries, IReadOnlyList<(bool Folder, bool GitFile)> OnDisc, RepositoryBranches Branches, ScanStart Start);
 
     /// <summary>A row on a branch the listing covers takes that branch's tip time; only a head the listing does not cover (detached, unknown, or the listing failed) asks git for it.</summary>
     private async Task<WorktreeRow> WithLastCommitAsync(InspectedRow inspected, RepositoryBranches listed, ReadSlots slots, CancellationToken cancellationToken)
