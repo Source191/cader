@@ -10,6 +10,9 @@ public sealed class TabRegistrations(IReadOnlyList<TabRegistration> items)
     /// </summary>
     public IReadOnlyList<TabRegistration> For(Session session) => [.. items.Where(registration => IsOwnedBy(registration.Owner, session))];
 
+    /// <summary>The job-owned registrations to hand to the listed sessions.</summary>
+    public IReadOnlyList<TabRegistration> HandedOver(IReadOnlyList<Session> listed) => [.. items.Take(0)];
+
     public IReadOnlyList<TabRegistration> Live(DateTimeOffset now, IProcessRegistry processes) => [.. items.Where(registration => registration.IsLive(now, processes))];
 
     private static bool IsOwnedBy(TabOwner owner, Session session) => owner switch

@@ -45,5 +45,26 @@ public sealed class TabRegistrationsShould
         registrations.For(terminal).ShouldBe([bySession]);
     }
 
+    [Fact]
+    public void HandAClaimedJobsTabToItsSession()
+    {
+        TabRegistration claimed = Registration(new TabOwner.ForJob(JobId.From("1a4d2d86"))).ClaimedBy(4300, Now.AddSeconds(2));
+        TabRegistration otherJob = Registration(new TabOwner.ForJob(JobId.From("9f3c0b21"))).ClaimedBy(4400, Now.AddSeconds(3));
+        TabRegistration bySession = Registration(new TabOwner.ForSession(NewSessionId)).ClaimedBy(4500, Now.AddSeconds(4));
+        TabRegistrations registrations = new([claimed, otherJob, bySession]);
+
+        IReadOnlyList<TabRegistration> handed = registrations.HandedOver([Started]);
+
+        handed.ShouldBe([new TabRegistration(claimed.Id, new TabOwner.ForSession(NewSessionId), claimed.Colour, claimed.CreatedAt, claimed.Claim)]);
+    }
+
+    [Fact]
+    public void KeepAPendingJobsTabUntilItIsClaimed()
+    {
+        TabRegistrations registrations = new([Registration(new TabOwner.ForJob(JobId.From("1a4d2d86")))]);
+
+        registrations.HandedOver([Started]).ShouldBeEmpty();
+    }
+
     private static TabRegistration Registration(TabOwner owner) => TabRegistration.Pending(owner, TabPalette.Default[0], Now);
 }
