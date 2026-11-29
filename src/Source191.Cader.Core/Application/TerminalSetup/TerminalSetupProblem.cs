@@ -1,7 +1,7 @@
 namespace Source191.Cader.Application.TerminalSetup;
 
 /// <summary>Why setup-terminal will not run, as a fact; <see cref="Wording"/> says it.</summary>
-public abstract record TerminalSetupProblem
+public closed record TerminalSetupProblem
 {
     public sealed record RemoveWithSound : TerminalSetupProblem;
 
