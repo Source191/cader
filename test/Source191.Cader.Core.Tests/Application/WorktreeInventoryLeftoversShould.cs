@@ -458,6 +458,27 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
     }
 
     [Fact]
+    public async Task LeaveWorktreeRootLeftoversToTheFinalRows()
+    {
+        string orphan = Path.Combine(Repository, ".claude", "worktrees", "fix-service-tests");
+        string broken = Path.Combine(WorktreeRoot, "Northwind.Orders-republish");
+        string emptyUnderWorktreeRoot = Path.Combine(WorktreeRoot, "Northwind.Orders-fix-123");
+        string emptyUnderRoot = Path.Combine(Root, "Northwind.Orders.worktrees");
+        folders.WithDirectory(Path.Combine(Billing, ".git", "objects"))
+            .WithFile(Path.Combine(orphan, "Program.cs"))
+            .WithFile(Path.Combine(broken, ".git"), "gitdir: C:/Users/me/source/repos/Northwind.Orders/.git/worktrees/republish\n")
+            .WithDirectory(emptyUnderWorktreeRoot)
+            .WithDirectory(emptyUnderRoot);
+        processes.Answer(request => IsListingOf(request, Billing), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Billing\nHEAD c\nbranch refs/heads/main\n", string.Empty));
+
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, CancellationToken.None);
+
+        reports.Reports.ShouldNotBeEmpty("the scan read two repositories");
+        reports.Reports.SelectMany(report => report.Rows).Select(row => row.Path.Value).Distinct().ShouldBe([orphan], "an orphan is its repository's; the rest need every registration or belong to none");
+        rows.Select(row => row.Path.Value).ShouldBe([emptyUnderRoot, orphan, broken, emptyUnderWorktreeRoot], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task InspectThreeWorktreesOfOneRepositoryAtOnce()
     {
         string[] worktrees = [Path.Combine(Root, "Northwind.Orders-fix-c"), Path.Combine(Root, "Northwind.Orders-fix-a"), Path.Combine(Root, "Northwind.Orders-fix-b")];
