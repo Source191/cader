@@ -1,8 +1,8 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-    Fails when a change to the packaged tool leaves CHANGELOG.md as it was, or when a change that raises Version to a
-    stable version has not turned Unreleased into that version's section.
+    Fails when a change to the packaged tool leaves CHANGELOG.md as it was, when a change that raises Version to a
+    stable version has not turned Unreleased into that version's section, or when an entry names no pull request.
 
 .DESCRIPTION
     Compares two commits, as Assert-VersionBumped.ps1 does: pipeline.yml passes the two parents of a pull request's merge
@@ -79,6 +79,20 @@ if ($after -ne $before -and -not $after.Contains('-')) {
     }
     elseif (@(Get-Section $text 'Unreleased' | Where-Object { $_ -match '^- ' }).Count -gt 0) {
         $failures.Add("Version is raised to $after, a stable version, but Unreleased in $changelog still has entries. Move them to the ## $after section and leave Unreleased empty.")
+    }
+}
+
+# Every entry of Unreleased, and of a section this change adds, says which pull requests made it; earlier releases stay as they are.
+if ($null -ne $text) {
+    $sections = @('Unreleased')
+    if ($after -ne $before -and -not $after.Contains('-')) {
+        $sections += $after
+    }
+    foreach ($section in $sections) {
+        foreach ($entry in Get-Section $text $section | Where-Object { $_ -match '^- ' -and $_ -notmatch '\(#\d+(, #\d+)*\)\s*$' }) {
+            $start = $entry.Substring(0, [Math]::Min(120, $entry.Length))
+            $failures.Add("An entry under $section in $changelog does not end with its pull requests, as (#409) or (#312, #313): $start")
+        }
     }
 }
 
