@@ -432,6 +432,18 @@ public sealed class JsonFileStoreShould : IDisposable
     }
 
     [Fact]
+    public async Task KeepDescriptionsTwoProcessesSaveAtOnce()
+    {
+        DescribedSession first = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Noon);
+        DescribedSession second = new(JobId.From("0a1b2c3d"), SessionDescription.From("Another"), Noon);
+        JsonFileStore here = Store;
+
+        await Task.WhenAll(Store.WriteDescriptionAsync(first), here.WriteDescriptionAsync(second));
+
+        (await Store.ReadDescriptionsAsync()).ShouldBe([first, second], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task LeaveOutADescriptionThatCannotBeReadAndTheEarlierVersionsFolder()
     {
         string described = Directory.CreateDirectory(Path.Combine(folder, "session-descriptions")).FullName;

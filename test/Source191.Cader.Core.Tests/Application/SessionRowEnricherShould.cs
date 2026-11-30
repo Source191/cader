@@ -590,6 +590,16 @@ public sealed class SessionRowEnricherShould : IDisposable
     }
 
     [Fact]
+    public async Task CarryNoDescriptionForASessionIdWithNoJobId()
+    {
+        await store.WriteDescriptionAsync(new DescribedSession(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Fixtures.Noon));
+
+        IReadOnlyList<SessionRow> rows = await Enricher.EnrichAsync([Session(@"C:\repos\Northwind.Orders") with { SessionId = SessionId.From("sess-1") }], CancellationToken.None);
+
+        rows.ShouldHaveSingleItem().Description.ShouldBe(new OptionalDescription.None());
+    }
+
+    [Fact]
     public async Task CarryEachRowsAccount()
     {
         OrganisationId northwind = OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91");
