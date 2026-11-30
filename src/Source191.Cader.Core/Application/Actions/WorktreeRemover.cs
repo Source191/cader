@@ -54,18 +54,12 @@ public sealed class WorktreeRemover(IGit git, ICreatedWorktrees createdWorktrees
 
     /// <summary>
     /// Read once the worktree is gone: the branch is then checked out nowhere, so nothing can commit to it between this
-    /// check and its deletion, and a branch Cader created and merged can be deleted with force. Needs a branch Cader made
-    /// and a repository that still exists; git failing to answer reads as not merged (IGit.IsMerged answers false), so the user is asked.
+    /// check and its deletion, and a branch Cader created and merged can be deleted with force. Asked only for a branch
+    /// Cader made (a row removed through git always has its repository); git failing to answer reads as not merged
+    /// (IGit.IsMerged answers false), so the user is asked.
     /// </summary>
-    private async Task<bool> IsMergedNowAsync(WorktreeRow row, bool createdHere, CancellationToken cancellationToken)
-    {
-        if (!createdHere || !row.OwnerExists || row.Head is not Head.OnBranch onBranch)
-        {
-            return false;
-        }
-
-        return await inspector.IsMergedAsync(row.Repository, onBranch.Branch, cancellationToken);
-    }
+    private async Task<bool> IsMergedNowAsync(WorktreeRow row, bool createdHere, CancellationToken cancellationToken) =>
+        createdHere && row.Head is Head.OnBranch onBranch && await inspector.IsMergedAsync(row.Repository, onBranch.Branch, cancellationToken);
 
     /// <summary>How git's removal ended: the folder went, git removed the worktree but its folder is held, or git still lists the worktree.</summary>
     private enum GitRemoval
