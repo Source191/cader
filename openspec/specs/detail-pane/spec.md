@@ -162,3 +162,18 @@ A tab SHALL read at most one row's detail at a time; a selection that rests on a
 #### Scenario: Passed rows are never read
 - **WHEN** the selection rests on fix-456 and then on fix-789 while fix-123's detail is being read
 - **THEN** fix-456's detail is never read and fix-789's is read next
+
+### Requirement: The pane says why a pull request is not shown
+On the Worktrees tab the pane's PR line SHALL name the reason when a row's pull request could not be looked up, and SHALL read none only when the host listed none for the branch.
+
+#### Scenario: gh is not installed
+- **WHEN** a worktree of a GitHub repository is selected and `gh` was not found
+- **THEN** the PR line reads needs the GitHub CLI (gh)
+
+#### Scenario: Not signed in
+- **WHEN** the lookup answered that the user must sign in to the Azure CLI
+- **THEN** the PR line reads sign in with az login
+
+#### Scenario: No pull request
+- **WHEN** the host lists no pull request for the branch
+- **THEN** the PR line reads none
