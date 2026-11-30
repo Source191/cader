@@ -30,9 +30,6 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     // A git read is mostly process start-up (about 80 ms); eight at once brings a scan of about 120 reads under the 3-second slow line without crowding the machine.
     private const int ScanSlots = 8;
 
-    // The safety net for a change no watch reported: one full read of each repository in twenty scans at the 15-second default.
-    private static readonly TimeSpan LayoutLife = TimeSpan.FromMinutes(5);
-
     /// <summary>What a child of a repository root is: a repository, a worktree whose registration may be gone, an empty folder a tool left behind, or none of these.</summary>
     private enum FolderKind
     {
@@ -384,7 +381,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// </summary>
     private RepositoryLayout? Reusable(FolderPath repository, ScanStart start) =>
         layouts.TryGetValue(repository, out RepositoryLayout? layout)
-        && start.At - layout.Start.At < LayoutLife
+        && start.At - layout.Start.At < RefreshTimes.WorktreeLayout
         && !stale.MarkedSince(repository, layout.Start.Stamp)
         && layout.OnDisc.SequenceEqual(OnDisc(layout.Entries))
             ? layout

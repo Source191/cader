@@ -11,8 +11,6 @@ namespace Source191.Cader.Application;
 /// </summary>
 public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry tabs, IProcessRegistry processes, TimeProvider clock, ITranscripts transcripts, PullRequestCatalogue pullRequests, AccountCatalogue accounts)
 {
-    private static readonly TimeSpan CacheWindow = TimeSpan.FromSeconds(30);
-
     // As many folders located at once as the worktrees scan runs git reads.
     private const int LocateSlots = 8;
 
@@ -127,7 +125,7 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
 
         DateTimeOffset now = clock.GetUtcNow();
         bool held = locations.TryGetValue(directory, out (DateTimeOffset CachedAt, Located Located) cached);
-        if (held && now - cached.CachedAt < CacheWindow)
+        if (held && now - cached.CachedAt < RefreshTimes.SessionFolder)
         {
             return cached.Located;
         }

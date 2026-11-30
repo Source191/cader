@@ -24,8 +24,8 @@ public static class SettingsFile
             DefinedOr(config.DefaultPlace, Settings.PlaceWhenUnset),
             config.DiagnosticLog ?? Settings.DiagnosticLogWhenUnset,
             DefinedOr(config.BeforeBranching, Settings.BeforeBranchingWhenUnset),
-            IntervalOr(config.SessionsRefreshSeconds, Settings.SessionsRefreshWhenUnset),
-            IntervalOr(config.WorktreesRefreshSeconds, Settings.WorktreesRefreshWhenUnset));
+            IntervalOr(config.SessionsRefreshSeconds, RefreshTimes.Sessions),
+            IntervalOr(config.WorktreesRefreshSeconds, RefreshTimes.Worktrees));
     }
 
     public static UserConfig ToConfig(Settings settings)

@@ -8,6 +8,10 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 - The GitHub CLI and the Azure CLI, which pull requests are read through, are offered and explained: the install script asks about each that is missing (No unless you say yes), the Config tab shows where Cader found each and how to install and sign in, and the Worktrees tab's pane says why a row shows no pull request instead of none. Both stay optional (#416)
 
+### Internal
+
+- Every time that decides how often Cader refreshes or reuses something is in one class, with a check that keeps new ones there, and a health's word is made without boxing (#417)
+
 ## 0.22.0 - 2026-11-30
 
 ### Added

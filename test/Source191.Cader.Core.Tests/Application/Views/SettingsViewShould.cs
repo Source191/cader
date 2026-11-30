@@ -112,7 +112,7 @@ public sealed class SettingsViewShould
     public void SaveAnotherSettingWhenASavedCustomEditorHasGone()
     {
         EditorChoice gone = EditorChoice.Custom(@"E:\Tools\subl.exe", ["-n", "{folder}"]);
-        Settings saved = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), gone, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: Settings.SessionsRefreshWhenUnset, worktreesRefresh: Settings.WorktreesRefreshWhenUnset);
+        Settings saved = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), gone, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
         SettingsState state = Reduce(SettingsState.Open(saved, new SettingsScope.Place(), Exists, Installed), new SettingsInput.PlaceChanged(LaunchMode.CurrentBranch));
 
         Settings result = SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Save>().Settings;
@@ -224,7 +224,7 @@ public sealed class SettingsViewShould
     [Fact]
     public void OpenTheBeforeBranchingDialogOnTheSavedValue()
     {
-        Settings pulling = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: BeforeBranching.Pull, sessionsRefresh: Settings.SessionsRefreshWhenUnset, worktreesRefresh: Settings.WorktreesRefreshWhenUnset);
+        Settings pulling = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: BeforeBranching.Pull, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
 
         SettingsState.Open(pulling, new SettingsScope.BeforeBranching(), Exists, Installed).Text.BeforeBranching.ShouldBe(BeforeBranching.Pull);
         Opened(new SettingsScope.BeforeBranching()).Text.BeforeBranching.ShouldBe(BeforeBranching.Fetch);

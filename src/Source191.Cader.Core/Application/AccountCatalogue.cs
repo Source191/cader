@@ -12,9 +12,6 @@ namespace Source191.Cader.Application;
 /// </summary>
 public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, TimeProvider clock) : IDisposable
 {
-    private static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
-    private static readonly TimeSpan QuickWindow = TimeSpan.FromMinutes(1);
-
     private readonly SharedSnapshot<Seen> seen = new(new Seen([], new ClaudeLogin.NotRead()));
     private readonly SemaphoreSlim writes = new(1);
     private readonly Lock gate = new();
@@ -57,7 +54,7 @@ public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, Ti
         lock (gate)
         {
             DateTimeOffset now = clock.GetUtcNow();
-            TimeSpan window = anyUnseen || seen.Value.Login is ClaudeLogin.NotRead ? QuickWindow : Window;
+            TimeSpan window = anyUnseen || seen.Value.Login is ClaudeLogin.NotRead ? RefreshTimes.LoginWhileUnseen : RefreshTimes.Login;
             if (!running.IsCompleted || now - lastStarted < window)
             {
                 return running;

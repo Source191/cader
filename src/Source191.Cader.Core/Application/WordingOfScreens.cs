@@ -271,8 +271,18 @@ public static partial class Wording
     /// <summary>The HEALTH cell: the health's glyph and its word, in the row's colour.</summary>
     public static string HealthCell(WorktreeHealthKind kind) => $"{HealthGlyph(kind)} {HealthWord(kind)}";
 
-    /// <summary>A health's word, the one the HEALTH cell, the counts and the pane's Health line all use.</summary>
-    private static string HealthWord(WorktreeHealthKind kind) => kind.ToString().ToLowerInvariant();
+    /// <summary>A health's word, the one the HEALTH cell, the counts, the pane's Health line and the filter all use.</summary>
+    public static string HealthWord(WorktreeHealthKind kind) => kind switch
+    {
+        WorktreeHealthKind.Ok => "ok",
+        WorktreeHealthKind.Locked => "locked",
+        WorktreeHealthKind.Orphan => "orphan",
+        WorktreeHealthKind.Broken => "broken",
+        WorktreeHealthKind.Empty => "empty",
+        WorktreeHealthKind.Elsewhere => "elsewhere",
+        WorktreeHealthKind.Branch => "branch",
+        WorktreeHealthKind.Origin => "origin",
+    };
 
     public static ColumnHelp NameColumn { get; } = new("NAME", $"the session name given at launch, or the folder name for an unnamed one, under a heading\nnaming its repository, or the folder's label outside a repository, after {FolderGoneWords}:\nwhen the folder no longer exists");
 

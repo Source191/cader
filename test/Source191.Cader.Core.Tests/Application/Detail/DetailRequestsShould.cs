@@ -57,7 +57,6 @@ public sealed class DetailRequestsShould
         DetailStep.Rest rest = requests.Moved("fix-123").ShouldBeOfType<DetailStep.Rest>();
 
         Started(requests.Rested(rest.Ticket)).Key.ShouldBe("fix-123");
-        DetailRequests.RestBeforeReading.ShouldBe(TimeSpan.FromMilliseconds(150));
     }
 
     [Fact]

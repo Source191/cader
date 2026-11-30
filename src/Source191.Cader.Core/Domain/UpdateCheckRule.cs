@@ -3,13 +3,11 @@ namespace Source191.Cader.Domain;
 /// <summary>When the console asks for its newest release, which answer counts, and whether it is worth offering, on the channel the copy follows.</summary>
 public static class UpdateCheckRule
 {
-    public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
-
     /// <summary>With no previous check: only a running version the channel follows, with the check on, and straight away.</summary>
     public static bool ShouldCheck(ToolVersion running, UpdateChannel channel, bool enabled) => enabled && CurrentOf(running, channel) is not null;
 
     /// <summary>Only a running version the channel follows, with the check on, and only when it last checked a day or more ago.</summary>
-    public static bool ShouldCheck(ToolVersion running, UpdateChannel channel, bool enabled, DateTimeOffset lastCheckedAt, DateTimeOffset now) => ShouldCheck(running, channel, enabled) && now - lastCheckedAt >= Interval;
+    public static bool ShouldCheck(ToolVersion running, UpdateChannel channel, bool enabled, DateTimeOffset lastCheckedAt, DateTimeOffset now) => ShouldCheck(running, channel, enabled) && now - lastCheckedAt >= RefreshTimes.UpdateCheck;
 
     /// <summary>The highest version in the list the channel follows, or none; text that is not a version is skipped.</summary>
     public static NewestRelease Newest(IEnumerable<string> versions, UpdateChannel channel)

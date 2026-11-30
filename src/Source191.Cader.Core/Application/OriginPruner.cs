@@ -13,8 +13,6 @@ namespace Source191.Cader.Application;
 /// </summary>
 public sealed class OriginPruner(IGit git, TimeProvider clock, DiagnosticLog log)
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
-
     private readonly ConcurrentDictionary<FolderPath, DateTimeOffset> attempts = new();
     private readonly OncePerFolder failures = new(log, FailureSite.BackgroundTask, CodeName.For(typeof(OriginPruner)));
 
@@ -27,7 +25,7 @@ public sealed class OriginPruner(IGit git, TimeProvider clock, DiagnosticLog log
 
     private bool TryClaim(FolderPath repository, DateTimeOffset now) =>
         attempts.TryGetValue(repository, out DateTimeOffset last)
-            ? now - last >= Interval && attempts.TryUpdate(repository, now, last)
+            ? now - last >= RefreshTimes.OriginPrune && attempts.TryUpdate(repository, now, last)
             : attempts.TryAdd(repository, now);
 
     // The scan's token ends with the scan; the process runner's time limit bounds the prune.

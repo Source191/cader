@@ -20,10 +20,6 @@ namespace Source191.Cader.Application;
 /// </summary>
 public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProvider clock, RefreshCounts refreshes) : IDisposable
 {
-    private static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan UnavailableWindow = TimeSpan.FromMinutes(3);
-    private static readonly TimeSpan BranchWindow = TimeSpan.FromMinutes(15);
-
     private readonly ConcurrentDictionary<string, RepositoryAnswer> repositories = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, BranchAnswer> branchAnswers = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, RecordedTime> created = new(StringComparer.Ordinal);
@@ -125,7 +121,7 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         foreach (BranchName branch in onScreen.Where(branch => !listed.Holds(branch) && listed.MayLookUp(branch)))
         {
             string key = KeyOf(checkout, branch);
-            if (branchAnswers.TryGetValue(key, out BranchAnswer? own) && now - own.At < BranchWindow)
+            if (branchAnswers.TryGetValue(key, out BranchAnswer? own) && now - own.At < RefreshTimes.PullRequestBranch)
             {
                 continue;
             }
@@ -253,7 +249,7 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
 
         public sealed record Listed(RemoteRepository Repository, IReadOnlyList<BranchPullRequest> PullRequests, DateTimeOffset At) : RepositoryAnswer(At)
         {
-            public override TimeSpan Kept => Window;
+            public override TimeSpan Kept => RefreshTimes.PullRequests;
 
             /// <summary>Exactly a page: an older pull request may have been left out.</summary>
             public bool Full => PullRequests.Count >= IPullRequests.RepositoryListingSize;
@@ -266,7 +262,7 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
 
         public sealed record Unavailable(PullRequestGap Gap, LookupHost Host, DateTimeOffset At) : RepositoryAnswer(At)
         {
-            public override TimeSpan Kept => UnavailableWindow;
+            public override TimeSpan Kept => RefreshTimes.PullRequestsUnavailable;
         }
     }
 

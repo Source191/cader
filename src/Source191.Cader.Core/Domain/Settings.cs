@@ -64,12 +64,6 @@ public sealed record Settings
     /// <summary>A file without the setting fetches origin's default branch before a new worktree branches from it.</summary>
     public const BeforeBranching BeforeBranchingWhenUnset = BeforeBranching.Fetch;
 
-    /// <summary>A file without the setting lists the sessions every 5 seconds.</summary>
-    public static readonly RefreshInterval SessionsRefreshWhenUnset = RefreshInterval.From(30);
-
-    /// <summary>A file without the setting rescans the shown Worktrees tab every 15 seconds.</summary>
-    public static readonly RefreshInterval WorktreesRefreshWhenUnset = RefreshInterval.From(15);
-
     /// <summary>
     /// Fills in what is missing: no roots means <c>&lt;home&gt;\source\repos</c>; <see cref="WorktreeRootChoice.BesideFirstRoot"/> means <c>worktrees</c>
     /// beside the first root (inside it when it has no parent, such as <c>D:\</c>). A file's missing base, update setting, place, log and before-branching setting are <see cref="BaseWhenUnset"/>, <see cref="ChecksForUpdatesWhenUnset"/>, <see cref="PlaceWhenUnset"/>, <see cref="DiagnosticLogWhenUnset"/> and <see cref="BeforeBranchingWhenUnset"/>.

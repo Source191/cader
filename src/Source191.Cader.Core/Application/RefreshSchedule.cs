@@ -15,9 +15,6 @@ namespace Source191.Cader.Application;
 /// </summary>
 public sealed class RefreshSchedule(Func<RefreshInterval> interval, TimeProvider clock, LaunchHold hold)
 {
-    private static readonly TimeSpan Gathering = TimeSpan.FromMilliseconds(500);
-    private static readonly TimeSpan Spacing = TimeSpan.FromSeconds(1);
-
     private readonly Lock gate = new();
     private DateTimeOffset lastStarted = clock.GetUtcNow();
     private bool changePending;
@@ -67,5 +64,5 @@ public sealed class RefreshSchedule(Func<RefreshInterval> interval, TimeProvider
         }
     }
 
-    private bool ChangeDue(DateTimeOffset now) => changePending && now - firstChange >= Gathering && now - lastStarted >= Spacing;
+    private bool ChangeDue(DateTimeOffset now) => changePending && now - firstChange >= RefreshTimes.ChangeGathering && now - lastStarted >= RefreshTimes.ChangeSpacing;
 }
