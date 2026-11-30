@@ -401,7 +401,111 @@ public sealed class PullRequestCatalogueShould : IDisposable
         catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "spike was made again after its pull request merged");
     }
 
-    private IReadOnlyList<string> ReflogsRead() => [.. processes.CapturedRequests.Where(IsReflog).Select(request => request.Arguments[^1])];
+    [Fact]
+    public async Task TimeARefreshThatStartsTheLookupOfAFullListingHoldingEveryBranch()
+    {
+        hosts.Answer(Orders, FullWith(Fix, Open));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+
+        hosts.Requests.ShouldBeEmpty("the full listing holds fix-123");
+        refreshes.Snapshot().Single().Durations.Runs.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task NotTimeARefreshOfAFreshFullListingThatStartsNoLookup()
+    {
+        hosts.Answer(Orders, FullWith(Fix, Open));
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+
+        refreshes.Snapshot().Single().Durations.Runs.ShouldBe(1, "the second refresh started nothing");
+    }
+
+    [Fact]
+    public async Task TimeARefreshThatStartsOnlyBranchesOwnLookups()
+    {
+        hosts.Answer(Orders, FullWith(Fix, Open));
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike), (Checkout, BranchName.From("refund-retry"))]);
+
+        hosts.Listings.Count.ShouldBe(1, "the repository's answer is still fresh");
+        hosts.Requests.Count.ShouldBe(2);
+        refreshes.Snapshot().Single().Durations.Runs.ShouldBe(2, "starting two branches' own lookups is starting a lookup");
+    }
+
+    [Fact]
+    public async Task LookUpABranchAgainOnceItsAnswerIsFifteenMinutesOld()
+    {
+        hosts.Answer(Orders, Others(100));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        clock.Advance(TimeSpan.FromMinutes(15));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        hosts.Requests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ReadTheBranchsCreationAgainWithItsOwnLookup()
+    {
+        hosts.Answer(Orders, new PullRequestListing.Listed([.. Others(100).PullRequests, new BranchPullRequest(Spike, MergedBeforeTheBranch)]));
+        processes.AnswerInTurn(IsReflog, Reflog(MergedAt.AddHours(-30)), Reflog(MergedAt.AddHours(18)));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        hosts.Requests.ShouldBe([(Orders, Spike)]);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), "the branch's own lookup read that it was made again after its pull request merged");
+    }
+
+    [Fact]
+    public async Task AnswerFailedWhenABranchsOwnLookupThrows()
+    {
+        hosts.Answer(Orders, Others(100));
+        int reflogs = 0;
+        processes.OnRun = request =>
+        {
+            if (IsReflog(request) && ++reflogs == 2)
+            {
+                throw new System.ComponentModel.Win32Exception(2, "The system cannot find the file specified.");
+            }
+        };
+
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.Failed, new LookupHost.Known(PullRequestHost.GitHub)));
+    }
+
+    [Fact]
+    public async Task RecordNoCreationForABranchWhoseReflogCannotBeRead()
+    {
+        await catalogue.RefreshStaleAsync([(Checkout, Fix)]);
+        processes.Throw(IsReflog, new System.ComponentModel.Win32Exception(2, "The system cannot find the file specified."));
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+        await catalogue.RefreshStaleAsync([(Checkout, Fix), (Checkout, Spike)]);
+
+        ReflogsRead().ShouldBe(["refs/heads/fix-123", "refs/heads/spike-cache"], "spike's creation is recorded as none, not read again while the answer is fresh");
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+    }
+
+    [Fact]
+    public async Task LookUpAGitHubBranchOnItsOwnWhateverItsName()
+    {
+        BranchName halfOff = BranchName.From("fix/50%-off");
+        hosts.Answer(Orders, Others(100));
+
+        await catalogue.RefreshStaleAsync([(Checkout, halfOff)]);
+
+        hosts.Requests.ShouldBe([(Orders, halfOff)], "only az is kept from a name that is not plain text for a batch file");
+    }
+
+    private IReadOnlyList<string> ReflogsRead() =>[.. processes.CapturedRequests.Where(IsReflog).Select(request => request.Arguments[^1])];
 
     private static bool IsReflog(ProcessRequest request) => request.Arguments is ["reflog", ..];
 
@@ -413,6 +517,9 @@ public sealed class PullRequestCatalogueShould : IDisposable
     /// <summary>A listing of that many pull requests, each of another branch than fix-123 and spike-cache and newer than Open.</summary>
     private static PullRequestListing.Listed Others(int count) =>
         new([.. Enumerable.Range(1, count).Select(number => new BranchPullRequest(BranchName.From($"feature-{number}"), Merged with { Number = 1000 + number, CreatedAt = Merged.CreatedAt.AddMinutes(number) }))]);
+
+    /// <summary>A full listing of 100: that branch's pull request and 99 newer of other branches.</summary>
+    private static PullRequestListing.Listed FullWith(BranchName branch, PullRequest pullRequest) => new([.. Others(99).PullRequests, new BranchPullRequest(branch, pullRequest)]);
 
     public void Dispose()
     {
