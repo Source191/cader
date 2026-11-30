@@ -15,7 +15,7 @@ Nine OpenSpec changes, built as one stack of pull requests, bottom first. Each c
 - [ ] **Checkpoint A:** the owner merges steps 1 to 3 (merging step 3 publishes 0.22.0, so the README's one-liner answers) and tries install, update and uninstall on a clean account.
 - [x] **Step 4:** `optional-pull-request-tools`. Sonnet 5.5, high. 0.23.0-preview.1.
 - [x] **Step 5:** `refresh-times`. Sonnet 5.5, medium. 0.23.0-preview.2.
-- [ ] **Step 6:** `reset-and-confirm-settings`. Opus 5.5, high. 0.23.0-preview.3.
+- [x] **Step 6:** `reset-and-confirm-settings`. Opus 5.5, high. 0.23.0-preview.3.
 - [ ] **Step 7:** `f5-on-the-key-bar`. Sonnet 5.5, medium. 0.23.0-preview.4.
 - [ ] **Checkpoint B:** the owner tries the Config dialogs and the key bar; agents never press a saving key against the real `config.json`.
 - [ ] **Step 8:** `session-descriptions`. Opus 5.5, high. 0.23.0-preview.5.

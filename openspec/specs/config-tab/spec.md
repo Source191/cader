@@ -113,7 +113,7 @@ Enter on a setup row SHALL change nothing and the status line SHALL say how that
 - **THEN** the status line says to run cader setup-terminal and restart Windows Terminal
 
 ### Requirement: The Config tab's counts and keys
-Beside the tab titles the Config tab SHALL count its settings and, when any is missing, the setup to do, the latter in amber. Its key bar SHALL read Enter Edit, then c Copy, f Open folder, d Clear log, / Filter, ? Help, ! Report and q Quit. c SHALL copy a path value whole; f SHALL open a folder value in the editor, the file itself for the Settings file and both diagnostic log file rows, and the folder holding any other file value; on a value that is not a path both SHALL say so.
+Beside the tab titles the Config tab SHALL count its settings and, when any is missing, the setup to do, the latter in amber. Its key bar's first row SHALL name the edit and reset keys, its second the folder and view keys. c SHALL copy a path value whole; f SHALL open a folder value in the editor, the file itself for the Settings file and both diagnostic log file rows, and the folder holding any other file value; on a value that is not a path both SHALL say so.
 
 #### Scenario: Counts
 - **WHEN** there are two roots and the Windows Terminal profiles are not set up
@@ -149,7 +149,7 @@ Beside the tab titles the Config tab SHALL count its settings and, when any is m
 
 #### Scenario: The key bar names the clear
 - **WHEN** the user shows the Config tab
-- **THEN** the key bar's second row reads c Copy, f Open folder, d Clear log, / Filter, ? Help, ! Report and q Quit
+- **THEN** the key bar's first row reads Enter Edit, r Reset and R Reset all, and its second c Copy, f Open folder, d Clear log, / Filter, ? Help, ! Report and q Quit
 
 #### Scenario: c on an interval
 - **WHEN** the user presses c on Sessions refresh
@@ -481,7 +481,7 @@ An account row's description, shown as its tooltip like every other row's, SHALL
 - **THEN** nothing is copied and the status line says the row holds no path
 
 ### Requirement: The refresh rows read as intervals
-The Sessions refresh and Worktrees refresh rows SHALL read every second, every N seconds, or off for 0. Each row's tooltip SHALL say what the tab refreshes and when, that 0 turns the timer off while showing the tab, an action and F5 still refresh it, and that Enter changes it. The Sessions refresh tooltip SHALL also say that, while it is off, the bell for a session that starts waiting rings only at the next refresh.
+The Sessions refresh and Worktrees refresh rows SHALL read every second, every N seconds, or off for 0. Each row's tooltip SHALL say what the tab refreshes and when, that 0 turns the timer off while showing the tab, an action and F5 still refresh it, and that Enter changes it. The Sessions refresh tooltip SHALL also say that, while it is off, a change Claude Code records still lists them, so the bell for a session that starts waiting still rings.
 
 #### Scenario: One second
 - **WHEN** `sessionsRefreshSeconds` is 1
@@ -493,7 +493,7 @@ The Sessions refresh and Worktrees refresh rows SHALL read every second, every N
 
 #### Scenario: Hover on Sessions refresh
 - **WHEN** the mouse rests on the Sessions refresh row
-- **THEN** the tooltip says how often the sessions are listed, that 0 turns the timer off, that a waiting session's bell then rings only at the next refresh, and that Enter changes it
+- **THEN** the tooltip says how often the sessions are listed, that 0 turns the timer off, that a change Claude Code records still lists them, the bell with it, and that Enter changes it
 
 ### Requirement: The setup names the running copy
 The first setup row SHALL be Cader: how this copy was installed (by winget, by the install script with its channel, as a local build or by hand) and its folder, in amber naming the other copies when any is found. Its tooltip SHALL say that copies share the settings and the Windows Terminal profiles.
@@ -516,3 +516,18 @@ The setup rows SHALL include GitHub CLI and Azure CLI, each reading its path or 
 #### Scenario: az is missing
 - **WHEN** no `az.cmd` is on the PATH
 - **THEN** the Azure CLI row reads not found, optional, and the counts beside the tabs name no setup to do for it
+
+### Requirement: r and R reset settings
+On the Config tab r SHALL reset the selected setting and R every setting, each after asking. On a setting already at its default, on a setup row and on an account row r SHALL change nothing and the status line SHALL say why, as R SHALL when every setting is at its default.
+
+#### Scenario: r on a root
+- **WHEN** there are two roots and the user presses r on either
+- **THEN** the question names both and the default root
+
+#### Scenario: r on a setup row
+- **WHEN** the user presses r on Claude bell
+- **THEN** nothing is asked and the status line says only settings are reset
+
+#### Scenario: Already the default
+- **WHEN** Worktrees refresh is every 15 seconds and the user presses r on it
+- **THEN** nothing is asked and the status line says it is already the default
