@@ -180,6 +180,14 @@ public sealed class RemoveWorktreeHandlerShould
     }
 
     [Fact]
+    public async Task NotAskWhetherAHandMadeBranchIsMerged()
+    {
+        await Handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None);
+
+        GitCalls(processes).ShouldNotContain(request => request.Arguments.Contains("merge-base"), "a branch Cader did not create is offered for deletion whether merged or not");
+    }
+
+    [Fact]
     public async Task DeleteAMergedBranchItCreatedWithForce()
     {
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
