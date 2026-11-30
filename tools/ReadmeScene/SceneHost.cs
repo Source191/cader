@@ -148,7 +148,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         OwnTab ownTab = new(store, processRegistry, clock);
         TerminalConsole console = new(Console.Out, Wording.TabTitle);
         WhatsNewOnStart whatsNew = new(version, store, new PackagedReleaseNotes(folders.Bin), log);
-        ScreenLoop loop = new(screen, ownTab, console, updates, whatsNew, log);
+        ScreenLoop loop = new(screen, ownTab, console, new UpdateWatch(updates, clock, log), whatsNew, log);
 
         Task keysPlayed = PlayAsync(new KeyPlayer(folders, processes, executables), cancellationToken);
         Task closed = QuitWhenAskedAsync(cancellationToken);

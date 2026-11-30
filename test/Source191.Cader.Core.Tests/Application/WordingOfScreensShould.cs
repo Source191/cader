@@ -156,7 +156,7 @@ public sealed class WordingOfScreensShould
     [Fact]
     public void WriteTheVersionsOnTheOneSettingsRow()
     {
-        IReadOnlyList<TextPart> row = Wording.SettingsRow(new ToolVersion("0.18.0"), new ClaudeCodeVersion.Reported("2.1.310"), new UpdateStatus.UpToDate(), MemorySize.FromMegabytes(35));
+        IReadOnlyList<TextPart> row = Wording.SettingsRow(new ToolVersion("0.18.0"), new ClaudeCodeVersion.Reported("2.1.310"), new UpdateStatus.UpToDate(ReleaseVersions.Version("0.18.0")), MemorySize.FromMegabytes(35));
 
         row.ShouldBe([new TextPart("Cader ", TextTone.Orange), new TextPart("0.18.0 (35 MB)", TextTone.Plain), new TextPart(" · ", TextTone.Grey), new TextPart("Claude ", TextTone.Orange), new TextPart("2.1.310", TextTone.Plain)]);
     }
@@ -164,7 +164,7 @@ public sealed class WordingOfScreensShould
     [Fact]
     public void WriteTheClaudeVersionAsBeingReadUntilItArrives()
     {
-        IReadOnlyList<TextPart> row = Wording.SettingsRow(new ToolVersion("0.18.0"), new ClaudeCodeVersion.BeingRead(), new UpdateStatus.UpToDate(), MemorySize.FromMegabytes(35));
+        IReadOnlyList<TextPart> row = Wording.SettingsRow(new ToolVersion("0.18.0"), new ClaudeCodeVersion.BeingRead(), new UpdateStatus.UpToDate(ReleaseVersions.Version("0.18.0")), MemorySize.FromMegabytes(35));
 
         row.ShouldBe([new TextPart("Cader ", TextTone.Orange), new TextPart("0.18.0 (35 MB)", TextTone.Plain), new TextPart(" · ", TextTone.Grey), new TextPart("Claude ", TextTone.Orange), new TextPart("reading", TextTone.Plain)]);
     }
@@ -195,7 +195,7 @@ public sealed class WordingOfScreensShould
             (_, true) => new ClaudeCodeVersion.BelowMinimum(ReleaseVersions.Version(claude), ReleaseVersions.Version("2.1.309")),
             _ => new ClaudeCodeVersion.Reported(claude),
         };
-        UpdateStatus update = updateAvailable ? new UpdateStatus.Available(ReleaseVersions.Version("0.18.0"), ReleaseVersions.Version("0.19.0")) : new UpdateStatus.UpToDate();
+        UpdateStatus update = updateAvailable ? new UpdateStatus.Available(ReleaseVersions.Version("0.18.0"), ReleaseVersions.Version("0.19.0")) : new UpdateStatus.UpToDate(ReleaseVersions.Version("0.18.0"));
 
         Text(Wording.SettingsRow(new ToolVersion(tool), version, update, MemorySize.FromMegabytes(35))).ShouldBe(expected);
     }

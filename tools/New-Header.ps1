@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Draws the header (the mark, the name, the tagline and the install line over a faint git graph) in three layouts.
+Draws the header (the mark, the name and the tagline over a faint git graph) in three layouts.
 .DESCRIPTION
 Writes to assets\header:
 - buy-me-a-coffee-cover.png, 3200 x 800. Buy Me a Coffee shows a cover full width at about 390 px tall and crops it, and its About and
@@ -22,7 +22,6 @@ $ErrorActionPreference = 'Stop'
 
 $title = 'Cader'
 $tagline = 'Every agent session in one tab,', 'still there after a reboot.'
-$install = 'winget install Source191.Cader'
 
 function Get-FontFamily([string]$name) {
     # FontFamily throws for a family that is not installed, where Font would quietly substitute another.
@@ -46,7 +45,6 @@ function Get-Lines([float]$mark) {
         for ($index = 0; $index -lt $tagline.Count; $index++) {
             [pscustomobject]@{ Text = $tagline[$index]; Font = (New-Font $monoFamily ($mark * 0.092)); Colour = '#CBD5E1'; Before = $mark * ($index -eq 0 ? 0.03 : 0.015) }
         }
-        [pscustomobject]@{ Text = "> $install"; Font = (New-Font $monoFamily ($mark * 0.082)); Colour = '#94A3B8'; Before = $mark * 0.09 }
     )
 }
 
@@ -120,9 +118,6 @@ function Add-Group([System.Drawing.Graphics]$graphics, [System.Drawing.Rectangle
     foreach ($line in $group.Lines) {
         $y += $line.Before
         $graphics.DrawString($line.Text, $line.Font, [System.Drawing.SolidBrush]::new((ColourOf $line.Colour)), $x, $y, $typographic)
-        if ($line.Text.StartsWith('> ')) {
-            $graphics.DrawString('>', $line.Font, [System.Drawing.SolidBrush]::new((ColourOf '#2DD4BF')), $x, $y, $typographic)
-        }
         $y += $line.Font.GetHeight($graphics)
     }
 }

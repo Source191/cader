@@ -78,6 +78,8 @@ public sealed class DialogEffectsShould
 
         public string HelpText => throw new NotSupportedException();
 
+        public bool InFront => throw new NotSupportedException();
+
         public void ShowMessage(StatusMessage message) => Shown.Add(message);
 
         public void Reduce(ViewInput input) => throw new NotSupportedException();

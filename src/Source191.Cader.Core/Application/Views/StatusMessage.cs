@@ -97,8 +97,11 @@ public abstract record StatusMessage
     /// <summary>w found no shown session that needs input.</summary>
     public sealed record NoSessionNeedsInput : StatusMessage;
 
-    /// <summary>The update key found no newer release.</summary>
-    public sealed record UpToDate : StatusMessage;
+    /// <summary>The update key found no newer release, and how long ago the source was asked.</summary>
+    public sealed record UpToDate(ReleaseVersion Current, TimeSpan AskedAgo) : StatusMessage;
+
+    /// <summary>The update key could not ask, and no newer release is recorded.</summary>
+    public sealed record ReleasesNotReached : StatusMessage;
 
     /// <summary>The update check has just found a release newer than the running one and than the one it had recorded; said once.</summary>
     public sealed record NewerReleaseFound(ReleaseVersion Version) : StatusMessage;

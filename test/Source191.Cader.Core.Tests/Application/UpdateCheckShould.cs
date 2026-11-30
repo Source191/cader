@@ -55,7 +55,7 @@ public sealed class UpdateCheckShould
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.Status.ShouldBe(new UpdateStatus.UpToDate());
+        check.Status.ShouldBe(new UpdateStatus.UpToDate(Current));
         (await state.ReadUpdateCheckAsync()).ShouldBe(new UpdateCheckRecord.Checked(Fixtures.Noon, new NewestRelease.None()));
     }
 
@@ -68,7 +68,7 @@ public sealed class UpdateCheckShould
         await check.RunAsync(TestContext.Current.CancellationToken);
 
         packages.Calls.ShouldBe(0);
-        check.Status.ShouldBe(new UpdateStatus.UpToDate());
+        check.Status.ShouldBe(new UpdateStatus.UpToDate(Current));
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class UpdateCheckShould
         await check.RunAsync(TestContext.Current.CancellationToken);
 
         packages.Calls.ShouldBe(0);
-        check.Status.ShouldBe(new UpdateStatus.UpToDate());
+        check.Status.ShouldBe(new UpdateStatus.UpToDate(Current));
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class UpdateCheckShould
     [Fact]
     public void SayUpToDateBeforeTheCheckHasRun()
     {
-        Check(Running).Status.ShouldBe(new UpdateStatus.UpToDate());
+        Check(Running).Status.ShouldBe(new UpdateStatus.UpToDate(Current));
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public sealed class UpdateCheckShould
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.Status.ShouldBe(new UpdateStatus.UpToDate(), customMessage: "a GitHub Release whose manifest is not merged is not in the listing, so 0.10.0 is never offered");
+        check.Status.ShouldBe(new UpdateStatus.UpToDate(Current), customMessage: "a GitHub Release whose manifest is not merged is not in the listing, so 0.10.0 is never offered");
     }
 
     private static ReleaseNotes Notes(string text)
@@ -325,7 +325,7 @@ public sealed class UpdateCheckShould
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.Status.ShouldBe(new UpdateStatus.UpToDate());
+        check.Status.ShouldBe(new UpdateStatus.UpToDate(Current));
     }
 
     [Fact]
@@ -385,6 +385,103 @@ public sealed class UpdateCheckShould
         await check.RunAsync(TestContext.Current.CancellationToken);
 
         check.OwnNotes.ShouldBe(ReleaseNotes.None);
+    }
+
+    [Fact]
+    public async Task AskWhenTheKeyDoesThoughTheDaysCheckIsDone()
+    {
+        await state.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(Fixtures.Noon.AddHours(-20), new NewestRelease.Found(Current)));
+        packages.Answer = new VersionListing.Listed(["0.9.0", "0.10.0"]);
+        UpdateCheck check = Check(Running);
+        await check.RunAsync(TestContext.Current.CancellationToken);
+        check.Status.ShouldBe(new UpdateStatus.UpToDate(Current));
+
+        UpdateAnswer answer = await check.AskAsync(TestContext.Current.CancellationToken);
+
+        answer.ShouldBe(new UpdateAnswer.Known(TimeSpan.Zero));
+        check.Status.ShouldBe(new UpdateStatus.Available(Current, Newer));
+        (await state.ReadUpdateCheckAsync()).ShouldBe(new UpdateCheckRecord.Checked(Fixtures.Noon, new NewestRelease.Found(Newer)));
+    }
+
+    [Fact]
+    public async Task UseAnAnswerAnotherConsoleRecordedMinutesAgo()
+    {
+        UpdateCheck check = Check(Running);
+        await check.RunAsync(TestContext.Current.CancellationToken);
+        await state.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(Fixtures.Noon, new NewestRelease.Found(Newer)));
+        clock.Advance(TimeSpan.FromMinutes(3));
+
+        UpdateAnswer answer = await check.AskAsync(TestContext.Current.CancellationToken);
+
+        answer.ShouldBe(new UpdateAnswer.Known(TimeSpan.FromMinutes(3)));
+        packages.Calls.ShouldBe(1);
+        check.Status.ShouldBe(new UpdateStatus.Available(Current, Newer));
+    }
+
+    [Fact]
+    public async Task SayNothingWasLearnedAndKeepTheRecord()
+    {
+        UpdateCheckRecord.Checked recorded = new(Fixtures.Noon.AddHours(-1), new NewestRelease.Found(Newer));
+        await state.WriteUpdateCheckAsync(recorded);
+        packages.Answer = new VersionListing.NothingLearned();
+        UpdateCheck check = Check(Running);
+
+        (await check.AskAsync(TestContext.Current.CancellationToken)).ShouldBe(new UpdateAnswer.Unreachable());
+
+        check.Status.ShouldBe(new UpdateStatus.Available(Current, Newer));
+        (await state.ReadUpdateCheckAsync()).ShouldBe(recorded);
+    }
+
+    [Fact]
+    public async Task MakeOneRequestForTheKeyAndTheDaysCheckAtOnce()
+    {
+        TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        packages.BeforeAnswer = held.Task;
+        UpdateCheck check = Check(Running);
+
+        Task timed = check.RunAsync(TestContext.Current.CancellationToken);
+        Task<UpdateAnswer> asked = check.AskAsync(TestContext.Current.CancellationToken);
+        held.SetResult();
+        await timed;
+
+        (await asked).ShouldBe(new UpdateAnswer.Known(TimeSpan.Zero));
+        packages.Calls.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task AskAfterACheckThatFaulted()
+    {
+        FakePackageVersions broken = new(["0.9.0", "0.10.0"]) { BeforeAnswer = Task.FromException(new InvalidOperationException("broken")) };
+        UpdateCheck check = new(Running, UpdateChannel.Stable, () => true, state, broken, packaged, clock);
+        await Should.ThrowAsync<InvalidOperationException>(() => check.RunAsync(TestContext.Current.CancellationToken));
+        broken.BeforeAnswer = Task.CompletedTask;
+
+        (await check.AskAsync(TestContext.Current.CancellationToken)).ShouldBe(new UpdateAnswer.Known(TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task AnnounceNothingTheKeyFoundUntilToldTo()
+    {
+        packages.Answer = new VersionListing.Listed(["0.10.0"]);
+        UpdateCheck check = Check(Running);
+
+        await check.AskAsync(TestContext.Current.CancellationToken);
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        check.TakeAnnouncement().ShouldBe(StatusMessage.None);
+
+        check.Announce(Newer);
+
+        check.TakeAnnouncement().ShouldBe(new StatusMessage.NewerReleaseFound(Newer));
+        check.TakeAnnouncement().ShouldBe(StatusMessage.None);
+    }
+
+    [Fact]
+    public async Task MakeNoRequestForTheKeyWhenOff()
+    {
+        await Check(Running, enabled: false).AskAsync(TestContext.Current.CancellationToken);
+
+        packages.Calls.ShouldBe(0);
     }
 
     private UpdateCheck Check(ToolVersion running, bool enabled = true, UpdateChannel channel = UpdateChannel.Stable) => new(running, channel, () => enabled, state, packages, packaged, clock);

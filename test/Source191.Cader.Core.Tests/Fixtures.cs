@@ -50,6 +50,7 @@ internal static class Fixtures
             _ when type == typeof(PullRequestGap) => PullRequestGap.NotSignedIn,
             _ when type == typeof(WorktreeHealthKind) => WorktreeHealthKind.Locked,
             _ when type == typeof(HealthReason) => new HealthReason.FolderGone(),
+            _ when type == typeof(TimeSpan) => TimeSpan.FromMinutes(3),
             _ when type == typeof(SessionDescriptionProblem) => SessionDescriptionProblem.TooLong,
             _ when type == typeof(OptionalDescription) => new OptionalDescription.None(),
             _ when type == typeof(NameProblem) => NameProblem.Missing,
