@@ -18,6 +18,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Fixed
 
+- The What's new dialogue wraps each change instead of cutting it at the edge, is at most 100 columns wide, and scrolls with the arrow keys, PageUp, PageDown, Home, End and the mouse wheel as soon as it opens, with a scroll bar when there is more (#428)
 - The Sessions refresh tooltip says what off does: a change Claude Code records still lists the sessions and rings the bell (#418)
 - U asks GitHub for the newest release, unless it was asked in the last five minutes, before it answers, so a release published since the day's check is offered; the answer says when it was checked, and a request that fails is said rather than taken for the newest. A console left open checks once a day as well, not only as it starts (#426)
 
