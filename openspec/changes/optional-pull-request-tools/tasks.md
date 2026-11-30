@@ -4,8 +4,8 @@
 
 ## 1. The install script
 
-- [ ] 1.1 A missing `gh` or `az.cmd` is asked about on its own after the prerequisites, No by default, with `winget install --id GitHub.cli` and `Microsoft.AzureCLI` (both `--exact --source winget`); after az, the extension with `az extension add --name azure-devops --yes`, by the full path found. Verify: `Install.Tests.ps1` with everything mocked.
-- [ ] 1.2 Not asked with `-SkipPrerequisites`, without winget or in a non-interactive session; a failed one is said and Cader is still installed. Verify: `Install.Tests.ps1`.
+- [x] 1.1 A missing `gh` or `az.cmd` is asked about on its own after the prerequisites, No by default, with `winget install --id GitHub.cli` and `Microsoft.AzureCLI` (both `--exact --source winget`); after az, the extension with `az extension add --name azure-devops --yes`, by the full path found. Verify: `Install.Tests.ps1` with everything mocked.
+- [x] 1.2 Not asked with `-SkipPrerequisites`, without winget or in a non-interactive session; a failed one is said and Cader is still installed. Verify: `Install.Tests.ps1`.
 - [ ] 1.3 Record both ids, their scope and installer type in `winget.md` (read 30 November 2026: both WiX MSI) and `docs\verified-facts\winget.md`. Verify: `Assert-ClaudeContextBudget.ps1 -Root .`.
 
 ## 2. The setup facts

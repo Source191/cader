@@ -146,7 +146,25 @@ public static partial class Wording
         Head.Unknown => "none",
     };
 
-    private static string PullRequestLine(PullRequestLookup lookup) => lookup is PullRequestLookup.Found ? $"{PullRequestCell(lookup)} (p opens it)" : "none";
+    /// <summary>The pull request, or why none is shown: none itself only when the host listed none for the branch.</summary>
+    private static string PullRequestLine(PullRequestLookup lookup) => lookup switch
+    {
+        PullRequestLookup.Found => $"{PullRequestCell(lookup)} (p opens it)",
+        PullRequestLookup.Missing missing => PullRequestGapLine(missing),
+    };
+
+    private static string PullRequestGapLine(PullRequestLookup.Missing missing) => missing.Gap switch
+    {
+        PullRequestGap.NoBranch => "no branch",
+        PullRequestGap.NoRemote => "no origin remote",
+        PullRequestGap.UnknownHost => "not on GitHub or Azure DevOps",
+        PullRequestGap.CliMissing => $"needs {Cli(missing.Host)}",
+        PullRequestGap.NotSignedIn => $"sign in with {SignIn(missing.Host)}",
+        PullRequestGap.Looking => "being looked up",
+        PullRequestGap.Failed => "could not be looked up",
+        PullRequestGap.NoPullRequest => "none",
+        PullRequestGap.BranchNotGivenToAz => "branch name not given to az",
+    };
 
     /// <summary>The counts git gave, or why none were read: outside a repository, or a folder that has gone.</summary>
     private static string CountsLine(DetailFact<WorktreeCounts> counts, SessionRow row, DateTimeOffset now) => counts switch

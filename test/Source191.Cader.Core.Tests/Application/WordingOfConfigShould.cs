@@ -61,6 +61,8 @@ public sealed class WordingOfConfigShould
         { new ConfigRow.Setup(SetupItem.ClaudeBell, new SetupState.NotSetUp()), "Claude bell", "not set, run cader setup-terminal" },
         { new ConfigRow.Setup(SetupItem.ClaudeBell, new SetupState.OtherChannel("iterm2")), "Claude bell", "iterm2, not the terminal bell" },
         { new ConfigRow.Setup(SetupItem.ClaudeBell, new SetupState.Unreadable()), "Claude bell", "could not be read" },
+        { new ConfigRow.Setup(SetupItem.GitHubCli, TestSettings.GitHubCli), "GitHub CLI", @"C:\Program Files\GitHub CLI\gh.exe" },
+        { new ConfigRow.Setup(SetupItem.AzureCli, TestSettings.AzureCli), "Azure CLI", "not found, optional" },
         { new ConfigRow.Setup(SetupItem.LastUpdateCheck, new SetupState.Checked(new DateTimeOffset(2026, 10, 30, 9, 12, 0, TimeSpan.Zero), new NewestRelease.Found(ReleaseVersions.Version("0.18.0")))), "Last update check", "09:12 today, newest 0.18.0" },
         { new ConfigRow.Setup(SetupItem.LastUpdateCheck, new SetupState.Checked(new DateTimeOffset(2026, 10, 30, 9, 12, 0, TimeSpan.Zero), new NewestRelease.Unreadable("rubbish"))), "Last update check", "09:12 today, newest rubbish" },
         { new ConfigRow.Setup(SetupItem.LastUpdateCheck, new SetupState.Checked(new DateTimeOffset(2026, 10, 28, 18, 5, 0, TimeSpan.Zero), new NewestRelease.None())), "Last update check", "28 October 2026 18:05" },
@@ -184,6 +186,23 @@ public sealed class WordingOfConfigShould
     {
         Wording.Describe(SetupItem.TerminalProfiles).ShouldBe("Run cader setup-terminal, then restart Windows Terminal, to add the profiles.");
         Enum.GetValues<SetupItem>().Select(Wording.Describe).Distinct().Count().ShouldBe(Enum.GetValues<SetupItem>().Length);
+    }
+
+    [Fact]
+    public void SayWhatThePullRequestToolsAreForAndHowToGetThem()
+    {
+        Wording.ConfigDescription(new ConfigRow.Setup(SetupItem.GitHubCli, TestSettings.GitHubCli)).ShouldBe("Optional: GitHub pull requests are read through gh; without it their PR and BRANCH cells stay blank.");
+        Wording.ConfigDescription(new ConfigRow.Setup(SetupItem.AzureCli, TestSettings.AzureCli)).ShouldBe("Optional: Azure DevOps pull requests are read through az and its azure-devops extension.");
+        Wording.Describe(SetupItem.GitHubCli).ShouldBe("Run winget install --id GitHub.cli, then gh auth login, and restart Cader, which looks for it as it starts.");
+        Wording.Describe(SetupItem.AzureCli).ShouldBe("Run winget install --id Microsoft.AzureCLI, az extension add --name azure-devops and az login, then restart Cader.");
+    }
+
+    [Fact]
+    public void CountNoMissingPullRequestToolAsSetupToDo()
+    {
+        IReadOnlyList<ConfigRow> rows = [new ConfigRow.Setup(SetupItem.AzureCli, TestSettings.AzureCli)];
+
+        Wording.ConfigCounts(rows).ShouldBe([new TextPart("0 settings", TextTone.Plain)]);
     }
 
     [Fact]

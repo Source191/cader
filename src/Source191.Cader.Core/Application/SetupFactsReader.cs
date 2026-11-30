@@ -10,7 +10,7 @@ namespace Source191.Cader.Application;
 /// Reads the setup the Config tab shows, through InstalledCopies and the ports that already read it for <c>cader setup-terminal</c> and the
 /// update check; a piece whose read fails is unreadable on its own, and never stops the others.
 /// </summary>
-public sealed class SetupFactsReader(ITerminalFragment fragment, ITerminalSettings terminalSettings, IClaudeSettings claude, IUpdateCheckRecords updateChecks, IDiagnosticLogFiles logFiles, ClaudeFolder claudeFolder, InstalledCopies copies, string settingsFile, DiagnosticLog log)
+public sealed class SetupFactsReader(ITerminalFragment fragment, ITerminalSettings terminalSettings, IClaudeSettings claude, IUpdateCheckRecords updateChecks, IDiagnosticLogFiles logFiles, ClaudeFolder claudeFolder, InstalledCopies copies, PullRequestTools tools, string settingsFile, DiagnosticLog log)
 {
     private static readonly CodeName This = CodeName.For(typeof(SetupFactsReader));
 
@@ -23,8 +23,16 @@ public sealed class SetupFactsReader(ITerminalFragment fragment, ITerminalSettin
             new SetupState.LogFile(logFiles.Read()),
             await Guarded(() => TerminalProfilesAsync(cancellationToken)),
             await Guarded(() => ClaudeBellAsync(cancellationToken)),
+            Located(tools.GitHub),
+            Located(tools.Azure),
             await Guarded(LastUpdateCheckAsync));
     }
+
+    private static SetupState Located(ProgramLocation program) => program switch
+    {
+        ProgramLocation.Found found => new SetupState.At(found.Path),
+        ProgramLocation.Missing => new SetupState.NotFound(),
+    };
 
     private Task<SetupState> Guarded(Func<Task<SetupState>> read) => Attempt.RunAsync(log, FailureSite.Load, This, read, exception => exception is IOException or UnauthorizedAccessException, _ => new SetupState.Unreadable());
 

@@ -40,6 +40,9 @@ public closed record SetupState
     /// <summary>Not set up: the advice is to run <c>cader setup-terminal</c>.</summary>
     public sealed record NotSetUp : SetupState;
 
+    /// <summary>An optional program that was not on the PATH as Cader started.</summary>
+    public sealed record NotFound : SetupState;
+
     /// <summary>Claude's bell is on: its notification channel is the terminal bell.</summary>
     public sealed record Enabled : SetupState;
 

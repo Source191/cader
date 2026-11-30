@@ -31,6 +31,7 @@ How Cader is installed, how it tells which way, and what the update check and `U
 - **Both editions:** ASCII only (5.1 reads a file without a BOM as ANSI); 5.1 writes a JSON array from `Invoke-RestMethod` as one object, so the release list is unrolled through the pipeline; preferences are set inside the entry functions, so `iex` leaves the session's; never `exit`. `Install.Tests.ps1` runs `test\Scripts\fixtures\Install-Under51.ps1` under `powershell.exe`.
 - **The PATH** is read raw and written as `ExpandString` (`Get-CaderUserPath`, `Set-CaderUserPath`), so `%USERPROFILE%` entries stay unexpanded; an entry matches expanded, without a trailing backslash, in any case.
 - **The digest:** a download whose release gives no SHA-256, or another, changes nothing.
+- **Optional tools:** `gh` and `az` (with its azure-devops extension) are asked about one by one after the prerequisites, No by default, never as dependencies: each serves one host, and winget has no optional dependency.
 - **The swap:** the zip is expanded into `Cader.new`, `update-channel.txt` (`stable`, or `preview` after `-Prerelease`) is written there, the old folder is renamed to `Cader.old` (which fails cleanly while a file is in use) and the new one into place.
 - **The uninstall** deletes only the files Cader writes in `%LOCALAPPDATA%\Cader`, named in `Remove-CaderSettings` (`SourceConventionsShould.RemoveEveryStateFileOnUninstall` holds it to `JsonFileStore`), never `local`, and first runs the installed copy's `cader setup-terminal --remove --yes` by its full path.
 

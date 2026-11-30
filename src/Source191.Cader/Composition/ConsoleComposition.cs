@@ -42,7 +42,8 @@ internal static class ConsoleComposition
         StartFacts start = parts.StartFacts();
         // Recorded once the version is known, or after five seconds without it; it never throws, and the console does not wait for it as it closes.
         _ = start.RecordAsync(claudeVersion, TimeProvider.System);
-        using PullRequestCatalogue pullRequests = PullRequests(parts, launch.Git);
+        PullRequestTools tools = new(parts.Programs.Locate("gh"), AzureCliExecutable.Locate(PathFolders.ForCurrentUser()));
+        using PullRequestCatalogue pullRequests = PullRequests(parts, launch.Git, tools);
         using AccountCatalogue accounts = new(launch.Claude, parts.Store, TimeProvider.System);
         await accounts.LoadAsync();
         ScreenClipboard clipboard = new();
@@ -79,7 +80,7 @@ internal static class ConsoleComposition
 
         // Disposed as this returns, after the console has closed; changes reach the schedules on pool threads until then.
         using ChangeWatches watches = new(new FolderChanges(), sessionsRefresh, worktreesRefresh, stale, parts.Log);
-        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, copies);
+        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, copies, tools);
         loads.FollowChanges();
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
@@ -90,10 +91,10 @@ internal static class ConsoleComposition
         return await loop.RunAsync(Environment.ProcessId, cancellationToken);
     }
 
-    private static PullRequestCatalogue PullRequests(SharedParts parts, GitCli git)
+    private static PullRequestCatalogue PullRequests(SharedParts parts, GitCli git, PullRequestTools tools)
     {
-        GitHubPullRequests gitHub = new(parts.Processes, parts.Programs.Locate("gh"));
-        AzureDevOpsPullRequests azureDevOps = new(parts.Processes, AzureCliExecutable.Locate(PathFolders.ForCurrentUser()));
+        GitHubPullRequests gitHub = new(parts.Processes, tools.GitHub);
+        AzureDevOpsPullRequests azureDevOps = new(parts.Processes, tools.Azure);
 
         return new PullRequestCatalogue(git, new PullRequestHosts(gitHub, azureDevOps), TimeProvider.System, parts.Counts.Refreshes);
     }
@@ -155,11 +156,12 @@ internal static class ConsoleComposition
         StaleRepositories stale,
         ChangeWatches watches,
         LatestSessions latestSessions,
-        InstalledCopies copies)
+        InstalledCopies copies,
+        PullRequestTools tools)
     {
         SessionRowEnricher enricher = new(launch.Git, folders, parts.Store, parts.ProcessRegistry, TimeProvider.System, transcripts, pullRequests, accounts);
         WorktreeInventory inventory = new(launch.Git, folders, settings, pullRequests, new OriginPruner(launch.Git, TimeProvider.System, parts.Log), stale, TimeProvider.System, parts.Log);
-        SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, copies, parts.Store.ConfigFile, parts.Log);
+        SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, copies, tools, parts.Store.ConfigFile, parts.Log);
 
         // The Sessions tab's listing is held for the worktrees scan, which waits for the first and runs none of its own.
         return new ConsoleLoads(latestSessions, enricher, inventory, setup, settings, folders, accounts, parts.Counts.Refreshes, watches, parts.ClaudeFolder);

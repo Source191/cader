@@ -86,6 +86,35 @@ public sealed class WordingOfDetailShould
         Wording.PullRequestCell(found).ShouldStartWith("#123");
     }
 
+    [Theory]
+    [InlineData(PullRequestGap.NoBranch, null, "no branch")]
+    [InlineData(PullRequestGap.NoRemote, null, "no origin remote")]
+    [InlineData(PullRequestGap.UnknownHost, null, "not on GitHub or Azure DevOps")]
+    [InlineData(PullRequestGap.CliMissing, PullRequestHost.GitHub, "needs the GitHub CLI (gh)")]
+    [InlineData(PullRequestGap.CliMissing, PullRequestHost.AzureDevOps, "needs the Azure CLI (az) with the azure-devops extension")]
+    [InlineData(PullRequestGap.CliMissing, null, "needs the GitHub CLI (gh) or the Azure CLI (az)")]
+    [InlineData(PullRequestGap.NotSignedIn, PullRequestHost.GitHub, "sign in with gh auth login")]
+    [InlineData(PullRequestGap.NotSignedIn, PullRequestHost.AzureDevOps, "sign in with az login")]
+    [InlineData(PullRequestGap.Looking, null, "being looked up")]
+    [InlineData(PullRequestGap.Failed, PullRequestHost.GitHub, "could not be looked up")]
+    [InlineData(PullRequestGap.NoPullRequest, PullRequestHost.GitHub, "none")]
+    [InlineData(PullRequestGap.BranchNotGivenToAz, PullRequestHost.AzureDevOps, "branch name not given to az")]
+    public void SayWhyNoPullRequestIsShown(PullRequestGap gap, PullRequestHost? host, string line)
+    {
+        LookupHost asked = host is PullRequestHost known ? new LookupHost.Known(known) : new LookupHost.NotRead();
+        WorktreeRow row = WorktreeRowOf(unpushed: 0, dirty: 0) with { PullRequest = new PullRequestLookup.Missing(gap, asked) };
+
+        Wording.Detail(NothingRead(row), Now, TimeZoneInfo.Utc).Facts[1][1].Text.ShouldBe(line);
+    }
+
+    [Fact]
+    public void SayWhyABranchRowShowsNoPullRequest()
+    {
+        WorktreeRow row = NoFolderRowOf(WorktreeHealth.CheckedOutNowhere, "fix-123") with { PullRequest = new PullRequestLookup.Missing(PullRequestGap.CliMissing, new LookupHost.Known(PullRequestHost.GitHub)) };
+
+        Wording.Detail(NothingRead(row), Now, TimeZoneInfo.Utc).Facts[1][1].Text.ShouldBe("needs the GitHub CLI (gh)");
+    }
+
     [Fact]
     public void SayAMergedBranchIsMerged()
     {
@@ -442,5 +471,5 @@ public sealed class WordingOfDetailShould
         new(Repository, Repository, new Head.OnBranch(BranchName.From(branch)), health, 0, 0, new LastCommit.Made(Now), new WorktreeSession.None(), LeftoverFileCount: 0, OwnerExists: true, FolderExists: true);
 
     private static WorktreeRow WorktreeRowOf(int unpushed, int dirty) =>
-        new(Repository, Worktree, new Head.OnBranch(BranchName.From("fix-123")), new WorktreeHealth(WorktreeHealthKind.Ok, new HealthReason.None()), dirty, unpushed, new LastCommit.Made(Now), new WorktreeSession.None(), LeftoverFileCount: 0, OwnerExists: true, FolderExists: true);
+        new WorktreeRow(Repository, Worktree, new Head.OnBranch(BranchName.From("fix-123")), new WorktreeHealth(WorktreeHealthKind.Ok, new HealthReason.None()), dirty, unpushed, new LastCommit.Made(Now), new WorktreeSession.None(), LeftoverFileCount: 0, OwnerExists: true, FolderExists: true) with { PullRequest = new PullRequestLookup.Missing(PullRequestGap.NoPullRequest) };
 }

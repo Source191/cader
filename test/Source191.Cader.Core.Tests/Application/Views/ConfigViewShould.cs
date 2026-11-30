@@ -20,6 +20,8 @@ public sealed class ConfigViewShould
         new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()),
         new SetupState.NotSetUp(),
         new SetupState.Enabled(),
+        TestSettings.GitHubCli,
+        TestSettings.AzureCli,
         new SetupState.Never());
 
     private static readonly ConfigViewState Loaded = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos, Work), Facts, []))).State;
@@ -97,6 +99,8 @@ public sealed class ConfigViewShould
     [InlineData(SetupItem.DiagnosticLogFile)]
     [InlineData(SetupItem.TerminalProfiles)]
     [InlineData(SetupItem.ClaudeBell)]
+    [InlineData(SetupItem.GitHubCli)]
+    [InlineData(SetupItem.AzureCli)]
     [InlineData(SetupItem.LastUpdateCheck)]
     public void AdviseOnASetupRowOnEnter(SetupItem item)
     {
@@ -358,7 +362,7 @@ public sealed class ConfigViewShould
 
         ConfigViewState moved = Press(advised, Key.Down);
 
-        moved.Selected.ShouldNotBeNull().Key.ShouldBe("setup:LastUpdateCheck");
+        moved.Selected.ShouldNotBeNull().Key.ShouldBe("setup:GitHubCli");
         moved.Message.ShouldBe(StatusMessage.None);
     }
 
@@ -418,8 +422,8 @@ public sealed class ConfigViewShould
     {
         ConfigViewState oneRoot = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos), Facts, []))).State;
 
-        oneRoot.Title.Shown.ShouldBe(17);
-        oneRoot.Title.Total.ShouldBe(17);
+        oneRoot.Title.Shown.ShouldBe(19);
+        oneRoot.Title.Total.ShouldBe(19);
     }
 
     [Fact]
