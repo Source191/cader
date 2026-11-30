@@ -1,4 +1,5 @@
 using Source191.Cader.Domain;
+using Source191.Cader.Ports;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -102,6 +103,16 @@ public sealed class SceneListing
             }
 
             return owners;
+        }
+    }
+
+    /// <summary>What each session with a description is for, as if it had just been said.</summary>
+    public IReadOnlyList<DescribedSession> Descriptions()
+    {
+        lock (gate)
+        {
+            return [.. sessions.Where(listed => listed.Session.Description.Length > 0)
+                .Select(listed => new DescribedSession(JobId.From(JobIdOf(listed.SessionId)), SessionDescription.From(listed.Session.Description), clock.GetUtcNow()))];
         }
     }
 

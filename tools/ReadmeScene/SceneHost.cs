@@ -69,6 +69,11 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         Started start = Started.From(version, claudeVersion, Environment.OSVersion.Version, Environment.Version, Console.WindowWidth, Console.WindowHeight);
 
         await store.WriteAccountsAsync([.. scene.Accounts.Select(account => new KnownAccount(OrganisationId.From(account.OrganisationId), account.Email, account.Organisation, AccountLabel.From(account.Label)))]);
+        foreach (DescribedSession described in listing.Descriptions())
+        {
+            await store.WriteDescriptionAsync(described);
+        }
+
         using AccountCatalogue accounts = new(claude, store, clock);
         await accounts.LoadAsync();
         using PullRequestCatalogue pullRequests = new(
