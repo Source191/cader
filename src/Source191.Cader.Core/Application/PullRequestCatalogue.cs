@@ -72,18 +72,19 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         long began = clock.GetTimestamp();
         DateTimeOffset now = clock.GetUtcNow();
         List<Task<bool>> groups = [];
-        foreach (IGrouping<string, (FolderPath Checkout, BranchName Branch)> group in branches.GroupBy(pair => pair.Checkout.Key, StringComparer.Ordinal))
+        // A folder path equals each of its spellings, so a group's key is the first spelling on screen.
+        foreach (IGrouping<FolderPath, (FolderPath Checkout, BranchName Branch)> group in branches.GroupBy(pair => pair.Checkout))
         {
-            FolderPath checkout = group.First().Checkout;
+            FolderPath checkout = group.Key;
             BranchName[] onScreen = [.. group.Select(pair => pair.Branch).Distinct()];
-            if (repositories.TryGetValue(group.Key, out RepositoryAnswer? answer) && now - answer.At < answer.Kept)
+            if (repositories.TryGetValue(checkout.Key, out RepositoryAnswer? answer) && now - answer.At < answer.Kept)
             {
                 groups.Add(LookUpMissingBranchesAsync(Task.CompletedTask, false, checkout, onScreen));
                 continue;
             }
 
             Lazy<Task> fresh = new(() => RefreshRepositoryAsync(checkout, onScreen));
-            Lazy<Task> lookup = running.GetOrAdd(group.Key, fresh);
+            Lazy<Task> lookup = running.GetOrAdd(checkout.Key, fresh);
             groups.Add(LookUpMissingBranchesAsync(lookup.Value, ReferenceEquals(lookup, fresh), checkout, onScreen));
         }
 
