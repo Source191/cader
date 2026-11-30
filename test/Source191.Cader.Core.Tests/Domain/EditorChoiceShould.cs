@@ -19,6 +19,12 @@ public sealed class EditorChoiceShould
     }
 
     [Fact]
+    public void RefuseCustomAsAPreset()
+    {
+        Should.Throw<ArgumentOutOfRangeException>(() => EditorChoice.Of(EditorPreset.Custom)).ParamName.ShouldBe("preset", "a custom editor needs its command, through Custom");
+    }
+
+    [Fact]
     public void KeepACustomEditorWithAFolderPlaceholder()
     {
         EditorChoice editor = EditorChoice.FromFile(EditorPreset.Custom, @"C:\Tools\subl.exe", ["-n", "{folder}"]);
