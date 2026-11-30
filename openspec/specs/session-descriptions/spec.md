@@ -56,7 +56,7 @@ On the Sessions tab i SHALL open a box holding the selected session's descriptio
 - **THEN** the description is as it was
 
 ### Requirement: A description stays with its session
-A description SHALL stay with its session through a stop, a rename, a resume and a move to the background with b, SHALL be removed when the session is deleted with d, and SHALL be forgotten when its session has not been listed for 30 days.
+A description SHALL stay with its session through a stop, a rename, a resume and a move to the background with b, SHALL be removed when the session is deleted with d, and SHALL be forgotten when its session has not been listed for 30 days and two starts in a row have missed it.
 
 #### Scenario: Renamed
 - **WHEN** a described session is renamed with r
@@ -67,11 +67,19 @@ A description SHALL stay with its session through a stop, a rename, a resume and
 - **THEN** its description is gone from the state folder
 
 #### Scenario: Not listed for a month
-- **WHEN** Cader starts and lists its sessions, and a description saved 31 days ago belongs to none of them
+- **WHEN** Cader starts and lists its sessions, a description belongs to none of them, its session was last listed 31 days ago and the start before missed it too
 - **THEN** that description is forgotten
 
+#### Scenario: Described long ago and listed yesterday
+- **WHEN** a description was saved 31 days ago, its session was listed yesterday, and today's first listing misses it
+- **THEN** the description is kept
+
+#### Scenario: Cader not opened for a month
+- **WHEN** Cader starts for the first time in 40 days and its listing misses a description's session
+- **THEN** the description is kept, and forgotten only if the next start misses it as well
+
 #### Scenario: Not listed for a day
-- **WHEN** a description's session is missing from the listing and it was saved a day ago
+- **WHEN** a description's session is missing from the listing and was last listed a day ago
 - **THEN** the description is kept
 
 ### Requirement: A description stays on the machine

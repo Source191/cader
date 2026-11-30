@@ -10,7 +10,7 @@
 
 - [x] 2.1 `JsonFileStoreShould`: write, read all, forget, an unreadable file as none, two processes at once, and the old `descriptions` folder left alone; `install.ps1` names the new folder. Verify: the test and `SourceConventionsShould.RemoveEveryStateFileOnUninstall`.
 - [x] 2.2 `LaunchPlanShould` and `LaunchServiceShould`: a description is written after the start under its job id, a blank one is not, a refused write is logged without its text and the launch is started. Verify: the tests.
-- [x] 2.3 `SessionDescriptionPruningShould`: forgotten when unlisted and over 30 days, kept otherwise and when the listing failed. Verify: the test.
+- [x] 2.3 `SessionDescriptionPruningShould`: forgotten when last listed over 30 days ago and missed at two starts in a row, kept otherwise and when the listing failed. Verify: the test.
 - [x] 2.4 `DeleteSessionHandlerShould` forgets it; rename, resume all and adopt keep it (by construction: they are not given `ISessionDescriptions`, and their facts pin the session id kept). Verify: the handlers' tests.
 
 ## 3. The listing

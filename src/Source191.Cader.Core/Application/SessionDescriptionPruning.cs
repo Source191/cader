@@ -6,11 +6,12 @@ namespace Source191.Cader.Application;
 
 /// <summary>
 /// Forgets a description whose session has not been listed for 30 days: not sooner, as a rename removes a job for a moment
-/// and another account's sessions may not be listed. Nothing is forgotten when nothing is listed, as after a failed listing.
+/// and another account's sessions may not be listed. The start before must have missed it too, because a listing is only
+/// noted while Cader runs. Nothing is forgotten or noted when nothing is listed, as after a failed listing.
 /// </summary>
 public sealed class SessionDescriptionPruning(ISessionDescriptions descriptions, TimeProvider clock, DiagnosticLog log)
 {
-    private static readonly TimeSpan Kept = TimeSpan.FromDays(30);
+    private static readonly TimeSpan KeptUnlisted = TimeSpan.FromDays(30);
 
     /// <summary>Runs once the first listing has returned, and never throws: a failure is only logged, and answered with false.</summary>
     public Task<bool> AfterTheFirstListingAsync(LatestSessions sessions, CancellationToken cancellationToken) => Attempt.RunAsync(
@@ -41,13 +42,34 @@ public sealed class SessionDescriptionPruning(ISessionDescriptions descriptions,
             }
         }
 
-        DateTimeOffset now = clock.GetUtcNow();
+        Dictionary<JobId, DescriptionListing> listings = [];
+        foreach (DescriptionListing listing in await descriptions.ReadListingsAsync())
+        {
+            listings[listing.Job] = listing;
+        }
+
         foreach (DescribedSession described in await descriptions.ReadDescriptionsAsync())
         {
-            if (!jobs.Contains(described.Job) && now - described.LastListed > Kept)
-            {
-                await descriptions.ForgetDescriptionAsync(described.Job);
-            }
+            DescriptionListing saved = new(described.Job, described.LastListed, Missed: false);
+            DescriptionListing latest = listings.TryGetValue(described.Job, out DescriptionListing? noted) && noted.LastListed >= saved.LastListed ? noted : saved;
+            await (jobs.Contains(described.Job) ? NoteListedAsync(latest) : NoteMissedAsync(latest));
         }
     }
+
+    /// <summary>At most once a day, so a start writes little.</summary>
+    private Task NoteListedAsync(DescriptionListing latest)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+
+        return latest.Missed || latest.LastListed.UtcDateTime.Date < now.UtcDateTime.Date
+            ? descriptions.RecordListingAsync(new DescriptionListing(latest.Job, now, Missed: false))
+            : Task.CompletedTask;
+    }
+
+    private Task NoteMissedAsync(DescriptionListing latest) => latest switch
+    {
+        { Missed: false } => descriptions.RecordListingAsync(latest with { Missed = true }),
+        { LastListed: DateTimeOffset listed } when clock.GetUtcNow() - listed > KeptUnlisted => descriptions.ForgetDescriptionAsync(latest.Job),
+        _ => Task.CompletedTask,
+    };
 }
