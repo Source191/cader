@@ -149,7 +149,7 @@ Beside the tab titles the Config tab SHALL count its settings and, when any is m
 
 #### Scenario: The key bar names the clear
 - **WHEN** the user shows the Config tab
-- **THEN** the key bar's first row reads Enter Edit, r Reset and R Reset all, and its second c Copy, f Open folder, d Clear log, / Filter, ? Help, ! Report and q Quit
+- **THEN** the key bar's first row reads Enter Edit, r Reset and R Reset all, and its second c Copy, f Open folder, d Clear log, F5 Refresh, / Filter, ? Help, ! Report and q Quit
 
 #### Scenario: c on an interval
 - **WHEN** the user presses c on Sessions refresh

@@ -98,7 +98,7 @@ The last two rows of the screen SHALL be a key bar of items, each a key and a wo
 
 #### Scenario: A background session is selected
 - **WHEN** a running background session is selected and no stopped session or empty terminal session is listed
-- **THEN** the first row reads Enter Open, x Stop, d Delete, r Rename, m Memory and n New session, and the second row c Copy path, f Open folder, s Open solution, p Open PR, / Filter, ? Help, ! Report and q Quit
+- **THEN** the first row reads Enter Open, x Stop, d Delete, r Rename, m Memory and n New session, and the second row w Waiting, c Copy path, f Open folder, s Open solution, p Open PR, F5 Refresh, / Filter, ? Help, ! Report and q Quit
 
 #### Scenario: A terminal session is selected
 - **WHEN** a plain claude session that has never been sent a message is selected
@@ -134,7 +134,11 @@ The last two rows of the screen SHALL be a key bar of items, each a key and a wo
 
 #### Scenario: The help names F5
 - **WHEN** the user presses ? on any tab
-- **THEN** the help lists F5 as refreshing this tab now, and the key bar has no F5 item
+- **THEN** the help lists F5 as refreshing this tab now
+
+#### Scenario: F5 is on every tab's bar
+- **WHEN** the user shows any tab on a terminal of 120 columns
+- **THEN** the key bar's second row has F5 Refresh before / Filter, and clicking it refreshes the shown tab
 
 ### Requirement: The settings take one line
 The first row SHALL show the versions, labels orange, values white, parts separated by a grey ·: Cader with its version and memory, then Claude and its version, with the update notice, in amber, and the below-minimum warning in their places. The repository roots and the worktree root SHALL be shown on the Config tab, not here.
