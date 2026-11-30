@@ -22,7 +22,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.SessionsBar(Selecting([Running], Running), updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "m Memory", "n New session"]);
+        Texts(bar.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "i Describe", "m Memory", "n New session"]);
         Texts(bar.Second).ShouldBe(SecondSessionsRow);
     }
 
@@ -31,7 +31,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.SessionsBar(Selecting([Running, EmptyTerminal], EmptyTerminal), updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["b Adopt", "d Close tab", "m Memory", "C Close empty", "n New session"]);
+        Texts(bar.First).ShouldBe(["b Adopt", "d Close tab", "i Describe", "m Memory", "C Close empty", "n New session"]);
         bar.First[1].Tip.ShouldBe("Close this terminal session's tab; it was never sent a message, so nothing is lost.");
         bar.First[0].Tip.ShouldBe(Wording.SessionsKeys.Single(key => key.Key == "b").Tip, "a key without a bar word keeps its own tip");
     }
@@ -41,7 +41,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.SessionsBar(Selecting([BusyTerminal], BusyTerminal), updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["b Adopt", "m Memory", "n New session"]);
+        Texts(bar.First).ShouldBe(["b Adopt", "i Describe", "m Memory", "n New session"]);
     }
 
     [Fact]
@@ -50,8 +50,8 @@ public sealed class WordingOfKeyBarShould
         KeyBar onRunning = Wording.SessionsBar(Selecting([Running, Stopped], Running), updateKnown: false);
         KeyBar onStopped = Wording.SessionsBar(Selecting([Running, Stopped], Stopped), updateKnown: false);
 
-        Texts(onRunning.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "m Memory", "R Resume", "n New session"]);
-        Texts(onStopped.First).ShouldBe(["Enter Open", "d Delete", "r Rename", "R Resume", "n New session"]);
+        Texts(onRunning.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "i Describe", "m Memory", "R Resume", "n New session"]);
+        Texts(onStopped.First).ShouldBe(["Enter Open", "d Delete", "r Rename", "i Describe", "R Resume", "n New session"]);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class WordingOfKeyBarShould
         KeyBar onRunning = Wording.SessionsBar(Selecting([runningGone], runningGone), updateKnown: false);
 
         Texts(onStopped.First).ShouldBe(["d Delete", "R Resume", "n New session"]);
-        Texts(onRunning.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "m Memory", "n New session"]);
+        Texts(onRunning.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "i Describe", "m Memory", "n New session"]);
     }
 
     [Fact]

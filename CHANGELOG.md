@@ -8,6 +8,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 - The GitHub CLI and the Azure CLI, which pull requests are read through, are offered and explained: the install script asks about each that is missing (No unless you say yes), the Config tab shows where Cader found each and how to install and sign in, and the Worktrees tab's pane says why a row shows no pull request instead of none. Both stay optional (#416)
 - r on the Config tab puts the selected setting back to its default and R every setting, each after asking with the value now and the default (#418)
+- A session can have a description, for what it is for: an optional box beside the name in the new-session wizard, or i on the Sessions tab, which changes it or takes it away without restarting anything. It shows whole when the pointer rests on the row and on a new Description line of the detail pane, / finds it, and it stays with the session through a stop, a rename and a resume; it is kept only on your machine (#420)
 
 ### Changed
 

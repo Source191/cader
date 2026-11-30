@@ -20,6 +20,7 @@ public enum DialogName
     ProblemReport,
     ClearLog,
     AccountLabel,
+    Description,
     RefreshChange,
     ResetSettings,
     Quit,

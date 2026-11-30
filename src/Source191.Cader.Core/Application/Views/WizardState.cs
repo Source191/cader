@@ -51,6 +51,9 @@ public sealed record WizardState(
             Prefetched: []);
     }
 
+    /// <summary>The description as typed; blank for none.</summary>
+    public string Description { get; init; } = string.Empty;
+
     /// <summary>False for a fixed directory: the filter, the list and the worktree choices are hidden.</summary>
     public bool ShowsChooser => Origin is WizardOrigin.Anywhere;
 

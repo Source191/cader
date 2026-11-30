@@ -28,4 +28,7 @@ public sealed record SessionRow(Session Session, SessionLocation Location, Head 
     /// <summary>The account the session belongs to, as far as its transcript and the accounts Cader has seen say.</summary>
     public RowAccount Account { get; init; } = new RowAccount.Unrecorded();
 
+    /// <summary>What a person said the session is for.</summary>
+    public OptionalDescription Description { get; init; } = new OptionalDescription.None();
+
 }

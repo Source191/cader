@@ -33,8 +33,9 @@ public sealed class WordingOfDetailShould
             ["Branch fix-123", "Tab open, yellow"],
             ["Changes 3 changed files · 0 unpushed commits · last commit 2h00m ago", "Memory 903 MB (m for the breakdown)"],
             ["Account not recorded by Claude Code for this session"],
+            ["Description none (i adds one)"],
         ]);
-        content.Facts.SelectMany(line => line).Select(line => line.Span).ShouldBe([2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 3]);
+        content.Facts.SelectMany(line => line).Select(line => line.Span).ShouldBe([2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 3, 3]);
         content.Facts[0][0].Tone.ShouldBe(TextTone.Amber);
         content.Below.ShouldBeEmpty();
     }
@@ -417,6 +418,18 @@ public sealed class WordingOfDetailShould
     private static string[] Text(DetailContent content) => [.. content.Facts.SelectMany(line => line).Concat(content.Below).Select(line => $"{line.Label} {line.Text}")];
 
     private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"));
+
+    [Fact]
+    public void ShowTheDescriptionAcrossThePaneAsTheLastFact()
+    {
+        SessionRow row = Row(DisplayState.Idle, process: new JobProcess.None());
+
+        DetailLine none = Wording.Detail(Detail(row), Now, TimeZoneInfo.Utc).Facts[6].Single();
+        DetailLine given = Wording.Detail(Detail(row with { Description = new OptionalDescription.Given(SessionDescription.From("Chase the stock import")) }), Now, TimeZoneInfo.Utc).Facts[6].Single();
+
+        (none.Label, none.Text, none.Span).ShouldBe(("Description", "none (i adds one)", 3));
+        given.Text.ShouldBe("Chase the stock import");
+    }
 
     [Fact]
     public void SayTheAccountIsLoggedInNow()

@@ -29,6 +29,34 @@ public sealed class LaunchPlanShould
     }
 
     [Fact]
+    public void CarryTheDescriptionTyped()
+    {
+        LaunchPlan plan = LaunchPlanBuilder.Build(Default with { DescriptionText = " Chase the\nstock import " }, WorktreeRoot, _ => false).ShouldBeOfType<LaunchPlanResult.Planned>().Plan;
+
+        plan.Description.ShouldBe(new OptionalDescription.Given(SessionDescription.From("Chase the stock import")));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  \n ")]
+    public void CarryNoDescriptionFromABlankBox(string typed)
+    {
+        LaunchPlanBuilder.Build(Default with { DescriptionText = typed }, WorktreeRoot, _ => false).ShouldBeOfType<LaunchPlanResult.Planned>().Plan.Description.ShouldBe(new OptionalDescription.None());
+    }
+
+    [Fact]
+    public void RefuseADescriptionThatIsTooLong()
+    {
+        LaunchPlanBuilder.Build(Default with { DescriptionText = new string('a', 201) }, WorktreeRoot, _ => false).ShouldBe(new LaunchPlanResult.Refused(new LaunchProblem.InvalidDescription(SessionDescriptionProblem.TooLong)));
+    }
+
+    [Fact]
+    public void RefuseTheNameBeforeTheDescription()
+    {
+        LaunchPlanBuilder.Build(Default with { NameText = string.Empty, DescriptionText = new string('a', 201) }, WorktreeRoot, _ => false).ShouldBe(new LaunchPlanResult.Refused(new LaunchProblem.InvalidName(NameProblem.Missing)));
+    }
+
+    [Fact]
     public void StartInTheRepositoryOnTheCurrentBranchByDefault()
     {
         LaunchPlan plan = LaunchPlanBuilder.Build(Default, WorktreeRoot, folderExists: _ => false).ShouldBeOfType<LaunchPlanResult.Planned>().Plan;

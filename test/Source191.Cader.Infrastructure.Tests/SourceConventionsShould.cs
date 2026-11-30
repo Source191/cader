@@ -92,6 +92,7 @@ public sealed class SourceConventionsShould
         "PeriodicCounts.Every",
         "RecordedProcessRunner.Slow",
         "RefreshCounts.Slow",
+        "SessionDescriptionPruning.Kept",
         "StartFacts.StartUpTime",
         "StatusLayout.SuccessShownFor",
         "TabRegistration.PendingGracePeriod",

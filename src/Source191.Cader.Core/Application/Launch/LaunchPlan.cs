@@ -13,4 +13,8 @@ public sealed record LaunchPlan(
     WorktreeBase Base,
     OpeningPrompt OpeningPrompt,
     RepositoryChoice Repository,
-    BeforeBranching BeforeBranching);
+    BeforeBranching BeforeBranching)
+{
+    /// <summary>What the session is said to be for, kept once it has started.</summary>
+    public OptionalDescription Description { get; init; } = new OptionalDescription.None();
+}

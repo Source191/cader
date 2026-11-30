@@ -87,6 +87,7 @@ internal static class LaunchWizardDialog
         void Start()
         {
             Apply(new WizardInput.NameChanged(controls.Name.Text));
+            Apply(new WizardInput.DescriptionChanged(controls.Description.Text));
             Apply(new WizardInput.PromptChanged(controls.Prompt.Text));
             Apply(new WizardInput.Start());
         }
@@ -100,6 +101,7 @@ internal static class LaunchWizardDialog
         };
         controls.Repositories.ValueChanged += (_, _) => Apply(new WizardInput.ChoiceSelected(controls.Repositories.SelectedItem ?? -1));
         controls.Name.TextChanging += (_, changing) => Apply(new WizardInput.NameChanged(changing.Result ?? string.Empty));
+        controls.Description.TextChanging += (_, changing) => Apply(new WizardInput.DescriptionChanged(changing.Result ?? string.Empty));
         controls.Mode.ValueChanged += (_, _) => Apply(new WizardInput.ModeChanged(OptionSelectors.At<LaunchMode>(controls.Mode.Value)));
         controls.Before.ValueChanged += (_, _) => Apply(new WizardInput.BeforeBranchingChanged(OptionSelectors.At<BeforeBranching>(controls.Before.Value)));
         controls.BaseRef.ValueChanged += (_, _) => Apply(new WizardInput.BaseChanged(OptionSelectors.At<WorktreeBase>(controls.BaseRef.Value)));
@@ -113,9 +115,11 @@ internal static class LaunchWizardDialog
         controls.Name.Accepting += (_, accepting) => accepting.Handled = DialogButtons.Handled(() =>
         {
             Apply(new WizardInput.NameChanged(controls.Name.Text));
+            Apply(new WizardInput.DescriptionChanged(controls.Description.Text));
             Apply(new WizardInput.PromptChanged(controls.Prompt.Text));
             Apply(new WizardInput.NextField());
         });
+        controls.Description.Accepting += (_, accepting) => accepting.Handled = DialogButtons.Handled(() => Apply(new WizardInput.NextField()));
         // Enter on a selector's option would also choose that option; it only moves on, and the arrows change the choice.
         // The focused option sees the key before the selector does, so the options are where it is caught.
         controls.WhenEnterInSelectors(() => Apply(new WizardInput.NextField()));

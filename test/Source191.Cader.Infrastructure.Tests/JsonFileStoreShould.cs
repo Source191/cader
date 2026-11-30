@@ -415,6 +415,37 @@ public sealed class JsonFileStoreShould : IDisposable
     }
 
     [Fact]
+    public async Task KeepOneDescriptionForEachJob()
+    {
+        DescribedSession first = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Noon);
+        DescribedSession second = new(JobId.From("0a1b2c3d"), SessionDescription.From("Another"), Noon);
+        await Store.WriteDescriptionAsync(first with { Description = SessionDescription.From("Before") });
+        await Store.WriteDescriptionAsync(second);
+        await Store.WriteDescriptionAsync(first);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBe([first, second], ignoreOrder: true);
+
+        await Store.ForgetDescriptionAsync(first.Job);
+        await Store.ForgetDescriptionAsync(first.Job);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBe([second]);
+    }
+
+    [Fact]
+    public async Task LeaveOutADescriptionThatCannotBeReadAndTheEarlierVersionsFolder()
+    {
+        string described = Directory.CreateDirectory(Path.Combine(folder, "session-descriptions")).FullName;
+        string earlier = Directory.CreateDirectory(Path.Combine(folder, "descriptions")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(described, "one.json"), "{ not json", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(described, "two.json"), """{"job":"nonsense","text":"Chase it","savedAt":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(described, "three.json"), """{"job":"81cdb0f9","text":" ","savedAt":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(earlier, "81cdb0f9.json"), """{"job":"81cdb0f9","text":"Old","savedAt":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBeEmpty();
+        File.Exists(Path.Combine(earlier, "81cdb0f9.json")).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task LeaveOutOfTheConfigWhatHasNoValue()
     {
         UserConfig saved = new([@"C:\repos"], WorktreeRoot: @"C:\worktrees", Editor: new EditorSetting("VsCode", Executable: null, Arguments: null));

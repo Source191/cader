@@ -9,7 +9,7 @@ namespace Source191.Cader.Application;
 /// Turns listed sessions into table rows by asking git about each working directory, up to eight at once (cached,
 /// because that is two processes per directory), and checking for live tabs. A directory that no longer exists is never asked of git.
 /// </summary>
-public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry tabs, IProcessRegistry processes, TimeProvider clock, ITranscripts transcripts, PullRequestCatalogue pullRequests, AccountCatalogue accounts)
+public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry tabs, ISessionDescriptions descriptions, IProcessRegistry processes, TimeProvider clock, ITranscripts transcripts, PullRequestCatalogue pullRequests, AccountCatalogue accounts)
 {
     // As many folders located at once as the worktrees scan runs git reads.
     private const int LocateSlots = 8;
@@ -23,6 +23,8 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
         IReadOnlyList<ProcessFacts> processTable = processes.Snapshot();
         IReadOnlyDictionary<FolderPath, Located> locatedFolders = await LocateEachAsync(sessions, cancellationToken);
 
+        IReadOnlyDictionary<JobId, SessionDescription> described = await DescriptionsAsync();
+
         List<SessionRow> rows = [];
         List<(FolderPath Checkout, BranchName Branch)> branches = [];
         foreach (Session session in sessions)
@@ -33,6 +35,7 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
             {
                 Memory = MemoryOf(session, processTable),
                 Account = accounts.Find(transcripts.OwnerOf(session.SessionId)),
+                Description = JobId.TryParse(session.SessionId, out JobId? job) && described.TryGetValue(job, out SessionDescription? description) ? new OptionalDescription.Given(description) : new OptionalDescription.None(),
             };
             rows.Add(located.Location is SessionLocation.InRepository inRepository ? row with { PullRequest = pullRequests.Find(inRepository.Checkout, located.Head) } : row);
             if (located is { Location: SessionLocation.InRepository { Checkout: FolderPath checkout }, Head: Head.OnBranch on })
@@ -72,6 +75,18 @@ public sealed class SessionRowEnricher(IGit git, IFolders folders, ITabRegistry 
 
     private SessionMemory MemoryUnder(int root, IReadOnlyList<ProcessFacts> processTable) =>
         ProcessTree.Under(root, processTable, processes.UsageOf) is ProcessTreeLookup.Found found ? new SessionMemory.Measured(found.Tree.Total) : new SessionMemory.NothingToMeasure();
+
+    /// <summary>Every kept description, read once a refresh.</summary>
+    private async Task<IReadOnlyDictionary<JobId, SessionDescription>> DescriptionsAsync()
+    {
+        Dictionary<JobId, SessionDescription> byJob = [];
+        foreach (DescribedSession session in await descriptions.ReadDescriptionsAsync())
+        {
+            byJob[session.Job] = session.Description;
+        }
+
+        return byJob;
+    }
 
     /// <summary>
     /// Each listed session with a live session tab and that tab's colour, a tab still owned by the session's job included;

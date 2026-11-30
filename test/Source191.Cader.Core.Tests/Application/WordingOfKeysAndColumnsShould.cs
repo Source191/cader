@@ -35,7 +35,7 @@ public sealed class WordingOfKeysAndColumnsShould
         [
             "enter Open", "n New session", "r Rename", "x Stop", "d Delete",
             "R Resume", "w Waiting", "C Close empty", "b Adopt", "/ Filter", "? Help", "q Quit",
-            "c Copy path", "f Open folder", "s Open solution", "p Open PR", "m Memory", "U Update", "! Report", .. TabKeys,
+            "c Copy path", "f Open folder", "s Open solution", "p Open PR", "m Memory", "i Describe", "U Update", "! Report", .. TabKeys,
         ]);
         Wording.WorktreesKeys.Select(key => $"{key.Key} {key.Hint}").ShouldBe(
         [
@@ -126,7 +126,7 @@ public sealed class WordingOfKeysAndColumnsShould
     [Fact]
     public void ExplainEveryLineOfEachPane()
     {
-        Wording.SessionsPane.Select(line => line.Name).ShouldBe(["Waiting", "Started", "Prompted", "Folder", "Session", "Worktree", "Branch", "Tab", "Changes", "Memory", "Account"]);
+        Wording.SessionsPane.Select(line => line.Name).ShouldBe(["Waiting", "Started", "Prompted", "Folder", "Session", "Worktree", "Branch", "Tab", "Changes", "Memory", "Account", "Description"]);
         Wording.WorktreesPane.Select(line => line.Name).ShouldBe(["Health", "Branch", "PR", "Folder", "Created", "Repository", "Changes", "Unpushed"]);
         Wording.SessionsPane.Concat(Wording.WorktreesPane).ShouldAllBe(line => line.Meaning.Length > 0);
     }
@@ -144,10 +144,11 @@ public sealed class WordingOfKeysAndColumnsShould
             ?      help                                          q      quit
             c      copy the folder path                          f      open the folder in your editor
             s      open its solution                             p      open its pull request in the browser
-            m      what its memory is made of                    U      update in a new tab
-            !      report a problem on GitHub                    ←      the tab to the left
-            →      the tab to the right                          <      scroll the columns left
-            >      scroll the columns right                      F5     refresh this tab now
+            m      what its memory is made of                    i      say what it is for, or change that
+            U      update in a new tab                           !      report a problem on GitHub
+            ←      the tab to the left                           →      the tab to the right
+            <      scroll the columns left                       >      scroll the columns right
+            F5     refresh this tab now
 
             Columns
             NAME     the session name given at launch, or the folder name for an unnamed one, under a heading
@@ -163,17 +164,18 @@ public sealed class WordingOfKeysAndColumnsShould
             AGE      time since the session started
 
             Pane
-            Waiting   what it waits for: Claude Code's reason, a first prompt, or nothing
-            Started   when the session started
-            Prompted  when it was last seen going from waiting or idle to working
-            Folder    the folder it runs in
-            Session   the session id
-            Worktree  the worktree's slug, the path inside the repository, or the main checkout
-            Branch    the branch checked out there
-            Tab       the tab opened for it and the tab's colour, or its own terminal
-            Changes   changed files, unpushed commits and the last commit there
-            Memory    what the session and everything it started use; m for the breakdown
-            Account   its account's label, email and organisation, and whether it is logged in now or which to log in as
+            Waiting      what it waits for: Claude Code's reason, a first prompt, or nothing
+            Started      when the session started
+            Prompted     when it was last seen going from waiting or idle to working
+            Folder       the folder it runs in
+            Session      the session id
+            Worktree     the worktree's slug, the path inside the repository, or the main checkout
+            Branch       the branch checked out there
+            Tab          the tab opened for it and the tab's colour, or its own terminal
+            Changes      changed files, unpushed commits and the last commit there
+            Memory       what the session and everything it started use; m for the breakdown
+            Account      its account's label, email and organisation, and whether it is logged in now or which to log in as
+            Description  what you said it is for; i changes it
 
             Report a problem (!)
             A report holds the latest diagnostic events kept in memory (whether or not Diagnostic log is on),

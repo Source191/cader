@@ -474,6 +474,59 @@ public sealed class SessionsViewShould
         update.State.ShouldBe(withTab);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AskForADescriptionOnIWhateverTheSession(bool interactive)
+    {
+        OptionalDescription current = new OptionalDescription.Given(SessionDescription.From("Chase the stock import"));
+        SessionRow row = Row("fix-123", DisplayState.Working, "Northwind.Orders", "81cdb0f9", interactive) with { Description = current };
+        SessionsViewState loaded = SessionsView.Reduce(SessionsViewState.Empty, new RowsLoaded([row])).State;
+        JobId.TryParse(row.Session.SessionId, out JobId? job).ShouldBeTrue();
+
+        SessionsView.Reduce(loaded, new KeyPressed(Key.Of('i'))).Effects.ShouldBe([new AskForDescription(job, row.Session.Name, current)]);
+    }
+
+    [Fact]
+    public void SayASessionWithNoJobIdCannotBeDescribed()
+    {
+        SessionRow row = Row("fix-123", DisplayState.Working, "Northwind.Orders", "81cdb0f9");
+        SessionRow odd = row with { Session = row.Session with { SessionId = SessionId.From("sess-1") } };
+        SessionsViewState loaded = SessionsView.Reduce(SessionsViewState.Empty, new RowsLoaded([odd])).State;
+
+        ViewUpdate<SessionsViewState> update = SessionsView.Reduce(loaded, new KeyPressed(Key.Of('i')));
+
+        update.Effects.ShouldBeEmpty();
+        update.State.Message.ShouldBe(new StatusMessage.CannotBeDescribed(row.Session.Name));
+    }
+
+    [Fact]
+    public void SaveWhatTheDescriptionBoxHeld()
+    {
+        JobId job = JobId.From("81cdb0f9");
+        DescribeSession given = new(job, WaitingJob.Name, new OptionalDescription.Given(SessionDescription.From("Chase the stock import")));
+        DescribeSession none = new(job, WaitingJob.Name, new OptionalDescription.None());
+
+        ViewUpdate<SessionsViewState> typed = SessionsView.Reduce(Loaded, new DescriptionConfirmed(job, WaitingJob.Name, " Chase the stock import"));
+        ViewUpdate<SessionsViewState> blank = SessionsView.Reduce(Loaded, new DescriptionConfirmed(job, WaitingJob.Name, "  "));
+        ViewUpdate<SessionsViewState> tooLong = SessionsView.Reduce(Loaded, new DescriptionConfirmed(job, WaitingJob.Name, new string('a', 201)));
+
+        typed.Effects.ShouldBe([given]);
+        typed.State.Message.ShouldBe(new StatusMessage.Working(given));
+        blank.Effects.ShouldBe([none]);
+        tooLong.Effects.ShouldBeEmpty();
+        tooLong.State.Message.ShouldBe(new StatusMessage.InvalidDescription(SessionDescriptionProblem.TooLong));
+    }
+
+    [Fact]
+    public void FindASessionByItsDescription()
+    {
+        SessionRow described = Row("fix-123", DisplayState.Working, "Northwind.Orders", "81cdb0f9") with { Description = new OptionalDescription.Given(SessionDescription.From("Chase the stock import")) };
+        SessionsViewState loaded = SessionsView.Reduce(SessionsViewState.Empty, new RowsLoaded([described, Row("fix-124", DisplayState.Working, "Northwind.Orders", "0a1b2c3d")])).State;
+
+        Press(loaded, [Key.Of('/'), .. "STOCK".Select(Key.Of)]).VisibleRows.ShouldBe([described]);
+    }
+
     [Fact]
     public void AskForANewNameOnRAndRenameOnceOneIsGiven()
     {

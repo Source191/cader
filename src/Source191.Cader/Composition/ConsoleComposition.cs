@@ -39,6 +39,8 @@ internal static class ConsoleComposition
         ClaudeVersionWatch claudeVersion = await new ClaudeVersionMemory(parts.Store, folders, launch.Claude, launch.Programs.Claude).RecallAsync(cancellationToken);
         LatestSessions latestSessions = new(launch.Claude);
         latestSessions.StartFirst(cancellationToken);
+        // Descriptions of sessions long gone, forgotten after the first listing; never awaited, and a failure is only logged.
+        _ = new SessionDescriptionPruning(parts.Store, TimeProvider.System, parts.Log).AfterTheFirstListingAsync(latestSessions, cancellationToken);
         StartFacts start = parts.StartFacts();
         // Recorded once the version is known, or after five seconds without it; it never throws, and the console does not wait for it as it closes.
         _ = start.RecordAsync(claudeVersion, TimeProvider.System);
@@ -113,7 +115,7 @@ internal static class ConsoleComposition
         Desktop desktop = new(parts.Processes, parts.Programs.Locate("pwsh"));
         EditorLocator editors = new(folders, parts.Processes, EditorFolders.ForCurrentUser());
         EffectPorts ports = new(
-            launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store,
+            launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store, parts.Store,
             TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
         TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable);
 
@@ -126,7 +128,7 @@ internal static class ConsoleComposition
         ProblemReports reports = new(parts.Log, parts.Counts.Processes, parts.CrashFile, () => start.Current, settings, TimeProvider.System);
         SessionTabs sessionTabs = new(parts.Store, parts.ProcessRegistry);
         WorktreeRemover remover = new(launch.Git, parts.Store, folders, settings, TimeProvider.System);
-        DeleteSessionHandler deleteSession = new(launch.Claude, launch.Git, parts.Store, sessionTabs, folders, remover);
+        DeleteSessionHandler deleteSession = new(launch.Claude, launch.Git, parts.Store, parts.Store, sessionTabs, folders, remover);
         RemoveWorktreeHandler removeWorktree = new(parts.Store, folders, remover);
         RepositoryCatalogue repositories = new(folders, settings);
         SolutionFinder solutions = new(folders);
@@ -159,7 +161,7 @@ internal static class ConsoleComposition
         InstalledCopies copies,
         PullRequestTools tools)
     {
-        SessionRowEnricher enricher = new(launch.Git, folders, parts.Store, parts.ProcessRegistry, TimeProvider.System, transcripts, pullRequests, accounts);
+        SessionRowEnricher enricher = new(launch.Git, folders, parts.Store, parts.Store, parts.ProcessRegistry, TimeProvider.System, transcripts, pullRequests, accounts);
         WorktreeInventory inventory = new(launch.Git, folders, settings, pullRequests, new OriginPruner(launch.Git, TimeProvider.System, parts.Log), stale, TimeProvider.System, parts.Log);
         SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, copies, tools, parts.Store.ConfigFile, parts.Log);
 

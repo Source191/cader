@@ -16,6 +16,8 @@ public abstract record WizardInput
 
     public sealed record NameChanged(string Text) : WizardInput;
 
+    public sealed record DescriptionChanged(string Text) : WizardInput;
+
     public sealed record ModeChanged(LaunchMode Mode) : WizardInput;
 
     public sealed record BaseChanged(WorktreeBase Base) : WizardInput;

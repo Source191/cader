@@ -9,12 +9,12 @@ namespace Source191.Cader.Adapters.State;
 
 /// <summary>
 /// The only state the console owns, under one folder: tab registrations, recent repositories and worktrees the console
-/// created (one file each, so two console processes writing at once cannot lose each other's records), config, the
+/// created and session descriptions (one file each, so two console processes writing at once cannot lose each other's records), config, the
 /// last update check, the last version run and the Claude Code version last read. A missing, corrupt or unreadable file reads as empty, and so does one that holds null for a value it must have, leaves one out or names a key twice. Every write goes
 /// beside the file and is moved over it. The single-file recent.json of earlier versions is imported once and
 /// removed; the created.json, the descriptions\ folder and sessions.json of earlier versions are no longer read.
 /// </summary>
-public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords
+public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords, ISessionDescriptions
 {
     private const int RecentLimit = 10;
 
@@ -47,6 +47,9 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     /// <summary>The settings file, which the Config tab names.</summary>
     public string ConfigFile => Path.Combine(folder, "config.json");
+
+    /// <summary>Not <c>descriptions</c>, which earlier versions wrote and which is neither read nor deleted.</summary>
+    private string SessionDescriptionsFolder => Path.Combine(folder, "session-descriptions");
 
     private string UpdateCheckPath => Path.Combine(folder, "update-check.json");
 
@@ -89,6 +92,17 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     public Task ForgetCreatedWorktreeAsync(FolderPath path)
     {
         TryDelete(CreatedFile(path));
+
+        return Task.CompletedTask;
+    }
+
+    public async Task<IReadOnlyList<DescribedSession>> ReadDescriptionsAsync() => [.. (await ReadAllAsync<DescriptionFile>(SessionDescriptionsFolder)).Select(file => file.ToDescribed()).OfType<DescribedSession>()];
+
+    public Task WriteDescriptionAsync(DescribedSession described) => WriteJsonAsync(DescriptionPath(described.Job), DescriptionFile.From(described));
+
+    public Task ForgetDescriptionAsync(JobId job)
+    {
+        TryDelete(DescriptionPath(job));
 
         return Task.CompletedTask;
     }
@@ -176,6 +190,8 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
         TryDelete(LegacyRecentFile);
     }
+
+    private string DescriptionPath(JobId job) => Path.Combine(SessionDescriptionsFolder, $"{job.Value.ToLowerInvariant()}.json");
 
     private string CreatedFile(FolderPath path) => Path.Combine(CreatedFolder, $"{FileKey(path.Value.ToUpperInvariant())}.json");
 
@@ -307,6 +323,17 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     /// <summary>claude-version.json, <c>{"length": 241172480, "lastWrite": ..., "version": "2.1.330"}</c>: the Claude Code version last read and its executable's stamp, never its path.</summary>
     private sealed record ClaudeVersionFile(long Length, DateTimeOffset LastWrite, string Version);
+
+    /// <summary>session-descriptions\&lt;job id&gt;.json, <c>{"job": "81cdb0f9", "text": ..., "savedAt": ...}</c>: what a person said the session is for.</summary>
+    private sealed record DescriptionFile(string Job, string Text, DateTimeOffset SavedAt)
+    {
+        public static DescriptionFile From(DescribedSession described) => new(described.Job.Value, described.Description.Value, described.SavedAt);
+
+        public DescribedSession? ToDescribed() =>
+            JobId.TryParse(Job, out JobId? job) && SessionDescription.TryParse(Text, out SessionDescription? description)
+                ? new DescribedSession(job, description, SavedAt)
+                : null;
+    }
 
     /// <summary>accounts.json, <c>{"accounts": [{"organisationId": ..., "email": ..., "organisationName": ..., "label": "work"}]}</c>: the Claude accounts Cader has seen logged in.</summary>
     private sealed record AccountsFile(IReadOnlyList<AccountEntry> Accounts);

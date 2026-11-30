@@ -12,7 +12,7 @@ See proposal.md, Why. A start answers only a job id; the session id arrives with
 
 - **Keyed by `JobId`,** which a launch has at once and any listed session gives through `JobId.TryParse(SessionId)`. Eight hex digits cannot collide among one person's sessions in practice, and Claude Code itself addresses jobs by them.
 - **`SessionDescription`** is an `ITextValue`: one line, trimmed, no control characters, at most 200 characters; line breaks typed or pasted become spaces. `Validate` gives the reason as a value.
-- **Absence is a case:** `SessionRow.Description` is a closed `RowDescription`, `None` or `Given`.
+- **Absence is a case:** `SessionRow.Description` and `LaunchPlan.Description` are a closed `OptionalDescription`, `None` or `Given`. Nothing is pruned while nothing is listed, which a failed listing looks like.
 - **One file each, `session-descriptions\<job id>.json`,** text and when it was saved: the pattern of `tabs` and `created`. The folder is not `descriptions`, which a requirement says is neither read nor deleted.
 - **Read with each listing** in `SessionRowEnricher` (a folder read of a few small files), never per row. An unreadable file reads as none.
 - **Written after the start,** as the recent repository is: a refused write is logged without its text and the launch is still reported as started. A blank box writes nothing.

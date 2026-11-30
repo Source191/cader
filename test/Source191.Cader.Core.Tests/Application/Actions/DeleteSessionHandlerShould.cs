@@ -17,7 +17,7 @@ public sealed class DeleteSessionHandlerShould
     private readonly FakeFolders folders = new FakeFolders().WithDirectory(Repository).WithDirectory(Worktree);
     private readonly FakeTimeProvider clock = new(Fixtures.Noon);
 
-    private DeleteSessionHandler Handler => new(new ClaudeCli(processes, Claude), new GitCli(processes, "git", TimeProvider.System), store, new SessionTabs(store, registry), folders, Remover(folders));
+    private DeleteSessionHandler Handler => new(new ClaudeCli(processes, Claude), new GitCli(processes, "git", TimeProvider.System), store, store, new SessionTabs(store, registry), folders, Remover(folders));
 
     private WorktreeRemover Remover(FakeFolders disc) => new(new GitCli(processes, "git", TimeProvider.System), store, disc, TestSettings.Current(@"C:\repos"), clock);
 
@@ -29,6 +29,17 @@ public sealed class DeleteSessionHandlerShould
         processes.CapturedRequests.Single(request => request.FileName == Claude).Arguments.ShouldBe(["rm", "81cdb0f9"]);
         processes.CapturedRequests.ShouldNotContain(request => request.FileName == "git");
         outcome.ShouldBe(new DeleteSessionOutcome.Deleted(Listed.As("fix-123"), TabClosed: false));
+    }
+
+    [Fact]
+    public async Task ForgetTheDeletedSessionsDescription()
+    {
+        await store.WriteDescriptionAsync(new DescribedSession(JobId.From("81cdb0f9"), SessionDescription.From("Chase it"), Fixtures.Noon));
+        await store.WriteDescriptionAsync(new DescribedSession(JobId.From("0a1b2c3d"), SessionDescription.From("Another"), Fixtures.Noon));
+
+        await Handler.DeleteAsync(Job(Repository), forced: false, CancellationToken.None);
+
+        (await store.ReadDescriptionsAsync()).Select(described => described.Job).ShouldBe([JobId.From("0a1b2c3d")]);
     }
 
     [Fact]
@@ -84,7 +95,7 @@ public sealed class DeleteSessionHandlerShould
     public async Task KeepTheWorktreeWhenItsRepositoryHasGone()
     {
         FakeFolders worktreeOnly = new FakeFolders().WithDirectory(Worktree);
-        DeleteSessionHandler handler = new(new ClaudeCli(processes, Claude), new GitCli(processes, "git", TimeProvider.System), store, new SessionTabs(store, registry), worktreeOnly, Remover(worktreeOnly));
+        DeleteSessionHandler handler = new(new ClaudeCli(processes, Claude), new GitCli(processes, "git", TimeProvider.System), store, store, new SessionTabs(store, registry), worktreeOnly, Remover(worktreeOnly));
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
 
         DeleteSessionOutcome outcome = await handler.DeleteAsync(Job(Worktree), forced: false, CancellationToken.None);
@@ -266,7 +277,7 @@ public sealed class DeleteSessionHandlerShould
     {
         folders.WithFile(Path.Combine(Worktree, "Program.cs"));
         FoldersThatCountWalks counting = new(folders);
-        DeleteSessionHandler handler = new(new ClaudeCli(processes, Claude), new GitCli(processes, "git", TimeProvider.System), store, new SessionTabs(store, registry), counting, Remover(folders));
+        DeleteSessionHandler handler = new(new ClaudeCli(processes, Claude), new GitCli(processes, "git", TimeProvider.System), store, store, new SessionTabs(store, registry), counting, Remover(folders));
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
 
         await handler.DeleteAsync(Job(Worktree), forced: false, CancellationToken.None);

@@ -30,14 +30,14 @@ public sealed class LaunchServiceShould
         get
         {
             GitCli git = new(processes, "git", TimeProvider.System);
-            return new LaunchService(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), store, store, new WorktreeIncludeCopier(git), new FakeTimeProvider(Fixtures.Noon), progress, log);
+            return new LaunchService(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), store, store, store, new WorktreeIncludeCopier(git), new FakeTimeProvider(Fixtures.Noon), progress, log);
         }
     }
 
     private LaunchService ServiceWith(FakeWorktreeIncludeCopier copier)
     {
         GitCli git = new(processes, "git", TimeProvider.System);
-        return new LaunchService(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), store, store, copier, new FakeTimeProvider(Fixtures.Noon), progress, log);
+        return new LaunchService(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), store, store, store, copier, new FakeTimeProvider(Fixtures.Noon), progress, log);
     }
 
     private static readonly PlannedWorktree FlakyTests = new(FolderPath.From(@"C:\Users\me\source\worktrees\Northwind.Orders-fix-flaky-tests"), BranchName.From("fix-flaky-tests"));
@@ -223,7 +223,7 @@ public sealed class LaunchServiceShould
     public async Task CarryOnWhenTheRecentRepositoryCannotBeRecorded()
     {
         GitCli git = new(processes, "git", TimeProvider.System);
-        LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), new RefusesToRecord(), store, new WorktreeIncludeCopier(git), new FakeTimeProvider(Fixtures.Noon), progress, log);
+        LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, new FakeTimeProvider(Fixtures.Noon))), new RefusesToRecord(), store, store, new WorktreeIncludeCopier(git), new FakeTimeProvider(Fixtures.Noon), progress, log);
 
         LaunchOutcome outcome = await service.LaunchAsync(CurrentBranch, CancellationToken.None);
 
@@ -232,6 +232,36 @@ public sealed class LaunchServiceShould
         recorded.Site.ShouldBe(FailureSite.Effect);
         recorded.What.ShouldNotBeNull().ToString().ShouldBe(CodeName.For(typeof(LaunchService)).ToString());
         recorded.Failure.ToString().ShouldNotContain("the state folder refused");
+    }
+
+    [Fact]
+    public async Task KeepTheDescriptionUnderTheStartedJob()
+    {
+        SessionDescription description = SessionDescription.From("Chase the flaky stock import");
+
+        await Service.LaunchAsync(CurrentBranch with { Description = new OptionalDescription.Given(description) }, CancellationToken.None);
+
+        (await store.ReadDescriptionsAsync()).ShouldBe([new DescribedSession(JobId.From("81cdb0f9"), description, Fixtures.Noon)]);
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Any(argument => argument.Contains("stock import", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task KeepNoDescriptionWhenNoneWasGiven()
+    {
+        await Service.LaunchAsync(CurrentBranch, CancellationToken.None);
+
+        (await store.ReadDescriptionsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task CarryOnWhenTheDescriptionCannotBeKept()
+    {
+        store.FailNextDescriptionWrite(new IOException("refused: Chase the flaky stock import"));
+
+        LaunchOutcome outcome = await Service.LaunchAsync(CurrentBranch with { Description = new OptionalDescription.Given(SessionDescription.From("Chase the flaky stock import")) }, CancellationToken.None);
+
+        outcome.ShouldBeOfType<LaunchOutcome.Started>();
+        log.Snapshot().Select(timed => timed.Event).ShouldHaveSingleItem().ShouldBeOfType<Failed>().Failure.ToString().ShouldNotContain("stock import");
     }
 
     /// <summary>A state folder that refuses the write.</summary>

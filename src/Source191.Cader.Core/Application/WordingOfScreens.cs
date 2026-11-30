@@ -48,6 +48,7 @@ public static partial class Wording
         DialogName.ProblemReport => ProblemReportDialogTitle,
         DialogName.ClearLog => "Clear log",
         DialogName.AccountLabel => "Rename account",
+        DialogName.Description => "Describe",
         DialogName.RefreshChange => "Refresh",
         DialogName.ResetSettings => "Reset",
         DialogName.Quit => QuitWhileRunningTitle,
@@ -155,6 +156,7 @@ public static partial class Wording
         new(Key.Of('s'), "Open solution", "open its solution", Tip: "Open the row's Visual Studio solution, asking when there are several."),
         new(Key.Of('p'), "Open PR", "open its pull request in the browser", Tip: "Open the row's pull request in your browser."),
         new(Key.Of('m'), "Memory", "what its memory is made of", Tip: "Show what the session's memory is made of; the detail pane shows the total."),
+        new(Key.Of('i'), "Describe", "say what it is for, or change that", Tip: "Describe the session, shown on hover and in the pane; blank removes it."),
         new(Key.Of('U'), "Update", UpdateLine, Tip: "Update to the newest release, in a tab of its own."),
         new(Key.Of('!'), "Report", ReportLine, Tip: ReportTip),
         .. TabKeyHelp,
@@ -297,8 +299,10 @@ public static partial class Wording
     /// <summary>The heading of a session whose folder has gone: the mark first, so a narrow column elides the label and keeps it.</summary>
     public static string FolderGone(string label) => $"{FolderGoneWords}: {label}";
 
-    /// <summary>A Sessions row's hover tip: only a session whose folder has gone has one, and only a background one can be deleted with d.</summary>
-    public static string SessionRowTip(SessionRow row) => row switch
+    /// <summary>A Sessions row's hover tip: that its folder has gone (only a background one can be deleted with d), then the whole of its description, wrapped.</summary>
+    public static string SessionRowTip(SessionRow row) => string.Join('\n', new[] { FolderGoneTip(row) }.Where(tip => tip.Length > 0).Concat(DescriptionTip(row.Description)));
+
+    private static string FolderGoneTip(SessionRow row) => row switch
     {
         { Location: SessionLocation.FolderGone, Session: Session.Background } => "This session's folder no longer exists; d deletes the session.",
         { Location: SessionLocation.FolderGone } => "This session's folder no longer exists.",
@@ -346,6 +350,7 @@ public static partial class Wording
         new("Changes", "changed files, unpushed commits and the last commit there"),
         new("Memory", "what the session and everything it started use; m for the breakdown"),
         new("Account", "its account's label, email and organisation, and whether it is logged in now or which to log in as"),
+        new("Description", "what you said it is for; i changes it"),
     ];
 
     /// <summary>The worktrees pane's lines, for the help.</summary>

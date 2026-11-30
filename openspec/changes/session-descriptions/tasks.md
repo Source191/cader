@@ -9,14 +9,14 @@
 ## 2. The store and the launch
 
 - [ ] 2.1 `JsonFileStoreShould`: write, read all, forget, an unreadable file as none, two processes at once, and the old `descriptions` folder left alone; `install.ps1` names the new folder. Verify: the test and `SourceConventionsShould.RemoveEveryStateFileOnUninstall`.
-- [ ] 2.2 `LaunchPlanBuilderShould` and `LaunchServiceShould`: a description is written after the start under its job id, a blank one is not, a refused write is logged without its text and the launch is started. Verify: the tests.
+- [ ] 2.2 `LaunchPlanShould` and `LaunchServiceShould`: a description is written after the start under its job id, a blank one is not, a refused write is logged without its text and the launch is started. Verify: the tests.
 - [ ] 2.3 `SessionDescriptionPruningShould`: forgotten when unlisted and over 30 days, kept otherwise and when the listing failed. Verify: the test.
 - [ ] 2.4 `DeleteSessionHandlerShould` forgets it; rename, resume all and adopt keep it. Verify: the handlers' tests.
 
 ## 3. The listing
 
 - [ ] 3.1 `SessionRowEnricherShould`: each row's description from one read, background and interactive, none for an id with no job id. Verify: the test and its allocation budget.
-- [ ] 3.2 `SessionsViewStateShould`: the filter matches it. Verify: the test.
+- [ ] 3.2 `SessionsViewShould`: the filter matches it. Verify: the test.
 
 ## 4. The key and the words
 

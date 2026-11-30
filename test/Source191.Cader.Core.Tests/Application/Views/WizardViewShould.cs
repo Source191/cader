@@ -194,11 +194,11 @@ public sealed class WizardViewShould
     // 1.4 Enter moves on.
 
     [Fact]
-    public void NextFieldMovesNameToMode()
+    public void NextFieldMovesNameToDescription()
     {
         WizardState inName = Reduce(InAgents, new WizardInput.ConfirmRepository());
 
-        Reduce(inName, new WizardInput.NextField()).Focus.ShouldBe(WizardField.Mode);
+        Reduce(inName, new WizardInput.NextField()).Focus.ShouldBe(WizardField.Description);
         Reduce(Reduce(inName, new WizardInput.FieldFocused(WizardField.Prompt)), new WizardInput.NextField()).Focus.ShouldBe(WizardField.Prompt, "Enter in the prompt is a new line, not a move");
     }
 
@@ -206,11 +206,13 @@ public sealed class WizardViewShould
     public void MoveEnterThroughTheFormInOrder()
     {
         WizardState inName = Reduce(InAgents, new WizardInput.ConfirmRepository());
-        WizardState inMode = Reduce(inName, new WizardInput.NextField());
+        WizardState inDescription = Reduce(inName, new WizardInput.NextField());
+        WizardState inMode = Reduce(inDescription, new WizardInput.NextField());
         WizardState inBase = Reduce(inMode, new WizardInput.NextField());
         WizardState inBeforeBranching = Reduce(inBase, new WizardInput.NextField());
         WizardState inPrompt = Reduce(inBeforeBranching, new WizardInput.NextField());
 
+        inDescription.Focus.ShouldBe(WizardField.Description);
         inMode.Focus.ShouldBe(WizardField.Mode);
         inBase.Focus.ShouldBe(WizardField.Base);
         inBeforeBranching.Focus.ShouldBe(WizardField.BeforeBranching);
@@ -242,6 +244,34 @@ public sealed class WizardViewShould
             update => update.Effect.ShouldBe(new WizardEffect.None()),
             update => update.State.Problem.ShouldBe(new WizardProblem.Refused(new LaunchProblem.InvalidName(NameProblem.Missing))),
             update => update.State.Focus.ShouldBe(WizardField.Name));
+    }
+
+    [Fact]
+    public void StartWithTheDescriptionTyped()
+    {
+        WizardState described = Reduce(Fill(InAgents), new WizardInput.DescriptionChanged("Chase the stock import"));
+
+        WizardView.Reduce(described, new WizardInput.Start()).Effect.ShouldBeOfType<WizardEffect.Launch>().Plan.Description.ShouldBe(new OptionalDescription.Given(SessionDescription.From("Chase the stock import")));
+    }
+
+    [Fact]
+    public void StayOpenOnADescriptionThatIsRefused()
+    {
+        WizardState described = Reduce(Fill(InAgents), new WizardInput.DescriptionChanged(new string('a', 201)));
+
+        WizardUpdate refused = WizardView.Reduce(described, new WizardInput.Start());
+
+        refused.Effect.ShouldBeOfType<WizardEffect.None>();
+        refused.State.Focus.ShouldBe(WizardField.Description);
+        refused.State.Problem.ShouldBe(new WizardProblem.Refused(new LaunchProblem.InvalidDescription(SessionDescriptionProblem.TooLong)));
+    }
+
+    [Fact]
+    public void MoveEnterFromAFixedFoldersDescriptionToThePrompt()
+    {
+        WizardState inDescription = Reduce(FixedInBilling, new WizardInput.FieldFocused(WizardField.Description));
+
+        Reduce(inDescription, new WizardInput.NextField()).Focus.ShouldBe(WizardField.Prompt);
     }
 
     [Fact]

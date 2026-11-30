@@ -11,7 +11,7 @@ namespace Source191.Cader.Application.Launch;
 /// remember about it. A base that could not be updated never stops the launch; the outcome says so. Each step is
 /// reported to <see cref="LaunchProgress"/> as it begins, numbered out of the steps this launch runs.
 /// </summary>
-public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updater, IRecentRepositories recent, ICreatedWorktrees created, IWorktreeIncludeCopier copier, TimeProvider clock, IProgress<LaunchStep> progress, DiagnosticLog log)
+public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updater, IRecentRepositories recent, ICreatedWorktrees created, ISessionDescriptions descriptions, IWorktreeIncludeCopier copier, TimeProvider clock, IProgress<LaunchStep> progress, DiagnosticLog log)
 {
     public async Task<LaunchOutcome> LaunchAsync(LaunchPlan plan, CancellationToken cancellationToken)
     {
@@ -45,7 +45,11 @@ public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updat
     /// </summary>
     private async Task<LaunchOutcome.Started> StartedAsync(LaunchPlan plan, JobId jobId, Prepared prepared)
     {
-        await RecordRecentRepositoryAsync(plan.Repository.Path);
+        await RecordAsync(() => recent.RecordRecentRepositoryAsync(plan.Repository.Path));
+        if (plan.Description is OptionalDescription.Given given)
+        {
+            await RecordAsync(() => descriptions.WriteDescriptionAsync(new DescribedSession(jobId, given.Description, clock.GetUtcNow())));
+        }
 
         return new LaunchOutcome.Started(jobId, prepared.Update, prepared.Steps);
     }
@@ -97,11 +101,11 @@ public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updat
     }
 
     /// <summary>The session is started whatever the state folder says, so a refused write is logged, never raised.</summary>
-    private async Task RecordRecentRepositoryAsync(FolderPath repository)
+    private async Task RecordAsync(Func<Task> record)
     {
         try
         {
-            await recent.RecordRecentRepositoryAsync(repository);
+            await record();
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {

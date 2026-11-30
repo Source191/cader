@@ -312,7 +312,7 @@ public sealed class ConsoleLoadsShould : IDisposable
     private ConsoleLoads Loads(FakeDiagnosticLogFiles logFiles)
     {
         GitCli git = new(gitRuns, "git", TimeProvider.System);
-        SessionRowEnricher enricher = new(git, folders, store, registry, clock, new FakeTranscripts(), catalogue, accounts);
+        SessionRowEnricher enricher = new(git, folders, store, store, registry, clock, new FakeTranscripts(), catalogue, accounts);
         WorktreeInventory inventory = new(git, folders, settings, catalogue, new OriginPruner(git, clock, log), stale, clock, log);
         SetupFactsReader setup = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), store, logFiles, TestSettings.DefaultClaudeFolder, TestSettings.Copies, TestSettings.Tools, SettingsFile, log);
 

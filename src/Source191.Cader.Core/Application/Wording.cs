@@ -228,6 +228,7 @@ public static partial class Wording
         return problem switch
         {
             LaunchProblem.InvalidName invalid => Describe(invalid.Problem),
+            LaunchProblem.InvalidDescription invalid => Describe(invalid.Problem),
             LaunchProblem.WorktreeNeedsLetters => "A worktree needs a name with some letters or digits in it.",
             LaunchProblem.PromptLooksLikeAnOption => "A prompt cannot start with a dash: Claude Code would read it as options. Start with a word.",
             _ => problem.ToString(),
@@ -338,6 +339,7 @@ public static partial class Wording
             OpenSolution solution => $"Opening {Path.GetFileName(solution.File)}...",
             OpenPullRequest open => $"Opening {PullRequestNumber(open.PullRequest.Host, open.PullRequest.Number)}...",
             OpenReleasePage page => $"Opening the {page.Version} release page...",
+            DescribeSession => "Saving the description...",
             SaveSettings => "Saving settings...",
             ResetSettings => "Resetting...",
             StartUpdate update => $"Opening a tab to update to {update.Newest}...",
@@ -618,6 +620,8 @@ public static partial class Wording
             StatusMessage.UpdateCheckOff => "The update check is off, or this is a development build; nothing to update to.",
             StatusMessage.LocalBuild => @"This is a local build: rerun tools\install-local.ps1 to update it.",
             StatusMessage.Kept => "Kept.",
+            StatusMessage.InvalidDescription invalid => Describe(invalid.Problem),
+            StatusMessage.CannotBeDescribed cannot => $"{Name(cannot.Name)} has no id a description can be kept under.",
             StatusMessage.NothingToResume => "Nothing to resume.",
             StatusMessage.NoSessionNeedsInput => "No session needs input.",
             StatusMessage.NoDialogFor missing => $"No dialog is defined for {missing.EffectName}.",

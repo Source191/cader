@@ -6,6 +6,7 @@ public enum WizardField
     RepositoryFilter,
     RepositoryList,
     Name,
+    Description,
     Mode,
     Base,
     BeforeBranching,

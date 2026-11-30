@@ -103,10 +103,10 @@ public static partial class Wording
         {
             null => ([], []),
             { Session: Session.Background { Process: JobProcess.None }, Location: SessionLocation.FolderGone } => (["d"], []),
-            { Session: Session.Background { Process: JobProcess.Running } } => (["enter", "x", "d", "r", "m"], []),
-            { Session: Session.Background } => (["enter", "d", "r"], []),
-            { Session: Session.Interactive, HasTranscript: false } => (["b", "d", "m"], [CloseTab]),
-            _ => (["b", "m"], []),
+            { Session: Session.Background { Process: JobProcess.Running } } => (["enter", "x", "d", "r", "i", "m"], []),
+            { Session: Session.Background } => (["enter", "d", "r", "i"], []),
+            { Session: Session.Interactive, HasTranscript: false } => (["b", "d", "i", "m"], [CloseTab]),
+            _ => (["b", "i", "m"], []),
         };
         bool stoppedListed = state.List.Rows.Any(row => row.Session.State.Kind is DisplayStateKind.Stopped or DisplayStateKind.Failed);
         bool emptyTerminalListed = state.List.Rows.Any(row => row is { Session: Session.Interactive, HasTranscript: false });
