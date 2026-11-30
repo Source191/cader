@@ -36,4 +36,13 @@ public sealed class FakeFoldersShould
 
         Should.Throw<FileNotFoundException>(() => folders.Lines(@"C:\repos\missing.txt").ToList());
     }
+
+    [Fact]
+    public void ReadNoLinesFromAnEmptyFile()
+    {
+        FakeFolders folders = new FakeFolders().WithFile(@"C:\repos\empty.txt").WithFile(@"C:\repos\two.txt", "first\nsecond");
+
+        folders.Lines(@"C:\repos\empty.txt").ShouldBeEmpty("as File.ReadLines reads an empty file");
+        folders.Lines(@"C:\repos\two.txt").ShouldBe(["first", "second"]);
+    }
 }
