@@ -6,7 +6,7 @@ public closed record DetailStep
     /// <summary>Reads this request's detail now.</summary>
     public sealed record Start(DetailRequest Request) : DetailStep;
 
-    /// <summary>Waits <see cref="DetailRequests.RestBeforeReading"/>, then hands this rest's ticket back to <see cref="DetailRequests.Rested"/>; a ticket is an object of its own, equal only to itself.</summary>
+    /// <summary>Waits <see cref="Domain.RefreshTimes.DetailRest"/>, then hands this rest's ticket back to <see cref="DetailRequests.Rested"/>; a ticket is an object of its own, equal only to itself.</summary>
     public sealed record Rest(object Ticket) : DetailStep;
 
     /// <summary>Nothing to start: a read runs, a newer move replaced this one, or no row is selected.</summary>

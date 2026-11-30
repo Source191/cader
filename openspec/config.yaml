@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Cader is a terminal console for Claude Code sessions and git worktrees on Windows 11, installed with winget as the self-contained program `cader`.
+  Cader is a terminal console for Claude Code sessions and git worktrees on Windows 11, the self-contained program `cader`, installed by install.ps1 from its GitHub releases or with winget.
   Windows only: Windows Terminal (wt.exe, 1.25 or later), PowerShell 7, the Claude Code CLI 2.1.309 or later, git. No macOS or Linux support in this version.
   Sessions it starts are background sessions under Claude Code's supervisor (claude --bg -n <name>). It shells out to claude attach rather than hosting a session itself.
   Depend only on the documented CLI surface: claude agents --json [--all], claude --bg, claude attach, claude stop, claude rm, claude --bg --resume, claude auth status --json. Never read the files in the ~/.claude/sessions or ~/.claude/jobs folders (watching those two folders for change notifications, which reports only names, is allowed), and never parse transcript JSONL beyond checking that a transcript file exists, reading each transcript line's top-level type until a user or assistant line is found, and reading the organizationUuid of the first line whose type is session-owner. Resolve names to IDs before stop or rm, because those take only IDs.

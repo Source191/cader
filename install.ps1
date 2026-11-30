@@ -8,9 +8,10 @@
         irm https://github.com/Source191/cader/releases/latest/download/install.ps1 | iex
 
     It first checks for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later and offers, once, to
-    install any that is missing. It then installs the newest stable release of Cader for this machine (win-arm64 on Arm
-    when the release has one, win-x64 otherwise), checks the download's SHA-256 against the release, and adds the folder
-    to your user PATH once. Running it again upgrades. It changes nothing while a Cader from that folder runs.
+    install any that is missing, and asks about each of the GitHub and Azure CLIs, which are optional. It then installs
+    the newest stable release of Cader for this machine (win-arm64 on Arm when the release has one, win-x64 otherwise),
+    checks the download's SHA-256 against the release, and adds the folder to your user PATH once. Running it again
+    upgrades. It changes nothing while a Cader from that folder runs.
 
     Every release attaches this script and carries a copy inside its zip, which Cader's U key runs to update itself.
 
@@ -26,7 +27,7 @@
     prerequisites, or a copy extracted by hand, which it names.
 
 .PARAMETER SkipPrerequisites
-    Installs Cader without checking for or offering the prerequisites. Through the one-liner:
+    Installs Cader without checking for or offering the prerequisites and the optional tools. Through the one-liner:
     & ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -SkipPrerequisites
 
 .PARAMETER Prerelease
@@ -99,6 +100,7 @@ function Install-Cader {
 
     if (-not $SkipPrerequisites) {
         Invoke-CaderPrerequisites
+        Invoke-CaderOptionalTools
     }
     Assert-CaderNotRunning -Folder $folder
     $release = Get-CaderRelease -Prerelease:$Prerelease
@@ -544,6 +546,59 @@ Cader is installed without them; install them yourself:$(-join $list)
 "@
 }
 
+# The programs Cader reads pull requests through, each for one host and neither needed to run it.
+function Get-CaderOptionalTools {
+    if (-not (Find-CaderProgram 'gh.exe')) {
+        [pscustomobject]@{ Name = 'the GitHub CLI (gh)'; Shows = 'GitHub repositories'; WingetId = 'GitHub.cli'; SignIn = 'gh auth login'; Extension = $false }
+    }
+    if (-not (Find-CaderProgram 'az.cmd')) {
+        [pscustomobject]@{ Name = 'the Azure CLI (az)'; Shows = 'Azure DevOps repositories'; WingetId = 'Microsoft.AzureCLI'; SignIn = 'az login'; Extension = $true }
+    }
+}
+
+# Asks for each missing one apart, No unless the answer is yes; asks nothing without winget or anyone to answer.
+function Invoke-CaderOptionalTools {
+    $winget = Find-CaderWinget
+    if (-not $winget -or -not (Test-CaderInteractive)) {
+        return
+    }
+    foreach ($tool in @(Get-CaderOptionalTools)) {
+        Write-Host @"
+Optional: $($tool.Name) shows the pull requests of $($tool.Shows) in Cader.
+Its installer asks for an administrator; sign in afterwards with $($tool.SignIn).
+"@
+        $answer = Read-CaderAnswer -Prompt "Install $($tool.Name)? [y/N]"
+        if ($answer -match '^\s*(y|yes)\s*$') {
+            Install-CaderOptionalTool -Tool $tool -Winget $winget
+        }
+    }
+}
+
+function Install-CaderOptionalTool {
+    param($Tool, [string] $Winget)
+    $code = Invoke-CaderWinget -Winget $Winget -Arguments @('install', '--id', $Tool.WingetId, '--exact', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements')
+    if ($code -ne 0) {
+        Write-Host "Installing $($Tool.Name) failed (exit code $code); install it yourself: winget install --id $($Tool.WingetId) --exact --source winget" -ForegroundColor Yellow
+        return
+    }
+    Update-CaderSessionPath
+    if ($Tool.Extension) {
+        $az = Find-CaderProgram 'az.cmd'
+        $added = if ($az) { Invoke-CaderAzExtension -Az $az } else { -1 }
+        if ($added -ne 0) {
+            Write-Host 'Its azure-devops extension was not added; add it yourself: az extension add --name azure-devops' -ForegroundColor Yellow
+        }
+    }
+    Write-Host "Installed $($Tool.Name). Sign in with: $($Tool.SignIn)"
+}
+
+# The extension az repos needs.
+function Invoke-CaderAzExtension {
+    param([string] $Az)
+    & $Az extension add --name azure-devops --yes | Out-Host
+    $LASTEXITCODE
+}
+
 # Installing: above. Uninstalling, with -Uninstall: below.
 
 # The copies of Cader on this machine, each with its kind, its folder and the folders its process may run from: the
@@ -823,7 +878,7 @@ function Remove-CaderSettings {
         return
     }
     $files = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'claude-version.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log')
-    $folders = @('tabs', 'recent', 'created', 'descriptions')
+    $folders = @('tabs', 'recent', 'created', 'session-descriptions', 'descriptions')
     foreach ($name in $files) {
         $file = Join-Path $Folder $name
         if (Test-Path -LiteralPath $file) {

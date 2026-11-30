@@ -96,5 +96,7 @@ public sealed class KeyHelpParityShould
         new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()),
         new SetupState.NotSetUp(),
         new SetupState.Enabled(),
+        TestSettings.GitHubCli,
+        TestSettings.AzureCli,
         new SetupState.Never());
 }

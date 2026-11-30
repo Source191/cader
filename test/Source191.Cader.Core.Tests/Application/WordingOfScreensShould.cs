@@ -32,6 +32,9 @@ public sealed class WordingOfScreensShould
     [InlineData(DialogName.ProblemReport, "Cader (Report a problem)")]
     [InlineData(DialogName.ClearLog, "Cader (Clear log)")]
     [InlineData(DialogName.AccountLabel, "Cader (Rename account)")]
+    [InlineData(DialogName.Description, "Cader (Describe)")]
+    [InlineData(DialogName.RefreshChange, "Cader (Refresh)")]
+    [InlineData(DialogName.ResetSettings, "Cader (Reset)")]
     [InlineData(DialogName.Quit, "Cader (Quit)")]
     public void NameEachDialogInTheTabTitle(DialogName dialog, string title)
     {
@@ -80,6 +83,14 @@ public sealed class WordingOfScreensShould
     }
 
     [Fact]
+    public void AllocateNothingForAHealthsWord()
+    {
+        WorktreeHealthKind[] kinds = Enum.GetValues<WorktreeHealthKind>();
+
+        Allocations.Of(() => Array.ForEach(kinds, kind => _ = Wording.HealthWord(kind))).ShouldBe(0);
+    }
+
+    [Fact]
     public void GiveNoTwoHealthsTheSameGlyph()
     {
         WorktreeHealthKind[] kinds = Enum.GetValues<WorktreeHealthKind>();
@@ -90,7 +101,7 @@ public sealed class WordingOfScreensShould
     [Fact]
     public void HaveATabTitleForEveryDialog()
     {
-        Enum.GetValues<DialogName>().Length.ShouldBe(18, "a new dialog needs its own NameEachDialogInTheTabTitle case");
+        Enum.GetValues<DialogName>().Length.ShouldBe(21, "a new dialog needs its own NameEachDialogInTheTabTitle case");
     }
 
     [Theory]
@@ -200,7 +211,7 @@ public sealed class WordingOfScreensShould
     [Fact]
     public void CountTheSettingsAndTheSetupLeftToDo()
     {
-        SetupFacts facts = new(TestSettings.ThisCopy, new SetupState.At(@"C:\Users\me\AppData\Local\Cader\config.json"), new SetupState.Folder(TestSettings.DefaultClaudeFolder), new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()), new SetupState.NotSetUp(), new SetupState.Enabled(), new SetupState.Never());
+        SetupFacts facts = new(TestSettings.ThisCopy, new SetupState.At(@"C:\Users\me\AppData\Local\Cader\config.json"), new SetupState.Folder(TestSettings.DefaultClaudeFolder), new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()), new SetupState.NotSetUp(), new SetupState.Enabled(), TestSettings.GitHubCli, TestSettings.AzureCli, new SetupState.Never());
 
         Wording.ConfigCounts(ConfigRows.For(Roots(@"C:\Users\me\source\repos", @"D:\work"), facts, [])).ShouldBe([new TextPart("11 settings", TextTone.Plain), new TextPart("1 to set up", TextTone.Amber)]);
         Wording.ConfigCounts(ConfigRows.For(Roots(@"C:\Users\me\source\repos"), facts with { TerminalProfiles = new SetupState.Enabled() }, [])).ShouldBe([new TextPart("10 settings", TextTone.Plain)]);
@@ -379,7 +390,7 @@ public sealed class WordingOfScreensShould
 
     private static string Text(IReadOnlyList<TextPart> row) => string.Concat(row.Select(part => part.Text));
 
-    private static Settings Roots(params string[] roots) => Settings.Resolve([.. roots.Select(root => FolderPath.From(root))], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, FolderPath.From(@"C:\Users\me"), checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: Settings.SessionsRefreshWhenUnset, worktreesRefresh: Settings.WorktreesRefreshWhenUnset);
+    private static Settings Roots(params string[] roots) => Settings.Resolve([.. roots.Select(root => FolderPath.From(root))], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, FolderPath.From(@"C:\Users\me"), checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
 
     private static WorktreeRow WorktreeIn(WorktreeHealthKind health, int index, int dirty = 0, int unpushed = 0)
     {

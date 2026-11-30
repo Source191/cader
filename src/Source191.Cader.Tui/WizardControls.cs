@@ -11,14 +11,19 @@ namespace Source191.Cader.Tui;
 /// <summary>
 /// The new-session wizard's controls and where they sit, in one column read top to bottom, which Tab visits in order:
 /// the repository filter with the list under it, taking the rows the form leaves, then the form anchored to the bottom
-/// (the name, Where, the base, Before branching, the preview, the prompt, the problem and the hint). A fixed folder has no chooser, so its
-/// form (the directory, the name, the preview and the prompt) starts at the top and closes up. <see cref="LaunchWizardDialog"/>
+/// (the name and the description, Where, the base, Before branching, the preview, the prompt, the problem and the hint). A fixed folder has no chooser, so its
+/// form (the directory, the name and the description, the preview and the prompt) starts at the top and closes up. <see cref="LaunchWizardDialog"/>
 /// binds them to the reducer.
 /// </summary>
 internal sealed class WizardControls
 {
     private const int LeftColumn = 1;
     private const int ColumnWidth = 76;
+
+    /// <summary>The name and the description share a row, so the form keeps its rows; both scroll sideways.</summary>
+    private const int NameWidth = 36;
+    private const int DescriptionColumn = LeftColumn + NameWidth + 2;
+    private const int DescriptionWidth = ColumnWidth - NameWidth - 2;
 
     /// <summary>The rows the one-column form takes under the repository list, counted up from the dialog's bottom.</summary>
     private const int FormRows = 21;
@@ -34,6 +39,7 @@ internal sealed class WizardControls
             [WizardField.RepositoryFilter] = Filter,
             [WizardField.RepositoryList] = Repositories,
             [WizardField.Name] = Name,
+            [WizardField.Description] = Description,
             [WizardField.Mode] = Mode,
             [WizardField.Base] = BaseRef,
             [WizardField.BeforeBranching] = Before,
@@ -49,7 +55,9 @@ internal sealed class WizardControls
 
     public Label Chosen { get; } = Text(LeftColumn, 1, Palette.Cyan, ColumnWidth);
 
-    public TextField Name { get; } = new() { X = LeftColumn, Y = 4, Width = ColumnWidth };
+    public TextField Name { get; } = new() { X = LeftColumn, Y = 4, Width = NameWidth };
+
+    public TextField Description { get; } = new() { X = DescriptionColumn, Y = 4, Width = DescriptionWidth };
 
     public OptionSelector Mode { get; } = OptionSelectors.For<LaunchMode>(LeftColumn, 0, Wording.Describe);
 
@@ -83,6 +91,7 @@ internal sealed class WizardControls
     private View[] OneColumn()
     {
         Name.Y = Pos.AnchorEnd(20);
+        Description.Y = Pos.AnchorEnd(20);
         Mode.Y = Pos.AnchorEnd(18);
         BaseRef.Y = Pos.AnchorEnd(15);
         Before.Y = Pos.AnchorEnd(12);
@@ -97,7 +106,9 @@ internal sealed class WizardControls
             Filter,
             Repositories,
             Caption(LeftColumn, Pos.AnchorEnd(FormRows), "Session name (required)"),
+            Caption(DescriptionColumn, Pos.AnchorEnd(FormRows), Wording.DescriptionCaption),
             Name,
+            Description,
             Caption(LeftColumn, Pos.AnchorEnd(19), "Where (↑↓ to change)"),
             Mode,
             Caption(LeftColumn, Pos.AnchorEnd(16), "Worktree base (↑↓ to change)"),
@@ -118,7 +129,9 @@ internal sealed class WizardControls
         Caption(LeftColumn, 0, Wording.WizardChosenCaption(state)),
         Chosen,
         Caption(LeftColumn, 3, "Session name (required)"),
+        Caption(DescriptionColumn, 3, Wording.DescriptionCaption),
         Name,
+        Description,
         Preview,
         Caption(LeftColumn, 8, PromptCaption),
         Prompt,

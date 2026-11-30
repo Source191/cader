@@ -6,7 +6,7 @@ A pane under the Sessions and Worktrees tables that shows the selected session o
 ## Requirements
 
 ### Requirement: The pane shows the selected session
-On the Sessions tab the pane SHALL show what the selected row does not, titled with its name: what it waits for, when it started and was last prompted, the full folder, the session id, the worktree, the branch, its tab, the folder's changes, its memory and the account it belongs to. A fact that cannot be read SHALL show as unavailable without hiding the rest.
+On the Sessions tab the pane SHALL show what the selected row does not, titled with its name: what it waits for, when it started and was last prompted, the full folder, the session id, the worktree, the branch, its tab, the folder's changes, its memory, its account and its description. A fact that cannot be read SHALL show as unavailable without hiding the rest.
 
 #### Scenario: A session at a permission prompt
 - **WHEN** fix-123 is selected, listed as waiting for a permission prompt, started at 14:02 today in a Cader tab coloured yellow, in the worktree Northwind.Orders-fix-123 on branch fix-123 with three changed files
@@ -14,7 +14,7 @@ On the Sessions tab the pane SHALL show what the selected row does not, titled w
 
 #### Scenario: Facts in two columns of five rows
 - **WHEN** a session is selected
-- **THEN** the pane's left column reads, top to bottom, Waiting, Folder, Worktree, Branch and Changes, and its right column Started, Prompted, Session, Tab and Memory, each fact beside the one in the same row, and Account follows on a sixth row under the left column with nothing beside it
+- **THEN** the pane's left column reads, top to bottom, Waiting, Folder, Worktree, Branch and Changes, and its right column Started, Prompted, Session, Tab and Memory, each fact beside the one in the same row, and Account follows on a sixth row under the left column with nothing beside it, and Description on a seventh
 
 #### Scenario: A session never sent a prompt
 - **WHEN** a session that needs input and has no transcript is selected
@@ -55,6 +55,14 @@ On the Sessions tab the pane SHALL show what the selected row does not, titled w
 #### Scenario: No recorded owner
 - **WHEN** a session whose transcript has no `session-owner` line is selected
 - **THEN** the pane's Account line says Claude Code did not record the account for this session
+
+#### Scenario: A description
+- **WHEN** a session described as Chase the flaky stock import is selected
+- **THEN** the pane's Description line reads Chase the flaky stock import, cut with an ellipsis where the pane is too narrow
+
+#### Scenario: No description
+- **WHEN** a session without a description is selected
+- **THEN** the pane's Description line reads none (i adds one)
 
 ### Requirement: The last prompt is the transition Cader saw
 The pane's Prompted line SHALL show the most recent time, while this Cader ran, that the session left needs input or idle for working, which is when a prompt or an answer reached it. When Cader has not seen such a transition for the session, the line SHALL say so rather than guess, and the transcript SHALL NOT be read for it.
@@ -162,3 +170,18 @@ A tab SHALL read at most one row's detail at a time; a selection that rests on a
 #### Scenario: Passed rows are never read
 - **WHEN** the selection rests on fix-456 and then on fix-789 while fix-123's detail is being read
 - **THEN** fix-456's detail is never read and fix-789's is read next
+
+### Requirement: The pane says why a pull request is not shown
+On the Worktrees tab the pane's PR line SHALL name the reason when a row's pull request could not be looked up, and SHALL read none only when the host listed none for the branch.
+
+#### Scenario: gh is not installed
+- **WHEN** a worktree of a GitHub repository is selected and `gh` was not found
+- **THEN** the PR line reads needs the GitHub CLI (gh)
+
+#### Scenario: Not signed in
+- **WHEN** the lookup answered that the user must sign in to the Azure CLI
+- **THEN** the PR line reads sign in with az login
+
+#### Scenario: No pull request
+- **WHEN** the host lists no pull request for the branch
+- **THEN** the PR line reads none

@@ -9,12 +9,12 @@ namespace Source191.Cader.Adapters.State;
 
 /// <summary>
 /// The only state the console owns, under one folder: tab registrations, recent repositories and worktrees the console
-/// created (one file each, so two console processes writing at once cannot lose each other's records), config, the
+/// created and session descriptions (one file each, so two console processes writing at once cannot lose each other's records), config, the
 /// last update check, the last version run and the Claude Code version last read. A missing, corrupt or unreadable file reads as empty, and so does one that holds null for a value it must have, leaves one out or names a key twice. Every write goes
 /// beside the file and is moved over it. The single-file recent.json of earlier versions is imported once and
 /// removed; the created.json, the descriptions\ folder and sessions.json of earlier versions are no longer read.
 /// </summary>
-public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords
+public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords, ISessionDescriptions
 {
     private const int RecentLimit = 10;
 
@@ -34,6 +34,9 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false), new TextValueJsonConverter<FolderPath>(), new TextValueJsonConverter<BranchName>(), new TabOwnerJsonConverter() },
     };
 
+    /// <summary>config.json leaves out what it holds no value for, rather than naming it null.</summary>
+    private static readonly JsonSerializerOptions ConfigOptions = new(Options) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
     private string TabsFolder => Path.Combine(folder, "tabs");
 
     private string RecentFolder => Path.Combine(folder, "recent");
@@ -44,6 +47,11 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     /// <summary>The settings file, which the Config tab names.</summary>
     public string ConfigFile => Path.Combine(folder, "config.json");
+
+    /// <summary>Not <c>descriptions</c>, which earlier versions wrote and which is neither read nor deleted.</summary>
+    private string SessionDescriptionsFolder => Path.Combine(folder, "session-descriptions");
+
+    private string DescriptionListingsFolder => Path.Combine(SessionDescriptionsFolder, "listed");
 
     private string UpdateCheckPath => Path.Combine(folder, "update-check.json");
 
@@ -90,9 +98,25 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         return Task.CompletedTask;
     }
 
+    public async Task<IReadOnlyList<DescribedSession>> ReadDescriptionsAsync() => [.. (await ReadAllAsync<DescriptionFile>(SessionDescriptionsFolder)).Select(file => file.ToDescribed()).OfType<DescribedSession>()];
+
+    public Task WriteDescriptionAsync(DescribedSession described) => WriteJsonAsync(DescriptionPath(described.Job), DescriptionFile.From(described));
+
+    public async Task<IReadOnlyList<DescriptionListing>> ReadListingsAsync() => [.. (await ReadAllAsync<ListingFile>(DescriptionListingsFolder)).Select(file => file.ToListing()).OfType<DescriptionListing>()];
+
+    public Task RecordListingAsync(DescriptionListing listing) => WriteJsonAsync(ListingPath(listing.Job), ListingFile.From(listing));
+
+    public Task ForgetDescriptionAsync(JobId job)
+    {
+        TryDelete(DescriptionPath(job));
+        TryDelete(ListingPath(job));
+
+        return Task.CompletedTask;
+    }
+
     public async Task<UserConfig> ReadConfigAsync() => await ReadJsonAsync<UserConfig>(ConfigFile) ?? UserConfig.Missing;
 
-    public Task WriteConfigAsync(UserConfig config) => WriteJsonAsync(ConfigFile, config);
+    public Task WriteConfigAsync(UserConfig config) => WriteJsonAsync(ConfigFile, config, ConfigOptions);
 
     public async Task<UpdateCheckRecord> ReadUpdateCheckAsync()
     {
@@ -174,6 +198,10 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         TryDelete(LegacyRecentFile);
     }
 
+    private string ListingPath(JobId job) => Path.Combine(DescriptionListingsFolder, $"{job.Value.ToLowerInvariant()}.json");
+
+    private string DescriptionPath(JobId job) => Path.Combine(SessionDescriptionsFolder, $"{job.Value.ToLowerInvariant()}.json");
+
     private string CreatedFile(FolderPath path) => Path.Combine(CreatedFolder, $"{FileKey(path.Value.ToUpperInvariant())}.json");
 
     private async Task TrimRecentAsync()
@@ -238,7 +266,9 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     /// and no reader sees a half-written one. Readers open with delete sharing, which is what lets the move replace a
     /// file another console process has open. The temporary name is unique because a tab file has two writers.
     /// </summary>
-    private static async Task WriteJsonAsync<T>(string file, T value)
+    private static Task WriteJsonAsync<T>(string file, T value) => WriteJsonAsync(file, value, Options);
+
+    private static async Task WriteJsonAsync<T>(string file, T value, JsonSerializerOptions options)
     {
         if (Path.GetDirectoryName(file) is string folder)
         {
@@ -250,7 +280,7 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         {
             await using (FileStream stream = new(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                await JsonSerializer.SerializeAsync(stream, value, Options);
+                await JsonSerializer.SerializeAsync(stream, value, options);
             }
 
             ReplaceOrMove(temporary, file);
@@ -302,6 +332,25 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     /// <summary>claude-version.json, <c>{"length": 241172480, "lastWrite": ..., "version": "2.1.330"}</c>: the Claude Code version last read and its executable's stamp, never its path.</summary>
     private sealed record ClaudeVersionFile(long Length, DateTimeOffset LastWrite, string Version);
+
+    /// <summary>session-descriptions\&lt;job id&gt;.json, <c>{"job": "81cdb0f9", "text": ..., "lastListed": ...}</c>: what a person said the session is for.</summary>
+    private sealed record DescriptionFile(string Job, string Text, DateTimeOffset LastListed)
+    {
+        public static DescriptionFile From(DescribedSession described) => new(described.Job.Value, described.Description.Value, described.LastListed);
+
+        public DescribedSession? ToDescribed() =>
+            JobId.TryParse(Job, out JobId? job) && SessionDescription.TryParse(Text, out SessionDescription? description)
+                ? new DescribedSession(job, description, LastListed)
+                : null;
+    }
+
+    /// <summary>session-descriptions\listed\&lt;job id&gt;.json, <c>{"job": "81cdb0f9", "lastListed": ..., "missed": false}</c>: when a described session was last listed.</summary>
+    private sealed record ListingFile(string Job, DateTimeOffset LastListed, bool Missed)
+    {
+        public static ListingFile From(DescriptionListing listing) => new(listing.Job.Value, listing.LastListed, listing.Missed);
+
+        public DescriptionListing? ToListing() => JobId.TryParse(Job, out JobId? job) ? new DescriptionListing(job, LastListed, Missed) : null;
+    }
 
     /// <summary>accounts.json, <c>{"accounts": [{"organisationId": ..., "email": ..., "organisationName": ..., "label": "work"}]}</c>: the Claude accounts Cader has seen logged in.</summary>
     private sealed record AccountsFile(IReadOnlyList<AccountEntry> Accounts);

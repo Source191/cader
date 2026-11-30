@@ -9,4 +9,8 @@ public sealed record LaunchRequest(
     LaunchMode Mode,
     WorktreeBase Base,
     string OpeningPromptText,
-    BeforeBranching BeforeBranching);
+    BeforeBranching BeforeBranching)
+{
+    /// <summary>The description as typed, blank for none; cader here asks for none.</summary>
+    public string DescriptionText { get; init; } = string.Empty;
+}

@@ -9,8 +9,6 @@ paths:
   - "**/UserConfig*.cs"
   - "**/EditorSetting*.cs"
   - "**/TabFile*.cs"
-  - "**/UpdateCheckFile*.cs"
-  - "**/LastRunFile*.cs"
   - "**/SettingsFile*.cs"
   - "**/IGit.cs"
   - "**/IClaudeCli.cs"
@@ -25,7 +23,7 @@ The shapes the solution's own types take. The one-line rules every file follows 
 - **Values that look like strings are types:** folders are `FolderPath` (the only place two paths are compared); ids are `SessionId`, `JobId` and `BranchName`; a session's listed name is a `ListedName`, `Named(SessionName)` or `Unnamed`, decided once in `ClaudeAgentsListing`; its worktree part is a `WorktreeSlug`; a tab's owner is a `TabOwner`.
 - **Ports take the Domain value** where one exists (`SessionId`, `JobId`, `FolderPath`, `BranchName`, `SessionName`, `ListedName`, `OpeningPrompt`) and the adapter reads `.Value`. `PortParametersShould` fails for a string parameter named for one of them; `IGit` is kept and migrates in its own change.
 - **An unnamed session** shows blank through `Wording.Name`.
-- **Three doors, one spelling each:** each text value implements `ITextValue<T>`. The static `From` builds it or throws, for text the code already trusts (the constructor is private); `TryParse(string?, out T)` answers false, for text from outside; `Validate` returns the reason as a value, for text a person typed (`SessionName`, `ReportTitle`).
+- **Three doors, one spelling each:** each text value implements `ITextValue<T>`. The static `From` builds it or throws, for text the code already trusts (the private constructor stays explicit, never primary); `TryParse(string?, out T)` answers false, for text from outside; `Validate` returns the reason as a value, for text a person typed (`SessionName`, `ReportTitle`).
 - **No other door:** no static member answers a null instance and there is no `Parse` or `Of`; `TextValuesShould` enforces both, and `Parsed<T>()` keeps the texts of a sequence that parse.
 - **Try methods:** a Try method's `out` parameter is a non-nullable reference type `T` marked `[MaybeNullWhen(false)]`, never `[NotNullWhen(true)] out T?`, as `ITextValue` and the base class library's `IParsable` declare it; callers declare `out T? x`. `NullFreeModelsShould` keeps it in Core, review in `Infrastructure` and `Tui`.
 
@@ -38,6 +36,7 @@ The shapes the solution's own types take. The one-line rules every file follows 
 
 - **Null never means anything** in the solution's own models and results: absence is a named case or a null object (`WizardEffect.None`, `StatusMessage.Blank`). Null is met only on the line that receives it from outside (JSON, Terminal.Gui, System.CommandLine, the base class library, the nullable ports). `!` is never used (`SourceConventionsShould.UseNoNullForgivingOperator`).
 - **State files:** `JsonFileStore` refuses a file that holds `null` or leaves out a value its record has no default for, or names a key twice (`RespectNullableAnnotations`, `RespectRequiredConstructorParameters`, `AllowDuplicateProperties = false`), and reads it as corrupt, so a state record's nullable member takes an explicit `= null`.
+- **A session's description** is kept under its `JobId` (`ISessionDescriptions`, `session-descriptions\`), which a launch has at once and rename, resume and adopt keep; absence is `OptionalDescription.None`. When it was last listed is kept apart (`DescriptionListing`), so noting it never undoes an edit. Never in a log, an outcome or a child's arguments.
 - **Those records** (`UserConfig`, `EditorSetting`, `TabFile`, `UpdateCheckFile`, `LastRunFile`) are the one exception to "no parameter has a default value": the `= null` marks an optional JSON member.
 - **`NullFreeModelsShould`** fails for a nullable public member in `Domain`, `Ports` or `Application` unless it is a house shape (`TryParse`, a Try method's `[MaybeNullWhen(false)]` `out`, `Equals`, `CompareTo`, the equality operators, compiler-generated record members) or on its `Kept` list with a one-line reason; `KeepNoStaleEntry` fails for an entry no longer nullable. A new nullable is argued for there, in review.
 

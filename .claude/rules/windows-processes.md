@@ -12,7 +12,7 @@ paths:
   - "**/HandleCounts*.cs"
   - "**/ProcessApisShould.cs"
   - "**/StartAndForgetShould.cs"
-  - "**/ParentStandIn/**"
+  - "test/Source191.Cader.ParentStandIn/**"
 ---
 
 # Windows process facts

@@ -15,14 +15,14 @@ public sealed class WordingOfKeyBarShould
     private static readonly SessionRow EmptyTerminal = Terminal("sess-3", "repos-93", hasTranscript: false);
     private static readonly SessionRow BusyTerminal = Terminal("sess-4", "repos-94", hasTranscript: true);
 
-    private static readonly string[] SecondSessionsRow = ["w Waiting", "c Copy path", "f Open folder", "s Open solution", "p Open PR", "/ Filter", "? Help", "! Report", "q Quit"];
+    private static readonly string[] SecondSessionsRow = ["w Waiting", "c Copy path", "f Open folder", "s Open solution", "p Open PR", "F5 Refresh", "/ Filter", "? Help", "! Report", "q Quit"];
 
     [Fact]
     public void NameTheKeysForARunningBackgroundSession()
     {
         KeyBar bar = Wording.SessionsBar(Selecting([Running], Running), updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "m Memory", "n New session"]);
+        Texts(bar.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "i Describe", "m Memory", "n New session"]);
         Texts(bar.Second).ShouldBe(SecondSessionsRow);
     }
 
@@ -31,7 +31,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.SessionsBar(Selecting([Running, EmptyTerminal], EmptyTerminal), updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["b Adopt", "d Close tab", "m Memory", "C Close empty", "n New session"]);
+        Texts(bar.First).ShouldBe(["b Adopt", "d Close tab", "i Describe", "m Memory", "C Close empty", "n New session"]);
         bar.First[1].Tip.ShouldBe("Close this terminal session's tab; it was never sent a message, so nothing is lost.");
         bar.First[0].Tip.ShouldBe(Wording.SessionsKeys.Single(key => key.Key == "b").Tip, "a key without a bar word keeps its own tip");
     }
@@ -41,7 +41,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.SessionsBar(Selecting([BusyTerminal], BusyTerminal), updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["b Adopt", "m Memory", "n New session"]);
+        Texts(bar.First).ShouldBe(["b Adopt", "i Describe", "m Memory", "n New session"]);
     }
 
     [Fact]
@@ -50,8 +50,8 @@ public sealed class WordingOfKeyBarShould
         KeyBar onRunning = Wording.SessionsBar(Selecting([Running, Stopped], Running), updateKnown: false);
         KeyBar onStopped = Wording.SessionsBar(Selecting([Running, Stopped], Stopped), updateKnown: false);
 
-        Texts(onRunning.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "m Memory", "R Resume", "n New session"]);
-        Texts(onStopped.First).ShouldBe(["Enter Open", "d Delete", "r Rename", "R Resume", "n New session"]);
+        Texts(onRunning.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "i Describe", "m Memory", "R Resume", "n New session"]);
+        Texts(onStopped.First).ShouldBe(["Enter Open", "d Delete", "r Rename", "i Describe", "R Resume", "n New session"]);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class WordingOfKeyBarShould
         KeyBar onRunning = Wording.SessionsBar(Selecting([runningGone], runningGone), updateKnown: false);
 
         Texts(onStopped.First).ShouldBe(["d Delete", "R Resume", "n New session"]);
-        Texts(onRunning.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "m Memory", "n New session"]);
+        Texts(onRunning.First).ShouldBe(["Enter Open", "x Stop", "d Delete", "r Rename", "i Describe", "m Memory", "n New session"]);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class WordingOfKeyBarShould
         KeyBar bar = Wording.WorktreesBar(updateKnown: false);
 
         Texts(bar.First).ShouldBe(["d Remove", "D Force remove", "P Prune", "n New session", "o Open shell", "Enter Open session"]);
-        Texts(bar.Second).ShouldBe(["c Copy path", "f Open folder", "s Open solution", "p Open PR", "/ Filter", "? Help", "! Report", "q Quit"]);
+        Texts(bar.Second).ShouldBe(["c Copy path", "f Open folder", "s Open solution", "p Open PR", "F5 Refresh", "/ Filter", "? Help", "! Report", "q Quit"]);
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.ConfigBar(updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["Enter Edit"]);
-        Texts(bar.Second).ShouldBe(["c Copy", "f Open folder", "d Clear log", "/ Filter", "? Help", "! Report", "q Quit"]);
+        Texts(bar.First).ShouldBe(["Enter Edit", "r Reset", "R Reset all"]);
+        Texts(bar.Second).ShouldBe(["c Copy", "f Open folder", "d Clear log", "F5 Refresh", "/ Filter", "? Help", "! Report", "q Quit"]);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.ConfigBar(updateKnown: true);
 
-        Texts(bar.First).ShouldBe(["Enter Edit", "U Update"]);
+        Texts(bar.First).ShouldBe(["Enter Edit", "r Reset", "R Reset all", "U Update"]);
     }
 
     [Fact]
@@ -130,6 +130,14 @@ public sealed class WordingOfKeyBarShould
         bars.AddRange(everyKind.Select(selected => Wording.SessionsBar(Selecting(everyKind, selected), updateKnown: true)));
 
         bars.SelectMany(bar => bar.First.Concat(bar.Second)).ShouldAllBe(item => item.Word.Length > 0, "a key without a hint would be placed by its help line instead");
+    }
+
+    [Fact]
+    public void DropRefreshBeforeHelpAndQuitOnANarrowTerminal()
+    {
+        KeyBar bar = Wording.SessionsBar(Selecting([Running], Running), updateKnown: false).FittedTo(80);
+
+        Texts(bar.Second).ShouldBe(["w Waiting", "c Copy path", "f Open folder", "s Open solution", "? Help", "q Quit"]);
     }
 
     [Fact]

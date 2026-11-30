@@ -43,6 +43,9 @@ public closed record SettingsInput
     /// <summary>F5 or the Save button.</summary>
     public sealed record Save : SettingsInput;
 
+    /// <summary>Save, once the question about a changed refresh interval was answered with a yes.</summary>
+    public sealed record Confirmed(Settings Settings) : SettingsInput;
+
     /// <summary>Esc or the Cancel button.</summary>
     public sealed record Cancel : SettingsInput;
 }

@@ -1,6 +1,7 @@
 using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Effects;
 using Source191.Cader.Application.Launch;
+using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 
 namespace Source191.Cader.Application;
@@ -17,6 +18,7 @@ public static partial class Wording
             StopSessionOutcome.NotStopped refused => $"Could not stop {Name(refused.Name)}: {refused.Failure}",
             AdoptSessionOutcome adopt => Describe(adopt),
             RenameSessionOutcome rename => Describe(rename),
+            DescribeSessionOutcome describe => Describe(describe),
             CloseEmptyTerminalsOutcome close => Describe(close),
             ResumeSessionsOutcome resume => Describe(resume),
             DeleteSessionOutcome deletion => Describe(deletion),
@@ -35,6 +37,8 @@ public static partial class Wording
             OpenTabOutcome tab => Describe(tab),
             StartSessionOutcome start => Describe(start),
             SaveSettingsOutcome => "Settings saved.",
+            ResetSettingsOutcome { Target: ResetTarget.Everything } => "Every setting is back to its default.",
+            ResetSettingsOutcome reset => $"{SettingName(reset.Target)} is back to its default.",
             RenameAccountOutcome.Renamed renamed => $"Account {renamed.OldLabel.Value} is now {renamed.NewLabel.Value}.",
             RenameAccountOutcome.Unchanged unchanged => $"Account {unchanged.Label.Value} keeps its label.",
             ToggleUpdateCheckOutcome toggled => toggled.On ? "The update check is on: GitHub is asked at most once a day." : "The update check is off.",
@@ -59,6 +63,7 @@ public static partial class Wording
             StopSessionOutcome => StatusTone.Success,
             AdoptSessionOutcome adopt => ToneOf(adopt),
             RenameSessionOutcome rename => ToneOf(rename),
+            DescribeSessionOutcome => StatusTone.Success,
             CloseEmptyTerminalsOutcome close => ToneOf(close),
             ResumeSessionsOutcome resume => resume.Resumed == resume.Chosen && resume.Notes.Count == 0 ? StatusTone.Success : StatusTone.Notice,
             DeleteSessionOutcome deletion => ToneOf(deletion),
@@ -76,7 +81,7 @@ public static partial class Wording
             OpenInEditorOutcome editor => ToneOf(editor),
             OpenTabOutcome tab => ToneOf(tab),
             StartSessionOutcome start => ToneOf(start),
-            SaveSettingsOutcome => StatusTone.Success,
+            SaveSettingsOutcome or ResetSettingsOutcome => StatusTone.Success,
             RenameAccountOutcome.Renamed => StatusTone.Success,
             RenameAccountOutcome.Unchanged => StatusTone.Hint,
             ToggleUpdateCheckOutcome => StatusTone.Success,

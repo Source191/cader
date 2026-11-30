@@ -15,6 +15,7 @@ public static class SessionsView
             MessageDismissed dismissed when ReferenceEquals(state.Message, dismissed.Message) => Unchanged(state with { Message = StatusMessage.None }),
             MessageDismissed => Unchanged(state),
             RenameConfirmed confirmed => RenameWith(state, confirmed),
+            DescriptionConfirmed confirmed => DescribeWith(state, confirmed),
             RenameCancelled => Unchanged(state with { Message = new StatusMessage.RenameCancelled() }),
             UpdateTabOpened => Effect(state, new Quit()),
             KeyPressed pressed when RefreshKeys.TryFor(pressed.Key, out ViewEffect? refresh) => Effect(state, refresh),
@@ -35,6 +36,7 @@ public static class SessionsView
             { Name: KeyName.Enter } => RowAction(state, Opening),
             { Name: KeyName.Character, Character: '/' } => Unchanged(state with { List = state.List.StartFilter(), Message = StatusMessage.None }),
             { Name: KeyName.Character, Character: 'r' } => RowAction(state, Rename),
+            { Name: KeyName.Character, Character: 'i' } => RowAction(state, Describe),
             { Name: KeyName.Character, Character: 'x' } => RowAction(state, row => OnJob(row, job => new StopSession(job))),
             { Name: KeyName.Character, Character: 'd' } => RowAction(state, Delete),
             { Name: KeyName.Character, Character: 'C' } => CloseEmpty(state),
@@ -178,6 +180,24 @@ public static class SessionsView
             _ => new RowDecision.Act(new AskForNewName(session)),
         };
     }
+    /// <summary>A description is kept under the session's job id, which every id of the CLI's shape gives; it restarts nothing, so any session can have one.</summary>
+    private static RowDecision Describe(SessionRow row) => JobId.TryParse(row.Session.SessionId, out JobId? job)
+        ? new RowDecision.Act(new AskForDescription(job, row.Session.Name, row.Description))
+        : new RowDecision.Explain(new StatusMessage.CannotBeDescribed(row.Session.Name));
+
+    /// <summary>A blank box takes the description away.</summary>
+    private static ViewUpdate<SessionsViewState> DescribeWith(SessionsViewState state, DescriptionConfirmed confirmed)
+    {
+        return SessionDescription.Validate(confirmed.Text) switch
+        {
+            SessionDescriptionValidation.Valid valid => Described(state, new DescribeSession(confirmed.Job, confirmed.Name, new OptionalDescription.Given(valid.Description))),
+            SessionDescriptionValidation.Refused { Problem: SessionDescriptionProblem.Blank } => Described(state, new DescribeSession(confirmed.Job, confirmed.Name, new OptionalDescription.None())),
+            SessionDescriptionValidation.Refused refused => Unchanged(state with { Message = new StatusMessage.InvalidDescription(refused.Problem) }),
+        };
+    }
+
+    private static ViewUpdate<SessionsViewState> Described(SessionsViewState state, DescribeSession describe) => Effect(state with { Message = new StatusMessage.Working(describe) }, describe);
+
     private static ViewUpdate<SessionsViewState> RenameWith(SessionsViewState state, RenameConfirmed confirmed)
     {
         return SessionName.Validate(confirmed.Name) switch

@@ -42,7 +42,7 @@ public sealed class StartSessionHandlerShould
         {
             GitCli git = new(processes, "git", TimeProvider.System);
             FakeTimeProvider clock = new(Fixtures.Noon);
-            LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, new WorktreeIncludeCopier(git), clock, progress, new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
+            LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, progress, new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
             OpenTabHandler tabs = new(store, registry, terminal, clock, new TabScripts(Claude, OwnExecutable));
 
             return new StartSessionHandler(service, tabs, terminal, new TabScripts(Claude, OwnExecutable), progress, hold);

@@ -34,7 +34,7 @@ public sealed class SettingsFileShould
 
         settings.CheckForUpdates.ShouldBeFalse();
         SettingsFile.ToConfig(settings).CheckForUpdates.ShouldBe(false);
-        SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).CheckForUpdates.ShouldBe(true);
+        SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).CheckForUpdates.ShouldBeNull();
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class SettingsFileShould
 
         settings.DiagnosticLog.ShouldBeTrue();
         SettingsFile.ToConfig(settings).DiagnosticLog.ShouldBe(true);
-        SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).DiagnosticLog.ShouldBe(false);
+        SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).DiagnosticLog.ShouldBeNull();
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class SettingsFileShould
 
         settings.BeforeBranching.ShouldBe(BeforeBranching.Pull);
         SettingsFile.ToConfig(settings).BeforeBranching.ShouldBe(BeforeBranching.Pull);
-        SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).BeforeBranching.ShouldBe(BeforeBranching.Fetch);
+        SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).BeforeBranching.ShouldBeNull();
     }
 
     [Theory]
@@ -118,7 +118,7 @@ public sealed class SettingsFileShould
 
         settings.DefaultPlace.ShouldBe(LaunchMode.CurrentBranch);
         SettingsFile.ToConfig(settings).DefaultPlace.ShouldBe(LaunchMode.CurrentBranch);
-        SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).DefaultPlace.ShouldBe(LaunchMode.NewWorktree);
+        SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).DefaultPlace.ShouldBeNull();
     }
 
     [Fact]
@@ -181,11 +181,11 @@ public sealed class SettingsFileShould
     [Fact]
     public void RoundTripThroughTheFileRecord()
     {
-        Settings settings = Settings.Resolve([FolderPath.From(@"C:\repos"), FolderPath.From(@"D:\work")], new WorktreeRootChoice.At(FolderPath.From(@"E:\trees")), EditorChoice.Custom(@"C:\Tools\subl.exe", ["-n", "{folder}"]), WorktreeBase.Head, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: LaunchMode.CurrentBranch, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: BeforeBranching.None, sessionsRefresh: Settings.SessionsRefreshWhenUnset, worktreesRefresh: Settings.WorktreesRefreshWhenUnset);
+        Settings settings = Settings.Resolve([FolderPath.From(@"C:\repos"), FolderPath.From(@"D:\work")], new WorktreeRootChoice.At(FolderPath.From(@"E:\trees")), EditorChoice.Custom(@"C:\Tools\subl.exe", ["-n", "{folder}"]), WorktreeBase.Head, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: LaunchMode.CurrentBranch, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: BeforeBranching.None, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
 
         UserConfig config = SettingsFile.ToConfig(settings);
 
-        config.ShouldBe(new UserConfig([@"C:\repos", @"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Custom", @"C:\Tools\subl.exe", ["-n", "{folder}"]), CheckForUpdates: true, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: false, BeforeBranching: BeforeBranching.None, SessionsRefreshSeconds: 30, WorktreesRefreshSeconds: 15));
+        config.ShouldBe(new UserConfig([@"C:\repos", @"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Custom", @"C:\Tools\subl.exe", ["-n", "{folder}"]), DefaultPlace: LaunchMode.CurrentBranch, BeforeBranching: BeforeBranching.None));
         config.ShouldNotBe(config with { BeforeBranching = BeforeBranching.Pull });
         SettingsFile.From(config, Home).ShouldBe(settings);
     }
@@ -220,21 +220,35 @@ public sealed class SettingsFileShould
     [Fact]
     public void ReadAndWriteTheIntervals()
     {
-        Settings settings = SettingsFile.From(new UserConfig([@"D:\work"], SessionsRefreshSeconds: 30, WorktreesRefreshSeconds: 0), Home);
+        Settings settings = SettingsFile.From(new UserConfig([@"D:\work"], SessionsRefreshSeconds: 45, WorktreesRefreshSeconds: 0), Home);
 
-        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(30));
+        settings.SessionsRefresh.ShouldBe(RefreshInterval.From(45));
         settings.WorktreesRefresh.ShouldBe(RefreshInterval.Off);
-        SettingsFile.ToConfig(settings).SessionsRefreshSeconds.ShouldBe(30);
+        SettingsFile.ToConfig(settings).SessionsRefreshSeconds.ShouldBe(45);
         SettingsFile.ToConfig(settings).WorktreesRefreshSeconds.ShouldBe(0);
     }
 
     [Fact]
-    public void AlwaysWriteBothIntervals()
+    public void LeaveOutEverySettingWithAConstantDefaultWhileItHasIt()
     {
         UserConfig config = SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home));
 
-        config.SessionsRefreshSeconds.ShouldBe(30);
-        config.WorktreesRefreshSeconds.ShouldBe(15);
+        config.ShouldBe(new UserConfig([Home.Combine(@"source\repos").Value], WorktreeRoot: Home.Combine(@"source\worktrees").Value, Editor: new EditorSetting("VsCode", Executable: null, Arguments: null)));
+    }
+
+    [Fact]
+    public void WriteEverySettingThatIsNotItsDefault()
+    {
+        UserConfig chosen = new([@"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Rider", Executable: null, Arguments: null), CheckForUpdates: false, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: true, BeforeBranching: BeforeBranching.Pull, SessionsRefreshSeconds: 5, WorktreesRefreshSeconds: 0);
+
+        SettingsFile.ToConfig(SettingsFile.From(chosen, Home)).ShouldBe(chosen);
+    }
+
+    [Fact]
+    public void TellIntervalsApart()
+    {
+        UserConfig config = SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home));
+
         config.ShouldNotBe(config with { SessionsRefreshSeconds = 6 });
         config.ShouldNotBe(config with { WorktreesRefreshSeconds = 16 });
     }

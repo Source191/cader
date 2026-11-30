@@ -28,7 +28,7 @@ How winget installs and upgrades Cader, and what that means for the program. The
 ## Upgrading and removing
 
 - **Upgrading while Cader runs fails** with `0x8A150052` ("remove: Access is denied" on the executable) after deleting the package's other files, so the running Cader loses `CHANGELOG.md`, `logo.ico` and the native library until an upgrade with nothing running succeeds.
-- So `U` waits for Cader to exit before upgrading (`windows.md`, the update facts) and the README says to upgrade with no Cader open. `winget upgrade` keeps the same package folder and link.
+- So `U` waits for Cader to exit before upgrading (`updating.md`) and the README says to upgrade with no Cader open. `winget upgrade` keeps the same package folder and link.
 - **A local-manifest install** is listed as `ARP\User\X64\<id>__DefaultSource`, so `winget uninstall --id Source191.Cader --exact` finds nothing (`0x8A150014`) and the ARP id must be given. Uninstalling removes the link and the package folder and leaves `%LOCALAPPDATA%\Cader`.
 - **A dotnet tool shim** in `~\.dotnet\tools` comes before the Links folder on the PATH and shadows the winget `cader` until it is uninstalled. Not checked: winget's PATH fallback without Developer Mode.
 
@@ -40,7 +40,7 @@ How winget installs and upgrades Cader, and what that means for the program. The
 
 ## The install script's prerequisites (29 November 2026, winget 1.29.380, x64)
 
-- `install.ps1` installs a missing one with `winget install --id <id> --exact --source winget` by winget's full path: `Microsoft.WindowsTerminal` 1.25.3131.0 (MSIX), `Microsoft.PowerShell` 7.7.0.0 (its MSIX bundle for every scope) and `Git.Git` 2.56.1 (Inno Setup, offered for `--scope user`), the last two with `--scope user` (`installing.md`).
+- `install.ps1` installs a missing one with `winget install --id <id> --exact --source winget` by winget's full path: `Microsoft.WindowsTerminal` 1.25.3131.0 (MSIX), `Microsoft.PowerShell` 7.7.0.0 (its MSIX bundle for every scope) and `Git.Git` 2.56.1 (Inno Setup, offered for `--scope user`), the last two with `--scope user` (`installing.md`). The optional tools, `GitHub.cli` 2.106.0 and `Microsoft.AzureCLI` 2.93.0, are WiX MSIs for the machine, so each asks for an administrator (`winget show`, 30 November 2026).
 
 ## wingetcreate
 

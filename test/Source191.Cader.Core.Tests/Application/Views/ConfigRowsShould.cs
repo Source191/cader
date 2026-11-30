@@ -19,6 +19,8 @@ public sealed class ConfigRowsShould
         new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()),
         new SetupState.At(Fragment),
         new SetupState.Enabled(),
+        TestSettings.GitHubCli,
+        TestSettings.AzureCli,
         new SetupState.Checked(new DateTimeOffset(2026, 10, 30, 9, 12, 0, TimeSpan.Zero), new NewestRelease.Found(ReleaseVersions.Version("0.18.0"))));
 
     [Fact]
@@ -52,7 +54,7 @@ public sealed class ConfigRowsShould
     [Fact]
     public void ListTheClaudeFolderAfterTheSettingsFile()
     {
-        ConfigRows.For(TestSettings.For(Repos), AllSetUp, []).OfType<ConfigRow.Setup>().Select(row => row.Item).ShouldBe([SetupItem.ThisCopy, SetupItem.SettingsFile, SetupItem.ClaudeFolder, SetupItem.DiagnosticLogFile, SetupItem.TerminalProfiles, SetupItem.ClaudeBell, SetupItem.LastUpdateCheck]);
+        ConfigRows.For(TestSettings.For(Repos), AllSetUp, []).OfType<ConfigRow.Setup>().Select(row => row.Item).ShouldBe([SetupItem.ThisCopy, SetupItem.SettingsFile, SetupItem.ClaudeFolder, SetupItem.DiagnosticLogFile, SetupItem.TerminalProfiles, SetupItem.ClaudeBell, SetupItem.GitHubCli, SetupItem.AzureCli, SetupItem.LastUpdateCheck]);
     }
 
     [Fact]
@@ -82,7 +84,7 @@ public sealed class ConfigRowsShould
 
         ConfigRow.Setup[] setup = [.. ConfigRows.For(settings, facts, []).OfType<ConfigRow.Setup>()];
 
-        setup.Select(row => row.Item).ShouldBe([SetupItem.ThisCopy, SetupItem.SettingsFile, SetupItem.ClaudeFolder, SetupItem.DiagnosticLogFile, SetupItem.OlderDiagnosticLogFile, SetupItem.TerminalProfiles, SetupItem.ClaudeBell, SetupItem.LastUpdateCheck]);
+        setup.Select(row => row.Item).ShouldBe([SetupItem.ThisCopy, SetupItem.SettingsFile, SetupItem.ClaudeFolder, SetupItem.DiagnosticLogFile, SetupItem.OlderDiagnosticLogFile, SetupItem.TerminalProfiles, SetupItem.ClaudeBell, SetupItem.GitHubCli, SetupItem.AzureCli, SetupItem.LastUpdateCheck]);
         ConfigRow.Setup older = setup.Single(row => row.Item == SetupItem.OlderDiagnosticLogFile);
         older.State.ShouldBe(new SetupState.OlderLog(files));
         older.Key.ShouldBe("setup:OlderDiagnosticLogFile");
@@ -124,7 +126,7 @@ public sealed class ConfigRowsShould
     public void CarryACustomEditor()
     {
         EditorChoice subl = EditorChoice.Custom(@"C:\Tools\subl.exe", ["-n", "{folder}"]);
-        Settings settings = Settings.Resolve([FolderPath.From(Repos)], new WorktreeRootChoice.BesideFirstRoot(), subl, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: Settings.SessionsRefreshWhenUnset, worktreesRefresh: Settings.WorktreesRefreshWhenUnset);
+        Settings settings = Settings.Resolve([FolderPath.From(Repos)], new WorktreeRootChoice.BesideFirstRoot(), subl, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
 
         ConfigRows.For(settings, AllSetUp, []).OfType<ConfigRow.OpenFolderWith>().Single().Editor.ShouldBe(subl);
     }
@@ -152,6 +154,8 @@ public sealed class ConfigRowsShould
             new ConfigRow.Setup(SetupItem.DiagnosticLogFile, new SetupState.LogOff(new FakeDiagnosticLogFiles().WithCurrent(300).Read())),
             new ConfigRow.Setup(SetupItem.TerminalProfiles, new SetupState.At(Fragment)),
             new ConfigRow.Setup(SetupItem.ClaudeBell, new SetupState.Enabled()),
+            new ConfigRow.Setup(SetupItem.GitHubCli, TestSettings.GitHubCli),
+            new ConfigRow.Setup(SetupItem.AzureCli, TestSettings.AzureCli),
             new ConfigRow.Setup(SetupItem.LastUpdateCheck, AllSetUp.LastUpdateCheck),
         ]);
     }
@@ -194,7 +198,7 @@ public sealed class ConfigRowsShould
         IReadOnlyList<ConfigRow> rows = ConfigRows.For(TestSettings.For(Repos), AllSetUp, [Personal, Work]);
 
         Wording.ConfigCounts(rows).ShouldBe([new TextPart("10 settings", TextTone.Plain)]);
-        ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(rows)).State.List.Rows.Count(row => row is not ConfigRow.Heading).ShouldBe(19);
+        ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(rows)).State.List.Rows.Count(row => row is not ConfigRow.Heading).ShouldBe(21);
     }
 
     [Fact]

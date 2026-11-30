@@ -33,8 +33,9 @@ public sealed class WordingOfDetailShould
             ["Branch fix-123", "Tab open, yellow"],
             ["Changes 3 changed files · 0 unpushed commits · last commit 2h00m ago", "Memory 903 MB (m for the breakdown)"],
             ["Account not recorded by Claude Code for this session"],
+            ["Description none (i adds one)"],
         ]);
-        content.Facts.SelectMany(line => line).Select(line => line.Span).ShouldBe([2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 3]);
+        content.Facts.SelectMany(line => line).Select(line => line.Span).ShouldBe([2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 3, 3]);
         content.Facts[0][0].Tone.ShouldBe(TextTone.Amber);
         content.Below.ShouldBeEmpty();
     }
@@ -84,6 +85,35 @@ public sealed class WordingOfDetailShould
 
         Rows(Wording.Detail(detail, Now, TimeZoneInfo.Utc))[1][1].ShouldBe($"PR {Wording.PullRequestCell(found)} (p opens it)");
         Wording.PullRequestCell(found).ShouldStartWith("#123");
+    }
+
+    [Theory]
+    [InlineData(PullRequestGap.NoBranch, null, "no branch")]
+    [InlineData(PullRequestGap.NoRemote, null, "no origin remote")]
+    [InlineData(PullRequestGap.UnknownHost, null, "not on GitHub or Azure DevOps")]
+    [InlineData(PullRequestGap.CliMissing, PullRequestHost.GitHub, "needs the GitHub CLI (gh)")]
+    [InlineData(PullRequestGap.CliMissing, PullRequestHost.AzureDevOps, "needs the Azure CLI (az) with the azure-devops extension")]
+    [InlineData(PullRequestGap.CliMissing, null, "needs the GitHub CLI (gh) or the Azure CLI (az)")]
+    [InlineData(PullRequestGap.NotSignedIn, PullRequestHost.GitHub, "sign in with gh auth login")]
+    [InlineData(PullRequestGap.NotSignedIn, PullRequestHost.AzureDevOps, "sign in with az login")]
+    [InlineData(PullRequestGap.Looking, null, "being looked up")]
+    [InlineData(PullRequestGap.Failed, PullRequestHost.GitHub, "could not be looked up")]
+    [InlineData(PullRequestGap.NoPullRequest, PullRequestHost.GitHub, "none")]
+    [InlineData(PullRequestGap.BranchNotGivenToAz, PullRequestHost.AzureDevOps, "branch name not given to az")]
+    public void SayWhyNoPullRequestIsShown(PullRequestGap gap, PullRequestHost? host, string line)
+    {
+        LookupHost asked = host is PullRequestHost known ? new LookupHost.Known(known) : new LookupHost.NotRead();
+        WorktreeRow row = WorktreeRowOf(unpushed: 0, dirty: 0) with { PullRequest = new PullRequestLookup.Missing(gap, asked) };
+
+        Wording.Detail(NothingRead(row), Now, TimeZoneInfo.Utc).Facts[1][1].Text.ShouldBe(line);
+    }
+
+    [Fact]
+    public void SayWhyABranchRowShowsNoPullRequest()
+    {
+        WorktreeRow row = NoFolderRowOf(WorktreeHealth.CheckedOutNowhere, "fix-123") with { PullRequest = new PullRequestLookup.Missing(PullRequestGap.CliMissing, new LookupHost.Known(PullRequestHost.GitHub)) };
+
+        Wording.Detail(NothingRead(row), Now, TimeZoneInfo.Utc).Facts[1][1].Text.ShouldBe("needs the GitHub CLI (gh)");
     }
 
     [Fact]
@@ -390,6 +420,18 @@ public sealed class WordingOfDetailShould
     private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"));
 
     [Fact]
+    public void ShowTheDescriptionAcrossThePaneAsTheLastFact()
+    {
+        SessionRow row = Row(DisplayState.Idle, process: new JobProcess.None());
+
+        DetailLine none = Wording.Detail(Detail(row), Now, TimeZoneInfo.Utc).Facts[6].Single();
+        DetailLine given = Wording.Detail(Detail(row with { Description = new OptionalDescription.Given(SessionDescription.From("Chase the stock import")) }), Now, TimeZoneInfo.Utc).Facts[6].Single();
+
+        (none.Label, none.Text, none.Span).ShouldBe(("Description", "none (i adds one)", 3));
+        given.Text.ShouldBe("Chase the stock import");
+    }
+
+    [Fact]
     public void SayTheAccountIsLoggedInNow()
     {
         SessionRow row = Row(DisplayState.Idle, process: new JobProcess.None()) with { Account = new RowAccount.Known(Work, LoggedInNow: true) };
@@ -442,5 +484,5 @@ public sealed class WordingOfDetailShould
         new(Repository, Repository, new Head.OnBranch(BranchName.From(branch)), health, 0, 0, new LastCommit.Made(Now), new WorktreeSession.None(), LeftoverFileCount: 0, OwnerExists: true, FolderExists: true);
 
     private static WorktreeRow WorktreeRowOf(int unpushed, int dirty) =>
-        new(Repository, Worktree, new Head.OnBranch(BranchName.From("fix-123")), new WorktreeHealth(WorktreeHealthKind.Ok, new HealthReason.None()), dirty, unpushed, new LastCommit.Made(Now), new WorktreeSession.None(), LeftoverFileCount: 0, OwnerExists: true, FolderExists: true);
+        new WorktreeRow(Repository, Worktree, new Head.OnBranch(BranchName.From("fix-123")), new WorktreeHealth(WorktreeHealthKind.Ok, new HealthReason.None()), dirty, unpushed, new LastCommit.Made(Now), new WorktreeSession.None(), LeftoverFileCount: 0, OwnerExists: true, FolderExists: true) with { PullRequest = new PullRequestLookup.Missing(PullRequestGap.NoPullRequest) };
 }

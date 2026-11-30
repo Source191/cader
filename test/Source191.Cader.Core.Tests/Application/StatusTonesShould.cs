@@ -92,6 +92,9 @@ public sealed class StatusTonesShould
         [typeof(StartSessionOutcome.NotTrusted)] = StatusTone.Failure,
         [typeof(StartSessionOutcome.Failed)] = StatusTone.Failure,
         [typeof(SaveSettingsOutcome)] = StatusTone.Success,
+        [typeof(DescribeSessionOutcome.Described)] = StatusTone.Success,
+        [typeof(DescribeSessionOutcome.Removed)] = StatusTone.Success,
+        [typeof(ResetSettingsOutcome)] = StatusTone.Success,
         [typeof(RenameAccountOutcome.Renamed)] = StatusTone.Success,
         [typeof(RenameAccountOutcome.Unchanged)] = StatusTone.Hint,
         [typeof(ToggleUpdateCheckOutcome)] = StatusTone.Success,
@@ -232,6 +235,8 @@ public sealed class StatusTonesShould
         [typeof(StatusMessage.WorkingSoRenameWaits)] = StatusTone.Notice,
         [typeof(StatusMessage.RenameCancelled)] = StatusTone.Hint,
         [typeof(StatusMessage.InvalidName)] = StatusTone.Notice,
+        [typeof(StatusMessage.InvalidDescription)] = StatusTone.Notice,
+        [typeof(StatusMessage.CannotBeDescribed)] = StatusTone.Notice,
         [typeof(StatusMessage.InvalidAccountLabel)] = StatusTone.Notice,
         [typeof(StatusMessage.AlreadyInBackground)] = StatusTone.Notice,
         [typeof(StatusMessage.WorkingSoAdoptWaits)] = StatusTone.Notice,
@@ -271,6 +276,8 @@ public sealed class StatusTonesShould
         [typeof(StatusMessage.NoLogToClear)] = StatusTone.Hint,
         [typeof(StatusMessage.LogFilesNotRead)] = StatusTone.Hint,
         [typeof(StatusMessage.ClearsOnlyTheLog)] = StatusTone.Hint,
+        [typeof(StatusMessage.ResetsOnlySettings)] = StatusTone.Hint,
+        [typeof(StatusMessage.AlreadyDefault)] = StatusTone.Hint,
     };
 
     public static TheoryData<Type> StatusMessageCases => [.. typeof(StatusMessage).GetNestedTypes().Where(type => type.IsAssignableTo(typeof(StatusMessage)))];

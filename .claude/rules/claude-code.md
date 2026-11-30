@@ -15,7 +15,7 @@ paths:
 
 # Claude Code CLI facts (verified 2026-10-29, CLI 2.1.310)
 
-Re-verify these, and move the date and version above, whenever a change accepts new help snapshots or raises `ClaudeCodeSupport.Minimum` (the settings row's below-minimum warning, "2.1.309 or later" in the README and `openspec\config.yaml`, kept in step by `DocumentedMinimumShould`). The captures and probes behind these are in `docs\verified-facts\claude-code.md`.
+Re-verify these, and move the date and version above, whenever a change accepts new help snapshots or raises `ClaudeCodeSupport.Minimum` (the settings row's below-minimum warning, "2.1.309 or later" in the README and `openspec\config.yaml`, kept in step by `DocumentedMinimumShould`). The captures and probes behind these are in `docs\verified-facts\claude-code.md`; accounts are in `claude-accounts.md`, the Claude folder in `claude-files.md`.
 
 ## Listing
 
@@ -39,12 +39,6 @@ Re-verify these, and move the date and version above, whenever a change accepts 
 - **Interactive sessions** register in `~\.claude\sessions\<pid>.json` and cannot be attached, stopped or removed from outside. Windows Terminal closes a tab when its root shell exits 0 and keeps it after a kill, so `d` and `C` end claude and then the tab's shell cleanly (`TerminalTab`, `IProcessRegistry.EndCleanly`).
 - **On detach** Claude leaves focus reporting on and the cursor hidden and sends a late terminal-version query; `ConsoleRecovery` resets these after every child (only `cader here` runs one now).
 
-## Files Cader watches but never reads (seen 18 November 2026, CLI 2.1.327)
-
-- `<Claude folder>\sessions\<pid>.json` is one file per running session, background ones included, rewritten when its status changes; `<pid>.<hash>.key` files are written beside it at start.
-- `<Claude folder>\jobs\<id>\state.json` is one per background job, written as `state.json.tmp.<hex>` then renamed over it, so a watcher sees Created and Changed on the temporary name and Deleted and Renamed on `state.json`. A listing writes nothing for any job but its own.
-- Both formats are undocumented, so Cader never opens these files: `Application\ChangeFilter` takes a changed name only as a hint to run the documented listing, and the timers stay as the safety net.
-
 ## Trust, notifications and titles
 
 - **Workspace trust** is per repository (linked worktrees inherit it), granted only interactively; `claude --bg` in an untrusted folder exits with "Workspace not trusted".
@@ -54,15 +48,3 @@ Re-verify these, and move the date and version above, whenever a change accepts 
 - **Tab titles** (2026-11-16, CLI 2.1.325): a working session's attach tab reads a spinning glyph, a space and its name (`◐ <name>`); an idle one the name alone. The glyph reaches a tab opened with `--suppressApplicationTitle` (`windows.md`), so Enter finds tabs through `Domain\TabTitle.Shows`.
 - **Turning the glyph off** (2026-11-17, CLI 2.1.326): `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1` on the `claude attach` or `claude --bg` client changes nothing, because **a background session's environment is its supervisor's, never the client's**.
 - What reaches the session is `claude --bg --settings '{"env":{"CLAUDE_CODE_DISABLE_TERMINAL_TITLE":"1"}}'`, also on `--bg --resume <id> --settings ...` after `claude rm`. So `ClaudeCli` adds that pair to every start and resume. The owner's manual check of a real tab is still due.
-
-## Accounts (checked 18 November 2026, CLI 2.1.327, field names only)
-
-- **`claude auth status --json`** (about 1.2 s) answers `loggedIn`, `authMethod`, `apiProvider`, `email`, `orgId`, `orgName`, `subscriptionType`, `planTier`, `configDirectory`, `projectsDirectory`, `loginExpiresAt` and a few flags, with no account id. It exits 0 only when `loggedIn` is true and 1 otherwise, printing the JSON either way.
-- **Session owners:** from CLI 2.1.325 a transcript carries `{"type":"session-owner","accountUuid":…,"organizationUuid":…,"sessionId":…}`, usually early and repeated; none seen names two owners. `ClaudeTranscripts.OwnerOf` reads only the first such line's `organizationUuid`, and `AccountCatalogue` matches it to `orgId`, so two seats in one organisation share a label.
-- **No transcript yet:** a `--bg` session with no prompt wrote no transcript in its first eight seconds, so the contract fact `ReadTheLoginFromAuthStatus` checks `auth status` alone (an owner line would need a model call).
-- **A token login:** with an unverified `CLAUDE_CODE_OAUTH_TOKEN` it answers `loggedIn: true`, `authMethod: oauth_token`, no `email` or `orgId`, exit 0. Cader's children never see that variable (`InheritedEnvironment` drops every `CLAUDE_CODE_*`), so on the contract runner the fact reads the logged-out answer (issue #338).
-
-## CLAUDE_CONFIG_DIR (checked 2026-11-14, CLI 2.1.325)
-
-- A full path is used as given (a trailing `\` makes no difference) and a missing folder is created; a relative value is read against the CLI's own working directory; `~` is NOT expanded.
-- So Cader treats a value as usable only when it is a full path: no one folder holds every session's files otherwise.

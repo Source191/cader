@@ -15,7 +15,7 @@ namespace Source191.Cader.Tui;
 /// Every effect that needs a dialog, for every tab. Each flow asks its question, then hands the answer back through
 /// the reducer or dispatches the effect it settles on; the work itself is always a handler's.
 /// </summary>
-public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches)
+public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches, SettingsReset reset)
 {
     /// <summary>One flow per dialog effect, keyed by the effect's type; <see cref="Handles"/> lets <c>DialogEffectsShould</c> check the set is complete.</summary>
     private static readonly FrozenDictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>> Flows = new Dictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>>
@@ -24,6 +24,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
         [typeof(OpenLaunchWizard)] = (self, context, _) => self.StartSession(context, new WizardOrigin.Anywhere()),
         [typeof(StartSessionIn)] = (self, context, effect) => self.StartSession(context, WizardOrigin.In(((StartSessionIn)effect).Row.Path)),
         [typeof(AskForNewName)] = (_, context, effect) => Rename(context, ((AskForNewName)effect).Session),
+        [typeof(AskForDescription)] = (_, context, effect) => Describe(context, (AskForDescription)effect),
         [typeof(AskForAccountLabel)] = (_, context, effect) => RenameAccount(context, ((AskForAccountLabel)effect).Account),
         [typeof(CloseEmptyTerminals)] = (_, context, effect) => ConfirmCloseEmpty(context, (CloseEmptyTerminals)effect),
         [typeof(DeleteSession)] = (self, context, effect) => self.ConfirmDelete(context, (DeleteSession)effect),
@@ -32,6 +33,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
         [typeof(RemoveWorktree)] = (self, context, effect) => self.Remove(context, (RemoveWorktree)effect),
         [typeof(FindSolution)] = (self, context, effect) => self.OpenSolutionOf(context, (FindSolution)effect),
         [typeof(EditSetting)] = (self, context, effect) => self.EditSettings(context, ((EditSetting)effect).Scope),
+        [typeof(AskToReset)] = (self, context, effect) => self.ConfirmReset(context, ((AskToReset)effect).Target),
         [typeof(SelfUpdate)] = (self, context, _) => self.ConfirmUpdate(context),
         [typeof(ShowProblemReport)] = (self, context, effect) => self.ReportProblem(context, (ShowProblemReport)effect),
         [typeof(ShowMemory)] = (self, context, effect) => self.ShowMemoryOf(context, (ShowMemory)effect),
@@ -80,7 +82,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
 
     private static void Rename(IEffectContext context, Session.Background session)
     {
-        ViewInput answered = NameDialog.Show(context.App, context.Diagnostics, DialogName.Rename, Wording.RenameTitle, Wording.RenamePrompt(session.Name), Wording.Name(session.Name)) switch
+        ViewInput answered = NameDialog.Show(context.App, context.Diagnostics, DialogName.Rename, Wording.RenameTitle, Wording.RenamePrompt(session.Name), Wording.NameBoxCaption, Wording.NameBoxHint, Wording.Name(session.Name)) switch
         {
             TypedAnswer.Typed typed => new RenameConfirmed(session, typed.Text),
             TypedAnswer.Cancelled => new RenameCancelled(session),
@@ -88,9 +90,24 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
         context.Reduce(answered);
     }
 
+    private static void Describe(IEffectContext context, AskForDescription ask)
+    {
+        switch (NameDialog.Show(context.App, context.Diagnostics, DialogName.Description, Wording.DescriptionTitle, Wording.DescriptionPrompt(ask.Name), Wording.DescriptionBoxCaption, Wording.DescriptionBoxHint, Wording.DescriptionText(ask.Current)))
+        {
+            case TypedAnswer.Typed typed:
+                context.Reduce(new DescriptionConfirmed(ask.Job, ask.Name, typed.Text));
+                break;
+            case TypedAnswer.Cancelled:
+                context.ShowMessage(new StatusMessage.Kept());
+                break;
+            default:
+                throw new UnreachableException();
+        }
+    }
+
     private static void RenameAccount(IEffectContext context, KnownAccount account)
     {
-        ViewInput answered = NameDialog.Show(context.App, context.Diagnostics, DialogName.AccountLabel, Wording.AccountLabelTitle, Wording.AccountLabelPrompt(account), account.Label.Value) switch
+        ViewInput answered = NameDialog.Show(context.App, context.Diagnostics, DialogName.AccountLabel, Wording.AccountLabelTitle, Wording.AccountLabelPrompt(account), Wording.NameBoxCaption, Wording.NameBoxHint, account.Label.Value) switch
         {
             TypedAnswer.Typed typed => new AccountLabelConfirmed(account, typed.Text),
             TypedAnswer.Cancelled => new AccountLabelCancelled(),
@@ -223,6 +240,33 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             default:
                 throw new UnreachableException();
         }
+    }
+
+    /// <summary>Asks with what would change, over the settings saved now; a setting already at its default is only said to be.</summary>
+    private void ConfirmReset(IEffectContext context, ResetTarget target)
+    {
+        switch (reset.Decide(settings.Value, target))
+        {
+            case ResetDecision.Ask ask:
+                AskToReset(context, ask);
+                break;
+            case ResetDecision.AlreadyDefault already:
+                context.ShowMessage(new StatusMessage.AlreadyDefault(already.Target));
+                break;
+            default:
+                throw new UnreachableException();
+        }
+    }
+
+    private static void AskToReset(IEffectContext context, ResetDecision.Ask ask)
+    {
+        if (!Confirm.Ask(context.App, context.Diagnostics, DialogName.ResetSettings, Wording.ResetTitle(ask.Target), Wording.ResetQuestion(ask), [.. Wording.ResetButtons]))
+        {
+            context.ShowMessage(new StatusMessage.Kept());
+            return;
+        }
+
+        context.Dispatch(new ResetSettings(ask.Target));
     }
 
     private void ConfirmDelete(IEffectContext context, DeleteSession deletion)

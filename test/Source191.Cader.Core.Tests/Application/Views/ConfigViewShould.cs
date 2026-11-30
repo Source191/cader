@@ -20,6 +20,8 @@ public sealed class ConfigViewShould
         new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()),
         new SetupState.NotSetUp(),
         new SetupState.Enabled(),
+        TestSettings.GitHubCli,
+        TestSettings.AzureCli,
         new SetupState.Never());
 
     private static readonly ConfigViewState Loaded = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos, Work), Facts, []))).State;
@@ -97,6 +99,8 @@ public sealed class ConfigViewShould
     [InlineData(SetupItem.DiagnosticLogFile)]
     [InlineData(SetupItem.TerminalProfiles)]
     [InlineData(SetupItem.ClaudeBell)]
+    [InlineData(SetupItem.GitHubCli)]
+    [InlineData(SetupItem.AzureCli)]
     [InlineData(SetupItem.LastUpdateCheck)]
     public void AdviseOnASetupRowOnEnter(SetupItem item)
     {
@@ -127,6 +131,52 @@ public sealed class ConfigViewShould
     public void LeaveAddingAndRemovingRootsToTheDialog(char key)
     {
         ConfigView.Reduce(At("root:1"), new KeyPressed(Key.Of(key))).Effects.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("root:0", ResetTarget.RepositoryRoots)]
+    [InlineData("root:1", ResetTarget.RepositoryRoots)]
+    [InlineData("worktree-root", ResetTarget.WorktreeRoot)]
+    [InlineData("open-folder-with", ResetTarget.OpenFolderWith)]
+    [InlineData("default-base", ResetTarget.DefaultBase)]
+    [InlineData("before-branching", ResetTarget.BeforeBranching)]
+    [InlineData("default-place", ResetTarget.DefaultPlace)]
+    [InlineData("sessions-refresh", ResetTarget.SessionsRefresh)]
+    [InlineData("worktrees-refresh", ResetTarget.WorktreesRefresh)]
+    [InlineData("check-for-updates", ResetTarget.CheckForUpdates)]
+    [InlineData("diagnostic-log", ResetTarget.DiagnosticLog)]
+    public void AskToResetASettingWithR(string key, ResetTarget target)
+    {
+        ConfigView.Reduce(At(key), new KeyPressed(Key.Of('r'))).Effects.ShouldBe([new AskToReset(target)]);
+    }
+
+    [Theory]
+    [InlineData("setup:ThisCopy")]
+    [InlineData("setup:ClaudeBell")]
+    public void SayRResetsOnlySettings(string key)
+    {
+        ConfigViewState state = At(key);
+
+        ViewUpdate<ConfigViewState> update = ConfigView.Reduce(state, new KeyPressed(Key.Of('r')));
+
+        update.Effects.ShouldBeEmpty();
+        update.State.ShouldBe(state with { Message = new StatusMessage.ResetsOnlySettings() });
+    }
+
+    [Fact]
+    public void SayRResetsNoAccount()
+    {
+        ConfigViewState loaded = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded([new ConfigRow.Account(new RowAccount.Known(new KnownAccount(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work")), LoggedInNow: true))])).State;
+
+        ConfigView.Reduce(loaded, new KeyPressed(Key.Of('r'))).State.Message.ShouldBe(new StatusMessage.ResetsOnlySettings());
+    }
+
+    [Theory]
+    [InlineData("root:0")]
+    [InlineData("setup:ClaudeBell")]
+    public void AskToResetEverythingFromAnyRow(string key)
+    {
+        ConfigView.Reduce(At(key), new KeyPressed(Key.Of('R'))).Effects.ShouldBe([new AskToReset(ResetTarget.Everything)]);
     }
 
     [Fact]
@@ -358,7 +408,7 @@ public sealed class ConfigViewShould
 
         ConfigViewState moved = Press(advised, Key.Down);
 
-        moved.Selected.ShouldNotBeNull().Key.ShouldBe("setup:LastUpdateCheck");
+        moved.Selected.ShouldNotBeNull().Key.ShouldBe("setup:GitHubCli");
         moved.Message.ShouldBe(StatusMessage.None);
     }
 
@@ -418,8 +468,8 @@ public sealed class ConfigViewShould
     {
         ConfigViewState oneRoot = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos), Facts, []))).State;
 
-        oneRoot.Title.Shown.ShouldBe(17);
-        oneRoot.Title.Total.ShouldBe(17);
+        oneRoot.Title.Shown.ShouldBe(19);
+        oneRoot.Title.Total.ShouldBe(19);
     }
 
     [Fact]

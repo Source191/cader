@@ -1,6 +1,7 @@
 using Source191.Cader.Application;
 using Source191.Cader.Application.Detail;
 using Source191.Cader.Application.Diagnostics;
+using Source191.Cader.Domain;
 using System.Diagnostics;
 using Terminal.Gui.App;
 using Terminal.Gui.ViewBase;
@@ -177,7 +178,7 @@ internal abstract class DetailReader<TRow>
         private void RestThen(object ticket)
         {
             StopResting();
-            resting = app.AddTimeout(DetailRequests.RestBeforeReading, () =>
+            resting = app.AddTimeout(RefreshTimes.DetailRest, () =>
             {
                 resting = null;
                 if (!lifetime.IsCancellationRequested)

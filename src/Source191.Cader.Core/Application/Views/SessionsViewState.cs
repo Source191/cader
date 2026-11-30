@@ -10,7 +10,7 @@ public sealed record SessionsViewState(
 {
     private static readonly ListPolicy<SessionRow> Policy = new(
         KeyOf: row => row.Session.SessionId.Value,
-        FilterFields: row => [row.Repository, .. FilterText.Of(row.Session.Name), .. FilterText.Of(row.Head)],
+        FilterFields: row => [row.Repository, .. FilterText.Of(row.Session.Name), .. FilterText.Of(row.Head), .. FilterText.Of(row.Description)],
         Order: ByGroupThenAttention,
         KeyComparison: StringComparison.Ordinal,
         Selectable: _ => true);

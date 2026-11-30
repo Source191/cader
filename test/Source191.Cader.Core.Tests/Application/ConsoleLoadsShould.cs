@@ -87,7 +87,7 @@ public sealed class ConsoleLoadsShould : IDisposable
     [Fact]
     public async Task ReadTheConfigRowsWithTheSetupFacts()
     {
-        SetupFacts nothingSetUp = new(TestSettings.ThisCopy, new SetupState.At(SettingsFile), new SetupState.Folder(TestSettings.DefaultClaudeFolder), new SetupState.LogFile(new FakeDiagnosticLogFiles().Read()), new SetupState.NotSetUp(), new SetupState.NotSetUp(), new SetupState.Never());
+        SetupFacts nothingSetUp = new(TestSettings.ThisCopy, new SetupState.At(SettingsFile), new SetupState.Folder(TestSettings.DefaultClaudeFolder), new SetupState.LogFile(new FakeDiagnosticLogFiles().Read()), new SetupState.NotSetUp(), new SetupState.NotSetUp(), TestSettings.GitHubCli, TestSettings.AzureCli, new SetupState.Never());
 
         ViewInput read = await Loads().ReadConfigAsync(TestContext.Current.CancellationToken);
 
@@ -312,9 +312,9 @@ public sealed class ConsoleLoadsShould : IDisposable
     private ConsoleLoads Loads(FakeDiagnosticLogFiles logFiles)
     {
         GitCli git = new(gitRuns, "git", TimeProvider.System);
-        SessionRowEnricher enricher = new(git, folders, store, registry, clock, new FakeTranscripts(), catalogue, accounts);
+        SessionRowEnricher enricher = new(git, folders, store, store, registry, clock, new FakeTranscripts(), catalogue, accounts);
         WorktreeInventory inventory = new(git, folders, settings, catalogue, new OriginPruner(git, clock, log), stale, clock, log);
-        SetupFactsReader setup = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), store, logFiles, TestSettings.DefaultClaudeFolder, TestSettings.Copies, SettingsFile, log);
+        SetupFactsReader setup = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), store, logFiles, TestSettings.DefaultClaudeFolder, TestSettings.Copies, TestSettings.Tools, SettingsFile, log);
 
         return new ConsoleLoads(new LatestSessions(new ClaudeCli(claudeRuns, Claude)), enricher, inventory, setup, settings, folders, accounts, refreshes, watches, TestSettings.DefaultClaudeFolder);
     }

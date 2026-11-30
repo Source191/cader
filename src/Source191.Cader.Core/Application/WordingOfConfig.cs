@@ -68,7 +68,7 @@ public static partial class Wording
         ConfigRow.DefaultBase => "New worktrees branch from origin's default branch (see Before branching), or from HEAD.",
         ConfigRow.BeforeBranching => "What happens before a new worktree branches from origin: fetch it, fetch and fast-forward, or nothing.",
         ConfigRow.DefaultPlace => "Where the wizard opened with n starts a session: a new worktree, or the repository's current branch.",
-        ConfigRow.SessionsRefresh => "How often the sessions are listed on their own; showing the tab, an action and F5 list them too.\n0 turns the timer off, and a waiting session's bell then rings only at the next refresh; Enter changes it.",
+        ConfigRow.SessionsRefresh => "How often the sessions are listed on their own; showing the tab, an action and F5 list them too.\n0 turns the timer off; a change Claude Code records still lists them, and rings the bell. Enter changes it.",
         ConfigRow.WorktreesRefresh => "How often the shown Worktrees tab rescans on its own; showing it, an action and F5 rescan it too.\n0 turns the timer off; Enter changes it.",
         ConfigRow.CheckForUpdates => "Whether to ask GitHub once a day for a newer release, which U then installs.",
         ConfigRow.DiagnosticLog => "Writes the diagnostic log to a file, named on the Diagnostic log file row below; Enter turns it on or off.",
@@ -167,6 +167,8 @@ public static partial class Wording
             SetupItem.OlderDiagnosticLogFile => "cader.log becomes this file at 10 MB and a new one starts; f opens it, c copies its path and d clears the log.",
             SetupItem.TerminalProfiles => "Run cader setup-terminal, then restart Windows Terminal, to add the profiles.",
             SetupItem.ClaudeBell => "Run cader setup-terminal to make Claude ring the terminal bell when a session needs you.",
+            SetupItem.GitHubCli => "Run winget install --id GitHub.cli, then gh auth login, and restart Cader, which looks for it as it starts.",
+            SetupItem.AzureCli => "Run winget install --id Microsoft.AzureCLI, az extension add --name azure-devops and az login, then restart Cader.",
             SetupItem.LastUpdateCheck => "GitHub is asked at most once a day; turn the check on or off with Check for updates.",
         };
     }
@@ -182,6 +184,8 @@ public static partial class Wording
             SetupItem.OlderDiagnosticLogFile => "The older log, kept when cader.log reached 10 MB; f opens it, c copies its path, d clears the log.",
             SetupItem.TerminalProfiles => "Windows Terminal profiles that give the console's tabs a bell and the icon.",
             SetupItem.ClaudeBell => "Claude's terminal bell, which rings when a session finishes or needs permission while you are away.",
+            SetupItem.GitHubCli => "Optional: GitHub pull requests are read through gh; without it their PR and BRANCH cells stay blank.",
+            SetupItem.AzureCli => "Optional: Azure DevOps pull requests are read through az and its azure-devops extension.",
             SetupItem.LastUpdateCheck => "When GitHub was last asked for a newer release, and the newest it found.",
         };
     }
@@ -197,6 +201,8 @@ public static partial class Wording
             SetupItem.OlderDiagnosticLogFile => "Diagnostic log file (older)",
             SetupItem.TerminalProfiles => "Windows Terminal profiles",
             SetupItem.ClaudeBell => "Claude bell",
+            SetupItem.GitHubCli => "GitHub CLI",
+            SetupItem.AzureCli => "Azure CLI",
             SetupItem.LastUpdateCheck => "Last update check",
         };
     }
@@ -222,6 +228,7 @@ public static partial class Wording
             (_, SetupState.Folder { Claude: ClaudeFolder.FromVariable from }) => $"{from.Folder}, from CLAUDE_CONFIG_DIR",
             (_, SetupState.Folder { Claude: ClaudeFolder.NotUsable refused }) => $"{refused.Folder}, CLAUDE_CONFIG_DIR was not a full path and was not used",
             (_, SetupState.Folder folder) => folder.Claude.Folder.Value,
+            (_, SetupState.NotFound) => "not found, optional",
             (_, SetupState.Enabled) => "on",
             (_, SetupState.OtherChannel other) => $"{other.Channel}, not the terminal bell",
             (_, SetupState.Disabled) => "off",

@@ -30,6 +30,7 @@ public static class WizardView
             WizardInput.ListMoved moved => Changed(Moved(state, moved.Delta) with { RepositoryConfirmed = false }),
             WizardInput.ChoiceSelected selected => Changed(Selected(state, selected.Index) with { RepositoryConfirmed = false }),
             WizardInput.NameChanged changed => Changed(state with { Name = changed.Text }),
+            WizardInput.DescriptionChanged changed => Changed(state with { Description = changed.Text }),
             WizardInput.ModeChanged changed => Changed(state with { Mode = changed.Mode }),
             WizardInput.BaseChanged changed => Changed(state with { Base = changed.Base }),
             WizardInput.BeforeBranchingChanged changed => Changed(state with { BeforeBranching = changed.Choice }),
@@ -90,15 +91,16 @@ public static class WizardView
     }
 
     /// <summary>
-    /// Enter moves through the form in its order: the name to the Where choice, Where to the base, the base to Before
-    /// branching, that to the prompt; the prompt keeps it. Enter on the name of a fixed folder, with no Where choice,
+    /// Enter moves through the form in its order: the name to the description, that to the Where choice, Where to the base, the base to Before
+    /// branching, that to the prompt; the prompt keeps it. A fixed folder's description goes to the prompt. Enter on the name of a fixed folder, with no Where choice,
     /// starts the session before this is asked.
     /// </summary>
     private static WizardField Next(WizardState state)
     {
         return state.Focus switch
         {
-            WizardField.Name => WizardField.Mode,
+            WizardField.Name => WizardField.Description,
+            WizardField.Description => state.ShowsChooser ? WizardField.Mode : WizardField.Prompt,
             WizardField.RepositoryFilter => WizardField.RepositoryFilter,
             WizardField.RepositoryList => WizardField.RepositoryList,
             WizardField.Mode => WizardField.Base,
@@ -115,12 +117,12 @@ public static class WizardView
             return Changed(state with { Problem = new WizardProblem.NoRepository(), Focus = WizardField.RepositoryFilter });
         }
 
-        LaunchRequest request = new(picked.Choice, state.Name, state.Mode, state.Base, state.Prompt, state.BeforeBranching);
+        LaunchRequest request = new(picked.Choice, state.Name, state.Mode, state.Base, state.Prompt, state.BeforeBranching) { DescriptionText = state.Description };
 
         return LaunchPlanBuilder.Build(request, state.WorktreeRoot, state.Folders.DirectoryExists) switch
         {
             LaunchPlanResult.Planned planned => new WizardUpdate(state, new WizardEffect.Launch(planned.Plan)),
-            LaunchPlanResult.Refused refused => Changed(state with { Problem = new WizardProblem.Refused(refused.Problem), Focus = WizardField.Name }),
+            LaunchPlanResult.Refused refused => Changed(state with { Problem = new WizardProblem.Refused(refused.Problem), Focus = refused.Problem is LaunchProblem.InvalidDescription ? WizardField.Description : WizardField.Name }),
         };
     }
 

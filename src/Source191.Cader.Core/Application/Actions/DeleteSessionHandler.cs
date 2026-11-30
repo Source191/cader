@@ -9,7 +9,7 @@ namespace Source191.Cader.Application.Actions;
 /// it lived in a worktree created here, removes that worktree under the removal rules through the same remover as
 /// the worktrees view. Not a dispatcher handler: the screen confirms first and may ask about the branch afterwards.
 /// </summary>
-public sealed class DeleteSessionHandler(IClaudeCli claude, IGit git, ICreatedWorktrees createdWorktrees, SessionTabs tabs, IFolders folders, WorktreeRemover remover)
+public sealed class DeleteSessionHandler(IClaudeCli claude, IGit git, ICreatedWorktrees createdWorktrees, ISessionDescriptions descriptions, SessionTabs tabs, IFolders folders, WorktreeRemover remover)
 {
     private readonly WorktreeInspector inspector = new(git);
 
@@ -24,6 +24,7 @@ public sealed class DeleteSessionHandler(IClaudeCli claude, IGit git, ICreatedWo
             return new DeleteSessionOutcome.NotDeleted(session.Name, refusal.Message, TabClosed: false);
         }
 
+        await descriptions.ForgetDescriptionAsync(session.JobId);
         bool tabClosed = await tabs.CloseAsync(session) == TabClosure.Closed;
 
         return await RemoveWorktreeAsync(session, forced, tabClosed, cancellationToken);

@@ -41,6 +41,8 @@ public static class ConfigRows
             .. OlderLogFile(facts.DiagnosticLogFile),
             new ConfigRow.Setup(SetupItem.TerminalProfiles, facts.TerminalProfiles),
             new ConfigRow.Setup(SetupItem.ClaudeBell, facts.ClaudeBell),
+            new ConfigRow.Setup(SetupItem.GitHubCli, facts.GitHubCli),
+            new ConfigRow.Setup(SetupItem.AzureCli, facts.AzureCli),
             new ConfigRow.Setup(SetupItem.LastUpdateCheck, settings.CheckForUpdates ? facts.LastUpdateCheck : new SetupState.Disabled()),
         ];
     }

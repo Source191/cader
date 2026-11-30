@@ -10,5 +10,7 @@ public enum SetupItem
     OlderDiagnosticLogFile,
     TerminalProfiles,
     ClaudeBell,
+    GitHubCli,
+    AzureCli,
     LastUpdateCheck,
 }

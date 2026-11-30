@@ -78,7 +78,7 @@ public sealed class JsonFileStoreShould : IDisposable
         }
         """;
 
-    /// <summary>config.json exactly as the store wrote it before a missing file read as UserConfig.Missing: every member named.</summary>
+    /// <summary>config.json exactly as the store wrote it before a missing file read as UserConfig.Missing: every member that has a value named, and none named null.</summary>
     private const string ConfigJson = """
         {
           "repositoryRoots": [
@@ -88,9 +88,7 @@ public sealed class JsonFileStoreShould : IDisposable
           "defaultBase": "RemoteDefault",
           "worktreeRoot": "C:\\Users\\me\\source\\worktrees",
           "editor": {
-            "preset": "VsCode",
-            "executable": null,
-            "arguments": null
+            "preset": "VsCode"
           },
           "checkForUpdates": true,
           "defaultPlace": "NewWorktree",
@@ -414,6 +412,89 @@ public sealed class JsonFileStoreShould : IDisposable
         await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "sessionsRefreshSeconds": "fast" }""", TestContext.Current.CancellationToken);
 
         (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+    }
+
+    [Fact]
+    public async Task KeepOneDescriptionForEachJob()
+    {
+        DescribedSession first = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Noon);
+        DescribedSession second = new(JobId.From("0a1b2c3d"), SessionDescription.From("Another"), Noon);
+        await Store.WriteDescriptionAsync(first with { Description = SessionDescription.From("Before") });
+        await Store.WriteDescriptionAsync(second);
+        await Store.WriteDescriptionAsync(first);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBe([first, second], ignoreOrder: true);
+
+        await Store.ForgetDescriptionAsync(first.Job);
+        await Store.ForgetDescriptionAsync(first.Job);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBe([second]);
+    }
+
+    [Fact]
+    public async Task KeepWhenADescribedSessionWasListedApartFromItsDescription()
+    {
+        DescribedSession described = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Noon);
+        DescriptionListing listing = new(described.Job, Noon.AddDays(2), Missed: true);
+        await Store.WriteDescriptionAsync(described);
+
+        await Store.RecordListingAsync(listing);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBe([described]);
+        (await Store.ReadListingsAsync()).ShouldBe([listing]);
+
+        await Store.ForgetDescriptionAsync(described.Job);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBeEmpty();
+        (await Store.ReadListingsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task KeepDescriptionsTwoProcessesSaveAtOnce()
+    {
+        DescribedSession first = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Noon);
+        DescribedSession second = new(JobId.From("0a1b2c3d"), SessionDescription.From("Another"), Noon);
+        JsonFileStore here = Store;
+
+        await Task.WhenAll(Store.WriteDescriptionAsync(first), here.WriteDescriptionAsync(second));
+
+        (await Store.ReadDescriptionsAsync()).ShouldBe([first, second], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task LeaveOutADescriptionThatCannotBeReadAndTheEarlierVersionsFolder()
+    {
+        string described = Directory.CreateDirectory(Path.Combine(folder, "session-descriptions")).FullName;
+        string earlier = Directory.CreateDirectory(Path.Combine(folder, "descriptions")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(described, "one.json"), "{ not json", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(described, "two.json"), """{"job":"nonsense","text":"Chase it","lastListed":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(described, "three.json"), """{"job":"81cdb0f9","text":" ","lastListed":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(earlier, "81cdb0f9.json"), """{"job":"81cdb0f9","text":"Old","lastListed":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBeEmpty();
+        File.Exists(Path.Combine(earlier, "81cdb0f9.json")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task LeaveOutOfTheConfigWhatHasNoValue()
+    {
+        UserConfig saved = new([@"C:\repos"], WorktreeRoot: @"C:\worktrees", Editor: new EditorSetting("VsCode", Executable: null, Arguments: null));
+
+        await Store.WriteConfigAsync(saved);
+
+        (await Store.ReadConfigAsync()).ShouldBe(saved);
+        string written = await File.ReadAllTextAsync(Path.Combine(folder, "config.json"), TestContext.Current.CancellationToken);
+        written.ShouldNotContain("null");
+        written.ShouldNotContain("sessionsRefreshSeconds");
+    }
+
+    [Fact]
+    public async Task ReadAConfigThatNamesEveryMemberAsNull()
+    {
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "defaultBase": null, "editor": { "preset": "VsCode", "executable": null, "arguments": null }, "sessionsRefreshSeconds": null }""", TestContext.Current.CancellationToken);
+
+        (await Store.ReadConfigAsync()).ShouldBe(new UserConfig([@"D:\work"], Editor: new EditorSetting("VsCode", Executable: null, Arguments: null)));
     }
 
     [Fact]

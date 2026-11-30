@@ -149,11 +149,11 @@ Cader SHALL refresh the list at the Sessions refresh interval (thirty seconds by
 - **THEN** a listing starts, and the filter stays fix and still being typed
 
 ### Requirement: Rows can be filtered
-The view SHALL filter rows by a text typed after the filter key, matching case-insensitively against name, repository and branch. Whitespace, control and format characters at the start of the filter SHALL be ignored, so a filter holding only them shows every row; characters after the first visible one, spaces included, SHALL still count. The same rule SHALL hold for the Worktrees and Config tabs' filters.
+The view SHALL filter rows by a text typed after the filter key, matching case-insensitively against name, repository, branch and description. Whitespace, control and format characters at the start of the filter SHALL be ignored, so a filter holding only them shows every row; characters after the first visible one, spaces included, SHALL still count. The same rule SHALL hold for the Worktrees and Config tabs' filters.
 
 #### Scenario: Filter by repository
 - **WHEN** the user types a filter of "templates"
-- **THEN** only rows whose name, repository or branch contains "templates" remain visible
+- **THEN** only rows whose name, repository, branch or description contains "templates" remain visible
 
 #### Scenario: A space before the filter
 - **WHEN** the user presses the filter key and types a space followed by "templates"

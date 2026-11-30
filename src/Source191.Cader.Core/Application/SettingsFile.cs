@@ -5,7 +5,8 @@ namespace Source191.Cader.Application;
 
 /// <summary>
 /// Between config.json's record and <see cref="Settings"/>: whatever the file leaves out, or holds in a form the console
-/// cannot use, reads as its default; a saved file names every property, so it is complete and readable by hand.
+/// cannot use, reads as its default. A saved file leaves out each setting with a constant default while it has it, so a later
+/// version's default reaches everyone who never chose another; the roots, the worktree root and the editor are always named.
 /// </summary>
 public static class SettingsFile
 {
@@ -24,8 +25,8 @@ public static class SettingsFile
             DefinedOr(config.DefaultPlace, Settings.PlaceWhenUnset),
             config.DiagnosticLog ?? Settings.DiagnosticLogWhenUnset,
             DefinedOr(config.BeforeBranching, Settings.BeforeBranchingWhenUnset),
-            IntervalOr(config.SessionsRefreshSeconds, Settings.SessionsRefreshWhenUnset),
-            IntervalOr(config.WorktreesRefreshSeconds, Settings.WorktreesRefreshWhenUnset));
+            IntervalOr(config.SessionsRefreshSeconds, RefreshTimes.Sessions),
+            IntervalOr(config.WorktreesRefreshSeconds, RefreshTimes.Worktrees));
     }
 
     public static UserConfig ToConfig(Settings settings)
@@ -35,8 +36,22 @@ public static class SettingsFile
             ? new EditorSetting(editor.Preset.ToString(), editor.Executable, editor.Arguments)
             : new EditorSetting(editor.Preset.ToString(), Executable: null, Arguments: null);
 
-        return new UserConfig([.. settings.RepositoryRoots.Select(root => root.Value)], settings.DefaultBase, settings.WorktreeRoot.Value, setting, settings.CheckForUpdates, settings.DefaultPlace, settings.DiagnosticLog, settings.BeforeBranching, settings.SessionsRefresh.Seconds, settings.WorktreesRefresh.Seconds);
+        return new UserConfig(
+            [.. settings.RepositoryRoots.Select(root => root.Value)],
+            Chosen(settings.DefaultBase, Settings.BaseWhenUnset),
+            settings.WorktreeRoot.Value,
+            setting,
+            Chosen(settings.CheckForUpdates, Settings.ChecksForUpdatesWhenUnset),
+            Chosen(settings.DefaultPlace, Settings.PlaceWhenUnset),
+            Chosen(settings.DiagnosticLog, Settings.DiagnosticLogWhenUnset),
+            Chosen(settings.BeforeBranching, Settings.BeforeBranchingWhenUnset),
+            Chosen(settings.SessionsRefresh.Seconds, RefreshTimes.Sessions.Seconds),
+            Chosen(settings.WorktreesRefresh.Seconds, RefreshTimes.Worktrees.Seconds));
     }
+
+    /// <summary>The value to write: none while it is the default.</summary>
+    private static T? Chosen<T>(T value, T whenUnset)
+        where T : struct => EqualityComparer<T>.Default.Equals(value, whenUnset) ? null : value;
 
     private static TEnum DefinedOr<TEnum>(TEnum? value, TEnum fallback)
         where TEnum : struct, Enum => value is TEnum named && Enum.IsDefined(named) ? named : fallback;

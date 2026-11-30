@@ -35,6 +35,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     private const string Job = "81cdb0f9";
     private const string SessionIdentity = "1a4d2d86-8e87-44fe-a9f7-61d47d481ae3";
     private const string Prompt = "Refactor the PaymentGateway retry loop";
+    private const string Description = "Audit the refund queue";
     private const string Email = "ledger@northwind.example";
     private const string OrganisationName = "Northwind Traders";
     private const string Organisation = "6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91";
@@ -47,7 +48,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     /// <summary>Every value the fixtures above seed, in each spelling a program might print it.</summary>
     private static readonly string[] Seeded =
     [
-        @"C:\Users\me", "C:/Users/me", @"C:\\Users\\me", "Northwind", Branch, Name, Job, SessionIdentity, Prompt, "PaymentGateway", "fatal", "modified or untracked", Email, "northwind", OrganisationName, Organisation, Label,
+        @"C:\Users\me", "C:/Users/me", @"C:\\Users\\me", "Northwind", Branch, Name, Job, SessionIdentity, Prompt, "PaymentGateway", Description, "refund queue", "fatal", "modified or untracked", Email, "northwind", OrganisationName, Organisation, Label,
     ];
 
     private readonly FakeTimeProvider clock = new(Fixtures.Noon);
@@ -263,8 +264,8 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     private EffectDispatcher Dispatcher(ClaudeCli claude, GitCli git)
     {
         InMemoryState store = new();
-        LaunchService launches = new(claude, git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, new WorktreeIncludeCopier(git), clock, new LaunchProgress(), new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
-        EffectPorts ports = new(claude, git, new FakeProcessRegistry(), new FakeTranscripts(), new FakeWindowsTerminal(), store, clock, new FakeClipboard(), new FakeDesktop(), new FakeEditorLocator(), new FakeFolders(), new FakeCrashFile(), new FakeDiagnosticLogFiles());
+        LaunchService launches = new(claude, git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, new LaunchProgress(), new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
+        EffectPorts ports = new(claude, git, new FakeProcessRegistry(), new FakeTranscripts(), new FakeWindowsTerminal(), store, store, clock, new FakeClipboard(), new FakeDesktop(), new FakeEditorLocator(), new FakeFolders(), new FakeCrashFile(), new FakeDiagnosticLogFiles());
 
         return Composition.Handlers(ports, launches, new LaunchProgress(), new LaunchHold(), new TabScripts(Claude, OwnExecutable), TestSettings.Current(), accounts, new OwnProcess(4242, FolderPath.From(@"C:\Users\me"), InstallKind.Winget, UpdateChannel.Stable, FolderPath.From(@"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Source191.Cader_winget"), new ProgramLocation.Missing(), new ProgramLocation.Missing()), log, DiagnosticLogFile);
     }
@@ -273,10 +274,12 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     {
         EffectDispatcher dispatcher = Dispatcher(claude, git);
         PlannedWorktree worktree = PlannedWorktree.For(FolderPath.From(WorktreeRoot), FolderPath.From(Repository), WorktreeSlug.From(Branch));
-        LaunchPlan plan = new(FolderPath.From(Repository), SessionName.From(Name), new LaunchPlace.NewWorktree(worktree), WorktreeBase.RemoteDefault, new OpeningPrompt.Text(Prompt), new RepositoryChoice("Northwind.Orders", FolderPath.From(Repository), IsRepository: true), BeforeBranching.Fetch);
+        LaunchPlan plan = new(FolderPath.From(Repository), SessionName.From(Name), new LaunchPlace.NewWorktree(worktree), WorktreeBase.RemoteDefault, new OpeningPrompt.Text(Prompt), new RepositoryChoice("Northwind.Orders", FolderPath.From(Repository), IsRepository: true), BeforeBranching.Fetch) { Description = new OptionalDescription.Given(SessionDescription.From(Description)) };
 
         Outcome outcome = await dispatcher.DispatchAsync(new StartSession(plan), CancellationToken.None);
+        Outcome described = await dispatcher.DispatchAsync(new DescribeSession(JobId.From(Job), new ListedName.Named(SessionName.From(Name)), new OptionalDescription.Given(SessionDescription.From(Description))), CancellationToken.None);
 
+        described.ShouldBeOfType<DescribeSessionOutcome.Described>();
         outcome.ShouldBeOfType<StartSessionOutcome.StartedAndOpened>();
     }
 

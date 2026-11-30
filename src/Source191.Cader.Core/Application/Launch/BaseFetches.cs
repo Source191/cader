@@ -13,8 +13,6 @@ namespace Source191.Cader.Application.Launch;
 /// </summary>
 public sealed class BaseFetches(IGit git, TimeProvider clock)
 {
-    private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(1);
-
     private readonly Lock gate = new();
     private readonly Dictionary<FolderPath, Task<EarlyFetch>> early = [];
 
@@ -44,7 +42,7 @@ public sealed class BaseFetches(IGit git, TimeProvider clock)
             begun = early.GetValueOrDefault(repository);
         }
 
-        if (begun is not null && await begun.WaitAsync(cancellationToken) is EarlyFetch.Fetched fetched && fetched.Branch == remoteBranch && clock.GetUtcNow() - fetched.At < Fresh)
+        if (begun is not null && await begun.WaitAsync(cancellationToken) is EarlyFetch.Fetched fetched && fetched.Branch == remoteBranch && clock.GetUtcNow() - fetched.At < RefreshTimes.FetchedBase)
         {
             return;
         }

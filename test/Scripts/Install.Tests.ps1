@@ -393,6 +393,7 @@ Describe 'Prerequisites' {
         Mock Read-CaderAnswer { $script:Answer }
         Mock Test-CaderGit { $false }
         Mock Invoke-CaderWinget { 1 }
+        Mock Get-CaderOptionalTools { @() }
         Mock Get-CaderRelease { $script:Release }
         Mock Save-CaderZip { Copy-Item -LiteralPath $Url -Destination $Destination }
         Mock Get-CaderTemporaryFolder { $script:Temporary }
@@ -416,5 +417,79 @@ Describe 'Prerequisites' {
         & ([scriptblock]::Create((Get-Content -LiteralPath $script:InstallScript -Raw))) -SkipPrerequisites
 
         $script:Skipped | Should -BeTrue
+    }
+}
+
+Describe 'The optional pull request tools' {
+    BeforeEach {
+        $script:Winget = 'C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe'
+        $script:Answer = 'y'
+        $script:OnPath = @()
+        $script:WingetCode = 0
+        $script:AzCode = 0
+        Mock Find-CaderWinget { $script:Winget }
+        Mock Find-CaderProgram { if ($script:OnPath -contains $Name) { "C:\Tools\$Name" } }
+        Mock Test-CaderInteractive { $true }
+        Mock Read-CaderAnswer { $script:Answer }
+        Mock Invoke-CaderWinget { if ($script:WingetCode -eq 0 -and $Arguments -contains 'Microsoft.AzureCLI') { $script:OnPath += 'az.cmd' }; $script:WingetCode }
+        Mock Invoke-CaderAzExtension { $script:AzCode }
+        Mock Update-CaderSessionPath { }
+    }
+
+    It 'asks about each missing one apart, No by default, and installs nothing on <Answer>' -ForEach @(@{ Answer = '' }, @{ Answer = 'n' }) {
+        $script:Answer = $Answer
+
+        $output = Invoke-CaderOptionalTools 6>&1 | Out-String
+
+        $output | Should -Match 'GitHub repositories'
+        $output | Should -Match 'Azure DevOps repositories'
+        $output | Should -Match 'asks for an administrator; sign in afterwards with gh auth login'
+        Should -Invoke Read-CaderAnswer -Times 1 -Exactly -ParameterFilter { $Prompt -eq 'Install the GitHub CLI (gh)? [y/N]' }
+        Should -Invoke Read-CaderAnswer -Times 1 -Exactly -ParameterFilter { $Prompt -eq 'Install the Azure CLI (az)? [y/N]' }
+        Should -Invoke Invoke-CaderWinget -Times 0 -Exactly
+    }
+
+    It 'asks nothing about one that is there' {
+        $script:OnPath = @('gh.exe', 'az.cmd')
+
+        Invoke-CaderOptionalTools 6>&1 | Out-Null
+
+        Should -Invoke Read-CaderAnswer -Times 0 -Exactly
+    }
+
+    It 'installs each from the winget source on a yes, and az''s extension after it' {
+        $output = Invoke-CaderOptionalTools 6>&1 | Out-String
+
+        Should -Invoke Invoke-CaderWinget -Times 1 -Exactly -ParameterFilter { $Winget -eq $script:Winget -and ($Arguments -join ' ') -eq 'install --id GitHub.cli --exact --source winget --accept-package-agreements --accept-source-agreements' }
+        Should -Invoke Invoke-CaderWinget -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -eq 'install --id Microsoft.AzureCLI --exact --source winget --accept-package-agreements --accept-source-agreements' }
+        Should -Invoke Invoke-CaderAzExtension -Times 1 -Exactly -ParameterFilter { $Az -eq 'C:\Tools\az.cmd' }
+        $output | Should -Match 'Sign in with: az login'
+    }
+
+    It 'says how to install one that failed, and goes on to the next' {
+        $script:WingetCode = 1602
+
+        $output = Invoke-CaderOptionalTools 6>&1 | Out-String
+
+        $output | Should -Match 'Installing the GitHub CLI \(gh\) failed \(exit code 1602\)'
+        $output | Should -Match 'winget install --id Microsoft\.AzureCLI --exact --source winget'
+        $output | Should -Not -Match 'Sign in with'
+        Should -Invoke Invoke-CaderAzExtension -Times 0 -Exactly
+    }
+
+    It 'says how to add the extension when it was not added' {
+        $script:AzCode = 1
+
+        Invoke-CaderOptionalTools 6>&1 | Out-String | Should -Match 'az extension add --name azure-devops'
+    }
+
+    It 'asks nothing without <Without>' -ForEach @(@{ Without = 'winget'; Interactive = $true; Found = $null }, @{ Without = 'anyone to answer'; Interactive = $false; Found = 'winget.exe' }) {
+        $script:Interactive = $Interactive
+        $script:Winget = $Found
+        Mock Test-CaderInteractive { $script:Interactive }
+
+        Invoke-CaderOptionalTools 6>&1 | Should -BeNullOrEmpty
+
+        Should -Invoke Read-CaderAnswer -Times 0 -Exactly
     }
 }

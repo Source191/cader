@@ -76,6 +76,43 @@ public sealed class SourceConventionsShould
         written.Where(name => !removed.Contains($"'{name}'", StringComparison.Ordinal)).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// The times that stay beside the code they limit: how late, slow or long is too much, how long something may take to
+    /// settle, how long something stays on screen, and how long something saved is kept. A refresh or a cache's life belongs in RefreshTimes.
+    /// </summary>
+    private static readonly string[] LocalTimes =
+    [
+        "ConfirmedProcess.Rounding",
+        "ConsoleRecovery.SettleTime",
+        "GitHubClient.Timeout",
+        "Heartbeat.Freeze",
+        "Heartbeat.Interval",
+        "Heartbeat.Sleep",
+        "Heartbeat.Stall",
+        "PeriodicCounts.Every",
+        "RecordedProcessRunner.Slow",
+        "RefreshCounts.Slow",
+        "SessionDescriptionPruning.KeptUnlisted",
+        "StartFacts.StartUpTime",
+        "StatusLayout.SuccessShownFor",
+        "TabRegistration.PendingGracePeriod",
+        "WorktreeRemover.BetweenAttempts",
+    ];
+
+    [Fact]
+    public void KeepRefreshTimesTogether()
+    {
+        string[] fields =
+        [
+            .. Find(["src"], item => item.AsNode() is FieldDeclarationSyntax { Declaration.Type: IdentifierNameSyntax { Identifier.ValueText: "TimeSpan" } } field && field.Modifiers.Any(SyntaxKind.StaticKeyword))
+                .Select(found => $"{Path.GetFileNameWithoutExtension(found.RelativePath)}.{Regex.Match(found.Text, @"TimeSpan (\w+) =").Groups[1].Value}")
+                .Where(name => !name.StartsWith("RefreshTimes.", StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal),
+        ];
+
+        fields.ShouldBe(LocalTimes);
+    }
+
     [Fact]
     public void GiveNoParameterADefaultValue()
     {

@@ -8,9 +8,6 @@ namespace Source191.Cader.Application.Detail;
 /// </summary>
 public sealed class DetailRequests
 {
-    /// <summary>How long the selection rests on a row before its detail is read, so rows it only passes are never read.</summary>
-    public static readonly TimeSpan RestBeforeReading = TimeSpan.FromMilliseconds(150);
-
     /// <summary>The selection while no row is selected: no row's key equals it.</summary>
     private static readonly object NoRow = new();
 

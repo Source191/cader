@@ -60,7 +60,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         LaunchProgress progress = new();
         LaunchHold hold = new();
         BaseFetches fetches = new(gitCli, clock);
-        LaunchService launches = new(claude, gitCli, new BaseUpdater(gitCli, fetches), store, store, new WorktreeIncludeCopier(gitCli), clock, progress, log);
+        LaunchService launches = new(claude, gitCli, new BaseUpdater(gitCli, fetches), store, store, store, new WorktreeIncludeCopier(gitCli), clock, progress, log);
         FolderPath home = FolderPath.From(folders.Home);
         CurrentSettings settings = await CurrentSettings.LoadAsync(store, home);
         ClaudeTranscripts transcripts = new(folders.ClaudeHome);
@@ -69,6 +69,11 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         Started start = Started.From(version, claudeVersion, Environment.OSVersion.Version, Environment.Version, Console.WindowWidth, Console.WindowHeight);
 
         await store.WriteAccountsAsync([.. scene.Accounts.Select(account => new KnownAccount(OrganisationId.From(account.OrganisationId), account.Email, account.Organisation, AccountLabel.From(account.Label)))]);
+        foreach (DescribedSession described in listing.Descriptions())
+        {
+            await store.WriteDescriptionAsync(described);
+        }
+
         using AccountCatalogue accounts = new(claude, store, clock);
         await accounts.LoadAsync();
         using PullRequestCatalogue pullRequests = new(
@@ -84,7 +89,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         Desktop desktop = new(processes, programs.Locate("pwsh"));
         EditorLocator editors = new(fileFolders, processes, EditorFolders.ForCurrentUser());
         DiagnosticLogFiles logFiles = new(Path.Combine(folders.State, "cader.log"));
-        EffectPorts ports = new(claude, gitCli, processRegistry, transcripts, terminal, store, clock, clipboard, desktop, editors, fileFolders, crashFile, logFiles);
+        EffectPorts ports = new(claude, gitCli, processRegistry, transcripts, terminal, store, store, clock, clipboard, desktop, editors, fileFolders, crashFile, logFiles);
         TabScripts tabScripts = new(executables.Claude, ownPath);
         // The scene never checks or updates: a hand install with neither winget nor PowerShell to update with.
         OwnProcess own = new(Environment.ProcessId, home, InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(AppContext.BaseDirectory), new ProgramLocation.Missing(), new ProgramLocation.Missing());
@@ -93,21 +98,21 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         ProblemReports reports = new(log, counts.Processes, crashFile, () => start, settings, clock);
         SessionTabs sessionTabs = new(store, processRegistry);
         WorktreeRemover remover = new(gitCli, store, fileFolders, settings, clock);
-        DeleteSessionHandler deleteSession = new(claude, gitCli, store, sessionTabs, fileFolders, remover);
+        DeleteSessionHandler deleteSession = new(claude, gitCli, store, store, sessionTabs, fileFolders, remover);
         RemoveWorktreeHandler removeWorktree = new(store, fileFolders, remover);
         DialogEffects dialogs = new(
             new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, deleteSession, removeWorktree, reports, processRegistry,
-            new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches);
+            new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches, new SettingsReset(home));
 
         ClaudeVersionWatch claudeWatch = new(Task.FromResult(claudeVersion));
         HeaderSettingsRow header = new(version, claudeWatch, updates, processRegistry, Environment.ProcessId);
         ScreenContext context = new(Wording.TabTitle, header.Rows, () => claudeWatch.Current, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
         FolderLabels folderLabels = new(settings, home);
-        SessionRowEnricher enricher = new(gitCli, fileFolders, store, processRegistry, clock, transcripts, pullRequests, accounts);
+        SessionRowEnricher enricher = new(gitCli, fileFolders, store, store, processRegistry, clock, transcripts, pullRequests, accounts);
         StaleRepositories stale = new();
         WorktreeInventory inventory = new(gitCli, fileFolders, settings, pullRequests, new OriginPruner(gitCli, clock, log), stale, clock, log);
         InstalledCopies copies = new(FolderPath.From(AppContext.BaseDirectory), InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(folders.State), FolderPath.From(folders.State), [], new Folders());
-        SetupFactsReader setup = new(fragment, new TerminalSettings(Path.Combine(folders.State, "WindowsTerminal"), clock), new ClaudeSettings(folders.ClaudeHome), store, logFiles, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)), copies, store.ConfigFile, log);
+        SetupFactsReader setup = new(fragment, new TerminalSettings(Path.Combine(folders.State, "WindowsTerminal"), clock), new ClaudeSettings(folders.ClaudeHome), store, logFiles, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)), copies, new PullRequestTools(new ProgramLocation.Missing(), new ProgramLocation.Missing()), store.ConfigFile, log);
         RefreshSchedule sessionsRefresh = new(() => settings.Value.SessionsRefresh, clock, hold);
         RefreshSchedule worktreesRefresh = new(() => settings.Value.WorktreesRefresh, clock, hold);
 

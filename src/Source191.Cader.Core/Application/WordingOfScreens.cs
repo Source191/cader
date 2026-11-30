@@ -48,6 +48,9 @@ public static partial class Wording
         DialogName.ProblemReport => ProblemReportDialogTitle,
         DialogName.ClearLog => "Clear log",
         DialogName.AccountLabel => "Rename account",
+        DialogName.Description => "Describe",
+        DialogName.RefreshChange => "Refresh",
+        DialogName.ResetSettings => "Reset",
         DialogName.Quit => QuitWhileRunningTitle,
     };
 
@@ -124,14 +127,14 @@ public static partial class Wording
         };
     }
 
-    /// <summary>The keys every tab shares for moving between tabs, scrolling a table too wide for the terminal and refreshing now; only the help lists them.</summary>
+    /// <summary>The keys every tab shares for moving between tabs, scrolling a table too wide for the terminal and refreshing now; only the last has a place on the key bar.</summary>
     private static readonly KeyHelp[] TabKeyHelp =
     [
         KeyHelp.HelpOnly(Key.Left, "the tab to the left", tip: "Show the tab to the left of this one."),
         KeyHelp.HelpOnly(Key.Right, "the tab to the right", tip: "Show the tab to the right of this one."),
         KeyHelp.HelpOnly(Key.Of('<'), "scroll the columns left", tip: "Scroll a table too wide for the terminal to the left."),
         KeyHelp.HelpOnly(Key.Of('>'), "scroll the columns right", tip: "Scroll a table too wide for the terminal to the right."),
-        KeyHelp.HelpOnly(Key.F5, "refresh this tab now", tip: "Refresh this tab now, as its timer would; nothing starts while it is refreshing."),
+        new(Key.F5, "Refresh", "refresh this tab now", Tip: "Refresh this tab now, as its timer would; nothing starts while it is refreshing."),
     ];
 
     public static IReadOnlyList<KeyHelp> SessionsKeys { get; } =
@@ -153,6 +156,7 @@ public static partial class Wording
         new(Key.Of('s'), "Open solution", "open its solution", Tip: "Open the row's Visual Studio solution, asking when there are several."),
         new(Key.Of('p'), "Open PR", "open its pull request in the browser", Tip: "Open the row's pull request in your browser."),
         new(Key.Of('m'), "Memory", "what its memory is made of", Tip: "Show what the session's memory is made of; the detail pane shows the total."),
+        new(Key.Of('i'), "Describe", "say what it is for, or change that", Tip: "Describe the session, shown on hover and in the pane; blank removes it."),
         new(Key.Of('U'), "Update", UpdateLine, Tip: "Update to the newest release, in a tab of its own."),
         new(Key.Of('!'), "Report", ReportLine, Tip: ReportTip),
         .. TabKeyHelp,
@@ -188,6 +192,8 @@ public static partial class Wording
         new(Key.Of('q'), "Quit", "quit", Tip: "Quit; your sessions keep running in the background."),
         new(Key.Of('c'), "Copy", "copy the path", Tip: "Copy the row's path to the clipboard."),
         new(Key.Of('f'), "Open folder", "open the folder, or the settings or log file", Tip: "Open the folder, or the settings or log file, in the editor chosen above."),
+        new(Key.Of('r'), "Reset", "reset the setting, after asking", Tip: "Put this setting back to its default, after asking; any root resets them all."),
+        new(Key.Of('R'), "Reset all", "reset every setting, after asking", Tip: "Put every setting back to its default, after asking."),
         new(Key.Of('d'), "Clear log", "clear the diagnostic log, after asking", Tip: "Delete cader.log and cader.log.1 after asking; the report's events stay."),
         new(Key.Of('U'), "Update", UpdateLine, Tip: "Update to the newest release, in a tab of its own."),
         new(Key.Of('!'), "Report", ReportLine, Tip: ReportTip),
@@ -271,8 +277,18 @@ public static partial class Wording
     /// <summary>The HEALTH cell: the health's glyph and its word, in the row's colour.</summary>
     public static string HealthCell(WorktreeHealthKind kind) => $"{HealthGlyph(kind)} {HealthWord(kind)}";
 
-    /// <summary>A health's word, the one the HEALTH cell, the counts and the pane's Health line all use.</summary>
-    private static string HealthWord(WorktreeHealthKind kind) => kind.ToString().ToLowerInvariant();
+    /// <summary>A health's word, the one the HEALTH cell, the counts, the pane's Health line and the filter all use.</summary>
+    public static string HealthWord(WorktreeHealthKind kind) => kind switch
+    {
+        WorktreeHealthKind.Ok => "ok",
+        WorktreeHealthKind.Locked => "locked",
+        WorktreeHealthKind.Orphan => "orphan",
+        WorktreeHealthKind.Broken => "broken",
+        WorktreeHealthKind.Empty => "empty",
+        WorktreeHealthKind.Elsewhere => "elsewhere",
+        WorktreeHealthKind.Branch => "branch",
+        WorktreeHealthKind.Origin => "origin",
+    };
 
     public static ColumnHelp NameColumn { get; } = new("NAME", $"the session name given at launch, or the folder name for an unnamed one, under a heading\nnaming its repository, or the folder's label outside a repository, after {FolderGoneWords}:\nwhen the folder no longer exists");
 
@@ -283,8 +299,10 @@ public static partial class Wording
     /// <summary>The heading of a session whose folder has gone: the mark first, so a narrow column elides the label and keeps it.</summary>
     public static string FolderGone(string label) => $"{FolderGoneWords}: {label}";
 
-    /// <summary>A Sessions row's hover tip: only a session whose folder has gone has one, and only a background one can be deleted with d.</summary>
-    public static string SessionRowTip(SessionRow row) => row switch
+    /// <summary>A Sessions row's hover tip: that its folder has gone (only a background one can be deleted with d), then the whole of its description, wrapped.</summary>
+    public static string SessionRowTip(SessionRow row) => string.Join('\n', new[] { FolderGoneTip(row) }.Where(tip => tip.Length > 0).Concat(DescriptionTip(row.Description)));
+
+    private static string FolderGoneTip(SessionRow row) => row switch
     {
         { Location: SessionLocation.FolderGone, Session: Session.Background } => "This session's folder no longer exists; d deletes the session.",
         { Location: SessionLocation.FolderGone } => "This session's folder no longer exists.",
@@ -332,6 +350,7 @@ public static partial class Wording
         new("Changes", "changed files, unpushed commits and the last commit there"),
         new("Memory", "what the session and everything it started use; m for the breakdown"),
         new("Account", "its account's label, email and organisation, and whether it is logged in now or which to log in as"),
+        new("Description", "what you said it is for; i changes it"),
     ];
 
     /// <summary>The worktrees pane's lines, for the help.</summary>

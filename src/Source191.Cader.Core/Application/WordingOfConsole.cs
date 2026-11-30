@@ -9,9 +9,9 @@ public static partial class Wording
     private const int BarStart = 1;
     private const int BarGap = 2;
 
-    private static readonly string[] SecondBarRowForWorktrees = ["c", "f", "s", "p", "/", "?", "!", "q"];
+    private static readonly string[] SecondBarRowForWorktrees = ["c", "f", "s", "p", "f5", "/", "?", "!", "q"];
     private static readonly string[] SecondBarRowForSessions = ["w", .. SecondBarRowForWorktrees];
-    private static readonly string[] SecondBarRowForConfig = ["c", "f", "d", "/", "?", "!", "q"];
+    private static readonly string[] SecondBarRowForConfig = ["c", "f", "d", "f5", "/", "?", "!", "q"];
     private static readonly string[] FirstBarRowForWorktrees = ["d", "D", "P", "n", "o", "enter"];
 
     public static readonly TextPart Dot = new(" · ", TextTone.Grey);
@@ -46,10 +46,10 @@ public static partial class Wording
         return [new TextPart(Count(settings, "setting"), TextTone.Plain), .. toSetUp > 0 ? [new TextPart($"{toSetUp} to set up", TextTone.Amber)] : Array.Empty<TextPart>()];
     }
 
-    /// <summary>The Config tab's key bar: edit, then Update when a release is known; the folder and view keys below.</summary>
+    /// <summary>The Config tab's key bar: edit and the resets, then Update when a release is known; the folder and view keys below.</summary>
     public static KeyBar ConfigBar(bool updateKnown)
     {
-        IReadOnlyList<string> first = ["enter", .. updateKnown ? ["U"] : Array.Empty<string>()];
+        IReadOnlyList<string> first = ["enter", "r", "R", .. updateKnown ? ["U"] : Array.Empty<string>()];
 
         return new KeyBar(Placed(ConfigKeys, first, []), Placed(ConfigKeys, SecondBarRowForConfig, []));
     }
@@ -103,10 +103,10 @@ public static partial class Wording
         {
             null => ([], []),
             { Session: Session.Background { Process: JobProcess.None }, Location: SessionLocation.FolderGone } => (["d"], []),
-            { Session: Session.Background { Process: JobProcess.Running } } => (["enter", "x", "d", "r", "m"], []),
-            { Session: Session.Background } => (["enter", "d", "r"], []),
-            { Session: Session.Interactive, HasTranscript: false } => (["b", "d", "m"], [CloseTab]),
-            _ => (["b", "m"], []),
+            { Session: Session.Background { Process: JobProcess.Running } } => (["enter", "x", "d", "r", "i", "m"], []),
+            { Session: Session.Background } => (["enter", "d", "r", "i"], []),
+            { Session: Session.Interactive, HasTranscript: false } => (["b", "d", "i", "m"], [CloseTab]),
+            _ => (["b", "i", "m"], []),
         };
         bool stoppedListed = state.List.Rows.Any(row => row.Session.State.Kind is DisplayStateKind.Stopped or DisplayStateKind.Failed);
         bool emptyTerminalListed = state.List.Rows.Any(row => row is { Session: Session.Interactive, HasTranscript: false });

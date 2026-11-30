@@ -85,6 +85,12 @@ public abstract record StatusMessage
     /// <summary>The close-empty-tabs question was answered with Keep.</summary>
     public sealed record Kept : StatusMessage;
 
+    /// <summary>A typed description refused, for this reason.</summary>
+    public sealed record InvalidDescription(SessionDescriptionProblem Problem) : StatusMessage;
+
+    /// <summary>i on a session whose id gives no job id to keep a description under.</summary>
+    public sealed record CannotBeDescribed(ListedName Name) : StatusMessage;
+
     /// <summary>R found no stopped or failed session among the shown rows.</summary>
     public sealed record NothingToResume : StatusMessage;
 
@@ -142,4 +148,10 @@ public abstract record StatusMessage
 
     /// <summary>d on a Config row other than the two diagnostic log file rows.</summary>
     public sealed record ClearsOnlyTheLog : StatusMessage;
+
+    /// <summary>r on a Config row that is not a setting.</summary>
+    public sealed record ResetsOnlySettings : StatusMessage;
+
+    /// <summary>r on a setting, or R on every one, that is already its default.</summary>
+    public sealed record AlreadyDefault(ResetTarget Target) : StatusMessage;
 }

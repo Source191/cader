@@ -39,10 +39,13 @@ internal static class ConsoleComposition
         ClaudeVersionWatch claudeVersion = await new ClaudeVersionMemory(parts.Store, folders, launch.Claude, launch.Programs.Claude).RecallAsync(cancellationToken);
         LatestSessions latestSessions = new(launch.Claude);
         latestSessions.StartFirst(cancellationToken);
+        // Descriptions of sessions long gone, forgotten after the first listing; never awaited, and a failure is only logged.
+        _ = new SessionDescriptionPruning(parts.Store, TimeProvider.System, parts.Log).AfterTheFirstListingAsync(latestSessions, cancellationToken);
         StartFacts start = parts.StartFacts();
         // Recorded once the version is known, or after five seconds without it; it never throws, and the console does not wait for it as it closes.
         _ = start.RecordAsync(claudeVersion, TimeProvider.System);
-        using PullRequestCatalogue pullRequests = PullRequests(parts, launch.Git);
+        PullRequestTools tools = new(parts.Programs.Locate("gh"), AzureCliExecutable.Locate(PathFolders.ForCurrentUser()));
+        using PullRequestCatalogue pullRequests = PullRequests(parts, launch.Git, tools);
         using AccountCatalogue accounts = new(launch.Claude, parts.Store, TimeProvider.System);
         await accounts.LoadAsync();
         ScreenClipboard clipboard = new();
@@ -68,7 +71,7 @@ internal static class ConsoleComposition
         OwnProcess own = new(Environment.ProcessId, home, installed, channel, program, parts.Programs.Locate("winget"), parts.Programs.Locate("pwsh"));
         EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, own, transcripts, folders, clipboard);
 
-        DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, start);
+        DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, start, home);
         ScreenContext context = Context(parts, claudeVersion, updates, clipboard);
         FolderLabels folderLabels = new(settings, home);
         RefreshSchedule sessionsRefresh = new(() => settings.Value.SessionsRefresh, TimeProvider.System, launch.Hold);
@@ -79,7 +82,7 @@ internal static class ConsoleComposition
 
         // Disposed as this returns, after the console has closed; changes reach the schedules on pool threads until then.
         using ChangeWatches watches = new(new FolderChanges(), sessionsRefresh, worktreesRefresh, stale, parts.Log);
-        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, copies);
+        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, copies, tools);
         loads.FollowChanges();
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
@@ -90,10 +93,10 @@ internal static class ConsoleComposition
         return await loop.RunAsync(Environment.ProcessId, cancellationToken);
     }
 
-    private static PullRequestCatalogue PullRequests(SharedParts parts, GitCli git)
+    private static PullRequestCatalogue PullRequests(SharedParts parts, GitCli git, PullRequestTools tools)
     {
-        GitHubPullRequests gitHub = new(parts.Processes, parts.Programs.Locate("gh"));
-        AzureDevOpsPullRequests azureDevOps = new(parts.Processes, AzureCliExecutable.Locate(PathFolders.ForCurrentUser()));
+        GitHubPullRequests gitHub = new(parts.Processes, tools.GitHub);
+        AzureDevOpsPullRequests azureDevOps = new(parts.Processes, tools.Azure);
 
         return new PullRequestCatalogue(git, new PullRequestHosts(gitHub, azureDevOps), TimeProvider.System, parts.Counts.Refreshes);
     }
@@ -112,7 +115,7 @@ internal static class ConsoleComposition
         Desktop desktop = new(parts.Processes, parts.Programs.Locate("pwsh"));
         EditorLocator editors = new(folders, parts.Processes, EditorFolders.ForCurrentUser());
         EffectPorts ports = new(
-            launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store,
+            launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store, parts.Store,
             TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
         TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable);
 
@@ -120,19 +123,19 @@ internal static class ConsoleComposition
     }
 
     private static DialogEffects Dialogs(
-        SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, StartFacts start)
+        SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, StartFacts start, FolderPath home)
     {
         ProblemReports reports = new(parts.Log, parts.Counts.Processes, parts.CrashFile, () => start.Current, settings, TimeProvider.System);
         SessionTabs sessionTabs = new(parts.Store, parts.ProcessRegistry);
         WorktreeRemover remover = new(launch.Git, parts.Store, folders, settings, TimeProvider.System);
-        DeleteSessionHandler deleteSession = new(launch.Claude, launch.Git, parts.Store, sessionTabs, folders, remover);
+        DeleteSessionHandler deleteSession = new(launch.Claude, launch.Git, parts.Store, parts.Store, sessionTabs, folders, remover);
         RemoveWorktreeHandler removeWorktree = new(parts.Store, folders, remover);
         RepositoryCatalogue repositories = new(folders, settings);
         SolutionFinder solutions = new(folders);
         EditorPresets presets = new(new EditorLocator(folders, parts.Processes, EditorFolders.ForCurrentUser()));
 
         return new DialogEffects(
-            repositories, parts.Store, folders, settings, solutions, updates, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches);
+            repositories, parts.Store, folders, settings, solutions, updates, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
     }
 
     private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, ScreenClipboard clipboard)
@@ -155,11 +158,12 @@ internal static class ConsoleComposition
         StaleRepositories stale,
         ChangeWatches watches,
         LatestSessions latestSessions,
-        InstalledCopies copies)
+        InstalledCopies copies,
+        PullRequestTools tools)
     {
-        SessionRowEnricher enricher = new(launch.Git, folders, parts.Store, parts.ProcessRegistry, TimeProvider.System, transcripts, pullRequests, accounts);
+        SessionRowEnricher enricher = new(launch.Git, folders, parts.Store, parts.Store, parts.ProcessRegistry, TimeProvider.System, transcripts, pullRequests, accounts);
         WorktreeInventory inventory = new(launch.Git, folders, settings, pullRequests, new OriginPruner(launch.Git, TimeProvider.System, parts.Log), stale, TimeProvider.System, parts.Log);
-        SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, copies, parts.Store.ConfigFile, parts.Log);
+        SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, copies, tools, parts.Store.ConfigFile, parts.Log);
 
         // The Sessions tab's listing is held for the worktrees scan, which waits for the first and runs none of its own.
         return new ConsoleLoads(latestSessions, enricher, inventory, setup, settings, folders, accounts, parts.Counts.Refreshes, watches, parts.ClaudeFolder);

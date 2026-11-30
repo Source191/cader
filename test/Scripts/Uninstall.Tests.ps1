@@ -9,7 +9,7 @@ BeforeAll {
 
     # Every file and folder Cader writes in %LOCALAPPDATA%\Cader, as JsonFileStore, the diagnostic log and the crash file name them.
     $script:SettingsFiles = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'claude-version.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log', 'config.json.0123456789abcdef0123456789abcdef.tmp', 'claude-version.json.0123456789abcdef0123456789abcdef.tmp')
-    $script:SettingsFolders = @('tabs', 'recent', 'created', 'descriptions')
+    $script:SettingsFolders = @('tabs', 'recent', 'created', 'session-descriptions', 'descriptions')
 
     function New-Settings([string] $LocalAppData) {
         $settings = Join-Path $LocalAppData 'Cader'

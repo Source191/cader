@@ -7,5 +7,7 @@ internal static class FilterText
 {
     public static IReadOnlyList<string> Of(ListedName name) => name is ListedName.Named named ? [named.Name.Value] : [];
 
+    public static IReadOnlyList<string> Of(OptionalDescription description) => description is OptionalDescription.Given given ? [given.Description.Value] : [];
+
     public static IReadOnlyList<string> Of(Head head) => head is Head.OnBranch on ? [on.Branch.Value] : [];
 }

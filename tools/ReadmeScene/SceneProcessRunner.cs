@@ -54,14 +54,17 @@ public sealed class SceneProcessRunner(SceneListing listing, ScenePullRequests p
 
     private ProcessResult GitHub(IReadOnlyList<string> arguments) => arguments switch
     {
-        ["pr", "list", "--repo", string repository, "--head", string branch, ..] => Answer(pullRequests.GitHubJson(repository, branch)),
+        ["pr", "list", "--repo", string repository, "--head", string branch, ..] => Answer(pullRequests.GitHubJson(repository, named => named == branch)),
+        ["pr", "list", "--repo", string repository, "--state", ..] => Answer(pullRequests.GitHubJson(repository, _ => true)),
         _ => Refuse(arguments),
     };
 
     private ProcessResult AzureDevOps(IReadOnlyList<string> arguments) => arguments switch
     {
         ["repos", "pr", "list", "--org", string organisation, "--project", string project, "--repository", string name, "--source-branch", string branch, ..] =>
-            Answer(pullRequests.AzureDevOpsJson(organisation[(organisation.LastIndexOf('/') + 1)..], project, name, branch)),
+            Answer(pullRequests.AzureDevOpsJson(organisation[(organisation.LastIndexOf('/') + 1)..], project, name, named => named == branch)),
+        ["repos", "pr", "list", "--org", string organisation, "--project", string project, "--repository", string name, "--status", ..] =>
+            Answer(pullRequests.AzureDevOpsJson(organisation[(organisation.LastIndexOf('/') + 1)..], project, name, _ => true)),
         _ => Refuse(arguments),
     };
 

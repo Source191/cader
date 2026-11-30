@@ -465,7 +465,7 @@ public sealed class WordingShould
     }
 
     [Fact]
-    public void ListF5InEveryTabsHelpButOnNoBar()
+    public void ListF5InEveryTabsHelpAndOnEveryBar()
     {
         foreach (IReadOnlyList<KeyHelp> keys in new[] { Wording.SessionsKeys, Wording.WorktreesKeys, Wording.ConfigKeys })
         {
@@ -473,11 +473,11 @@ public sealed class WordingShould
 
             $"{f5.HelpKey} {f5.Line}".ShouldBe("F5 refresh this tab now");
             f5.Tip.ShouldBe("Refresh this tab now, as its timer would; nothing starts while it is refreshing.");
-            f5.OnBar.ShouldBeFalse();
+            f5.Hint.ShouldBe("Refresh");
         }
 
         KeyBar[] bars = [Wording.ConfigBar(updateKnown: true), Wording.WorktreesBar(updateKnown: true), Wording.SessionsBar(SessionsViewState.Empty, updateKnown: true)];
-        bars.SelectMany(bar => bar.First.Concat(bar.Second)).ShouldNotContain(item => item.Press == Key.F5);
+        bars.ShouldAllBe(bar => bar.Second.Count(item => item.Press == Key.F5) == 1);
     }
 
     [Fact]

@@ -16,6 +16,7 @@
       "kind": "background",
       "state": "waiting",
       "waitingFor": "permission to run dotnet test",
+      "description": "Round each line's VAT half up, then add, to match the printed invoice",
       "startedMinutesAgo": 95,
       "tab": true,
       "memoryMegabytes": 240

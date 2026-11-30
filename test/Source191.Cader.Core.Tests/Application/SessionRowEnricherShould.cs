@@ -32,7 +32,7 @@ public sealed class SessionRowEnricherShould : IDisposable
         accounts = new AccountCatalogue(new ClaudeCli(logins, @"C:\Users\me\.local\bin\claude.exe"), store, clock);
     }
 
-    private SessionRowEnricher Enricher => new(new GitCli(processes, "git", TimeProvider.System), folders, store, registry, clock, transcripts, catalogue, accounts);
+    private SessionRowEnricher Enricher => new(new GitCli(processes, "git", TimeProvider.System), folders, store, store, registry, clock, transcripts, catalogue, accounts);
 
     [Fact]
     public async Task CarryEachRowsPullRequest()
@@ -574,6 +574,29 @@ public sealed class SessionRowEnricherShould : IDisposable
     private static AutomatedRun Run(int processId)
     {
         return new AutomatedRun(SessionId.From(Guid.NewGuid().ToString()), FolderPath.From(@"C:\repos\Northwind.Orders-fix"), processId);
+    }
+
+    [Fact]
+    public async Task CarryEachRowsDescription()
+    {
+        Session.Background described = Session(@"C:\repos\Northwind.Orders") with { SessionId = SessionId.From("81cdb0f9-1111-2222-3333-444455556666") };
+        Session.Background plain = Session(@"C:\repos\Northwind.Billing") with { SessionId = SessionId.From("0a1b2c3d-1111-2222-3333-444455556666") };
+        SessionDescription description = SessionDescription.From("Chase the stock import");
+        await store.WriteDescriptionAsync(new DescribedSession(JobId.From("81cdb0f9"), description, Fixtures.Noon));
+
+        IReadOnlyList<SessionRow> rows = await Enricher.EnrichAsync([described, plain], CancellationToken.None);
+
+        rows.Select(row => row.Description).ShouldBe([new OptionalDescription.Given(description), new OptionalDescription.None()]);
+    }
+
+    [Fact]
+    public async Task CarryNoDescriptionForASessionIdWithNoJobId()
+    {
+        await store.WriteDescriptionAsync(new DescribedSession(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Fixtures.Noon));
+
+        IReadOnlyList<SessionRow> rows = await Enricher.EnrichAsync([Session(@"C:\repos\Northwind.Orders") with { SessionId = SessionId.From("sess-1") }], CancellationToken.None);
+
+        rows.ShouldHaveSingleItem().Description.ShouldBe(new OptionalDescription.None());
     }
 
     [Fact]

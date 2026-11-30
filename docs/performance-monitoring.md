@@ -18,8 +18,8 @@ How to watch it during a normal working day and find what makes it slow. Everyth
 
 Most of the cost is in the programs it runs, not in its own process:
 
-- **The Sessions tab:** every 5 seconds it runs `claude agents --json --all` (about 1.6 to 2 seconds, and a Node process of about 190 MB while it runs), then reads git and the process table for each row.
-- **The Worktrees tab:** every 15 seconds while it is shown, it runs `git worktree list` in each repository under the roots, plus git's status and log for each worktree.
+- **The Sessions tab:** every 30 seconds by default, and within about two seconds of a change Claude Code records, it runs `claude agents --json --all` (about 1.6 to 2 seconds, and a Node process of about 190 MB while it runs), then reads git and the process table for each row.
+- **The Worktrees tab:** every 15 seconds by default while it is shown, and for a change its folder watches hear, it runs git's status for each worktree, and lists again only the repositories that changed.
 - **Pull requests:** at most once a minute per repository with a row on screen, `gh` or `az` lists its latest 100 pull requests, four at a time; a branch missing from a listing of exactly 100 is looked up on its own at most every 15 minutes.
 - **Cader itself:** about 35 MB of private memory, flat over hours (measured 29 October 2026). Memory is not worth chasing.
 
@@ -133,7 +133,7 @@ Select-String -Path $log -Pattern ' counts ' | Select-Object -Last 40 | ForEach-
 Questions worth answering from a day's files:
 
 - **Which child program costs most:** runs times a typical duration. A program run thousands of times at a modest cost usually beats a rare slow one.
-- **Whether a refresh overlaps the next:** a `sessions listing` 95th percentile near or over 5 seconds means the Sessions tab is always refreshing.
+- **Whether a refresh overlaps the next:** a `sessions listing` 95th percentile near or over the Sessions refresh setting means the Sessions tab is always refreshing.
 - **Whether the screen froze:** the `stalls` line and the `stalled` events, matched against what you were doing.
 - **Whether effects are slow or their programs are:** compare a slow effect's time with the slow child lines around it.
 - **Whether Cader itself is busy:** the CPU and thread-pool counters while you were not touching it.

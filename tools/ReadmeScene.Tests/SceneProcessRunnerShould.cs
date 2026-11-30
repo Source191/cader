@@ -141,6 +141,30 @@ public sealed class SceneProcessRunnerShould
     }
 
     [Fact]
+    public async Task AnswerARepositorysPullRequestsWithTheirOwnBranches()
+    {
+        GitHubPullRequests gitHub = new(runner, new ProgramLocation.Found(Executables.GitHub));
+        AzureDevOpsPullRequests azureDevOps = new(runner, new ProgramLocation.Found(Executables.AzureDevOps));
+
+        PullRequestListing orders = await gitHub.ListRepositoryAsync(new RemoteRepository.GitHub(SceneFile.DemoOwner, "Northwind.Orders"), FolderPath.From(@"C:\ReadmeDemo\me\source\repos\Northwind.Orders"), TestContext.Current.CancellationToken);
+        PullRequestListing billing = await azureDevOps.ListRepositoryAsync(new RemoteRepository.AzureDevOps(SceneFile.DemoOwner, "Northwind", "Northwind.Billing"), FolderPath.From(@"C:\ReadmeDemo\me\source\repos\Northwind.Billing"), TestContext.Current.CancellationToken);
+
+        orders.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Select(listed => (listed.Branch.Value, listed.PullRequest.Number)).ShouldBe([("fix-tax-rounding", 142), ("orders-api-v2", 128)]);
+        billing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Select(listed => (listed.Branch.Value, listed.PullRequest.Number)).ShouldBe([("invoice-pdf-export", 318), ("retry-payment-webhook", 305)]);
+    }
+
+    [Fact]
+    public void DescribeTheSessionsThatHaveADescription()
+    {
+        SceneListing sceneListing = new(SceneFile.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scene.json"))), new SceneLayout(Home), clock);
+
+        DescribedSession described = sceneListing.Descriptions().ShouldHaveSingleItem();
+
+        described.Description.ShouldBe(SessionDescription.From("Round each line's VAT half up, then add, to match the printed invoice"));
+        described.LastListed.ShouldBe(clock.GetUtcNow());
+    }
+
+    [Fact]
     public async Task RefuseEveryOtherClaudeCommand()
     {
         await Should.ThrowAsync<ClaudeCliException>(() => claude.StopAsync(JobId.From("1a2b3c4d"), TestContext.Current.CancellationToken));

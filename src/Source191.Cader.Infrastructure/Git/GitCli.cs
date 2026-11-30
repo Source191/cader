@@ -13,9 +13,6 @@ namespace Source191.Cader.Adapters.Git;
 /// </summary>
 public sealed class GitCli(IProcessRunner processes, string executable, TimeProvider time) : IGit
 {
-    // An email change is rare and only flips an origin branch's yours-flag, so ten minutes of staleness costs nothing a scan needs.
-    private static readonly TimeSpan EmailKept = TimeSpan.FromMinutes(10);
-
     private readonly Lock emailsGate = new();
     private readonly Dictionary<string, (DateTimeOffset ReadAt, string Email)> emails = [];
 
@@ -70,7 +67,7 @@ public sealed class GitCli(IProcessRunner processes, string executable, TimeProv
         DateTimeOffset now = time.GetUtcNow();
         lock (emailsGate)
         {
-            if (emails.TryGetValue(repository.Key, out (DateTimeOffset ReadAt, string Email) kept) && now - kept.ReadAt < EmailKept)
+            if (emails.TryGetValue(repository.Key, out (DateTimeOffset ReadAt, string Email) kept) && now - kept.ReadAt < RefreshTimes.GitEmail)
             {
                 return kept.Email;
             }
