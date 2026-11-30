@@ -44,7 +44,7 @@ public sealed class SessionDescriptionPruning(ISessionDescriptions descriptions,
         DateTimeOffset now = clock.GetUtcNow();
         foreach (DescribedSession described in await descriptions.ReadDescriptionsAsync())
         {
-            if (!jobs.Contains(described.Job) && now - described.SavedAt > Kept)
+            if (!jobs.Contains(described.Job) && now - described.LastListed > Kept)
             {
                 await descriptions.ForgetDescriptionAsync(described.Job);
             }

@@ -21,6 +21,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private ClaudeVersionRecord claudeVersion = new ClaudeVersionRecord.None();
     private IReadOnlyList<KnownAccount> accounts = [];
     private readonly Dictionary<JobId, DescribedSession> descriptions = [];
+    private readonly Dictionary<JobId, DescriptionListing> listings = [];
     private Exception? nextRecordFailure;
     private Exception? nextDescriptionFailure;
     private Exception? nextDescriptionReadFailure;
@@ -174,11 +175,34 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         return Task.CompletedTask;
     }
 
+    /// <summary>How many listings have been recorded, for a fact that a start writes no more than it must.</summary>
+    public int ListingsRecorded { get; private set; }
+
+    public Task<IReadOnlyList<DescriptionListing>> ReadListingsAsync()
+    {
+        lock (gate)
+        {
+            return Task.FromResult<IReadOnlyList<DescriptionListing>>([.. listings.Values]);
+        }
+    }
+
+    public Task RecordListingAsync(DescriptionListing listing)
+    {
+        lock (gate)
+        {
+            listings[listing.Job] = listing;
+            ListingsRecorded++;
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task ForgetDescriptionAsync(JobId job)
     {
         lock (gate)
         {
             descriptions.Remove(job);
+            listings.Remove(job);
         }
 
         return Task.CompletedTask;

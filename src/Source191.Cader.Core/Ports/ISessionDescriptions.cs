@@ -13,5 +13,11 @@ public interface ISessionDescriptions
     /// <summary>Throws <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> when the file system refuses the write.</summary>
     Task WriteDescriptionAsync(DescribedSession described);
 
+    /// <summary>Forgets the description and when its session was listed.</summary>
     Task ForgetDescriptionAsync(JobId job);
+
+    Task<IReadOnlyList<DescriptionListing>> ReadListingsAsync();
+
+    /// <summary>Kept apart from the description, so noting a listing never undoes a change made to it meanwhile. Throws as <see cref="WriteDescriptionAsync"/> does.</summary>
+    Task RecordListingAsync(DescriptionListing listing);
 }

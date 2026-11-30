@@ -78,7 +78,7 @@ public sealed class SourceConventionsShould
 
     /// <summary>
     /// The times that stay beside the code they limit: how late, slow or long is too much, how long something may take to
-    /// settle, and how long something stays on screen. A refresh or a cache's life belongs in RefreshTimes.
+    /// settle, how long something stays on screen, and how long something saved is kept. A refresh or a cache's life belongs in RefreshTimes.
     /// </summary>
     private static readonly string[] LocalTimes =
     [
@@ -92,7 +92,7 @@ public sealed class SourceConventionsShould
         "PeriodicCounts.Every",
         "RecordedProcessRunner.Slow",
         "RefreshCounts.Slow",
-        "SessionDescriptionPruning.Kept",
+        "SessionDescriptionPruning.KeptUnlisted",
         "StartFacts.StartUpTime",
         "StatusLayout.SuccessShownFor",
         "TabRegistration.PendingGracePeriod",

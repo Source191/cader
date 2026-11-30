@@ -161,7 +161,7 @@ public sealed class SceneProcessRunnerShould
         DescribedSession described = sceneListing.Descriptions().ShouldHaveSingleItem();
 
         described.Description.ShouldBe(SessionDescription.From("Round each line's VAT half up, then add, to match the printed invoice"));
-        described.SavedAt.ShouldBe(clock.GetUtcNow());
+        described.LastListed.ShouldBe(clock.GetUtcNow());
     }
 
     [Fact]

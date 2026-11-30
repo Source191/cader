@@ -432,6 +432,24 @@ public sealed class JsonFileStoreShould : IDisposable
     }
 
     [Fact]
+    public async Task KeepWhenADescribedSessionWasListedApartFromItsDescription()
+    {
+        DescribedSession described = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Noon);
+        DescriptionListing listing = new(described.Job, Noon.AddDays(2), Missed: true);
+        await Store.WriteDescriptionAsync(described);
+
+        await Store.RecordListingAsync(listing);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBe([described]);
+        (await Store.ReadListingsAsync()).ShouldBe([listing]);
+
+        await Store.ForgetDescriptionAsync(described.Job);
+
+        (await Store.ReadDescriptionsAsync()).ShouldBeEmpty();
+        (await Store.ReadListingsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task KeepDescriptionsTwoProcessesSaveAtOnce()
     {
         DescribedSession first = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Noon);
@@ -449,9 +467,9 @@ public sealed class JsonFileStoreShould : IDisposable
         string described = Directory.CreateDirectory(Path.Combine(folder, "session-descriptions")).FullName;
         string earlier = Directory.CreateDirectory(Path.Combine(folder, "descriptions")).FullName;
         await File.WriteAllTextAsync(Path.Combine(described, "one.json"), "{ not json", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(described, "two.json"), """{"job":"nonsense","text":"Chase it","savedAt":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(described, "three.json"), """{"job":"81cdb0f9","text":" ","savedAt":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(earlier, "81cdb0f9.json"), """{"job":"81cdb0f9","text":"Old","savedAt":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(described, "two.json"), """{"job":"nonsense","text":"Chase it","lastListed":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(described, "three.json"), """{"job":"81cdb0f9","text":" ","lastListed":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(earlier, "81cdb0f9.json"), """{"job":"81cdb0f9","text":"Old","lastListed":"2026-11-30T12:00:00+00:00"}""", TestContext.Current.CancellationToken);
 
         (await Store.ReadDescriptionsAsync()).ShouldBeEmpty();
         File.Exists(Path.Combine(earlier, "81cdb0f9.json")).ShouldBeTrue();

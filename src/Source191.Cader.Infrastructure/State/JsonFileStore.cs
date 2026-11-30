@@ -51,6 +51,8 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     /// <summary>Not <c>descriptions</c>, which earlier versions wrote and which is neither read nor deleted.</summary>
     private string SessionDescriptionsFolder => Path.Combine(folder, "session-descriptions");
 
+    private string DescriptionListingsFolder => Path.Combine(SessionDescriptionsFolder, "listed");
+
     private string UpdateCheckPath => Path.Combine(folder, "update-check.json");
 
     private string LastRunPath => Path.Combine(folder, "last-run.json");
@@ -100,9 +102,14 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     public Task WriteDescriptionAsync(DescribedSession described) => WriteJsonAsync(DescriptionPath(described.Job), DescriptionFile.From(described));
 
+    public async Task<IReadOnlyList<DescriptionListing>> ReadListingsAsync() => [.. (await ReadAllAsync<ListingFile>(DescriptionListingsFolder)).Select(file => file.ToListing()).OfType<DescriptionListing>()];
+
+    public Task RecordListingAsync(DescriptionListing listing) => WriteJsonAsync(ListingPath(listing.Job), ListingFile.From(listing));
+
     public Task ForgetDescriptionAsync(JobId job)
     {
         TryDelete(DescriptionPath(job));
+        TryDelete(ListingPath(job));
 
         return Task.CompletedTask;
     }
@@ -190,6 +197,8 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
         TryDelete(LegacyRecentFile);
     }
+
+    private string ListingPath(JobId job) => Path.Combine(DescriptionListingsFolder, $"{job.Value.ToLowerInvariant()}.json");
 
     private string DescriptionPath(JobId job) => Path.Combine(SessionDescriptionsFolder, $"{job.Value.ToLowerInvariant()}.json");
 
@@ -324,15 +333,23 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     /// <summary>claude-version.json, <c>{"length": 241172480, "lastWrite": ..., "version": "2.1.330"}</c>: the Claude Code version last read and its executable's stamp, never its path.</summary>
     private sealed record ClaudeVersionFile(long Length, DateTimeOffset LastWrite, string Version);
 
-    /// <summary>session-descriptions\&lt;job id&gt;.json, <c>{"job": "81cdb0f9", "text": ..., "savedAt": ...}</c>: what a person said the session is for.</summary>
-    private sealed record DescriptionFile(string Job, string Text, DateTimeOffset SavedAt)
+    /// <summary>session-descriptions\&lt;job id&gt;.json, <c>{"job": "81cdb0f9", "text": ..., "lastListed": ...}</c>: what a person said the session is for.</summary>
+    private sealed record DescriptionFile(string Job, string Text, DateTimeOffset LastListed)
     {
-        public static DescriptionFile From(DescribedSession described) => new(described.Job.Value, described.Description.Value, described.SavedAt);
+        public static DescriptionFile From(DescribedSession described) => new(described.Job.Value, described.Description.Value, described.LastListed);
 
         public DescribedSession? ToDescribed() =>
             JobId.TryParse(Job, out JobId? job) && SessionDescription.TryParse(Text, out SessionDescription? description)
-                ? new DescribedSession(job, description, SavedAt)
+                ? new DescribedSession(job, description, LastListed)
                 : null;
+    }
+
+    /// <summary>session-descriptions\listed\&lt;job id&gt;.json, <c>{"job": "81cdb0f9", "lastListed": ..., "missed": false}</c>: when a described session was last listed.</summary>
+    private sealed record ListingFile(string Job, DateTimeOffset LastListed, bool Missed)
+    {
+        public static ListingFile From(DescriptionListing listing) => new(listing.Job.Value, listing.LastListed, listing.Missed);
+
+        public DescriptionListing? ToListing() => JobId.TryParse(Job, out JobId? job) ? new DescriptionListing(job, LastListed, Missed) : null;
     }
 
     /// <summary>accounts.json, <c>{"accounts": [{"organisationId": ..., "email": ..., "organisationName": ..., "label": "work"}]}</c>: the Claude accounts Cader has seen logged in.</summary>

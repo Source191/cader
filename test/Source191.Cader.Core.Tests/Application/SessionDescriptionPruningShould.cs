@@ -23,22 +23,10 @@ public sealed class SessionDescriptionPruningShould
     }
 
     [Fact]
-    public async Task ForgetOneNotListedForMoreThanThirtyDays()
+    public async Task KeepOneDescribedLongAgoAndListedYesterday()
     {
         await DescribedDaysAgo(Gone, 31);
-        await DescribedDaysAgo(ListedJob, 31);
-
-        await Pruning.PruneAsync([ListedSession]);
-
-        (await state.ReadDescriptionsAsync()).Select(described => described.Job).ShouldBe([ListedJob]);
-    }
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(30)]
-    public async Task KeepOneNotListedForThirtyDaysOrLess(int days)
-    {
-        await DescribedDaysAgo(Gone, days);
+        await state.RecordListingAsync(new DescriptionListing(Gone, clock.GetUtcNow().AddDays(-1), Missed: true));
 
         await Pruning.PruneAsync([ListedSession]);
 
@@ -46,13 +34,97 @@ public sealed class SessionDescriptionPruningShould
     }
 
     [Fact]
-    public async Task ForgetNothingWhenNothingIsListed()
+    public async Task ForgetOneLastListedMoreThanThirtyDaysAgoAndMissedAtTheStartBefore()
+    {
+        await DescribedDaysAgo(Gone, 60);
+        await DescribedDaysAgo(ListedJob, 60);
+        await state.RecordListingAsync(new DescriptionListing(Gone, clock.GetUtcNow().AddDays(-31), Missed: true));
+        await state.RecordListingAsync(new DescriptionListing(ListedJob, clock.GetUtcNow().AddDays(-31), Missed: true));
+
+        await Pruning.PruneAsync([ListedSession]);
+
+        (await state.ReadDescriptionsAsync()).Select(described => described.Job).ShouldBe([ListedJob]);
+        (await state.ReadListingsAsync()).ShouldBe([new DescriptionListing(ListedJob, clock.GetUtcNow(), Missed: false)]);
+    }
+
+    [Fact]
+    public async Task KeepOneLastListedThirtyDaysAgo()
+    {
+        await DescribedDaysAgo(Gone, 60);
+        await state.RecordListingAsync(new DescriptionListing(Gone, clock.GetUtcNow().AddDays(-30), Missed: true));
+
+        await Pruning.PruneAsync([ListedSession]);
+
+        (await state.ReadDescriptionsAsync()).Count.ShouldBe(1);
+    }
+
+    /// <summary>Cader was not opened for a while, so the last listing it saw is old whatever the session has done since.</summary>
+    [Fact]
+    public async Task ForgetOneOnlyAtTheSecondStartInARowThatMissesIt()
+    {
+        await DescribedDaysAgo(Gone, 40);
+
+        await Pruning.PruneAsync([ListedSession]);
+
+        (await state.ReadDescriptionsAsync()).Count.ShouldBe(1);
+        (await state.ReadListingsAsync()).ShouldBe([new DescriptionListing(Gone, clock.GetUtcNow().AddDays(-40), Missed: true)]);
+
+        await Pruning.PruneAsync([ListedSession]);
+
+        (await state.ReadDescriptionsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task StartAgainForOneListedBetweenTwoMisses()
+    {
+        await DescribedDaysAgo(Gone, 40);
+        await Pruning.PruneAsync([ListedSession]);
+        await Pruning.PruneAsync([ListedSession, ListedSession with { SessionId = SessionId.From("0a1b2c3d-1111-2222-3333-444455556666"), JobId = Gone }]);
+        clock.Advance(TimeSpan.FromDays(1));
+
+        await Pruning.PruneAsync([ListedSession]);
+
+        (await state.ReadDescriptionsAsync()).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task CountFromALaterDescriptionRatherThanAnEarlierListing()
+    {
+        await state.RecordListingAsync(new DescriptionListing(Gone, clock.GetUtcNow().AddDays(-60), Missed: true));
+        await DescribedDaysAgo(Gone, 1);
+
+        await Pruning.PruneAsync([ListedSession]);
+
+        (await state.ReadDescriptionsAsync()).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task RecordAListedSessionOnceADay()
+    {
+        await DescribedDaysAgo(ListedJob, 3);
+
+        await Pruning.PruneAsync([ListedSession]);
+        clock.Advance(TimeSpan.FromHours(1));
+        await Pruning.PruneAsync([ListedSession]);
+
+        state.ListingsRecorded.ShouldBe(1);
+
+        clock.Advance(TimeSpan.FromDays(1));
+        await Pruning.PruneAsync([ListedSession]);
+
+        state.ListingsRecorded.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ForgetAndRecordNothingWhenNothingIsListed()
     {
         await DescribedDaysAgo(Gone, 300);
 
         await Pruning.PruneAsync([]);
+        await Pruning.PruneAsync([]);
 
         (await state.ReadDescriptionsAsync()).Count.ShouldBe(1);
+        state.ListingsRecorded.ShouldBe(0);
     }
 
     [Fact]
