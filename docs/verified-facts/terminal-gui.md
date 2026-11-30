@@ -76,3 +76,8 @@ To make room for the mark's fact; both were already recorded above.
 
 - `MemoryDialog` uses Height lines + 8, two rows more than "8 usable rows at Height 12" allows (unexplained; the 2.5.0 facts).
 - The headless terminal hovers with SGR motion `\u001b[<35;col;rowM` (1-based) after 8 s (the tooltips bullet of the 2.5.0 facts).
+
+## The What's new dialogue's focus and scrolling, 30 November 2026
+
+- A throwaway program ran `WhatsNewDialog` over 0.22.0's notes in the headless terminal (2.6.0, .NET 11). With the text box's `CanFocus` false and no focus set, Enter as it opened chose Update now, though Later was the default and drawn with its arrows; on the code before, whose box could be focused, Enter chose Later. With `SetFocus` on Later from `Initialized`, Enter at once and after PageDown, the arrows, End and Home closed it without updating, and Tab then Enter chose Update now.
+- It was seen at 120 by 36, 190 by 48 and 60 by 24: 100, 100 and 58 columns wide, nothing cut, the scroll bar in the box's last column. Setting `IApplication.Screen` raised `ScreenChanged` and it wrapped again; three SGR wheel reports (`ESC [ < 65`) scrolled three lines.
