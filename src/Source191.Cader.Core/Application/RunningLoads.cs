@@ -13,18 +13,6 @@ public sealed class RunningLoads
     private int reserved;
     private int running;
 
-    /// <summary>True while a load is reserved or running.</summary>
-    public bool IsRunning
-    {
-        get
-        {
-            lock (gate)
-            {
-                return reserved + running > 0;
-            }
-        }
-    }
-
     /// <summary>Reserves a load and answers true when none is reserved or running; otherwise answers false and reserves nothing.</summary>
     public bool TryReserve()
     {
