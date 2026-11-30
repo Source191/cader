@@ -505,7 +505,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
         hosts.Requests.ShouldBe([(Orders, halfOff)], "only az is kept from a name that is not plain text for a batch file");
     }
 
-    private IReadOnlyList<string> ReflogsRead() =>[.. processes.CapturedRequests.Where(IsReflog).Select(request => request.Arguments[^1])];
+    private IReadOnlyList<string> ReflogsRead() => [.. processes.CapturedRequests.Where(IsReflog).Select(request => request.Arguments[^1])];
 
     private static bool IsReflog(ProcessRequest request) => request.Arguments is ["reflog", ..];
 
