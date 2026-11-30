@@ -25,8 +25,8 @@ function New-FixtureZip([string] $Root, [string] $Version, [string] $Runtime, [s
 # A release as GitHub's API answers it, each asset's download address being its local zip and its digest the zip's SHA-256.
 function New-FixtureRelease {
     param(
-        [string] $Root,
-        [string] $Version = '0.22.0',
+        [Parameter(Mandatory)] [string] $Root,
+        [Parameter(Mandatory)] [string] $Version,
         [string[]] $Runtimes = @('win-x64'),
         [string[]] $Extra = @(),
         [switch] $Draft,
@@ -44,7 +44,13 @@ function New-FixtureRelease {
 }
 
 # An installed copy as the install script leaves it: cader.exe naming its version, and the channel marker.
-function New-FixtureInstall([string] $LocalAppData, [string] $Version = '0.21.1', [string] $Channel = 'stable', [string[]] $Extra = @()) {
+function New-FixtureInstall {
+    param(
+        [Parameter(Mandatory)] [string] $LocalAppData,
+        [Parameter(Mandatory)] [string] $Version,
+        [string] $Channel = 'stable',
+        [string[]] $Extra = @()
+    )
     $folder = Join-Path $LocalAppData 'Programs\Cader'
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     Set-Content -LiteralPath (Join-Path $folder 'cader.exe') -Value "$Version win-x64"
@@ -53,4 +59,33 @@ function New-FixtureInstall([string] $LocalAppData, [string] $Version = '0.21.1'
         Set-Content -LiteralPath (Join-Path $folder $name) -Value $name
     }
     $folder
+}
+
+# A winget package folder as winget extracts it.
+function New-FixtureWinget {
+    param(
+        [Parameter(Mandatory)] [string] $WingetRoot
+    )
+    $folder = Join-Path $WingetRoot 'Packages\Source191.Cader_Microsoft.Winget.Source_8wekyb3d8bbwe'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    Set-Content -LiteralPath (Join-Path $folder 'cader.exe') -Value 'winget'
+    $folder
+}
+
+# A local build as tools\install-local.ps1 leaves it.
+function New-FixtureLocalBuild {
+    param([Parameter(Mandatory)] [string] $LocalAppData)
+    $folder = Join-Path $LocalAppData 'Cader\local'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    Set-Content -LiteralPath (Join-Path $folder 'cader.exe') -Value 'local'
+    $folder
+}
+
+# Windows Terminal's Cader fragment, its console profile starting the given program.
+function New-FixtureFragment {
+    param([Parameter(Mandatory)] [string] $LocalAppData, [Parameter(Mandatory)] [string] $Executable)
+    $file = Join-Path $LocalAppData 'Microsoft\Windows Terminal\Fragments\Cader\cader.json'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $file) | Out-Null
+    @{ profiles = @(@{ name = 'Cader'; commandline = """$Executable""" }, @{ name = 'Cader session'; commandline = 'pwsh.exe' }) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $file
+    $file
 }

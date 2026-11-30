@@ -49,12 +49,11 @@ internal static class ConsoleComposition
         // How this copy was installed, from the folder it really runs from (winget's link followed) and its version, decides
         // where the update check asks, which releases it follows and what U does.
         FolderPath program = FolderPath.From(parts.OwnFolder);
-        InstallKind installed = InstallKinds.Of(
-            program,
-            parts.Version,
-            FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
-            FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)));
+        FolderPath localAppData = FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        FolderPath programFiles = FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+        InstallKind installed = InstallKinds.Of(program, parts.Version, localAppData, programFiles);
         UpdateChannel channel = UpdateChannels.Of(installed, program, folders);
+        InstalledCopies copies = new(program, installed, channel, localAppData, programFiles, PathFolders.ForCurrentUser(), folders);
         using WingetPackageVersions wingetVersions = new(parts.Version, new HttpClientHandler());
         using GitHubReleaseVersions releaseVersions = new(parts.Version, channel, new HttpClientHandler());
         IPackageVersions packageVersions = UpdateSources.For(installed) switch
@@ -80,7 +79,7 @@ internal static class ConsoleComposition
 
         // Disposed as this returns, after the console has closed; changes reach the schedules on pool threads until then.
         using ChangeWatches watches = new(new FolderChanges(), sessionsRefresh, worktreesRefresh, stale, parts.Log);
-        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions);
+        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, copies);
         loads.FollowChanges();
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
@@ -155,11 +154,12 @@ internal static class ConsoleComposition
         AccountCatalogue accounts,
         StaleRepositories stale,
         ChangeWatches watches,
-        LatestSessions latestSessions)
+        LatestSessions latestSessions,
+        InstalledCopies copies)
     {
         SessionRowEnricher enricher = new(launch.Git, folders, parts.Store, parts.ProcessRegistry, TimeProvider.System, transcripts, pullRequests, accounts);
         WorktreeInventory inventory = new(launch.Git, folders, settings, pullRequests, new OriginPruner(launch.Git, TimeProvider.System, parts.Log), stale, TimeProvider.System, parts.Log);
-        SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, parts.Store.ConfigFile, parts.Log);
+        SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, copies, parts.Store.ConfigFile, parts.Log);
 
         // The Sessions tab's listing is held for the worktrees scan, which waits for the first and runs none of its own.
         return new ConsoleLoads(latestSessions, enricher, inventory, setup, settings, folders, accounts, parts.Counts.Refreshes, watches, parts.ClaudeFolder);

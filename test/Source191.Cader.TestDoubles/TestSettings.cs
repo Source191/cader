@@ -1,4 +1,5 @@
 using Source191.Cader.Application;
+using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 
 namespace Source191.Cader.TestDoubles;
@@ -11,6 +12,11 @@ public static class TestSettings
     /// <summary>Where the diagnostic log is written in the tests' made-up state folder.</summary>
     public static string DiagnosticLogFile { get; } = Home.Combine(Path.Combine("AppData", "Local", "Cader", "cader.log")).Value;
     public static ClaudeFolder DefaultClaudeFolder { get; } = new ClaudeFolder.Unset(Home.Combine(".claude"));
+
+    /// <summary>The install script's copy, with no other on the machine.</summary>
+    public static InstalledCopies Copies { get; } = new(Home.Combine(@"AppData\Local\Programs\Cader"), InstallKind.Script, UpdateChannel.Stable, Home.Combine(@"AppData\Local"), FolderPath.From(@"C:\Program Files"), [], new FakeFolders());
+
+    public static SetupState.ThisCopy ThisCopy { get; } = Copies.Read();
 
     public static Settings For(params string[] roots) => Settings.Resolve([.. roots.Select(root => FolderPath.From(root))], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: Settings.SessionsRefreshWhenUnset, worktreesRefresh: Settings.WorktreesRefreshWhenUnset);
 

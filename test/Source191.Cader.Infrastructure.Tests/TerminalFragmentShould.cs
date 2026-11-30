@@ -43,6 +43,35 @@ public sealed class TerminalFragmentShould : IDisposable
     }
 
     [Fact]
+    public async Task ReadBackTheProgramTheConsoleProfileStarts()
+    {
+        await fragment.WriteAsync(Profiles, CancellationToken.None);
+
+        fragment.ConsoleProgram.ShouldBe(new ConsoleProfileProgram.Starts(@"C:\Users\me\.dotnet\tools\cader.exe"));
+    }
+
+    [Fact]
+    public void KnowNoProgramWithoutAFragment() => fragment.ConsoleProgram.ShouldBe(new ConsoleProfileProgram.NotKnown());
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("""{"profiles":{}}""")]
+    [InlineData("""{"profiles":[{"name":"Other","commandline":"other.exe"}]}""")]
+    [InlineData("""{"profiles":[{"name":"Cader"}]}""")]
+    [InlineData("""{"profiles":[{"name":"Cader","commandline":7}]}""")]
+    [InlineData("""{"profiles":[{"name":"Cader","commandline":""}]}""")]
+    [InlineData("""{"profiles":[7]}""")]
+    public async Task KnowNoProgramInAFragmentThatNamesNone(string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(fragment.Location)!);
+        await File.WriteAllTextAsync(fragment.Location, text, TestContext.Current.CancellationToken);
+
+        fragment.ConsoleProgram.ShouldBe(new ConsoleProfileProgram.NotKnown());
+    }
+
+    [Fact]
     public async Task LeaveOutTheSoundOfAProfileOnTheTerminalsOwnBell()
     {
         await fragment.WriteAsync(Profiles with { ConsoleSound = new BellSound.TerminalDefault() }, CancellationToken.None);

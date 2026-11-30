@@ -64,5 +64,14 @@ public sealed class ProgramFolderShould : IDisposable
         }
 
         ProgramFolder.Of(links, link).ShouldBe(package);
+        ProgramFolder.AreOneProgram(link, executable).ShouldBeTrue();
+        ProgramFolder.AreOneProgram(executable.ToUpperInvariant(), link).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void TellTwoProgramsApart()
+    {
+        ProgramFolder.AreOneProgram(Path.Combine(folder, "cader.exe"), Path.Combine(folder, "CADER.EXE")).ShouldBeTrue();
+        ProgramFolder.AreOneProgram(Path.Combine(folder, "cader.exe"), Path.Combine(baseDirectory, "cader.exe")).ShouldBeFalse();
     }
 }

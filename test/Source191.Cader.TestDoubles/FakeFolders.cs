@@ -8,6 +8,7 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
 {
     private readonly HashSet<string> directories = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, string> files = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly HashSet<string> refused = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly HashSet<string> heldOpen = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, int> heldOpenForAttempts = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, FileStamp> stamps = [with(StringComparer.OrdinalIgnoreCase)];
@@ -75,6 +76,14 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         return this;
     }
 
+    /// <summary>Makes listing the folder throw, as one Windows denies does.</summary>
+    public FakeFolders Refusing(string path)
+    {
+        refused.Add(Normalise(path));
+
+        return this;
+    }
+
     public bool DirectoryExists(string path)
     {
         return directories.Contains(Normalise(path));
@@ -89,6 +98,10 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
     public IEnumerable<string> Directories(string path)
     {
         string parent = Declared(path);
+        if (refused.Contains(parent))
+        {
+            throw new UnauthorizedAccessException($"Access to the path '{parent}' is denied.");
+        }
 
         return directories.Where(directory => string.Equals(Path.GetDirectoryName(directory), parent, StringComparison.OrdinalIgnoreCase));
     }

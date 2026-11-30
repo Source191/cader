@@ -90,6 +90,7 @@ public sealed class KeyHelpParityShould
     };
 
     private static SetupFacts ConfigFacts() => new(
+        TestSettings.ThisCopy,
         new SetupState.At(@"C:\Users\me\AppData\Local\Cader\config.json"),
         new SetupState.Folder(TestSettings.DefaultClaudeFolder),
         new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()),

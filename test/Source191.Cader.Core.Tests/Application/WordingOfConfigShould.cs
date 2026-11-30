@@ -39,6 +39,12 @@ public sealed class WordingOfConfigShould
         { new ConfigRow.CheckForUpdates(On: false), "Check for updates", "off" },
         { new ConfigRow.DiagnosticLog(On: true), "Diagnostic log", "on" },
         { new ConfigRow.DiagnosticLog(On: false), "Diagnostic log", "off" },
+        { new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy), "Cader", @"install script, C:\Users\me\AppData\Local\Programs\Cader" },
+        { new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy with { Channel = UpdateChannel.Preview }), "Cader", @"install script, previews, C:\Users\me\AppData\Local\Programs\Cader" },
+        { new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy with { Kind = InstallKind.Winget }), "Cader", @"winget, C:\Users\me\AppData\Local\Programs\Cader" },
+        { new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy with { Kind = InstallKind.LocalBuild, Channel = UpdateChannel.Local }), "Cader", @"local build, C:\Users\me\AppData\Local\Programs\Cader" },
+        { new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy with { Kind = InstallKind.ByHand }), "Cader", @"extracted by hand, C:\Users\me\AppData\Local\Programs\Cader" },
+        { new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy with { Others = [FolderPath.From(@"D:\Tools\Cader"), FolderPath.From(@"E:\Cader")] }), "Cader", @"install script, C:\Users\me\AppData\Local\Programs\Cader; also in D:\Tools\Cader and E:\Cader" },
         { new ConfigRow.Setup(SetupItem.SettingsFile, new SetupState.At(@"C:\Users\me\AppData\Local\Cader\config.json")), "Settings file", @"C:\Users\me\AppData\Local\Cader\config.json" },
         { new ConfigRow.Setup(SetupItem.ClaudeFolder, new SetupState.Folder(new ClaudeFolder.Unset(FolderPath.From(@"C:\Users\me\.claude")))), "Claude folder", @"C:\Users\me\.claude" },
         { new ConfigRow.Setup(SetupItem.ClaudeFolder, new SetupState.Folder(new ClaudeFolder.FromVariable(FolderPath.From(@"C:\Users\me\.claude-personal")))), "Claude folder", @"C:\Users\me\.claude-personal, from CLAUDE_CONFIG_DIR" },
@@ -178,6 +184,13 @@ public sealed class WordingOfConfigShould
     {
         Wording.Describe(SetupItem.TerminalProfiles).ShouldBe("Run cader setup-terminal, then restart Windows Terminal, to add the profiles.");
         Enum.GetValues<SetupItem>().Select(Wording.Describe).Distinct().Count().ShouldBe(Enum.GetValues<SetupItem>().Length);
+    }
+
+    [Fact]
+    public void SayWhatCopiesShare()
+    {
+        Wording.ConfigDescription(new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy)).ShouldBe("How this copy of Cader was installed, and where; copies share the settings and the Windows Terminal profiles.");
+        Wording.Describe(SetupItem.ThisCopy).ShouldBe("U updates this copy; install.ps1 -Uninstall removes it, and offers to remove every other one it finds.");
     }
 
     [Fact]

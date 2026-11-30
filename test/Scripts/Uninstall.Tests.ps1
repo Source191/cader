@@ -1,14 +1,14 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.0.0' }
 
-# uninstall.ps1, dot-sourced so it only defines its functions. Nothing here touches the real %LOCALAPPDATA% or PATH or
+# install.ps1 -Uninstall, dot-sourced so it only defines its functions. Nothing here touches the real %LOCALAPPDATA% or PATH or
 # runs a real cader: each is behind a function the tests replace.
 BeforeAll {
-    $script:UninstallScript = Join-Path $PSScriptRoot '..\..\uninstall.ps1'
+    $script:InstallScript = Join-Path $PSScriptRoot '..\..\install.ps1'
     . (Join-Path $PSScriptRoot 'fixtures\InstallScriptFixtures.ps1')
-    . $script:UninstallScript
+    . $script:InstallScript
 
     # Every file and folder Cader writes in %LOCALAPPDATA%\Cader, as JsonFileStore, the diagnostic log and the crash file name them.
-    $script:SettingsFiles = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log', 'config.json.0123456789abcdef0123456789abcdef.tmp')
+    $script:SettingsFiles = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'claude-version.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log', 'config.json.0123456789abcdef0123456789abcdef.tmp', 'claude-version.json.0123456789abcdef0123456789abcdef.tmp')
     $script:SettingsFolders = @('tabs', 'recent', 'created', 'descriptions')
 
     function New-Settings([string] $LocalAppData) {
@@ -23,14 +23,15 @@ BeforeAll {
     }
 
     function Invoke-Uninstall([switch] $RemoveSettings) {
-        Uninstall-Cader -LocalAppData $script:LocalAppData -RemoveSettings:$RemoveSettings 6>&1 | Out-String
+        Uninstall-Cader -LocalAppData $script:LocalAppData -ProgramFiles $script:ProgramFiles -RemoveSettings:$RemoveSettings 6>&1 | Out-String
     }
 }
 
 Describe 'Uninstall-Cader' {
     BeforeEach {
         $script:LocalAppData = New-FixtureFolder $TestDrive
-        $script:Folder = New-FixtureInstall $script:LocalAppData
+        $script:ProgramFiles = New-FixtureFolder $TestDrive
+        $script:Folder = New-FixtureInstall $script:LocalAppData -Version '0.21.1'
         $script:Settings = New-Settings $script:LocalAppData
         $script:UserPath = "C:\Windows\System32;$script:Folder;%USERPROFILE%\bin;$($script:Folder.ToUpperInvariant())\"
         $script:SetupRemoved = $null
@@ -38,6 +39,7 @@ Describe 'Uninstall-Cader' {
         Mock Set-CaderUserPath { $script:UserPath = $Value }
         Mock Send-CaderSettingChange { }
         Mock Get-CaderProcess { @() }
+        Mock Find-CaderEveryOnPath { @() }
         Mock Test-CaderInteractive { $true }
         Mock Read-CaderAnswer { '' }
         Mock Invoke-CaderSetupTerminalRemove { $script:SetupRemoved = @{ Executable = $Executable; Existed = (Test-Path -LiteralPath $Executable) }; 0 }
@@ -85,16 +87,6 @@ Describe 'Uninstall-Cader' {
         Should -Invoke Invoke-CaderSetupTerminalRemove -Times 0 -Exactly
     }
 
-    It 'leaves a winget install' {
-        $winget = Join-Path $script:LocalAppData 'Microsoft\WinGet\Packages\Source191.Cader_winget'
-        New-Item -ItemType Directory -Path $winget | Out-Null
-        Set-Content -LiteralPath (Join-Path $winget 'cader.exe') -Value 'winget'
-
-        Invoke-Uninstall -RemoveSettings | Out-Null
-
-        Join-Path $winget 'cader.exe' | Should -Exist
-    }
-
     It 'carries on, saying so, when the installed cader.exe is missing' {
         Remove-Item -LiteralPath (Join-Path $script:Folder 'cader.exe')
 
@@ -115,7 +107,7 @@ Describe 'Uninstall-Cader' {
         $script:Folder | Should -Not -Exist
     }
 
-    It 'removes Cader''s own settings with <Way>, keeping the local builds and files it did not write' -ForEach @(
+    It 'removes Cader''s own settings with <Way>, keeping the local folder and files it did not write' -ForEach @(
         @{ Way = '-RemoveSettings'; Switch = $true; Answer = '' }
         @{ Way = 'a yes'; Switch = $false; Answer = 'y' }
     ) {
@@ -123,13 +115,13 @@ Describe 'Uninstall-Cader' {
         Mock Read-CaderAnswer { $script:Answer }
         $local = Join-Path $script:Settings 'local'
         New-Item -ItemType Directory -Path $local | Out-Null
-        Set-Content -LiteralPath (Join-Path $local 'cader.exe') -Value 'local build'
+        Set-Content -LiteralPath (Join-Path $local 'notes.txt') -Value 'kept'
         Set-Content -LiteralPath (Join-Path $script:Settings 'notes.txt') -Value 'mine'
 
         $output = Invoke-Uninstall -RemoveSettings:$Switch
 
         foreach ($name in $script:SettingsFiles + $script:SettingsFolders) { Join-Path $script:Settings $name | Should -Not -Exist }
-        Join-Path $local 'cader.exe' | Should -Exist
+        Join-Path $local 'notes.txt' | Should -Exist
         Join-Path $script:Settings 'notes.txt' | Should -Exist
         $output | Should -Match ([regex]::Escape("Removed your settings and history from $script:Settings"))
     }
@@ -162,18 +154,39 @@ Describe 'Uninstall-Cader' {
         $script:Folder | Should -Exist
     }
 
-    It 'never calls exit' {
-        $ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script:UninstallScript).Path, [ref]$null, [ref]$null)
+    It 'uninstalls through a scriptblock with -Uninstall, passing <Switches>' -ForEach @(
+        @{ Switches = 'nothing more'; Parameters = @{ Uninstall = $true }; Removes = $false }
+        @{ Switches = '-RemoveSettings'; Parameters = @{ Uninstall = $true; RemoveSettings = $true }; Removes = $true }
+        @{ Switches = '-Everything'; Parameters = @{ Uninstall = $true; Everything = $true }; Removes = $true }
+    ) {
+        Mock Install-Cader { throw 'It installed.' }
+        Mock Uninstall-Cader { $script:Removed = [bool]($RemoveSettings -or $Everything) }
+        $script:Removed = $null
 
-        $ast.FindAll({ param($node) $node -is [Management.Automation.Language.ExitStatementAst] }, $true) | Should -BeNullOrEmpty
+        & ([scriptblock]::Create((Get-Content -LiteralPath $script:InstallScript -Raw))) @Parameters
+
+        $script:Removed | Should -Be $Removes
     }
 
-    It 'passes -RemoveSettings through a scriptblock' {
-        Mock Uninstall-Cader { $script:Removed = [bool]$RemoveSettings }
-        $script:Removed = $false
+    It 'changes nothing when given <Name>' -ForEach @(
+        @{ Name = '-Uninstall -Prerelease'; Parameters = @{ Uninstall = $true; Prerelease = $true } }
+        @{ Name = '-Uninstall -SkipPrerequisites'; Parameters = @{ Uninstall = $true; SkipPrerequisites = $true } }
+        @{ Name = '-RemoveSettings alone'; Parameters = @{ RemoveSettings = $true } }
+        @{ Name = '-Everything alone'; Parameters = @{ Everything = $true } }
+    ) {
+        Mock Install-Cader { }
+        Mock Uninstall-Cader { }
+        $text = Get-Content -LiteralPath $script:InstallScript -Raw
 
-        & ([scriptblock]::Create((Get-Content -LiteralPath $script:UninstallScript -Raw))) -RemoveSettings
+        { & ([scriptblock]::Create($text)) @Parameters } | Should -Throw
+        Should -Invoke Install-Cader -Times 0 -Exactly
+        Should -Invoke Uninstall-Cader -Times 0 -Exactly
+    }
 
-        $script:Removed | Should -BeTrue
+    It 'defines no function twice' {
+        $ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script:InstallScript).Path, [ref]$null, [ref]$null)
+        $functions = $ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] }, $true)
+
+        $functions.Name | Group-Object | Where-Object Count -GT 1 | Should -BeNullOrEmpty
     }
 }

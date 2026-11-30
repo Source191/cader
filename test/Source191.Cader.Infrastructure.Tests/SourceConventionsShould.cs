@@ -62,6 +62,20 @@ public sealed class SourceConventionsShould
         files.ShouldBe([.. ArgumentExceptionFiles.Order(StringComparer.Ordinal)]);
     }
 
+    /// <summary>The uninstall names every file and folder the state store writes, so removing the settings leaves nothing behind.</summary>
+    [Fact]
+    public void RemoveEveryStateFileOnUninstall()
+    {
+        string store = File.ReadAllText(Path.Combine(RepositoryFolder.Root(), @"src\Source191.Cader.Infrastructure\State\JsonFileStore.cs"));
+        string script = File.ReadAllText(Path.Combine(RepositoryFolder.Root(), "install.ps1"));
+        string removed = script[script.IndexOf("function Remove-CaderSettings", StringComparison.Ordinal)..];
+
+        string[] written = [.. Regex.Matches(store, "Path\\.Combine\\(folder, \"([^\"]+)\"\\)").Select(match => match.Groups[1].Value)];
+
+        written.Length.ShouldBeGreaterThan(5);
+        written.Where(name => !removed.Contains($"'{name}'", StringComparison.Ordinal)).ShouldBeEmpty();
+    }
+
     [Fact]
     public void GiveNoParameterADefaultValue()
     {

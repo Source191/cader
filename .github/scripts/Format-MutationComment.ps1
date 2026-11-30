@@ -35,53 +35,75 @@ function ConvertTo-Cell([string] $text) {
     return $flat
 }
 
+# A here-string takes the line endings of this file; GitHub's comments take LF.
+function ConvertTo-Lf([string] $text) {
+    return $text.Replace("`r`n", "`n")
+}
+
 function Format-ReleaseBody($run, $report) {
     $everyMutant = @(Get-UndetectedMutants $report)
     $mutants = @($everyMutant | Where-Object { -not $_.Static } | Sort-Object File, Line)
     $setAside = $everyMutant.Count - $mutants.Count
     $range = if ($run.since) { "$($run.since)..$($run.head)" } else { "all of Core up to $($run.head)" }
-    $lines = [Collections.Generic.List[string]]::new()
-    $lines.Add("Release $($run.release), range $range, run $RunUrl.")
-    $lines.Add('')
-    if ($run.failing) {
-        $lines.Add("This run failed: it counted $($run.counted) mutants and $($mutants.Count) survived or had no covering test.")
-        $lines.Add('')
+    $failed = if ($run.failing) {
+        @"
+
+
+This run failed: it counted $($run.counted) mutants and $($mutants.Count) survived or had no covering test.
+"@
     }
-    $lines.Add("$($mutants.Count) mutants survived or had no covering test in the changed code:")
-    $lines.Add('')
-    $lines.Add('| File | Line | Status | Mutator | Replacement |')
-    $lines.Add('| --- | --- | --- | --- | --- |')
-    foreach ($mutant in $mutants | Select-Object -First $MaxMutants) {
-        $lines.Add("| $(ConvertTo-Cell $mutant.File) | $($mutant.Line) | $($mutant.Status) | $(ConvertTo-Cell $mutant.Mutator) | ``$(ConvertTo-Cell $mutant.Replacement)`` |")
+    $rows = foreach ($mutant in $mutants | Select-Object -First $MaxMutants) {
+        @"
+
+| $(ConvertTo-Cell $mutant.File) | $($mutant.Line) | $($mutant.Status) | $(ConvertTo-Cell $mutant.Mutator) | ``$(ConvertTo-Cell $mutant.Replacement)`` |
+"@
     }
-    if ($mutants.Count -gt $MaxMutants) {
-        $lines.Add('')
-        $lines.Add("and $($mutants.Count - $MaxMutants) more in the report.")
+    $more = if ($mutants.Count -gt $MaxMutants) {
+        @"
+
+
+and $($mutants.Count - $MaxMutants) more in the report.
+"@
     }
-    if ($setAside -gt 0) {
-        $lines.Add('')
-        $lines.Add("$setAside static mutants (run in a static initialiser) were left to the weekly full run, which judges them reliably; .claude\rules\mutation-testing.md says why.")
+    $static = if ($setAside -gt 0) {
+        @"
+
+
+$setAside static mutants (run in a static initialiser) were left to the weekly full run, which judges them reliably; .claude\rules\mutation-testing.md says why.
+"@
     }
-    $lines -join "`n"
+    ConvertTo-Lf @"
+Release $($run.release), range $range, run $RunUrl.$failed
+
+$($mutants.Count) mutants survived or had no covering test in the changed code:
+
+| File | Line | Status | Mutator | Replacement |
+| --- | --- | --- | --- | --- |$(-join $rows)$more$static
+"@
 }
 
 function Format-FullBody($run) {
-    $lines = [Collections.Generic.List[string]]::new()
-    $lines.Add("The weekly full run at $($run.head) scored $($run.score) %, below the previous full run's $($run.previousScore) %. Run $RunUrl.")
-    $lines.Add('')
     $fell = @($run.fellMost)
-    if ($fell.Count -gt 0) {
-        $lines.Add("The files whose scores fell most (at most five):")
-        $lines.Add('')
-        $lines.Add('| File | Before | After |')
-        $lines.Add('| --- | --- | --- |')
-        foreach ($file in $fell) {
-            $lines.Add("| $(ConvertTo-Cell $file.file) | $($file.before) % | $($file.after) % |")
-        }
-    }
-    $lines -join "`n"
-}
+    $rows = foreach ($file in $fell) {
+        @"
 
+| $(ConvertTo-Cell $file.file) | $($file.before) % | $($file.after) % |
+"@
+    }
+    $table = if ($fell.Count -gt 0) {
+        @"
+
+The files whose scores fell most (at most five):
+
+| File | Before | After |
+| --- | --- | --- |$(-join $rows)
+"@
+    }
+    ConvertTo-Lf @"
+The weekly full run at $($run.head) scored $($run.score) %, below the previous full run's $($run.previousScore) %. Run $RunUrl.
+$table
+"@
+}
 $run = Get-Content (Join-Path $ResultsDirectory 'run.json') -Raw | ConvertFrom-Json
 $body = if ($run.kind -eq 'release') {
     Format-ReleaseBody $run (Read-MutationReport (Join-Path $ResultsDirectory 'mutation-report.json'))

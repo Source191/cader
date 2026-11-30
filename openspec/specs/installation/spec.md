@@ -36,11 +36,11 @@ The winget package SHALL declare Windows Terminal, PowerShell 7 and git as packa
 - **THEN** it gives the install script's one-liner, says the script checks for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later and offers to install any that is missing, that git's and PowerShell 7's installers may ask for an administrator, and links each one's own installer for doing it by hand
 
 ### Requirement: A release carries a self-contained build
-Every release published by the release workflow, stable or prerelease, SHALL attach a zip of the self-contained single-file `win-x64` build to its GitHub Release, with build provenance attested for the repository's release workflow. The zip SHALL hold the executable, every file it reads from beside itself, including the changelog and the icon, and the install and uninstall scripts that update and remove it.
+Every release published by the release workflow, stable or prerelease, SHALL attach a zip of the self-contained single-file `win-x64` build to its GitHub Release, with build provenance attested for the repository's release workflow. The zip SHALL hold the executable, every file it reads from beside itself, including the changelog and the icon, and the install script that updates and removes it.
 
 #### Scenario: A stable release
 - **WHEN** a push to main raises `Version` to 0.21.0
-- **THEN** the GitHub Release v0.21.0 carries `cader_0.21.0_win-x64.zip` with a provenance attestation, and the zip holds `cader.exe`, `CHANGELOG.md`, `logo.ico`, `install.ps1` and `uninstall.ps1`
+- **THEN** the GitHub Release v0.21.0 carries `cader_0.21.0_win-x64.zip` with a provenance attestation, and the zip holds `cader.exe`, `CHANGELOG.md`, `logo.ico` and `install.ps1`, and no `uninstall.ps1`
 
 #### Scenario: A prerelease
 - **WHEN** a push to main raises `Version` to 0.21.0-preview.3
@@ -150,7 +150,7 @@ The install script SHALL download the zip for the machine's native architecture,
 - **THEN** the `win-x64` build is installed and the script says it will run under emulation
 
 ### Requirement: The install script never leaves a broken install
-The install script SHALL check the download's SHA-256 against the release's digest when one is given and unblock it before expanding it. It SHALL change nothing, and say why, while a Cader from the install folder runs, when the download or its check fails, or in a restricted PowerShell, and SHALL NOT end the user's PowerShell session when it fails.
+The install script SHALL check the download's SHA-256 against the release's digest, refuse a release that gives none, and unblock it before expanding it. It SHALL change nothing, and say why, while a Cader from the install folder runs, when the download or its check fails, or in a restricted PowerShell, and SHALL NOT end the user's PowerShell session when it fails.
 
 #### Scenario: Cader is running
 - **WHEN** a Cader started from `%LOCALAPPDATA%\Programs\Cader` is running and the one-liner runs
@@ -163,6 +163,10 @@ The install script SHALL check the download's SHA-256 against the release's dige
 #### Scenario: A restricted PowerShell
 - **WHEN** the one-liner runs in Constrained Language Mode
 - **THEN** nothing is changed and the script names the release page and the manual steps
+
+#### Scenario: A release with no digest
+- **WHEN** the release's asset gives no SHA-256
+- **THEN** nothing is changed and the script names the release page for installing by hand
 
 ### Requirement: The install script offers the missing prerequisites
 Before installing Cader, the install script SHALL check for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later, list any missing and ask once whether to install them: the first three with winget, Claude Code with its own installer, naming those that may ask for an administrator. Without winget, an interactive session or a yes, it SHALL say how to install each instead. It SHALL install Cader whatever the answer, and skip the check with `-SkipPrerequisites`.
@@ -188,7 +192,7 @@ Before installing Cader, the install script SHALL check for Windows Terminal, Po
 - **THEN** no prerequisite is checked or asked about
 
 ### Requirement: A script install is uninstalled with a script
-`uninstall.ps1`, run through `irm | iex` from the latest release's link, SHALL remove Windows Terminal's Cader profiles by running the installed `cader setup-terminal --remove`, then `%LOCALAPPDATA%\Programs\Cader` and every user PATH entry naming it, and say what it removed, or succeed saying nothing is installed. It SHALL change nothing while a Cader from the install folder runs, and SHALL NOT touch a winget install.
+`install.ps1 -Uninstall`, run from the latest release's link or the installed copy, SHALL remove Windows Terminal's Cader profiles by running the installed `cader setup-terminal --remove`, unless they start another copy that stays, then `%LOCALAPPDATA%\Programs\Cader` and every user PATH entry naming it, and say what it removed, or succeed saying nothing is installed. It SHALL change nothing while a Cader from the install folder runs, and SHALL NOT touch another copy unless the user says so.
 
 #### Scenario: Uninstalling
 - **WHEN** Cader is installed by the script and the user runs the uninstall one-liner
@@ -199,7 +203,7 @@ Before installing Cader, the install script SHALL check for Windows Terminal, Po
 - **THEN** the script says so and how to remove the profiles by hand, and still removes the folder and its PATH entry
 
 #### Scenario: Nothing installed
-- **WHEN** the uninstall one-liner runs and `%LOCALAPPDATA%\Programs\Cader` does not exist
+- **WHEN** the uninstall one-liner runs and no copy of Cader is found
 - **THEN** it says Cader is not installed there, changes nothing and does not fail
 
 #### Scenario: Cader is running
@@ -207,8 +211,12 @@ Before installing Cader, the install script SHALL check for Windows Terminal, Po
 - **THEN** nothing is asked or removed, and the script says to quit Cader and run it again
 
 #### Scenario: A winget install beside it
-- **WHEN** a winget install of Cader exists and the uninstall one-liner runs
-- **THEN** the winget package folder and its link are untouched
+- **WHEN** a winget install of Cader exists, the uninstall one-liner runs and the user does not say yes to removing every copy
+- **THEN** the winget package folder, its link, the settings and any profile that starts it are untouched, and the script says they stay
+
+#### Scenario: Install switches with -Uninstall
+- **WHEN** the script runs with `-Uninstall -Prerelease` or `-Uninstall -SkipPrerequisites`
+- **THEN** it fails as a parameter error and changes nothing
 
 ### Requirement: The uninstall keeps settings unless asked
 The uninstall script SHALL ask once whether to remove the settings and history as well, keeping them unless the user says yes or passes `-RemoveSettings`, and asking nothing in a non-interactive session. Removing them SHALL delete only the files Cader writes in `%LOCALAPPDATA%\Cader`, never its `local` folder.
@@ -225,12 +233,16 @@ The uninstall script SHALL ask once whether to remove the settings and history a
 - **WHEN** the uninstall runs where no one can answer
 - **THEN** it asks nothing and keeps the settings and history
 
+#### Scenario: Nothing of Cader's is left
+- **WHEN** the settings are removed and `%LOCALAPPDATA%\Cader` holds only files Cader wrote, `claude-version.json` among them
+- **THEN** the folder is gone
+
 ### Requirement: Each release attaches the install scripts
-The release workflow SHALL attach `install.ps1` and `uninstall.ps1` to every GitHub Release, with build provenance attested as for the zips, so that the one-liners only ever run a released script.
+The release workflow SHALL attach `install.ps1` to every GitHub Release, with build provenance attested as for the zips, so that the one-liners, the uninstall one included, only ever run a released script.
 
 #### Scenario: A stable release
 - **WHEN** a push to main raises `Version` to 0.22.0
-- **THEN** the GitHub Release v0.22.0 carries `install.ps1` and `uninstall.ps1` with attestations, and `https://github.com/Source191/cader/releases/latest/download/install.ps1` answers that release's script
+- **THEN** the GitHub Release v0.22.0 carries `install.ps1` with its attestation and no `uninstall.ps1`, and `https://github.com/Source191/cader/releases/latest/download/install.ps1` answers that release's script
 
 #### Scenario: A change to the script on main
 - **WHEN** a pull request changing `install.ps1` merges with a prerelease `Version`
@@ -242,3 +254,41 @@ The README SHALL give the install and uninstall one-liners, SHALL say which prer
 #### Scenario: A person reads the README
 - **WHEN** a person reads the README
 - **THEN** it names no winget command, badge, banner or repository and no `-Prerelease`, and its privacy line names only GitHub
+
+### Requirement: A first install stops beside a winget copy
+When a winget copy of Cader is found and the script has not installed one before, the install script SHALL change nothing and name the command that removes the winget copy. An update of a copy the script installed SHALL carry on and warn.
+
+#### Scenario: A first install
+- **WHEN** a winget package folder of Cader exists, `%LOCALAPPDATA%\Programs\Cader` does not and the one-liner runs
+- **THEN** nothing is downloaded and the script names `winget uninstall --id Source191.Cader --exact`
+
+#### Scenario: An update
+- **WHEN** both copies exist and the update tab runs the script
+- **THEN** the script copy is updated and the script warns that two copies share the settings
+
+### Requirement: The uninstall can remove every copy
+When the uninstall finds a copy besides the script's (a winget package or local builds), it SHALL list them and ask once whether to remove them all, No unless the user says yes; `-Everything` SHALL remove every copy, the profiles and the settings and history without asking. It SHALL NOT delete a copy found only on the PATH, Claude Code, its sessions or settings, or a prerequisite.
+
+#### Scenario: Yes to every copy
+- **WHEN** a script copy, a winget copy and a local build exist and the user answers yes
+- **THEN** winget removes its package, the script's folder and PATH entry and the local builds are gone, and the settings question follows
+
+#### Scenario: Everything
+- **WHEN** the script runs with `-Uninstall -Everything` in a non-interactive session
+- **THEN** every copy, the Windows Terminal profiles and the settings and history are removed and nothing is asked
+
+#### Scenario: Only a winget copy
+- **WHEN** no script copy exists and a winget copy does
+- **THEN** the uninstall lists it and asks whether to remove it
+
+#### Scenario: winget refuses
+- **WHEN** `winget uninstall` fails or winget is missing
+- **THEN** the other copies are still removed, and the script ends by naming the winget copy as left and the command to remove it
+
+#### Scenario: A copy extracted by hand
+- **WHEN** the PATH finds a `cader.exe` in D:\Tools\Cader
+- **THEN** the script names it and leaves it
+
+#### Scenario: One is running
+- **WHEN** a Cader from any copy to be removed is running
+- **THEN** nothing is asked or removed, and the script says to quit it and run the uninstall again

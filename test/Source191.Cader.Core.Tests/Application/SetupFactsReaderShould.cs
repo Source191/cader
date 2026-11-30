@@ -25,28 +25,40 @@ public sealed class SetupFactsReaderShould
         InMemoryState state = new();
         DateTimeOffset nine = new(2026, 10, 30, 9, 12, 0, TimeSpan.Zero);
         await state.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(nine, new NewestRelease.Found(ReleaseVersions.Version("0.18.0"))));
-        SetupFactsReader reader = new(fragment, new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Configured(NotificationChannelState.TerminalBell)), state, new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(fragment, new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Configured(NotificationChannelState.TerminalBell)), state, new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         SetupFacts facts = await reader.ReadAsync(TestContext.Current.CancellationToken);
 
-        facts.ShouldBe(new SetupFacts(new SetupState.At(SettingsFile), new SetupState.Folder(Folder), new SetupState.LogFile(NoLogFiles), new SetupState.At(fragment.Location), new SetupState.Enabled(), new SetupState.Checked(nine, new NewestRelease.Found(ReleaseVersions.Version("0.18.0")))));
+        facts.ShouldBe(new SetupFacts(TestSettings.ThisCopy, new SetupState.At(SettingsFile), new SetupState.Folder(Folder), new SetupState.LogFile(NoLogFiles), new SetupState.At(fragment.Location), new SetupState.Enabled(), new SetupState.Checked(nine, new NewestRelease.Found(ReleaseVersions.Version("0.18.0")))));
     }
 
     [Fact]
     public async Task ReadNothingSetUp()
     {
-        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         SetupFacts facts = await reader.ReadAsync(TestContext.Current.CancellationToken);
 
-        facts.ShouldBe(new SetupFacts(new SetupState.At(SettingsFile), new SetupState.Folder(Folder), new SetupState.LogFile(NoLogFiles), new SetupState.NotSetUp(), new SetupState.NotSetUp(), new SetupState.Never()));
+        facts.ShouldBe(new SetupFacts(TestSettings.ThisCopy, new SetupState.At(SettingsFile), new SetupState.Folder(Folder), new SetupState.LogFile(NoLogFiles), new SetupState.NotSetUp(), new SetupState.NotSetUp(), new SetupState.Never()));
+    }
+
+    [Fact]
+    public async Task ReadTheCopiesAsUnreadableOnTheirOwn()
+    {
+        InstalledCopies refused = new(TestSettings.ThisCopy.Program, InstallKind.Script, UpdateChannel.Stable, TestSettings.Home.Combine(@"AppData\Local"), FolderPath.From(@"C:\Program Files"), [], new FakeFolders().WithDirectory(@"C:\Program Files\WinGet\Packages").Refusing(@"C:\Program Files\WinGet\Packages"));
+        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, refused, SettingsFile, log);
+
+        SetupFacts facts = await reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        facts.ThisCopy.ShouldBe(new SetupState.Unreadable());
+        facts.SettingsFile.ShouldBe(new SetupState.At(SettingsFile));
     }
 
     [Fact]
     public async Task CarryTheClaudeFolderItWasGiven()
     {
         ClaudeFolder personal = new ClaudeFolder.FromVariable(FolderPath.From(@"C:\Users\me\.claude-personal"));
-        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(), new InMemoryState(), new FakeDiagnosticLogFiles(), personal, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(), new InMemoryState(), new FakeDiagnosticLogFiles(), personal, TestSettings.Copies, SettingsFile, log);
 
         (await reader.ReadAsync(TestContext.Current.CancellationToken)).ClaudeFolder.ShouldBe(new SetupState.Folder(personal));
     }
@@ -55,7 +67,7 @@ public sealed class SetupFactsReaderShould
     public async Task ReadBothDiagnosticLogFiles()
     {
         FakeDiagnosticLogFiles files = new FakeDiagnosticLogFiles().WithCurrent(2_516_582).WithOlder(10_485_700);
-        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), new InMemoryState(), files, Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), new InMemoryState(), files, Folder, TestSettings.Copies, SettingsFile, log);
 
         LogFiles expected = new(new LogFileOnDisc.Written(TestSettings.DiagnosticLogFile, 2_516_582), new LogFileOnDisc.Written(TestSettings.DiagnosticLogFile + ".1", 10_485_700));
         (await reader.ReadAsync(TestContext.Current.CancellationToken)).DiagnosticLogFile.ShouldBe(new SetupState.LogFile(expected));
@@ -64,7 +76,7 @@ public sealed class SetupFactsReaderShould
     [Fact]
     public async Task ReadNoDiagnosticLogFileAsBothAbsent()
     {
-        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         (await reader.ReadAsync(TestContext.Current.CancellationToken)).DiagnosticLogFile.ShouldBe(new SetupState.LogFile(NoLogFiles));
     }
@@ -75,7 +87,7 @@ public sealed class SetupFactsReaderShould
         FakeTerminalFragment fragment = new FakeTerminalFragment().Installed();
         HashSet<TerminalProfileId> generated = [.. TerminalProfiles.Entries.Select(entry => entry.Id)];
         FakeTerminalSettings terminal = new(new TerminalProfileRecords.Read(generated, new HashSet<TerminalProfileId>([TerminalProfiles.Entries[0].Id]), new HashSet<TerminalProfileId>()));
-        SetupFactsReader reader = new(fragment, terminal, new FakeClaudeSettings(), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(fragment, terminal, new FakeClaudeSettings(), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         (await reader.ReadAsync(TestContext.Current.CancellationToken)).TerminalProfiles.ShouldBe(new SetupState.HiddenByTerminal(fragment.Location));
     }
@@ -85,7 +97,7 @@ public sealed class SetupFactsReaderShould
     public async Task ReadTheProfilesAsInstalledWhenTerminalsFilesSayNothing(TerminalProfileRecords records)
     {
         FakeTerminalFragment fragment = new FakeTerminalFragment().Installed();
-        SetupFactsReader reader = new(fragment, new FakeTerminalSettings(records), new FakeClaudeSettings(), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(fragment, new FakeTerminalSettings(records), new FakeClaudeSettings(), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         (await reader.ReadAsync(TestContext.Current.CancellationToken)).TerminalProfiles.ShouldBe(new SetupState.At(fragment.Location));
     }
@@ -97,7 +109,7 @@ public sealed class SetupFactsReaderShould
     {
         HashSet<TerminalProfileId> generated = [.. TerminalProfiles.Entries.Select(entry => entry.Id)];
         FakeTerminalSettings terminal = new(new TerminalProfileRecords.Read(generated, new HashSet<TerminalProfileId>(), new HashSet<TerminalProfileId>()));
-        SetupFactsReader reader = new(new FakeTerminalFragment(), terminal, new FakeClaudeSettings(), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment(), terminal, new FakeClaudeSettings(), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         (await reader.ReadAsync(TestContext.Current.CancellationToken)).TerminalProfiles.ShouldBe(new SetupState.NotSetUp());
     }
@@ -105,7 +117,7 @@ public sealed class SetupFactsReaderShould
     [Fact]
     public async Task CallAMissingClaudeSettingsFileNotSetUp()
     {
-        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Missing()), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Missing()), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         SetupFacts facts = await reader.ReadAsync(TestContext.Current.CancellationToken);
 
@@ -115,7 +127,7 @@ public sealed class SetupFactsReaderShould
     [Fact]
     public async Task NameAnotherChannel()
     {
-        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Configured("iterm2")), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Configured("iterm2")), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         (await reader.ReadAsync(TestContext.Current.CancellationToken)).ClaudeBell.ShouldBe(new SetupState.OtherChannel("iterm2"));
     }
@@ -123,7 +135,7 @@ public sealed class SetupFactsReaderShould
     [Fact]
     public async Task KeepTheOtherFactsWhenClaudesSettingsAreUnreadable()
     {
-        SetupFactsReader reader = new(new FakeTerminalFragment().Installed(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unreadable("not JSON")), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment().Installed(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unreadable("not JSON")), new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         SetupFacts facts = await reader.ReadAsync(TestContext.Current.CancellationToken);
 
@@ -135,7 +147,7 @@ public sealed class SetupFactsReaderShould
     public async Task KeepTheOtherFactsWhenAReadThrows()
     {
         FakeClaudeSettings claude = new() { FailTheReadWith = new IOException("locked") };
-        SetupFactsReader reader = new(new FakeTerminalFragment().Installed(), new FakeTerminalSettings(), claude, new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment().Installed(), new FakeTerminalSettings(), claude, new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         SetupFacts facts = await reader.ReadAsync(TestContext.Current.CancellationToken);
 
@@ -147,7 +159,7 @@ public sealed class SetupFactsReaderShould
     public async Task RecordAnUnreadablePiece()
     {
         FakeClaudeSettings claude = new() { FailTheReadWith = new IOException("locked") };
-        SetupFactsReader reader = new(new FakeTerminalFragment().Installed(), new FakeTerminalSettings(), claude, new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, SettingsFile, log);
+        SetupFactsReader reader = new(new FakeTerminalFragment().Installed(), new FakeTerminalSettings(), claude, new InMemoryState(), new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, SettingsFile, log);
 
         await reader.ReadAsync(TestContext.Current.CancellationToken);
 

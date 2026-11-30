@@ -13,6 +13,7 @@ public sealed class ConfigRowsShould
     private const string Fragment = @"C:\Users\me\AppData\Local\Microsoft\Windows Terminal\Fragments\Cader\cader.json";
 
     private static readonly SetupFacts AllSetUp = new(
+        TestSettings.ThisCopy,
         new SetupState.At(SettingsFile),
         new SetupState.Folder(TestSettings.DefaultClaudeFolder),
         new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()),
@@ -51,7 +52,7 @@ public sealed class ConfigRowsShould
     [Fact]
     public void ListTheClaudeFolderAfterTheSettingsFile()
     {
-        ConfigRows.For(TestSettings.For(Repos), AllSetUp, []).OfType<ConfigRow.Setup>().Select(row => row.Item).ShouldBe([SetupItem.SettingsFile, SetupItem.ClaudeFolder, SetupItem.DiagnosticLogFile, SetupItem.TerminalProfiles, SetupItem.ClaudeBell, SetupItem.LastUpdateCheck]);
+        ConfigRows.For(TestSettings.For(Repos), AllSetUp, []).OfType<ConfigRow.Setup>().Select(row => row.Item).ShouldBe([SetupItem.ThisCopy, SetupItem.SettingsFile, SetupItem.ClaudeFolder, SetupItem.DiagnosticLogFile, SetupItem.TerminalProfiles, SetupItem.ClaudeBell, SetupItem.LastUpdateCheck]);
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public sealed class ConfigRowsShould
 
         ConfigRow.Setup[] setup = [.. ConfigRows.For(settings, facts, []).OfType<ConfigRow.Setup>()];
 
-        setup.Select(row => row.Item).ShouldBe([SetupItem.SettingsFile, SetupItem.ClaudeFolder, SetupItem.DiagnosticLogFile, SetupItem.OlderDiagnosticLogFile, SetupItem.TerminalProfiles, SetupItem.ClaudeBell, SetupItem.LastUpdateCheck]);
+        setup.Select(row => row.Item).ShouldBe([SetupItem.ThisCopy, SetupItem.SettingsFile, SetupItem.ClaudeFolder, SetupItem.DiagnosticLogFile, SetupItem.OlderDiagnosticLogFile, SetupItem.TerminalProfiles, SetupItem.ClaudeBell, SetupItem.LastUpdateCheck]);
         ConfigRow.Setup older = setup.Single(row => row.Item == SetupItem.OlderDiagnosticLogFile);
         older.State.ShouldBe(new SetupState.OlderLog(files));
         older.Key.ShouldBe("setup:OlderDiagnosticLogFile");
@@ -145,6 +146,7 @@ public sealed class ConfigRowsShould
 
         rows.Skip(11).ShouldBe(
         [
+            new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy),
             new ConfigRow.Setup(SetupItem.SettingsFile, new SetupState.At(SettingsFile)),
             new ConfigRow.Setup(SetupItem.ClaudeFolder, new SetupState.Folder(TestSettings.DefaultClaudeFolder)),
             new ConfigRow.Setup(SetupItem.DiagnosticLogFile, new SetupState.LogOff(new FakeDiagnosticLogFiles().WithCurrent(300).Read())),
@@ -164,7 +166,7 @@ public sealed class ConfigRowsShould
         rows[8].ShouldBeOfType<ConfigRow.CheckForUpdates>();
         rows[9].ShouldBeOfType<ConfigRow.DiagnosticLog>();
         rows[10].ShouldBeOfType<ConfigRow.Heading>();
-        rows[11].ShouldBe(new ConfigRow.Setup(SetupItem.SettingsFile, new SetupState.At(SettingsFile)));
+        rows[11].ShouldBe(new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy));
         saved[10].Key.ShouldBe(rows[10].Key);
     }
 
@@ -192,7 +194,7 @@ public sealed class ConfigRowsShould
         IReadOnlyList<ConfigRow> rows = ConfigRows.For(TestSettings.For(Repos), AllSetUp, [Personal, Work]);
 
         Wording.ConfigCounts(rows).ShouldBe([new TextPart("10 settings", TextTone.Plain)]);
-        ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(rows)).State.List.Rows.Count(row => row is not ConfigRow.Heading).ShouldBe(18);
+        ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(rows)).State.List.Rows.Count(row => row is not ConfigRow.Heading).ShouldBe(19);
     }
 
     [Fact]

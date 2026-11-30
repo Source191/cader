@@ -7,16 +7,17 @@ using Source191.Cader.Ports;
 namespace Source191.Cader.Application;
 
 /// <summary>
-/// Reads the setup the Config tab shows, through the ports that already read it for <c>cader setup-terminal</c> and the
+/// Reads the setup the Config tab shows, through InstalledCopies and the ports that already read it for <c>cader setup-terminal</c> and the
 /// update check; a piece whose read fails is unreadable on its own, and never stops the others.
 /// </summary>
-public sealed class SetupFactsReader(ITerminalFragment fragment, ITerminalSettings terminalSettings, IClaudeSettings claude, IUpdateCheckRecords updateChecks, IDiagnosticLogFiles logFiles, ClaudeFolder claudeFolder, string settingsFile, DiagnosticLog log)
+public sealed class SetupFactsReader(ITerminalFragment fragment, ITerminalSettings terminalSettings, IClaudeSettings claude, IUpdateCheckRecords updateChecks, IDiagnosticLogFiles logFiles, ClaudeFolder claudeFolder, InstalledCopies copies, string settingsFile, DiagnosticLog log)
 {
     private static readonly CodeName This = CodeName.For(typeof(SetupFactsReader));
 
     public async Task<SetupFacts> ReadAsync(CancellationToken cancellationToken)
     {
         return new SetupFacts(
+            await Guarded(() => Task.FromResult<SetupState>(copies.Read())),
             new SetupState.At(settingsFile),
             new SetupState.Folder(claudeFolder),
             new SetupState.LogFile(logFiles.Read()),

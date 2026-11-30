@@ -1,6 +1,6 @@
 # Run by Install.Tests.ps1 under Windows PowerShell 5.1 (powershell.exe -File): dot-sources install.ps1, replaces its
-# network, PATH and process functions, and installs a fake release's zip into the given folder, so the script's own
-# cmdlets and syntax run on 5.1 without reaching GitHub, the real PATH or a running Cader. Exit code 0 means it installed.
+# network, PATH and process functions, installs a fake release's zip into the given folder and uninstalls it, so the script's own
+# cmdlets and syntax run on 5.1 without reaching GitHub, the real PATH or a running Cader. Exit code 0 means it did both.
 param(
     [Parameter(Mandatory)] [string] $Script,
     [Parameter(Mandatory)] [string] $LocalAppData
@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 . $Script
 
 $root = New-FixtureFolder $LocalAppData
-$script:Release = New-FixtureRelease -Root $root
+$script:Release = New-FixtureRelease -Root $root -Version '0.22.0'
 $script:Temporary = New-FixtureFolder $root
 $script:UserPath = '%USERPROFILE%\bin'
 
@@ -24,14 +24,27 @@ function Send-CaderSettingChange { }
 function Add-CaderToSessionPath { param([string] $Folder) }
 function Get-CaderProcess { param([string] $Folder) @() }
 function Find-CaderOnPath { $null }
+function Find-CaderEveryOnPath { @() }
+function Invoke-CaderSetupTerminalRemove { param([string] $Executable) 0 }
 
 try {
-    Install-Cader -SkipPrerequisites -LocalAppData $LocalAppData -Architecture x64
+    Install-Cader -SkipPrerequisites -LocalAppData $LocalAppData -ProgramFiles $root -Architecture x64
     if ($script:UserPath -ne "%USERPROFILE%\bin;$(Join-Path $LocalAppData 'Programs\Cader')") {
         throw "The user PATH reads $($script:UserPath)."
     }
     if (Get-ChildItem -LiteralPath $script:Temporary) {
         throw 'A temporary file was left behind.'
+    }
+    if ((Get-Content -LiteralPath (Join-Path $LocalAppData 'Programs\Cader\cader.exe')) -ne '0.22.0 win-x64') {
+        throw 'The installed cader.exe is not the zip''s.'
+    }
+
+    Uninstall-Cader -RemoveSettings -LocalAppData $LocalAppData -ProgramFiles $root
+    if (Test-Path -LiteralPath (Join-Path $LocalAppData 'Programs\Cader')) {
+        throw 'The uninstall left the folder.'
+    }
+    if ($script:UserPath -ne '%USERPROFILE%\bin') {
+        throw "After the uninstall the user PATH reads $($script:UserPath)."
     }
 }
 catch {

@@ -60,10 +60,10 @@ Open a new terminal, run `claude` once to sign in, then `cader`. It tells you wh
 ## Uninstall
 
 ```powershell
-irm https://github.com/Source191/cader/releases/latest/download/uninstall.ps1 | iex
+& ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -Uninstall
 ```
 
-It removes Cader's Windows Terminal profiles, the program and its PATH entry, and asks once whether to remove your settings and history too: they stay unless you say yes. To remove them without being asked, pass `-RemoveSettings` through the same `[scriptblock]::Create` form as above. Your Claude Code sessions are never touched.
+It removes Cader's Windows Terminal profiles, the program and its PATH entry, and asks once whether to remove your settings and history too: they stay unless you say yes. If it finds another copy of Cader it lists them and asks whether to remove them all. Add `-Everything` to that line to remove every copy, the settings and the history without a question. Your Claude Code sessions are never touched.
 
 ## Getting started
 

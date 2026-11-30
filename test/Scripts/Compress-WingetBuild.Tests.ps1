@@ -2,7 +2,7 @@
 
 BeforeAll {
     $script:Script = Join-Path $PSScriptRoot '..\..\.github\scripts\Compress-WingetBuild.ps1'
-    $script:Files = @('CHANGELOG.md', 'libonigwrap.dll', 'THIRD-PARTY-NOTICES.txt', 'cader.exe', 'install.ps1', 'logo.ico', 'uninstall.ps1')
+    $script:Files = @('CHANGELOG.md', 'libonigwrap.dll', 'THIRD-PARTY-NOTICES.txt', 'cader.exe', 'install.ps1', 'logo.ico')
 
     # The smallest bytes that carry a PE header: the DOS header's e_lfanew at 0x3C points at "PE\0\0" and the machine field.
     function New-FakeLibrary([string] $Path, [uint16] $Machine) {
@@ -25,7 +25,7 @@ BeforeAll {
         $folder
     }
 
-    function Invoke-Compress([string] $Folder, [string] $RuntimeIdentifier, [string] $Version = '0.22.0') {
+    function Invoke-Compress([Parameter(Mandatory)] [string] $Folder, [Parameter(Mandatory)] [string] $RuntimeIdentifier, [Parameter(Mandatory)] [string] $Version) {
         $out = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         $output = & pwsh -NoProfile -File $script:Script -PublishFolder $Folder -RuntimeIdentifier $RuntimeIdentifier -Version $Version -DestinationFolder $out 2>&1
         [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = ($output | Out-String); Folder = $out }
@@ -39,11 +39,11 @@ BeforeAll {
 }
 
 Describe 'Compress-WingetBuild' {
-    It 'names the <RuntimeIdentifier> zip for the version and runtime and holds the seven files' -ForEach @(
+    It 'names the <RuntimeIdentifier> zip for the version and runtime and holds the six files' -ForEach @(
         @{ RuntimeIdentifier = 'win-x64'; Machine = [uint16]0x8664 }
         @{ RuntimeIdentifier = 'win-arm64'; Machine = [uint16]0xAA64 }
     ) {
-        $result = Invoke-Compress (New-PublishFolder $Machine) $RuntimeIdentifier
+        $result = Invoke-Compress (New-PublishFolder $Machine) $RuntimeIdentifier '0.22.0'
 
         $result.ExitCode | Should -Be 0
         $zip = Join-Path $result.Folder "cader_0.22.0_$RuntimeIdentifier.zip"
@@ -62,7 +62,7 @@ Describe 'Compress-WingetBuild' {
         @{ RuntimeIdentifier = 'win-arm64'; Machine = [uint16]0x8664; Wrong = 'x64' }
         @{ RuntimeIdentifier = 'win-x64'; Machine = [uint16]0xAA64; Wrong = 'arm64' }
     ) {
-        $result = Invoke-Compress (New-PublishFolder $Machine) $RuntimeIdentifier
+        $result = Invoke-Compress (New-PublishFolder $Machine) $RuntimeIdentifier '0.22.0'
 
         $result.ExitCode | Should -Be 1
         $result.Output | Should -Match 'libonigwrap\.dll'
@@ -70,28 +70,28 @@ Describe 'Compress-WingetBuild' {
     }
 
     It 'fails naming a missing file' {
-        $result = Invoke-Compress (New-PublishFolder 0xAA64 -Leave 'logo.ico') 'win-arm64'
+        $result = Invoke-Compress (New-PublishFolder 0xAA64 -Leave 'logo.ico') 'win-arm64' '0.22.0'
 
         $result.ExitCode | Should -Be 1
         $result.Output | Should -Match 'missing logo\.ico'
     }
 
-    It 'fails naming a missing <Name>, which U and the uninstall run from the install folder' -ForEach @(@{ Name = 'install.ps1' }, @{ Name = 'uninstall.ps1' }) {
-        $result = Invoke-Compress (New-PublishFolder 0x8664 -Leave $Name) 'win-x64'
+    It 'fails naming a missing install.ps1, which U runs from the install folder' {
+        $result = Invoke-Compress (New-PublishFolder 0x8664 -Leave 'install.ps1') 'win-x64' '0.22.0'
 
         $result.ExitCode | Should -Be 1
-        $result.Output | Should -Match "missing $([regex]::Escape($Name))"
+        $result.Output | Should -Match 'missing install\.ps1'
     }
 
     It 'fails naming a file it must not ship' {
-        $result = Invoke-Compress (New-PublishFolder 0xAA64 -Add 'cader.pdb') 'win-arm64'
+        $result = Invoke-Compress (New-PublishFolder 0xAA64 -Add 'cader.pdb') 'win-arm64' '0.22.0'
 
         $result.ExitCode | Should -Be 1
         $result.Output | Should -Match 'cader\.pdb'
     }
 
     It 'refuses an unknown runtime identifier' {
-        $result = Invoke-Compress (New-PublishFolder 0x8664) 'win-x86'
+        $result = Invoke-Compress (New-PublishFolder 0x8664) 'win-x86' '0.22.0'
 
         $result.ExitCode | Should -Not -Be 0
     }
