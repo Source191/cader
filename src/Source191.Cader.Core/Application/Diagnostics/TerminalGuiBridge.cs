@@ -37,18 +37,14 @@ public sealed class TerminalGuiBridge(DiagnosticLog log, Type logging) : ILogger
         _ => DiagnosticLevel.Warning,
     };
 
-    /// <summary>The raiser's code name, or none when trimmed or native frames are all that is left.</summary>
-    private CodeName? Raiser()
-    {
-        MethodBase? raiser = new StackTrace(fNeedFileInfo: false).GetFrames()
-            .Select(frame => frame.GetMethod())
-            .FirstOrDefault(method => method is not null && !IsLogging(method));
-
-        return raiser is null ? null : CodeName.For(raiser);
-    }
+    /// <summary>The raiser's code name, or none when trimmed or native frames are all that is left; the stack is read without file names.</summary>
+    private CodeName? Raiser() =>
+        Array.Find(new StackTrace().GetFrames(), frame => frame.GetMethod() is MethodBase method && !IsLogging(method))?.GetMethod() is MethodBase raiser
+            ? CodeName.For(raiser)
+            : null;
 
     private bool IsLogging(MethodBase method) => method.DeclaringType is Type type
         && (type == typeof(TerminalGuiBridge)
             || type == logging
-            || (type.Namespace?.StartsWith(LoggingExtensions, StringComparison.Ordinal) ?? false));
+            || (type.Namespace is string space && space.StartsWith(LoggingExtensions, StringComparison.Ordinal)));
 }
