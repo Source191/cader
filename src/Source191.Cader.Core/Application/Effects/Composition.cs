@@ -36,6 +36,7 @@ public static class Composition
             .Register(new OpenInEditorHandler(editor, ports.Folders))
             .Register(new OpenFileInEditorHandler(editor, ports.Folders))
             .Register(new SaveSettingsHandler(settings))
+            .Register(new ResetSettingsHandler(settings, new SettingsReset(own.Home)))
             .Register(new ToggleUpdateCheckHandler(settings))
             .Register(new RenameAccountHandler(accounts))
             .Register(new ToggleDiagnosticLogHandler(settings, diagnosticLogFile))

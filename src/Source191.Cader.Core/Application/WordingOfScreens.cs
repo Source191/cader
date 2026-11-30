@@ -48,6 +48,8 @@ public static partial class Wording
         DialogName.ProblemReport => ProblemReportDialogTitle,
         DialogName.ClearLog => "Clear log",
         DialogName.AccountLabel => "Rename account",
+        DialogName.RefreshChange => "Refresh",
+        DialogName.ResetSettings => "Reset",
         DialogName.Quit => QuitWhileRunningTitle,
     };
 
@@ -188,6 +190,8 @@ public static partial class Wording
         new(Key.Of('q'), "Quit", "quit", Tip: "Quit; your sessions keep running in the background."),
         new(Key.Of('c'), "Copy", "copy the path", Tip: "Copy the row's path to the clipboard."),
         new(Key.Of('f'), "Open folder", "open the folder, or the settings or log file", Tip: "Open the folder, or the settings or log file, in the editor chosen above."),
+        new(Key.Of('r'), "Reset", "reset the setting, after asking", Tip: "Put this setting back to its default, after asking; any root resets them all."),
+        new(Key.Of('R'), "Reset all", "reset every setting, after asking", Tip: "Put every setting back to its default, after asking."),
         new(Key.Of('d'), "Clear log", "clear the diagnostic log, after asking", Tip: "Delete cader.log and cader.log.1 after asking; the report's events stay."),
         new(Key.Of('U'), "Update", UpdateLine, Tip: "Update to the newest release, in a tab of its own."),
         new(Key.Of('!'), "Report", ReportLine, Tip: ReportTip),

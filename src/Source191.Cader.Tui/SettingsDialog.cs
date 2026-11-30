@@ -41,6 +41,12 @@ internal static class SettingsDialog
 
             SettingsUpdate update = SettingsView.Reduce(state, input);
             state = update.State;
+            if (update.Effect is SettingsEffect.Confirm confirm)
+            {
+                AskAboutRefresh(confirm);
+                return;
+            }
+
             if (update.Effect is not SettingsEffect.None)
             {
                 result = update.Effect;
@@ -49,6 +55,15 @@ internal static class SettingsDialog
             }
 
             Push();
+        }
+
+        // Over this dialog, which stays as typed unless the answer is Save.
+        void AskAboutRefresh(SettingsEffect.Confirm confirm)
+        {
+            if (Confirm.Ask(app, log, DialogName.RefreshChange, Wording.RefreshChangeTitle, Wording.RefreshChangeQuestion(confirm.Changes), [.. Wording.RefreshChangeButtons]))
+            {
+                Apply(new SettingsInput.Confirmed(confirm.Settings));
+            }
         }
 
         // The texts follow their change events; reading them again at Save means no missed event can save a stale value.

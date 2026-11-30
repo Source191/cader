@@ -101,7 +101,7 @@ public sealed class WordingOfConfigShould
     [Fact]
     public void SayWhatTheRefreshRowsDoInTheirTooltips()
     {
-        Wording.ConfigDescription(new ConfigRow.SessionsRefresh(RefreshInterval.From(5))).ShouldBe("How often the sessions are listed on their own; showing the tab, an action and F5 list them too.\n0 turns the timer off, and a waiting session's bell then rings only at the next refresh; Enter changes it.");
+        Wording.ConfigDescription(new ConfigRow.SessionsRefresh(RefreshInterval.From(5))).ShouldBe("How often the sessions are listed on their own; showing the tab, an action and F5 list them too.\n0 turns the timer off; a change Claude Code records still lists them, and rings the bell. Enter changes it.");
         Wording.ConfigDescription(new ConfigRow.WorktreesRefresh(RefreshInterval.Off)).ShouldBe("How often the shown Worktrees tab rescans on its own; showing it, an action and F5 rescan it too.\n0 turns the timer off; Enter changes it.");
     }
 

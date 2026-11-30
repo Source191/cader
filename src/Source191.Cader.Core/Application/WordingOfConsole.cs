@@ -46,10 +46,10 @@ public static partial class Wording
         return [new TextPart(Count(settings, "setting"), TextTone.Plain), .. toSetUp > 0 ? [new TextPart($"{toSetUp} to set up", TextTone.Amber)] : Array.Empty<TextPart>()];
     }
 
-    /// <summary>The Config tab's key bar: edit, then Update when a release is known; the folder and view keys below.</summary>
+    /// <summary>The Config tab's key bar: edit and the resets, then Update when a release is known; the folder and view keys below.</summary>
     public static KeyBar ConfigBar(bool updateKnown)
     {
-        IReadOnlyList<string> first = ["enter", .. updateKnown ? ["U"] : Array.Empty<string>()];
+        IReadOnlyList<string> first = ["enter", "r", "R", .. updateKnown ? ["U"] : Array.Empty<string>()];
 
         return new KeyBar(Placed(ConfigKeys, first, []), Placed(ConfigKeys, SecondBarRowForConfig, []));
     }

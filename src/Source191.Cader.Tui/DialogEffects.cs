@@ -15,7 +15,7 @@ namespace Source191.Cader.Tui;
 /// Every effect that needs a dialog, for every tab. Each flow asks its question, then hands the answer back through
 /// the reducer or dispatches the effect it settles on; the work itself is always a handler's.
 /// </summary>
-public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches)
+public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches, SettingsReset reset)
 {
     /// <summary>One flow per dialog effect, keyed by the effect's type; <see cref="Handles"/> lets <c>DialogEffectsShould</c> check the set is complete.</summary>
     private static readonly FrozenDictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>> Flows = new Dictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>>
@@ -32,6 +32,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
         [typeof(RemoveWorktree)] = (self, context, effect) => self.Remove(context, (RemoveWorktree)effect),
         [typeof(FindSolution)] = (self, context, effect) => self.OpenSolutionOf(context, (FindSolution)effect),
         [typeof(EditSetting)] = (self, context, effect) => self.EditSettings(context, ((EditSetting)effect).Scope),
+        [typeof(AskToReset)] = (self, context, effect) => self.ConfirmReset(context, ((AskToReset)effect).Target),
         [typeof(SelfUpdate)] = (self, context, _) => self.ConfirmUpdate(context),
         [typeof(ShowProblemReport)] = (self, context, effect) => self.ReportProblem(context, (ShowProblemReport)effect),
         [typeof(ShowMemory)] = (self, context, effect) => self.ShowMemoryOf(context, (ShowMemory)effect),
@@ -223,6 +224,33 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             default:
                 throw new UnreachableException();
         }
+    }
+
+    /// <summary>Asks with what would change, over the settings saved now; a setting already at its default is only said to be.</summary>
+    private void ConfirmReset(IEffectContext context, ResetTarget target)
+    {
+        switch (reset.Decide(settings.Value, target))
+        {
+            case ResetDecision.Ask ask:
+                AskToReset(context, ask);
+                break;
+            case ResetDecision.AlreadyDefault already:
+                context.ShowMessage(new StatusMessage.AlreadyDefault(already.Target));
+                break;
+            default:
+                throw new UnreachableException();
+        }
+    }
+
+    private static void AskToReset(IEffectContext context, ResetDecision.Ask ask)
+    {
+        if (!Confirm.Ask(context.App, context.Diagnostics, DialogName.ResetSettings, Wording.ResetTitle(ask.Target), Wording.ResetQuestion(ask), [.. Wording.ResetButtons]))
+        {
+            context.ShowMessage(new StatusMessage.Kept());
+            return;
+        }
+
+        context.Dispatch(new ResetSettings(ask.Target));
     }
 
     private void ConfirmDelete(IEffectContext context, DeleteSession deletion)

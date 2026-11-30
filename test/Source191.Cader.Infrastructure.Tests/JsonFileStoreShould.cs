@@ -78,7 +78,7 @@ public sealed class JsonFileStoreShould : IDisposable
         }
         """;
 
-    /// <summary>config.json exactly as the store wrote it before a missing file read as UserConfig.Missing: every member named.</summary>
+    /// <summary>config.json exactly as the store wrote it before a missing file read as UserConfig.Missing: every member that has a value named, and none named null.</summary>
     private const string ConfigJson = """
         {
           "repositoryRoots": [
@@ -88,9 +88,7 @@ public sealed class JsonFileStoreShould : IDisposable
           "defaultBase": "RemoteDefault",
           "worktreeRoot": "C:\\Users\\me\\source\\worktrees",
           "editor": {
-            "preset": "VsCode",
-            "executable": null,
-            "arguments": null
+            "preset": "VsCode"
           },
           "checkForUpdates": true,
           "defaultPlace": "NewWorktree",
@@ -414,6 +412,28 @@ public sealed class JsonFileStoreShould : IDisposable
         await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "sessionsRefreshSeconds": "fast" }""", TestContext.Current.CancellationToken);
 
         (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+    }
+
+    [Fact]
+    public async Task LeaveOutOfTheConfigWhatHasNoValue()
+    {
+        UserConfig saved = new([@"C:\repos"], WorktreeRoot: @"C:\worktrees", Editor: new EditorSetting("VsCode", Executable: null, Arguments: null));
+
+        await Store.WriteConfigAsync(saved);
+
+        (await Store.ReadConfigAsync()).ShouldBe(saved);
+        string written = await File.ReadAllTextAsync(Path.Combine(folder, "config.json"), TestContext.Current.CancellationToken);
+        written.ShouldNotContain("null");
+        written.ShouldNotContain("sessionsRefreshSeconds");
+    }
+
+    [Fact]
+    public async Task ReadAConfigThatNamesEveryMemberAsNull()
+    {
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "defaultBase": null, "editor": { "preset": "VsCode", "executable": null, "arguments": null }, "sessionsRefreshSeconds": null }""", TestContext.Current.CancellationToken);
+
+        (await Store.ReadConfigAsync()).ShouldBe(new UserConfig([@"D:\work"], Editor: new EditorSetting("VsCode", Executable: null, Arguments: null)));
     }
 
     [Fact]

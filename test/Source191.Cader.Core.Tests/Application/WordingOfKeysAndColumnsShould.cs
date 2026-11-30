@@ -46,7 +46,7 @@ public sealed class WordingOfKeysAndColumnsShould
         Wording.ConfigKeys.Select(key => $"{key.Key} {key.Hint}").ShouldBe(
         [
             "enter Edit", "esc Sessions", "/ Filter", "? Help", "q Quit",
-            "c Copy", "f Open folder", "d Clear log", "U Update", "! Report", .. TabKeys,
+            "c Copy", "f Open folder", "r Reset", "R Reset all", "d Clear log", "U Update", "! Report", .. TabKeys,
         ]);
     }
 
@@ -247,7 +247,8 @@ public sealed class WordingOfKeysAndColumnsShould
             Enter  edit the setting, or say how to set up         Esc    back to sessions (clears a filter first)
             /      filter                                         ?      help
             q      quit                                           c      copy the path
-            f      open the folder, or the settings or log file   d      clear the diagnostic log, after asking
+            f      open the folder, or the settings or log file   r      reset the setting, after asking
+            R      reset every setting, after asking              d      clear the diagnostic log, after asking
             U      update in a new tab                            !      report a problem on GitHub
             ←      the tab to the left                            →      the tab to the right
             <      scroll the columns left                        >      scroll the columns right

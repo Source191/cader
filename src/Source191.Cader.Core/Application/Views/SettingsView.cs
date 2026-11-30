@@ -31,6 +31,7 @@ public static class SettingsView
             SettingsInput.WorktreesRefreshChanged changed => Changed(state with { Text = state.Text with { WorktreesRefresh = changed.Text } }),
             SettingsInput.FieldFocused focused => Changed(state with { Focus = focused.Field }),
             SettingsInput.Save => Saved(state),
+            SettingsInput.Confirmed confirmed => new SettingsUpdate(state, new SettingsEffect.Save(confirmed.Settings)),
             SettingsInput.Cancel => new SettingsUpdate(state, new SettingsEffect.Close()),
             _ => Changed(state),
         };
@@ -43,9 +44,17 @@ public static class SettingsView
 
         return Settings.Validate(state.Text, folderExists, fileExists) switch
         {
-            SettingsValidation.Valid valid => new SettingsUpdate(state with { Problem = new SettingsProblemLine.None() }, new SettingsEffect.Save(valid.Settings)),
+            SettingsValidation.Valid valid => new SettingsUpdate(state with { Problem = new SettingsProblemLine.None() }, SaveOrAsk(state.Saved, valid.Settings)),
             SettingsValidation.Refused refused => Changed(state with { Problem = new SettingsProblemLine.Shows(refused.Problem), Focus = FocusAfter(state, refused.Problem) }),
         };
+    }
+
+    /// <summary>A changed refresh interval is asked about first, as each way costs something; anything else is saved.</summary>
+    private static SettingsEffect SaveOrAsk(Settings saved, Settings settings)
+    {
+        IReadOnlyList<RefreshChange> changes = RefreshChange.Between(saved, settings);
+
+        return changes.Count == 0 ? new SettingsEffect.Save(settings) : new SettingsEffect.Confirm(settings, changes);
     }
 
     /// <summary>The problem's field when the dialog shows it, otherwise where focus already is, which the dialog always shows.</summary>

@@ -29,7 +29,7 @@ public static partial class Wording
     {
         return message switch
         {
-            StatusMessage.Blank or StatusMessage.SetupAdvice or StatusMessage.NoLogToClear or StatusMessage.LogFilesNotRead or StatusMessage.ClearsOnlyTheLog => StatusTone.Hint,
+            StatusMessage.Blank or StatusMessage.SetupAdvice or StatusMessage.NoLogToClear or StatusMessage.LogFilesNotRead or StatusMessage.ClearsOnlyTheLog or StatusMessage.ResetsOnlySettings or StatusMessage.AlreadyDefault => StatusTone.Hint,
             StatusMessage.RenameCancelled or StatusMessage.ForceCancelled or StatusMessage.Kept or StatusMessage.NothingToResume or StatusMessage.NoSessionNeedsInput => StatusTone.Hint,
             StatusMessage.UpToDate => StatusTone.Success,
             StatusMessage.NoPullRequest { Gap: PullRequestGap.Failed } => StatusTone.Failure,

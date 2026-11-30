@@ -34,6 +34,9 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false), new TextValueJsonConverter<FolderPath>(), new TextValueJsonConverter<BranchName>(), new TabOwnerJsonConverter() },
     };
 
+    /// <summary>config.json leaves out what it holds no value for, rather than naming it null.</summary>
+    private static readonly JsonSerializerOptions ConfigOptions = new(Options) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
     private string TabsFolder => Path.Combine(folder, "tabs");
 
     private string RecentFolder => Path.Combine(folder, "recent");
@@ -92,7 +95,7 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     public async Task<UserConfig> ReadConfigAsync() => await ReadJsonAsync<UserConfig>(ConfigFile) ?? UserConfig.Missing;
 
-    public Task WriteConfigAsync(UserConfig config) => WriteJsonAsync(ConfigFile, config);
+    public Task WriteConfigAsync(UserConfig config) => WriteJsonAsync(ConfigFile, config, ConfigOptions);
 
     public async Task<UpdateCheckRecord> ReadUpdateCheckAsync()
     {
@@ -238,7 +241,9 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     /// and no reader sees a half-written one. Readers open with delete sharing, which is what lets the move replace a
     /// file another console process has open. The temporary name is unique because a tab file has two writers.
     /// </summary>
-    private static async Task WriteJsonAsync<T>(string file, T value)
+    private static Task WriteJsonAsync<T>(string file, T value) => WriteJsonAsync(file, value, Options);
+
+    private static async Task WriteJsonAsync<T>(string file, T value, JsonSerializerOptions options)
     {
         if (Path.GetDirectoryName(file) is string folder)
         {
@@ -250,7 +255,7 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         {
             await using (FileStream stream = new(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                await JsonSerializer.SerializeAsync(stream, value, Options);
+                await JsonSerializer.SerializeAsync(stream, value, options);
             }
 
             ReplaceOrMove(temporary, file);

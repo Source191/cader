@@ -97,7 +97,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         RemoveWorktreeHandler removeWorktree = new(store, fileFolders, remover);
         DialogEffects dialogs = new(
             new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, deleteSession, removeWorktree, reports, processRegistry,
-            new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches);
+            new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches, new SettingsReset(home));
 
         ClaudeVersionWatch claudeWatch = new(Task.FromResult(claudeVersion));
         HeaderSettingsRow header = new(version, claudeWatch, updates, processRegistry, Environment.ProcessId);

@@ -7,6 +7,16 @@ What changes in each release of Cader, written for the people who use it. The fo
 ### Added
 
 - The GitHub CLI and the Azure CLI, which pull requests are read through, are offered and explained: the install script asks about each that is missing (No unless you say yes), the Config tab shows where Cader found each and how to install and sign in, and the Worktrees tab's pane says why a row shows no pull request instead of none. Both stay optional (#416)
+- r on the Config tab puts the selected setting back to its default and R every setting, each after asking with the value now and the default (#418)
+
+### Changed
+
+- Saving a changed Sessions refresh or Worktrees refresh asks first, saying about how many runs an hour it means and what each costs, what shows later, or what still refreshes with the timer off (#418)
+- config.json leaves out each setting that is its default, but for the roots, the worktree root and the editor, so a later default reaches everyone who never chose another value; a file saved earlier keeps its values until you reset them (#418)
+
+### Fixed
+
+- The Sessions refresh tooltip says what off does: a change Claude Code records still lists the sessions and rings the bell (#418)
 
 ### Internal
 

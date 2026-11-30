@@ -77,6 +77,8 @@ public static class ConfigView
             { Name: KeyName.Character, Character: 'c' } => RowAction(state, row => WithPath(row, path => new CopyFolderPath(FolderPath.From(path)))),
             { Name: KeyName.Character, Character: 'f' } => RowAction(state, row => WithPath(row, path => OpenEffect(row, path))),
             { Name: KeyName.Character, Character: 'd' } => RowAction(state, ClearLog),
+            { Name: KeyName.Character, Character: 'r' } => RowAction(state, Reset),
+            { Name: KeyName.Character, Character: 'R' } => Effect(state with { Message = StatusMessage.None }, new AskToReset(ResetTarget.Everything)),
             _ when SharedKeys.TryFor(key, out ViewEffect? shared) => Effect(state, shared),
             _ when TabKeys.TryFor(key, out ViewEffect? tab) => Effect(state, tab),
             _ => Unchanged(state),
@@ -109,6 +111,24 @@ public static class ConfigView
             _ => new RowDecision.Act(new EditSetting(SettingsScope.For(row))),
         };
     }
+
+    /// <summary>r resets a setting, any root standing for them all; setup and accounts are not settings.</summary>
+    private static RowDecision Reset(ConfigRow row) => row switch
+    {
+        ConfigRow.RepositoryRoot => Reset(ResetTarget.RepositoryRoots),
+        ConfigRow.WorktreeRoot => Reset(ResetTarget.WorktreeRoot),
+        ConfigRow.OpenFolderWith => Reset(ResetTarget.OpenFolderWith),
+        ConfigRow.DefaultBase => Reset(ResetTarget.DefaultBase),
+        ConfigRow.BeforeBranching => Reset(ResetTarget.BeforeBranching),
+        ConfigRow.DefaultPlace => Reset(ResetTarget.DefaultPlace),
+        ConfigRow.SessionsRefresh => Reset(ResetTarget.SessionsRefresh),
+        ConfigRow.WorktreesRefresh => Reset(ResetTarget.WorktreesRefresh),
+        ConfigRow.CheckForUpdates => Reset(ResetTarget.CheckForUpdates),
+        ConfigRow.DiagnosticLog => Reset(ResetTarget.DiagnosticLog),
+        ConfigRow.Setup or ConfigRow.Account or ConfigRow.Heading => new RowDecision.Explain(new StatusMessage.ResetsOnlySettings()),
+    };
+
+    private static RowDecision.Act Reset(ResetTarget target) => new(new AskToReset(target));
 
     /// <summary>d asks to clear the log from either log file row, whatever the setting, once its files are read and one is there.</summary>
     private static RowDecision ClearLog(ConfigRow row)

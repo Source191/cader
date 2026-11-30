@@ -102,7 +102,7 @@ public sealed class SettingsViewShould
         Settings saved = TestSettings.For([Root, @"D:\gone"], @"D:\worktrees");
         SettingsState state = Reduce(SettingsState.Open(saved, new SettingsScope.SessionsRefresh(), Exists, Installed), new SettingsInput.SessionsRefreshChanged("2"));
 
-        Settings result = SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Save>().Settings;
+        Settings result = SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Confirm>().Settings;
 
         result.SessionsRefresh.ShouldBe(RefreshInterval.From(2));
         result.RepositoryRoots.ShouldBe([FolderPath.From(Root), FolderPath.From(@"D:\gone")]);
@@ -178,7 +178,7 @@ public sealed class SettingsViewShould
     {
         SettingsState state = Reduce(Opened(new SettingsScope.WorktreesRefresh()), new SettingsInput.WorktreesRefreshChanged("60"));
 
-        Settings saved = SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Save>().Settings;
+        Settings saved = SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Confirm>().Settings;
 
         saved.WorktreesRefresh.ShouldBe(RefreshInterval.From(60));
         saved.SessionsRefresh.ShouldBe(RefreshInterval.From(30));
@@ -189,7 +189,43 @@ public sealed class SettingsViewShould
     {
         SettingsState state = Reduce(Opened(new SettingsScope.SessionsRefresh()), new SettingsInput.SessionsRefreshChanged(" 0 "));
 
-        SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Save>().Settings.SessionsRefresh.ShouldBe(RefreshInterval.Off);
+        SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Confirm>().Settings.SessionsRefresh.ShouldBe(RefreshInterval.Off);
+    }
+
+    [Fact]
+    public void AskAboutAChangedIntervalKeepingWhatIsTyped()
+    {
+        SettingsState state = Reduce(Opened(new SettingsScope.SessionsRefresh()), new SettingsInput.SessionsRefreshChanged(" 5 "));
+
+        SettingsUpdate asked = SettingsView.Reduce(state, new SettingsInput.Save());
+
+        asked.Effect.ShouldBeOfType<SettingsEffect.Confirm>().Changes.ShouldBe([new RefreshChange.Faster(RefreshedTab.Sessions, RefreshInterval.From(30), RefreshInterval.From(5))]);
+        asked.State.Text.SessionsRefresh.ShouldBe(" 5 ");
+    }
+
+    [Fact]
+    public void SaveWhatWasConfirmed()
+    {
+        SettingsState state = Reduce(Opened(new SettingsScope.SessionsRefresh()), new SettingsInput.SessionsRefreshChanged("5"));
+        Settings asked = SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Confirm>().Settings;
+
+        SettingsView.Reduce(state, new SettingsInput.Confirmed(asked)).Effect.ShouldBe(new SettingsEffect.Save(asked));
+    }
+
+    [Fact]
+    public void SaveAnUnchangedIntervalWithoutAsking()
+    {
+        SettingsState state = Reduce(Opened(new SettingsScope.SessionsRefresh()), new SettingsInput.SessionsRefreshChanged("30"));
+
+        SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Save>();
+    }
+
+    [Fact]
+    public void RefuseABadIntervalBeforeAnyQuestion()
+    {
+        SettingsState state = Reduce(Opened(new SettingsScope.SessionsRefresh()), new SettingsInput.SessionsRefreshChanged("3601"));
+
+        SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBe(new SettingsEffect.None());
     }
 
     [Fact]
@@ -206,7 +242,7 @@ public sealed class SettingsViewShould
     [Fact]
     public void OpenAnIntervalDialogOnTheSavedValue()
     {
-        Settings off = SettingsView.Reduce(Reduce(Opened(new SettingsScope.SessionsRefresh()), new SettingsInput.SessionsRefreshChanged("0")), new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Save>().Settings;
+        Settings off = SettingsView.Reduce(Reduce(Opened(new SettingsScope.SessionsRefresh()), new SettingsInput.SessionsRefreshChanged("0")), new SettingsInput.Save()).Effect.ShouldBeOfType<SettingsEffect.Confirm>().Settings;
 
         SettingsState.Open(off, new SettingsScope.SessionsRefresh(), Exists, Installed).Text.SessionsRefresh.ShouldBe("0");
         Opened(new SettingsScope.WorktreesRefresh()).Text.WorktreesRefresh.ShouldBe("15");

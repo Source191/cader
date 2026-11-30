@@ -100,7 +100,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.ConfigBar(updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["Enter Edit"]);
+        Texts(bar.First).ShouldBe(["Enter Edit", "r Reset", "R Reset all"]);
         Texts(bar.Second).ShouldBe(["c Copy", "f Open folder", "d Clear log", "/ Filter", "? Help", "! Report", "q Quit"]);
     }
 
@@ -109,7 +109,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.ConfigBar(updateKnown: true);
 
-        Texts(bar.First).ShouldBe(["Enter Edit", "U Update"]);
+        Texts(bar.First).ShouldBe(["Enter Edit", "r Reset", "R Reset all", "U Update"]);
     }
 
     [Fact]

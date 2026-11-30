@@ -142,4 +142,10 @@ public abstract record StatusMessage
 
     /// <summary>d on a Config row other than the two diagnostic log file rows.</summary>
     public sealed record ClearsOnlyTheLog : StatusMessage;
+
+    /// <summary>r on a Config row that is not a setting.</summary>
+    public sealed record ResetsOnlySettings : StatusMessage;
+
+    /// <summary>r on a setting, or R on every one, that is already its default.</summary>
+    public sealed record AlreadyDefault(ResetTarget Target) : StatusMessage;
 }

@@ -92,6 +92,7 @@ public sealed class StatusTonesShould
         [typeof(StartSessionOutcome.NotTrusted)] = StatusTone.Failure,
         [typeof(StartSessionOutcome.Failed)] = StatusTone.Failure,
         [typeof(SaveSettingsOutcome)] = StatusTone.Success,
+        [typeof(ResetSettingsOutcome)] = StatusTone.Success,
         [typeof(RenameAccountOutcome.Renamed)] = StatusTone.Success,
         [typeof(RenameAccountOutcome.Unchanged)] = StatusTone.Hint,
         [typeof(ToggleUpdateCheckOutcome)] = StatusTone.Success,
@@ -271,6 +272,8 @@ public sealed class StatusTonesShould
         [typeof(StatusMessage.NoLogToClear)] = StatusTone.Hint,
         [typeof(StatusMessage.LogFilesNotRead)] = StatusTone.Hint,
         [typeof(StatusMessage.ClearsOnlyTheLog)] = StatusTone.Hint,
+        [typeof(StatusMessage.ResetsOnlySettings)] = StatusTone.Hint,
+        [typeof(StatusMessage.AlreadyDefault)] = StatusTone.Hint,
     };
 
     public static TheoryData<Type> StatusMessageCases => [.. typeof(StatusMessage).GetNestedTypes().Where(type => type.IsAssignableTo(typeof(StatusMessage)))];

@@ -34,5 +34,5 @@ None.
 
 ## Impact
 
-- `SettingsFile`, `UserConfig` (left out when null), `Settings` (the defaults and reset), `SettingsView`, `SettingsEffect`, `SettingsInput`, `SettingsDialog`, `ConfigView`, `DialogEffects`, `DialogName`, effects `ResetSetting` and `ResetSettings` with a handler each, `Wording`.
+- `SettingsFile`, `UserConfig` (left out when null), `Settings` (the defaults and reset), `SettingsView`, `SettingsEffect`, `SettingsInput`, `SettingsDialog`, `ConfigView`, `DialogEffects`, `DialogName`, `SettingsReset`, the effects `AskToReset` and `ResetSettings` with its handler, `Wording`.
 - The user guide, `console-refreshing.md`, `CHANGELOG.md` and `Version`.

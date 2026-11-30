@@ -10,5 +10,8 @@ public closed record SettingsEffect
 
     public sealed record Save(Settings Settings) : SettingsEffect;
 
+    /// <summary>Ask whether to save a changed refresh interval; the dialog answers <see cref="SettingsInput.Confirmed"/> or stays as it is.</summary>
+    public sealed record Confirm(Settings Settings, IReadOnlyList<RefreshChange> Changes) : SettingsEffect;
+
     public sealed record Close : SettingsEffect;
 }
