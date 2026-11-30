@@ -46,7 +46,10 @@ internal static class WhatsNewDialog
                 };
                 dialog.AddButton(updateNow);
                 dialog.AddButton(releasePage);
-                dialog.AddButton(Closing(app, dialog, $"_{Wording.LaterButton}"));
+                Button later = Closing(app, dialog, $"_{Wording.LaterButton}");
+                dialog.AddButton(later);
+
+                return later;
             });
 
         return update;
@@ -54,10 +57,21 @@ internal static class WhatsNewDialog
 
     /// <summary>The first start of a new version: the lines and Close.</summary>
     public static void ShowAfterUpdate(IApplication app, DiagnosticLog log, string title, IReadOnlyList<string> lines) =>
-        Run(app, log, title, lines, dialog => dialog.AddButton(Closing(app, dialog, $"_{Wording.CloseButton}")));
+        Run(
+            app,
+            log,
+            title,
+            lines,
+            dialog =>
+            {
+                Button close = Closing(app, dialog, $"_{Wording.CloseButton}");
+                dialog.AddButton(close);
 
-    /// <summary>Runs the dialog over the lines, its buttons added by <paramref name="addButtons"/>, fitting it again whenever the screen changes.</summary>
-    private static void Run(IApplication app, DiagnosticLog log, string title, IReadOnlyList<string> lines, Action<Dialog> addButtons)
+                return close;
+            });
+
+    /// <summary>Runs the dialog over the lines, its buttons added by <paramref name="addButtons"/>, which answers the one that starts with the focus, fitting it again whenever the screen changes.</summary>
+    private static void Run(IApplication app, DiagnosticLog log, string title, IReadOnlyList<string> lines, Func<Dialog, Button> addButtons)
     {
         using Dialog dialog = new() { Title = title };
         dialog.SetScheme(Palette.Focusable(Palette.White));
@@ -69,8 +83,7 @@ internal static class WhatsNewDialog
         notes.View.Height = Dim.Fill();
         notes.View.SetScheme(Palette.Plain(Palette.Amber));
         dialog.Add(notes.View);
-        dialog.KeyDown += (_, key) => key.Handled = notes.Scroll(key);
-        addButtons(dialog);
+        Bind(dialog, notes, addButtons(dialog));
 
         Fit();
         app.ScreenChanged += OnScreenChanged;
@@ -93,7 +106,17 @@ internal static class WhatsNewDialog
             notes.Show(fit.Lines);
         }
     }
-    /// <summary>The default button, which takes the first focus and closes the dialog.</summary>
+    /// <summary>
+    /// Scrolls the notes by the dialog's keys and starts the focus on this button: with the notes unable to take it, Terminal.Gui
+    /// would start it on the first button, Update now, whichever is the default.
+    /// </summary>
+    internal static void Bind(Dialog dialog, NotesBox notes, Button first)
+    {
+        dialog.KeyDown += (_, key) => key.Handled = notes.Scroll(key);
+        dialog.Initialized += (_, _) => first.SetFocus();
+    }
+
+    /// <summary>The default button, which closes the dialog.</summary>
     private static Button Closing(IApplication app, Dialog dialog, string text)
     {
         Button button = new() { Text = text, IsDefault = true };

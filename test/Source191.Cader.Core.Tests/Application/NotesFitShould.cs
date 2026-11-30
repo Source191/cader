@@ -35,13 +35,13 @@ public sealed class NotesFitShould
     [Fact]
     public void BeAsWideAsItsLongestLineNeeds()
     {
-        NotesFit.For([new string('x', 70)], Title, columns: 120, rows: 36).Width.ShouldBe(76);
+        NotesFit.For([new string('x', 70)], Title, columns: 120, rows: 36).Width.ShouldBe(77);
     }
 
     [Fact]
     public void BeWideEnoughForItsTitle()
     {
-        NotesFit.For(["0.21.0"], new string('t', 60), columns: 120, rows: 36).Width.ShouldBe(66);
+        NotesFit.For(["0.21.0"], new string('t', 60), columns: 120, rows: 36).Width.ShouldBe(67);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class NotesFitShould
         NotesFit fit = NotesFit.For([Long], Title, columns: 190, rows: 48);
 
         fit.Lines.Count.ShouldBe(6);
-        fit.Lines.ShouldAllBe(line => line.Length <= 94);
+        fit.Lines.ShouldAllBe(line => line.Length <= 93);
     }
 
     [Fact]

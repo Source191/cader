@@ -13,8 +13,8 @@
 ## Decisions
 
 - **Wrapped in Core, not by `TextView.WordWrap`,** which starts each later line at the left edge, so a list of long entries reads as one block. `HangingWrap` is pure and tested; the text is wrapped before it is given to the box.
-- **`NotesFit` works out the width, height and lines together,** because the height depends on the wrapped count. It keeps six columns of chrome as before, the last of which holds the scroll bar, so wrapping never changes when the bar appears.
-- **Later keeps the focus and the dialogue's `KeyDown` scrolls.** Focusing the text, as the help does, would leave Enter to the text box and change what the release-notes spec says Enter does. The box cannot take focus, so a click does not move the keys to it.
+- **`NotesFit` works out the width, height and lines together,** because the height depends on the wrapped count. It keeps seven columns for what is around the text, the scroll bar's and a space before it among them, so wrapping never changes when the bar appears.
+- **Later keeps the focus and the dialogue's `KeyDown` scrolls.** Focusing the text, as the help does, would leave Enter to the text box and change what the release-notes spec says Enter does. The box cannot take focus, so a click does not move the keys to it; with it unfocusable Terminal.Gui starts the focus on the first button, Update now, whichever is the default (seen in the headless terminal: Enter chose Update now), so `Bind` sets it and `WhatsNewDialogShould` holds it.
 - **`UTF-16` lengths are columns,** as the dialogue already assumed; the changelog is English with single-width glyphs.
 
 ## Risks / Trade-offs

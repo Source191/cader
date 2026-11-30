@@ -6,8 +6,8 @@ public sealed record NotesFit(int Width, int Height, IReadOnlyList<string> Lines
     private const int Widest = 100;
     private const int Usual = 50;
 
-    /// <summary>The frame, the space beside the text, the shadow and the scroll bar's column, kept free so the lines never wrap again when it shows.</summary>
-    private const int ColumnsAround = 6;
+    /// <summary>The frame, the space either side of the text, the shadow and the scroll bar's column with a space before it, kept free so the lines never wrap again when it shows.</summary>
+    private const int ColumnsAround = 7;
 
     /// <summary>The frame, the buttons and the shadow.</summary>
     private const int RowsAround = 6;
