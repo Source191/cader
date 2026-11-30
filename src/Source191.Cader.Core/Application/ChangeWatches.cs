@@ -9,18 +9,24 @@ namespace Source191.Cader.Application;
 /// rescans for, and marking stale the repository of each git folder change it rescans or marks for (every repository
 /// when a repository's watch overflows). <see cref="Follow"/> runs as the console opens and after each scan, on whichever
 /// thread the scan ended on, and the changes arrive on pool threads, so the watches sit behind a lock; nothing a change
-/// does takes it.
+/// does takes it. Once disposed, a scan that ends as the console closes starts nothing.
 /// </summary>
 public sealed class ChangeWatches(IFolderChanges changes, RefreshSchedule sessions, RefreshSchedule worktrees, StaleRepositories stale, DiagnosticLog log) : IDisposable
 {
     private readonly Lock gate = new();
     private readonly Dictionary<PlannedWatch, IDisposable> live = [];
+    private bool disposed;
 
     /// <summary>Stops the watches no longer planned and starts the newly planned ones, leaving the rest running.</summary>
     public void Follow(IReadOnlyList<PlannedWatch> plan)
     {
         lock (gate)
         {
+            if (disposed)
+            {
+                return;
+            }
+
             foreach (PlannedWatch gone in live.Keys.Except(plan).ToList())
             {
                 live[gone].Dispose();
@@ -38,12 +44,11 @@ public sealed class ChangeWatches(IFolderChanges changes, RefreshSchedule sessio
     {
         lock (gate)
         {
+            disposed = true;
             foreach (IDisposable watch in live.Values)
             {
                 watch.Dispose();
             }
-
-            live.Clear();
         }
     }
 
