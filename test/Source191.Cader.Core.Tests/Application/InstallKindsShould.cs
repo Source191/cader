@@ -48,6 +48,7 @@ public sealed class InstallKindsShould
     [InlineData(@"C:\Users\me\AppData\Local\Programs\Cader\bin")]
     [InlineData(@"C:\Users\me\AppData\Local\Cader\local-old")]
     [InlineData(@"C:\Users\me\AppData\Local\Microsoft\WinGet\Links")]
+    [InlineData(@"C:\Program Files\Cader")]
     public void SayAnyOtherFolderIsAHandInstall(string program)
     {
         Of(program, Release).ShouldBe(InstallKind.ByHand);
