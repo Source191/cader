@@ -15,7 +15,7 @@ public sealed class WordingOfKeyBarShould
     private static readonly SessionRow EmptyTerminal = Terminal("sess-3", "repos-93", hasTranscript: false);
     private static readonly SessionRow BusyTerminal = Terminal("sess-4", "repos-94", hasTranscript: true);
 
-    private static readonly string[] SecondSessionsRow = ["w Waiting", "c Copy path", "f Open folder", "s Open solution", "p Open PR", "/ Filter", "? Help", "! Report", "q Quit"];
+    private static readonly string[] SecondSessionsRow = ["w Waiting", "c Copy path", "f Open folder", "s Open solution", "p Open PR", "F5 Refresh", "/ Filter", "? Help", "! Report", "q Quit"];
 
     [Fact]
     public void NameTheKeysForARunningBackgroundSession()
@@ -92,7 +92,7 @@ public sealed class WordingOfKeyBarShould
         KeyBar bar = Wording.WorktreesBar(updateKnown: false);
 
         Texts(bar.First).ShouldBe(["d Remove", "D Force remove", "P Prune", "n New session", "o Open shell", "Enter Open session"]);
-        Texts(bar.Second).ShouldBe(["c Copy path", "f Open folder", "s Open solution", "p Open PR", "/ Filter", "? Help", "! Report", "q Quit"]);
+        Texts(bar.Second).ShouldBe(["c Copy path", "f Open folder", "s Open solution", "p Open PR", "F5 Refresh", "/ Filter", "? Help", "! Report", "q Quit"]);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class WordingOfKeyBarShould
         KeyBar bar = Wording.ConfigBar(updateKnown: false);
 
         Texts(bar.First).ShouldBe(["Enter Edit", "r Reset", "R Reset all"]);
-        Texts(bar.Second).ShouldBe(["c Copy", "f Open folder", "d Clear log", "/ Filter", "? Help", "! Report", "q Quit"]);
+        Texts(bar.Second).ShouldBe(["c Copy", "f Open folder", "d Clear log", "F5 Refresh", "/ Filter", "? Help", "! Report", "q Quit"]);
     }
 
     [Fact]
@@ -130,6 +130,14 @@ public sealed class WordingOfKeyBarShould
         bars.AddRange(everyKind.Select(selected => Wording.SessionsBar(Selecting(everyKind, selected), updateKnown: true)));
 
         bars.SelectMany(bar => bar.First.Concat(bar.Second)).ShouldAllBe(item => item.Word.Length > 0, "a key without a hint would be placed by its help line instead");
+    }
+
+    [Fact]
+    public void DropRefreshBeforeHelpAndQuitOnANarrowTerminal()
+    {
+        KeyBar bar = Wording.SessionsBar(Selecting([Running], Running), updateKnown: false).FittedTo(80);
+
+        Texts(bar.Second).ShouldBe(["w Waiting", "c Copy path", "f Open folder", "s Open solution", "? Help", "q Quit"]);
     }
 
     [Fact]

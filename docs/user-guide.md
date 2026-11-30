@@ -174,7 +174,7 @@ Before it changes Terminal's settings file, setup keeps a copy of it as it was b
 
 ## Every key
 
-The key bar shows the keys for the selected row. Left and Right switch tabs on every tab, `<` and `>` scroll a table too wide for the terminal, F5 refreshes the shown tab now (Sessions lists the sessions, Worktrees rescans, Config rereads the setup; nothing starts while that tab is already refreshing, which a dim ↻ after its counts shows, and the help lists it, not the key bar), and `U` (update) and `!` (report a problem) work everywhere.
+The key bar shows the keys for the selected row. Left and Right switch tabs on every tab, `<` and `>` scroll a table too wide for the terminal, F5 refreshes the shown tab now (Sessions lists the sessions, Worktrees rescans, Config rereads the setup; nothing starts while that tab is already refreshing, which a dim ↻ after its counts shows), and `U` (update) and `!` (report a problem) work everywhere.
 
 | Key | Sessions | Worktrees | Config |
 | --- | --- | --- | --- |

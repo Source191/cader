@@ -126,14 +126,14 @@ public static partial class Wording
         };
     }
 
-    /// <summary>The keys every tab shares for moving between tabs, scrolling a table too wide for the terminal and refreshing now; only the help lists them.</summary>
+    /// <summary>The keys every tab shares for moving between tabs, scrolling a table too wide for the terminal and refreshing now; only the last has a place on the key bar.</summary>
     private static readonly KeyHelp[] TabKeyHelp =
     [
         KeyHelp.HelpOnly(Key.Left, "the tab to the left", tip: "Show the tab to the left of this one."),
         KeyHelp.HelpOnly(Key.Right, "the tab to the right", tip: "Show the tab to the right of this one."),
         KeyHelp.HelpOnly(Key.Of('<'), "scroll the columns left", tip: "Scroll a table too wide for the terminal to the left."),
         KeyHelp.HelpOnly(Key.Of('>'), "scroll the columns right", tip: "Scroll a table too wide for the terminal to the right."),
-        KeyHelp.HelpOnly(Key.F5, "refresh this tab now", tip: "Refresh this tab now, as its timer would; nothing starts while it is refreshing."),
+        new(Key.F5, "Refresh", "refresh this tab now", Tip: "Refresh this tab now, as its timer would; nothing starts while it is refreshing."),
     ];
 
     public static IReadOnlyList<KeyHelp> SessionsKeys { get; } =

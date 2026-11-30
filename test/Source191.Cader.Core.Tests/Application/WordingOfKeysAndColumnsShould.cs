@@ -5,7 +5,7 @@ namespace Source191.Cader.Core.Tests.Application;
 
 public sealed class WordingOfKeysAndColumnsShould
 {
-    private static readonly string[] TabKeys = ["← ", "→ ", "< ", "> ", "f5 "];
+    private static readonly string[] TabKeys = ["← ", "→ ", "< ", "> ", "f5 Refresh"];
 
     [Fact]
     public void NameEachColumnOnce()

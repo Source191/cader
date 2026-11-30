@@ -9,9 +9,9 @@ public static partial class Wording
     private const int BarStart = 1;
     private const int BarGap = 2;
 
-    private static readonly string[] SecondBarRowForWorktrees = ["c", "f", "s", "p", "/", "?", "!", "q"];
+    private static readonly string[] SecondBarRowForWorktrees = ["c", "f", "s", "p", "f5", "/", "?", "!", "q"];
     private static readonly string[] SecondBarRowForSessions = ["w", .. SecondBarRowForWorktrees];
-    private static readonly string[] SecondBarRowForConfig = ["c", "f", "d", "/", "?", "!", "q"];
+    private static readonly string[] SecondBarRowForConfig = ["c", "f", "d", "f5", "/", "?", "!", "q"];
     private static readonly string[] FirstBarRowForWorktrees = ["d", "D", "P", "n", "o", "enter"];
 
     public static readonly TextPart Dot = new(" · ", TextTone.Grey);

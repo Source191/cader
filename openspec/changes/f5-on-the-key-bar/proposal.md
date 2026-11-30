@@ -10,7 +10,7 @@ F5 refreshes the shown tab on all three tabs, but only the help lists it, so a p
 
 - **F5 Refresh** joins the key bar's second row on every tab, before / Filter, clickable with its tooltip.
 - **On a narrow terminal** it is dropped like any other item; ? Help and q Quit stay.
-- **README images** show it.
+- **README images** show it, remade once in the step above, which changes them again.
 
 ## Capabilities
 

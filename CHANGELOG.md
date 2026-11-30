@@ -13,6 +13,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 - Saving a changed Sessions refresh or Worktrees refresh asks first, saying about how many runs an hour it means and what each costs, what shows later, or what still refreshes with the timer off (#418)
 - config.json leaves out each setting that is its default, but for the roots, the worktree root and the editor, so a later default reaches everyone who never chose another value; a file saved earlier keeps its values until you reset them (#418)
+- The key bar shows F5 Refresh on every tab, which refreshes it now (#419)
 
 ### Fixed
 
