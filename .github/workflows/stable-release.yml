@@ -1,0 +1,41 @@
+name: stable-release
+
+# Fails a pull request whose merge would leave a stable version unreleased: a push to main releases only the Version at
+# its tip, so merging the top of a stack skips a stable version below it. Compared with main whatever the base is, because
+# GitHub retargets a stack to main only moments before it merges. A workflow of its own, not a job of pipeline.yml, for
+# `edited`: a retarget raises it, but so does a title, which would cancel a running build there. It always runs, because
+# a job skipped by `if` counts as a passed required check.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: stable-release-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stable-release:
+    name: stable-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The default branch as it is now, not the base the merge ref was made on, which for a stacked pull request is its
+      # parent's branch. The repository is public, so the fetch needs no token.
+      - name: Check no stable version is skipped
+        shell: pwsh
+        env:
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git fetch --quiet --depth=1 origin "$env:MAIN"
+          if ($LASTEXITCODE -ne 0) {
+              throw "git fetch origin $env:MAIN failed with exit code $LASTEXITCODE."
+          }
+          .github/scripts/Assert-NoStableSkipped.ps1 -Base FETCH_HEAD -Head HEAD
