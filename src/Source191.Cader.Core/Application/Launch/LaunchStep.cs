@@ -6,5 +6,5 @@ namespace Source191.Cader.Application.Launch;
 public sealed record LaunchStep(SessionName Name, LaunchStage Stage, int Number, int Count, LaunchBase Base)
 {
     /// <summary>No step yet: numbered 0, so it decorates no launch's words.</summary>
-    public static LaunchStep None { get; } = new(SessionName.From("none"), LaunchStage.Fetching, 0, 0, new LaunchBase.None());
+    public static LaunchStep None => new(SessionName.From("none"), LaunchStage.Fetching, 0, 0, new LaunchBase.None());
 }

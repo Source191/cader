@@ -3,6 +3,7 @@ using Source191.Cader.Application.TerminalSetup;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
+using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -303,12 +304,13 @@ public static partial class Wording
         };
     }
 
+    /// <summary>The remote branch a fetching or pulling step names: <see cref="LaunchSteps"/> fetches or pulls only for a launch that has one.</summary>
     private static string BaseWords(LaunchBase remoteBase)
     {
         return remoteBase switch
         {
             LaunchBase.Remote remote => remote.Branch.Value,
-            LaunchBase.None => "origin's default branch",
+            LaunchBase.None => throw new UnreachableException(),
         };
     }
     /// <summary>What the status line says, beside the busy spinner, while an effect runs off the UI thread.</summary>
