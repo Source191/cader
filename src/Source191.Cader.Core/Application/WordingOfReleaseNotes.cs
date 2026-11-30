@@ -5,7 +5,7 @@ namespace Source191.Cader.Application;
 /// <summary>The words of the What's new dialog: its titles, buttons and lines, before an update and once after one.</summary>
 public static partial class Wording
 {
-    private const string Bullet = "•";
+    public const string Bullet = "•";
 
     public static string UpdateNowButton => "Update now";
 
