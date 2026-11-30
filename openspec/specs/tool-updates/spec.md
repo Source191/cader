@@ -202,3 +202,14 @@ For a hand install `U` SHALL open no tab, keep the console running and say that 
 #### Scenario: A local build
 - **WHEN** the user presses `U` in a local build
 - **THEN** no dialogue opens and the status line says to rerun tools\install-local.ps1
+
+### Requirement: The update reopens the copy it updated
+After an update the fresh tab SHALL run the copy that was updated: in the Cader profile when that profile starts this copy, otherwise by the copy's full path.
+
+#### Scenario: The profile starts another copy
+- **WHEN** the Cader profile starts the winget copy and the user updates the script copy with `U`
+- **THEN** the fresh tab runs `cader.exe` from `%LOCALAPPDATA%\Programs\Cader`
+
+#### Scenario: The profile starts this copy
+- **WHEN** the Cader profile starts the copy that was updated
+- **THEN** the fresh tab opens in the Cader profile
