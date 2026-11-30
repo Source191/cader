@@ -27,7 +27,7 @@ Each task is red, green, refactor, with a commit per step.
 
 - [x] 4.1 `.claude\rules\installing.md` (what the update tab does on success, the preview notes, and wt.exe being a GUI program, so PowerShell does not wait for it), evidence in `docs\verified-facts\installing.md`; verify `Assert-ClaudeContextBudget.ps1 -Root .` passes. (The fact went to `installing.md`, which `TabScripts` already loads, as `windows.md` has under 300 bytes to spare; `CHANGELOG.md`'s header and `CONTRIBUTING.md`'s changelog section now say what the dialogue shows of Unreleased.)
 - [x] 4.2 `Version` 0.22.0-preview.74 and a `CHANGELOG.md` Fixed line; verify `Assert-VersionBumped.ps1`.
-- [ ] 4.3 The check list: build, Core tests, solution tests, `dotnet format --verify-no-changes`, `openspec validate --changes --strict`.
+- [x] 4.3 The check list: build, Core tests, solution tests, `dotnet format --verify-no-changes`, `openspec validate --changes --strict`. (No script changed, so no Pester run; the change touches no attach, `cader here` or pseudo-console code, so no hand-off check.)
 
 ## Workflow follow-up
 
