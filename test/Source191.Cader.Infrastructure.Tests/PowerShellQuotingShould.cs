@@ -2,6 +2,7 @@ using Source191.Cader.Adapters.Processes;
 using Source191.Cader.Adapters.Terminal;
 using Source191.Cader.Application;
 using Source191.Cader.Ports;
+using Source191.Cader.TestDoubles;
 
 namespace Source191.Cader.Infrastructure.Tests;
 
@@ -31,10 +32,15 @@ public sealed class PowerShellQuotingShould
     }
 
     /// <summary>The update tab's script is only parsed, never run: running it would update the installed tool.</summary>
-    [Fact]
-    public async Task ParseTheUpdateTabScriptWithoutErrors()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ParseTheUpdateTabScriptWithoutErrors(bool fragmentInstalled)
     {
-        string update = new TabScripts(@"C:\Users\O'Neill\.local\bin\claude.exe", @"C:\Users\O'Neill\.dotnet\tools\cader.exe").Update(4242, Domain.FolderPath.From(@"C:\Users\O'Neill"), @"C:\Users\O'Neill\AppData\Local\Microsoft\WindowsApps\winget.exe").Script;
+        FakeTerminalFragment fragment = fragmentInstalled ? new FakeTerminalFragment().Installed() : new FakeTerminalFragment();
+        WindowsTerminal terminal = new(new FakeProcessRunner(), fragment, new ProgramLocation.Found(@"C:\Users\O'Neill\AppData\Local\Microsoft\WindowsApps\wt.exe"), new ProgramLocation.Found(@"C:\Program Files\PowerShell\7\pwsh.exe"));
+        string update = new TabScripts(@"C:\Users\O'Neill\.local\bin\claude.exe", @"C:\Users\O'Neill;s\.dotnet\tools\cader.exe")
+            .Update(4242, Domain.FolderPath.From(@"C:\Users\O'Neill;s"), @"C:\Users\O'Neill\AppData\Local\Microsoft\WindowsApps\winget.exe", terminal).Script;
         string script = $"$errors = $null\n[void][System.Management.Automation.Language.Parser]::ParseInput({PowerShellScript.Quote(update)}, [ref]$null, [ref]$errors)\nWrite-Output $errors.Count";
         ProcessRequest request = new("pwsh.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", EncodedCommand.Encode(script)], WorkingFolder.Inherit);
 

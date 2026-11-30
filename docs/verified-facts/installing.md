@@ -25,3 +25,8 @@ In a throwaway test folder, a script defined `Invoke-Thing` and called it behind
 - `Git.Git` 2.56.1: an Inno Setup installer (`Git-2.56.1-64-bit.exe`) for the default scope and for `--scope user`, the same URL as `--scope machine`.
 
 So `install.ps1` asks for `--scope user` for git and PowerShell 7, and the offer still says those two installers may ask for an administrator.
+
+## wt.exe is a windowed program (Windows Terminal 1.25.3131.0, Windows 11 26100)
+
+- Read without running it on 30 November 2026: the `wt.exe` in `C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe` has PE subsystem 2 (`IMAGE_SUBSYSTEM_WINDOWS_GUI`, the 16-bit value at the optional header's offset 68). The PATH's `%LOCALAPPDATA%\Microsoft\WindowsApps\wt.exe` is the app execution alias for it.
+- So PowerShell starts it from `&` without waiting and leaves `$LASTEXITCODE` as it was; the update tab's success branch therefore runs it and exits with no check of its result. `WindowsTerminal.OpenTabAsync` does read an exit code, because `IProcessRunner` redirects the output and waits.

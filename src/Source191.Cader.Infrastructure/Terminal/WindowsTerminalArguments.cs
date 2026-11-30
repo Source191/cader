@@ -1,3 +1,4 @@
+using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 
 namespace Source191.Cader.Adapters.Terminal;
@@ -27,8 +28,21 @@ public static class WindowsTerminalArguments
             pwsh, "-NoExit", "-EncodedCommand", EncodedCommand.Encode(launch.Script),
         ];
 
-        return [.. arguments.Select(Escaped)];
+        return EveryOneEscaped(arguments);
     }
+
+    /// <summary>
+    /// A fresh tab in the Cader profile, which runs the console and fixes no title or colour, so the console sets its own
+    /// (an explicit <c>--tabColor</c> or <c>--suppressApplicationTitle</c> would block them).
+    /// </summary>
+    public static IReadOnlyList<string> ForConsoleProfileTab(FolderPath startingDirectory) =>
+        EveryOneEscaped(["-w", "0", "new-tab", "--profile", TerminalProfiles.ConsoleProfileName, "--startingDirectory", startingDirectory.Value]);
+
+    /// <summary>A fresh tab in the default profile running the console by its full path, with no title or colour of its own, so the console sets them.</summary>
+    public static IReadOnlyList<string> ForConsoleTab(string consoleExecutable, FolderPath startingDirectory) =>
+        EveryOneEscaped(["-w", "0", "new-tab", "--startingDirectory", startingDirectory.Value, consoleExecutable]);
+
+    private static IReadOnlyList<string> EveryOneEscaped(IReadOnlyList<string> arguments) => [.. arguments.Select(Escaped)];
 
     /// <summary>wt.exe reads <c>\;</c> as a literal semicolon and leaves every other backslash as it is.</summary>
     private static string Escaped(string argument) => argument.Replace(";", @"\;", StringComparison.Ordinal);

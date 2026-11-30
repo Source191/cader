@@ -55,7 +55,7 @@ public sealed class WordingOfReleaseNotesShould
     {
         IReadOnlyList<ReleaseSection> sections = Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0"));
 
-        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(sections);
+        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed(sections));
 
         lines[0].ShouldBe("0.21.0");
         lines[^1].ShouldBe("Update now quits the console and updates it in a new tab; background sessions keep running.");
@@ -64,7 +64,7 @@ public sealed class WordingOfReleaseNotesShould
     [Fact]
     public void LeaveABlankLineBeforeWhatUpdateNowDoes()
     {
-        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0")));
+        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed(Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0"))));
 
         lines[^2].ShouldBe(string.Empty);
     }
@@ -95,7 +95,55 @@ public sealed class WordingOfReleaseNotesShould
     [Fact]
     public void SayTheNotesCouldNotBeRead()
     {
-        Wording.WhatsNewBeforeUpdate([])[0].ShouldBe("The notes for this release could not be read; Release page shows them on GitHub.");
+        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Unread())[0].ShouldBe("The notes for this release could not be read; Release page shows them on GitHub.");
+    }
+
+    [Fact]
+    public void HeadAPreviewSectionWithItsVersionAndPreview()
+    {
+        ReleaseSection preview = new(ReleaseVersions.Version("0.22.0-preview.73"), [new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
+        ReleaseSection stable = new(ReleaseVersions.Version("0.21.1"), [new ReleaseEntry(ChangeKind.Fixed, "Renaming an order keeps its history (#169)")]);
+
+        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed([preview, stable])).ShouldBe(
+        [
+            "0.22.0-preview.73 (preview)",
+            "  Added",
+            "    • A filter for suppliers (#180)",
+            string.Empty,
+            "0.21.1",
+            "  Fixed",
+            "    • Renaming an order keeps its history (#169)",
+            string.Empty,
+            "Update now quits the console and updates it in a new tab; background sessions keep running.",
+        ]);
+    }
+
+    [Fact]
+    public void SayAPreviewWithNothingNewHasNoChangesYouWouldNotice()
+    {
+        ReleaseSection preview = new(ReleaseVersions.Version("0.22.0-preview.73"), []);
+
+        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed([preview])).Take(2).ShouldBe(["0.22.0-preview.73 (preview)", "  No changes you would notice."]);
+    }
+
+    [Fact]
+    public void SayNothingNoticeableForAnEmptyRange()
+    {
+        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed([]))[0].ShouldBe("The notes name no changes you would notice in this update.");
+    }
+
+    [Fact]
+    public void SayTheOwnNotesWereNotRead()
+    {
+        ReleaseSection preview = new(ReleaseVersions.Version("0.22.0-preview.73"), [new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
+
+        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.ListedWithoutOwnNotes([preview])).Take(4).ShouldBe(
+        [
+            "This copy's own notes could not be read, so some of these changes may already be in it.",
+            string.Empty,
+            "0.22.0-preview.73 (preview)",
+            "  Added",
+        ]);
     }
 
     [Fact]

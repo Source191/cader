@@ -37,7 +37,7 @@ public sealed class StartUpdateHandler(IWindowsTerminal terminal, IFolders folde
             return new WingetMissingOutcome(newest);
         }
 
-        await terminal.OpenTabAsync(scripts.Update(own.ProcessId, own.Home, winget.Path), cancellationToken);
+        await terminal.OpenTabAsync(scripts.Update(own.ProcessId, own.Home, winget.Path, terminal), cancellationToken);
 
         return new UpdateStartedOutcome(newest);
     }
@@ -50,7 +50,7 @@ public sealed class StartUpdateHandler(IWindowsTerminal terminal, IFolders folde
             return new UpdateByHandOutcome(newest);
         }
 
-        await terminal.OpenTabAsync(scripts.ScriptUpdate(own.ProcessId, own.Home, powerShell.Path, installScript, prerelease: own.Channel is UpdateChannel.Preview), cancellationToken);
+        await terminal.OpenTabAsync(scripts.ScriptUpdate(own.ProcessId, own.Home, powerShell.Path, installScript, prerelease: own.Channel is UpdateChannel.Preview, terminal), cancellationToken);
 
         return new UpdateStartedOutcome(newest);
     }

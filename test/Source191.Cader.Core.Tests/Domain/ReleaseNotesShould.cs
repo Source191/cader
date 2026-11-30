@@ -76,10 +76,86 @@ public sealed class ReleaseNotesShould
     [InlineData("Release notes: https://github.com/Source191/cader/releases/tag/v0.16.1")]
     [InlineData("")]
     [InlineData(null)]
-    [InlineData("## Unreleased\n\n### Added\n\n- A key that is not released yet (#175)")]
+    [InlineData("## Unreleased\n\n### Added\n\nNo entries yet.")]
     public void AnswerFalseForTextWithNoVersionSection(string? text)
     {
         ReleaseNotes.TryParse(text, out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ReadTheUnreleasedEntries()
+    {
+        string text = string.Join('\n',
+            "## Unreleased",
+            "Some prose about what is coming.",
+            "### Added",
+            "- A key that is not released yet (#175)",
+            "- The title \u001b]2;owned\u0007stays put (#176)",
+            "### Thanks",
+            "- Under a heading of an unknown kind (#2)",
+            "### Internal",
+            "- The order files are split again (#177)",
+            "### Fixed",
+            "- The supplier column keeps its width (#178)",
+            "## 0.21.0",
+            "### Added",
+            "- A key that opens the Northwind order (#171)");
+
+        ReleaseNotes notes = Parsed(text);
+
+        notes.Unreleased.ShouldBe(
+        [
+            new ReleaseEntry(ChangeKind.Added, "A key that is not released yet (#175)"),
+            new ReleaseEntry(ChangeKind.Added, "The title ]2;ownedstays put (#176)"),
+            new ReleaseEntry(ChangeKind.Internal, "The order files are split again (#177)"),
+            new ReleaseEntry(ChangeKind.Fixed, "The supplier column keeps its width (#178)"),
+        ]);
+        notes.Sections.Single().Entries.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A key that opens the Northwind order (#171)")]);
+    }
+
+    [Fact]
+    public void ReadAChangelogWithOnlyUnreleasedEntries()
+    {
+        ReleaseNotes notes = Parsed("## Unreleased\n\n### Added\n\n- A key that is not released yet (#175)");
+
+        notes.Sections.ShouldBeEmpty();
+        notes.Unreleased.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A key that is not released yet (#175)")]);
+    }
+
+    [Fact]
+    public void ListAPreviewsEntriesTheRunningCopyLacks()
+    {
+        ReleaseNotes newest = Parsed("## Unreleased\n### Added\n- A key that opens the Northwind order (#171)\n- A filter for suppliers (#180)\n### Fixed\n- Renaming an order keeps its history (#169)\n### Internal\n- The order files are split (#181)\n## 0.21.0\n### Fixed\n- An older fix (#150)");
+        ReleaseNotes running = Parsed("## Unreleased\n### Added\n- A key that opens the Northwind order (#171)\n### Fixed\n- Renaming an order keeps its history (#169)\n## 0.21.0\n### Fixed\n- An older fix (#150)");
+
+        ReleaseSection preview = newest.PreviewSection(ReleaseVersions.Version("0.22.0-preview.73"), running);
+
+        preview.Version.ShouldBe(ReleaseVersions.Version("0.22.0-preview.73"));
+        preview.Entries.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
+    }
+
+    [Fact]
+    public void MatchAnEntryOnlyUnderTheSameHeadingAndAnywhereInTheRunningCopy()
+    {
+        ReleaseNotes newest = Parsed("## Unreleased\n### Fixed\n- A filter for suppliers (#180)\n### Changed\n- The order list is sorted by date (#160)");
+        ReleaseNotes running = Parsed("## Unreleased\n### Added\n- A filter for suppliers (#180)\n## 0.21.0\n### Changed\n- The order list is sorted by date (#160)");
+
+        newest.PreviewSection(ReleaseVersions.Version("0.22.0-preview.2"), running).Entries.ShouldBe([new ReleaseEntry(ChangeKind.Fixed, "A filter for suppliers (#180)")]);
+    }
+
+    [Fact]
+    public void ListEveryPreviewEntryWithoutTheRunningCopysNotes()
+    {
+        ReleaseNotes newest = Parsed("## Unreleased\n### Added\n- A filter for suppliers (#180)\n### Internal\n- The order files are split (#181)");
+
+        newest.PreviewSection(ReleaseVersions.Version("0.22.0-preview.2"), ReleaseNotes.None).Entries.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
+    }
+
+    [Fact]
+    public void HaveNoUnreleasedEntriesWhenThereAreNone()
+    {
+        ReleaseNotes.None.Unreleased.ShouldBeEmpty();
+        Parsed("## 0.21.0\n### Added\n- A key (#171)").Unreleased.ShouldBeEmpty();
     }
 
     [Fact]

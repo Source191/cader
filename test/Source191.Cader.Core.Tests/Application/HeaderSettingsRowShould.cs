@@ -21,7 +21,7 @@ public sealed class HeaderSettingsRowShould
 
     public HeaderSettingsRowShould()
     {
-        updates = new UpdateCheck(Running, UpdateChannel.Stable, () => true, state, new FakePackageVersions(["0.20.0"]), clock);
+        updates = new UpdateCheck(Running, UpdateChannel.Stable, () => true, state, new FakePackageVersions(["0.20.0"]), new FakePackagedReleaseNotes(), clock);
     }
 
     [Fact]

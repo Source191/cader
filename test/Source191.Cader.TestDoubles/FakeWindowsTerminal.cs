@@ -30,6 +30,13 @@ public sealed class FakeWindowsTerminal : IWindowsTerminal
         return Task.CompletedTask;
     }
 
+    /// <summary>The wt.exe a fake console tab is opened with.</summary>
+    public const string Wt = @"C:\Users\me\AppData\Local\Microsoft\WindowsApps\wt.exe";
+
+    /// <summary>A plain tab running the console, as the real terminal answers without the fragment.</summary>
+    public WindowsTerminalCall ConsoleTab(string consoleExecutable, FolderPath startingDirectory) =>
+        new(Wt, ["-w", "0", "new-tab", "--startingDirectory", startingDirectory.Value, consoleExecutable]);
+
     public Task<bool> FocusTabAsync(TerminalWindow window, string title, CancellationToken cancellationToken)
     {
         focused.Add((window, title));

@@ -146,7 +146,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     /// </summary>
     private void ConfirmUpdate(IEffectContext context)
     {
-        switch (SelfUpdate.Decide(updates.Status, updates.Notes))
+        switch (SelfUpdate.Decide(updates.Status, updates.Notes, updates.OwnNotes))
         {
             case UpdateDecision.Ask ask:
                 AskToUpdate(context, ask);
@@ -163,7 +163,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     private static void AskToUpdate(IEffectContext context, UpdateDecision.Ask ask)
     {
         string title = Wording.WhatsNewBeforeUpdateTitle(ask.Current, ask.Newest);
-        if (!WhatsNewDialog.AskBeforeUpdate(context.App, context.Diagnostics, title, Wording.WhatsNewBeforeUpdate(ask.Sections), () => context.Dispatch(new OpenReleasePage(ask.Newest))))
+        if (!WhatsNewDialog.AskBeforeUpdate(context.App, context.Diagnostics, title, Wording.WhatsNewBeforeUpdate(ask.Changes), () => context.Dispatch(new OpenReleasePage(ask.Newest))))
         {
             return;
         }

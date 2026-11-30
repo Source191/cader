@@ -78,7 +78,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             counts.Refreshes);
         ScreenClipboard clipboard = new();
         using WingetPackageVersions packageVersions = new(version, new HttpClientHandler());
-        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, clock);
+        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, new PackagedReleaseNotes(AppContext.BaseDirectory), clock);
 
         WindowsTerminal terminal = new(processes, fragment, programs.Locate("wt"), programs.Locate("pwsh"));
         Desktop desktop = new(processes, programs.Locate("pwsh"));

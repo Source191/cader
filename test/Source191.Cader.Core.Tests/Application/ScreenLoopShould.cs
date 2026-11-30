@@ -66,7 +66,7 @@ public sealed class ScreenLoopShould : IDisposable
         InMemoryState records = new();
         await records.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(Fixtures.Noon.AddHours(-1), new NewestRelease.Found(ReleaseVersions.Version("0.10.0"))));
         FakePackageVersions packages = new(["0.10.0"]);
-        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, records, packages, new FakeTimeProvider(Fixtures.Noon));
+        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, records, packages, new FakePackagedReleaseNotes(), new FakeTimeProvider(Fixtures.Noon));
         ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())), updates);
 
         await loop.RunAsync(processId: 100, CancellationToken.None);
@@ -79,7 +79,7 @@ public sealed class ScreenLoopShould : IDisposable
     [Fact]
     public async Task LogAFailedUpdateCheckAndKeepRunning()
     {
-        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, new UnwritableRecords(Fixtures.Noon.AddDays(-1)), new FakePackageVersions(["0.9.0"]), new FakeTimeProvider(Fixtures.Noon));
+        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, new UnwritableRecords(Fixtures.Noon.AddDays(-1)), new FakePackageVersions(["0.9.0"]), new FakePackagedReleaseNotes(), new FakeTimeProvider(Fixtures.Noon));
         ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())), updates);
 
         int exitCode = await loop.RunAsync(processId: 100, CancellationToken.None);
@@ -95,7 +95,7 @@ public sealed class ScreenLoopShould : IDisposable
     [Fact]
     public async Task LogNothingWhenTheUpdateCheckIsCancelled()
     {
-        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, new UnwritableRecords(Fixtures.Noon.AddDays(-1)), new FakePackageVersions(["0.9.0"]), new FakeTimeProvider(Fixtures.Noon));
+        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, new UnwritableRecords(Fixtures.Noon.AddDays(-1)), new FakePackageVersions(["0.9.0"]), new FakePackagedReleaseNotes(), new FakeTimeProvider(Fixtures.Noon));
         ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())), updates);
 
         await loop.RunAsync(processId: 100, new CancellationToken(canceled: true));
@@ -155,7 +155,7 @@ public sealed class ScreenLoopShould : IDisposable
     private ScreenLoop Loop(ScriptedConsoleScreen screen, UpdateCheck? updates = null, WhatsNewOnStart? whatsNew = null)
     {
         OwnTab ownTab = new(new InMemoryState(), registry, new FakeTimeProvider(Fixtures.Noon));
-        UpdateCheck checkTurnedOff = new(Running, UpdateChannel.Stable, () => false, new InMemoryState(), new FakePackageVersions([]), new FakeTimeProvider(Fixtures.Noon));
+        UpdateCheck checkTurnedOff = new(Running, UpdateChannel.Stable, () => false, new InMemoryState(), new FakePackageVersions([]), new FakePackagedReleaseNotes(), new FakeTimeProvider(Fixtures.Noon));
         WhatsNewOnStart firstEverStart = new(Running, new InMemoryState(), new FakePackagedReleaseNotes(Changelog), log);
 
         return new ScreenLoop(screen, ownTab, console, updates ?? checkTurnedOff, whatsNew ?? firstEverStart, log);

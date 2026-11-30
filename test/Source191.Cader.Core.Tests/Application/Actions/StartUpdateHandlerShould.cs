@@ -31,6 +31,7 @@ public sealed class StartUpdateHandlerShould
         tab.StartingDirectory.ShouldBe(Home);
         tab.Script.ShouldContain("Wait-Process -Id '4242'");
         tab.Script.ShouldContain($"& '{Winget}' 'upgrade'");
+        tab.Script.ShouldContain($"& '{FakeWindowsTerminal.Wt}' '-w' '0' 'new-tab' '--startingDirectory' 'C:\\Users\\me' '{OwnExecutable}'; exit");
         outcome.ShouldBe(new UpdateStartedOutcome("0.10.0"));
     }
 
@@ -57,6 +58,7 @@ public sealed class StartUpdateHandlerShould
         tab.Script.ShouldContain($"Copy-Item -LiteralPath '{ScriptFolder}\\install.ps1' -Destination $installer");
         tab.Script.ShouldContain($"& '{PowerShell}' '-NoProfile' '-ExecutionPolicy' 'Bypass' '-File' $installer '-SkipPrerequisites'\n");
         tab.Script.ShouldNotContain("'upgrade'");
+        tab.Script.ShouldContain($"& '{FakeWindowsTerminal.Wt}' '-w' '0' 'new-tab' '--startingDirectory' 'C:\\Users\\me' '{OwnExecutable}'; exit");
         outcome.ShouldBe(new UpdateStartedOutcome("0.22.0"));
     }
 

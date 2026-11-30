@@ -64,7 +64,8 @@ internal static class ConsoleComposition
         };
         string updateCheckOptOut = Environment.GetEnvironmentVariable(UpdateCheckOptOut.VariableName) ?? string.Empty;
         UpdateCheckSwitch updateSwitch = new(settings, updateCheckOptOut);
-        UpdateCheck updates = new(parts.Version, channel, updateSwitch.IsOn, parts.Store, packageVersions, TimeProvider.System);
+        PackagedReleaseNotes packagedNotes = new(parts.OwnFolder);
+        UpdateCheck updates = new(parts.Version, channel, updateSwitch.IsOn, parts.Store, packageVersions, packagedNotes, TimeProvider.System);
         OwnProcess own = new(Environment.ProcessId, home, installed, channel, program, parts.Programs.Locate("winget"), parts.Programs.Locate("pwsh"));
         EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, own, transcripts, folders, clipboard);
 
@@ -84,7 +85,7 @@ internal static class ConsoleComposition
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
         TerminalConsole console = new(Console.Out, Wording.TabTitle);
-        WhatsNewOnStart whatsNew = new(parts.Version, parts.Store, new PackagedReleaseNotes(parts.OwnFolder), parts.Log);
+        WhatsNewOnStart whatsNew = new(parts.Version, parts.Store, packagedNotes, parts.Log);
         ScreenLoop loop = new(consoleScreen, ownTab, console, updates, whatsNew, parts.Log);
 
         return await loop.RunAsync(Environment.ProcessId, cancellationToken);
