@@ -16,6 +16,9 @@ public sealed class FakePackageVersions(VersionListing answer) : IPackageVersion
 
     public VersionListing Answer { get; set; } = answer;
 
+    /// <summary>What each listing waits for before it answers.</summary>
+    public Task BeforeAnswer { get; set; } = Task.CompletedTask;
+
     public int Calls { get; private set; }
 
     public string? LastPackageId { get; private set; }
@@ -26,12 +29,14 @@ public sealed class FakePackageVersions(VersionListing answer) : IPackageVersion
     /// <summary>The versions whose notes were asked for, in order.</summary>
     public List<ReleaseVersion> NotesAskedFor { get; } = [];
 
-    public Task<VersionListing> ListAsync(string packageId, CancellationToken cancellationToken)
+    public async Task<VersionListing> ListAsync(string packageId, CancellationToken cancellationToken)
     {
         Calls++;
         LastPackageId = packageId;
 
-        return Task.FromResult(Answer);
+        await BeforeAnswer;
+
+        return Answer;
     }
 
     public Task<PackageNotes> NotesAsync(string packageId, ReleaseVersion version, CancellationToken cancellationToken)

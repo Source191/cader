@@ -9,9 +9,9 @@ namespace Source191.Cader.Application;
 /// follows (<see cref="UpdateSources"/>) at most once a day, on the copy's <see cref="UpdateChannel"/>, the notes only when that
 /// release is newer than the running one and none are recorded for it. Once a prerelease is offered it also reads the
 /// running copy's own notes from beside the program, which the update key compares a preview's entries with.
-/// <see cref="ScreenLoop"/> runs <see cref="RunAsync"/> on a pool thread as the console opens; the settings row, the
-/// update key and the screen read <see cref="Status"/>, <see cref="Notes"/>, <see cref="OwnNotes"/> and
-/// <see cref="TakeAnnouncement"/>, which never wait for it. A failed request records nothing, so the next start tries again.
+/// <see cref="UpdateWatch"/> runs <see cref="RunAsync"/> as the console opens and while it stays open, and the update key
+/// <see cref="AskAsync"/>; the settings row, that key and the screen read <see cref="Status"/>, <see cref="Notes"/>, <see cref="OwnNotes"/> and
+/// <see cref="TakeAnnouncement"/>, which never wait for it. A failed request records nothing, so the next hour, start or key tries again.
 /// </summary>
 public sealed class UpdateCheck(ToolVersion running, UpdateChannel channel, Func<bool> enabled, IUpdateCheckRecords records, IPackageVersions packages, IPackagedReleaseNotes packaged, TimeProvider clock)
 {
@@ -23,6 +23,8 @@ public sealed class UpdateCheck(ToolVersion running, UpdateChannel channel, Func
 
     private readonly SharedSnapshot<KnownRelease> known = new(new KnownRelease(new NewestRelease.None(), ReleaseNotes.None, ReleaseNotes.None));
     private readonly SharedSnapshot<StatusMessage> announcement = new(StatusMessage.None);
+    private readonly Lock gate = new();
+    private Task<UpdateAnswer> latest = Task.FromResult<UpdateAnswer>(new UpdateAnswer.Unreachable());
 
     /// <summary>What the update key and the settings row offer now, read on every use so turning the setting off applies at once.</summary>
     public UpdateStatus Status => UpdateCheckRule.Offer(running, channel, enabled(), known.Value.Newest);
@@ -46,35 +48,102 @@ public sealed class UpdateCheck(ToolVersion running, UpdateChannel channel, Func
         return taken;
     }
 
+    /// <summary>Cader's own check, at most once a day, which announces a newly found release.</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        DateTimeOffset now = clock.GetUtcNow();
-        (NewestRelease recordedNewest, ReleaseNotes recordedNotes, bool due) = await records.ReadUpdateCheckAsync() switch
+        NewestRelease before = new NewestRelease.None();
+        await InTurnAsync(
+            async () =>
+            {
+                UpdateCheckRecord record = await records.ReadUpdateCheckAsync();
+                before = NewestIn(record);
+
+                return await LookAsync(
+                    record,
+                    record switch
+                    {
+                        UpdateCheckRecord.Checked last => UpdateCheckRule.ShouldCheck(running, channel, enabled(), last.CheckedAt, clock.GetUtcNow()),
+                        UpdateCheckRecord.Never => UpdateCheckRule.ShouldCheck(running, channel, enabled()),
+                    },
+                    cancellationToken);
+            });
+        if (Status is UpdateStatus.Available available && IsNewerThan(available.Newest, before))
         {
-            UpdateCheckRecord.Checked last => (last.Newest, last.NewestNotes, UpdateCheckRule.ShouldCheck(running, channel, enabled(), last.CheckedAt, now)),
-            UpdateCheckRecord.Never => (new NewestRelease.None(), ReleaseNotes.None, UpdateCheckRule.ShouldCheck(running, channel, enabled())),
-        };
-        KnownRelease recorded = new(recordedNewest, recordedNotes, await OwnNotesForAsync(recordedNewest, ReleaseNotes.None));
+            Announce(available.Newest);
+        }
+    }
+
+    /// <summary>The update key's: asks now unless the source was asked in the last five minutes, by this console or another, and announces nothing, as the key shows what it found.</summary>
+    public Task<UpdateAnswer> AskAsync(CancellationToken cancellationToken) => InTurnAsync(
+        async () =>
+        {
+            UpdateCheckRecord record = await records.ReadUpdateCheckAsync();
+
+            return await LookAsync(
+                record,
+                record switch
+                {
+                    UpdateCheckRecord.Checked last => UpdateCheckRule.ShouldAsk(running, channel, enabled(), last.CheckedAt, clock.GetUtcNow()),
+                    UpdateCheckRecord.Never => UpdateCheckRule.ShouldCheck(running, channel, enabled()),
+                },
+                cancellationToken);
+        });
+
+    /// <summary>Has the console say, at its next redraw, that this release is available.</summary>
+    public void Announce(ReleaseVersion newest) => announcement.Replace(new StatusMessage.NewerReleaseFound(newest));
+
+    /// <summary>One look at a time, so a look that waited finds what the one before it recorded and asks nothing.</summary>
+    private Task<UpdateAnswer> InTurnAsync(Func<Task<UpdateAnswer>> look)
+    {
+        lock (gate)
+        {
+            latest = AfterAsync(latest, look);
+
+            return latest;
+        }
+    }
+
+    private static async Task<UpdateAnswer> AfterAsync(Task before, Func<Task<UpdateAnswer>> look)
+    {
+        await before.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        return await look();
+    }
+
+    private async Task<UpdateAnswer> LookAsync(UpdateCheckRecord record, bool due, CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        KnownRelease recorded = new(NewestIn(record), NotesIn(record), await OwnNotesForAsync(NewestIn(record), known.Value.OwnNotes));
         known.Replace(recorded);
         if (!due)
         {
-            return;
+            return record is UpdateCheckRecord.Checked last ? new UpdateAnswer.Known(now - last.CheckedAt) : new UpdateAnswer.Unreachable();
         }
 
         if (await packages.ListAsync(PackageId, cancellationToken) is not VersionListing.Listed listed)
         {
-            return;
+            return new UpdateAnswer.Unreachable();
         }
 
         NewestRelease found = UpdateCheckRule.Newest(listed.Versions, channel);
         ReleaseNotes notes = await NotesOfAsync(found, recorded, cancellationToken);
         await records.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(now, found, notes));
         known.Replace(new KnownRelease(found, notes, await OwnNotesForAsync(found, recorded.OwnNotes)));
-        if (UpdateCheckRule.Offer(running, channel, enabled(), found) is UpdateStatus.Available available && IsNewerThan(available.Newest, recorded.Newest))
-        {
-            announcement.Replace(new StatusMessage.NewerReleaseFound(available.Newest));
-        }
+
+        return new UpdateAnswer.Known(TimeSpan.Zero);
     }
+
+    private static NewestRelease NewestIn(UpdateCheckRecord record) => record switch
+    {
+        UpdateCheckRecord.Checked last => last.Newest,
+        UpdateCheckRecord.Never => new NewestRelease.None(),
+    };
+
+    private static ReleaseNotes NotesIn(UpdateCheckRecord record) => record switch
+    {
+        UpdateCheckRecord.Checked last => last.NewestNotes,
+        UpdateCheckRecord.Never => ReleaseNotes.None,
+    };
 
     /// <summary>The notes of a release worth offering: those already recorded for it, or else asked for once; none for a release that is not newer.</summary>
     private async Task<ReleaseNotes> NotesOfAsync(NewestRelease found, KnownRelease recorded, CancellationToken cancellationToken)

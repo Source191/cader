@@ -157,35 +157,52 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     }
 
     /// <summary>
-    /// Shows what changed since the running version; on Update now the handler opens the update tab, then the screen leaves
-    /// with Quit so this process releases its files. A failure to open the tab keeps the console open and says why. Release
-    /// page opens the newest release's GitHub page and leaves the dialog open.
+    /// Has the update check ask for the newest release off the UI thread, then shows what changed since the running version,
+    /// or says why there is nothing to update to; with the check off it says so at once and makes no request.
     /// </summary>
     private void ConfirmUpdate(IEffectContext context)
     {
-        switch (SelfUpdate.Decide(updates.Status, updates.Notes, updates.OwnNotes))
+        if (!SelfUpdate.Asks(updates.Status))
+        {
+            context.ShowMessage(Answered(context, new UpdateAnswer.Unreachable()));
+            return;
+        }
+
+        context.RunInBackground(new StatusMessage.Working(new SelfUpdate()), updates.AskAsync, answer => Answered(context, answer));
+    }
+
+    /// <summary>
+    /// On Update now the handler opens the update tab, then the screen leaves with Quit so this process releases its files. A
+    /// failure to open the tab keeps the console open and says why. Release page opens the newest release's GitHub page and
+    /// leaves the dialog open.
+    /// </summary>
+    private StatusMessage Answered(IEffectContext context, UpdateAnswer answer)
+    {
+        switch (SelfUpdate.Decide(updates.Status, answer, context.InFront, updates.Notes, updates.OwnNotes))
         {
             case UpdateDecision.Ask ask:
-                AskToUpdate(context, ask);
-                break;
+                return AskToUpdate(context, ask);
+            case UpdateDecision.Announce announce:
+                updates.Announce(announce.Newest);
+                return StatusMessage.None;
             case UpdateDecision.Refuse refuse:
-                context.ShowMessage(refuse.Message);
-                break;
+                return refuse.Message;
             default:
                 throw new UnreachableException();
         }
     }
 
     /// <summary>Asks before the update, then opens its tab; only a tab that opened makes the screen quit, so a missing winget leaves the console running with the reason on the status line.</summary>
-    private static void AskToUpdate(IEffectContext context, UpdateDecision.Ask ask)
+    private static StatusMessage AskToUpdate(IEffectContext context, UpdateDecision.Ask ask)
     {
         string title = Wording.WhatsNewBeforeUpdateTitle(ask.Current, ask.Newest);
         if (!WhatsNewDialog.AskBeforeUpdate(context.App, context.Diagnostics, title, Wording.WhatsNewBeforeUpdate(ask.Changes), () => context.Dispatch(new OpenReleasePage(ask.Newest))))
         {
-            return;
+            return StatusMessage.None;
         }
 
-        context.Dispatch(new StartUpdate(ask.Newest), outcome =>
+        StartUpdate start = new(ask.Newest);
+        context.Dispatch(start, outcome =>
         {
             if (outcome is UpdateStartedOutcome)
             {
@@ -194,6 +211,8 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
 
             return new StatusMessage.Reported(outcome);
         });
+
+        return new StatusMessage.Working(start);
     }
 
     /// <summary>How the wizard opened on this origin fits the screen; a screen too small for it is refused on the status line.</summary>

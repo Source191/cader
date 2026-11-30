@@ -16,6 +16,9 @@ internal interface IEffectContext
     /// <summary>The screen's key help, for the help dialog.</summary>
     string HelpText { get; }
 
+    /// <summary>Whether this screen is the one shown and no dialog is in front of it, so a dialog may open for an answer that took a while.</summary>
+    bool InFront { get; }
+
     void ShowMessage(StatusMessage message);
 
     /// <summary>Feeds a follow-up input (a dialog's answer) back through the reducer.</summary>

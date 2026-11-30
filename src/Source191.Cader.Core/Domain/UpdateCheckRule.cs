@@ -9,6 +9,10 @@ public static class UpdateCheckRule
     /// <summary>Only a running version the channel follows, with the check on, and only when it last checked a day or more ago.</summary>
     public static bool ShouldCheck(ToolVersion running, UpdateChannel channel, bool enabled, DateTimeOffset lastCheckedAt, DateTimeOffset now) => ShouldCheck(running, channel, enabled) && now - lastCheckedAt >= RefreshTimes.UpdateCheck;
 
+    /// <summary>The update key's: as above, but only when it last checked five minutes or more ago, or in a future a clock moved back from.</summary>
+    public static bool ShouldAsk(ToolVersion running, UpdateChannel channel, bool enabled, DateTimeOffset lastCheckedAt, DateTimeOffset now) =>
+        ShouldCheck(running, channel, enabled) && (now - lastCheckedAt >= RefreshTimes.UpdateAskAgain || now < lastCheckedAt);
+
     /// <summary>The highest version in the list the channel follows, or none; text that is not a version is skipped.</summary>
     public static NewestRelease Newest(IEnumerable<string> versions, UpdateChannel channel)
     {
@@ -38,7 +42,7 @@ public static class UpdateCheckRule
 
         return newest is NewestRelease.Found found && Follows(channel, found.Version) && found.Version.IsHigherThan(current)
             ? new UpdateStatus.Available(current, found.Version)
-            : new UpdateStatus.UpToDate();
+            : new UpdateStatus.UpToDate(current);
     }
 
     /// <summary>The running version when the channel follows it: a stable one on the stable channel, any on the preview channel, none on a local build.</summary>

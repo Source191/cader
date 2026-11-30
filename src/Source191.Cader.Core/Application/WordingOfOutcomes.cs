@@ -41,7 +41,7 @@ public static partial class Wording
             ResetSettingsOutcome reset => $"{SettingName(reset.Target)} is back to its default.",
             RenameAccountOutcome.Renamed renamed => $"Account {renamed.OldLabel.Value} is now {renamed.NewLabel.Value}.",
             RenameAccountOutcome.Unchanged unchanged => $"Account {unchanged.Label.Value} keeps its label.",
-            ToggleUpdateCheckOutcome toggled => toggled.On ? "The update check is on: GitHub is asked at most once a day." : "The update check is off.",
+            ToggleUpdateCheckOutcome toggled => toggled.On ? "The update check is on: GitHub is asked once a day and when you press U." : "The update check is off.",
             ClearDiagnosticLogOutcome cleared => Describe(cleared),
             ToggleDiagnosticLogOutcome logged => logged.On ? $"The diagnostic log is on: it is now written to {logged.File}." : "The diagnostic log is off.",
             ProblemReportOutcome.Opened => "Opened a problem report in your browser; describe the problem there and submit it.",
