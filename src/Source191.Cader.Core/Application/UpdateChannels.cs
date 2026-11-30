@@ -25,13 +25,16 @@ public static class UpdateChannels
     {
         try
         {
-            string first = folders.Lines(Path.Combine(program.Value, MarkerFile)).FirstOrDefault() ?? string.Empty;
-
-            return string.Equals(first.Trim(), "preview", StringComparison.OrdinalIgnoreCase) ? UpdateChannel.Preview : UpdateChannel.Stable;
+            if (string.Equals(folders.Lines(Path.Combine(program.Value, MarkerFile)).FirstOrDefault()?.Trim(), "preview", StringComparison.OrdinalIgnoreCase))
+            {
+                return UpdateChannel.Preview;
+            }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return UpdateChannel.Stable;
+            // A missing or unreadable marker is read as the stable channel.
         }
+
+        return UpdateChannel.Stable;
     }
 }
