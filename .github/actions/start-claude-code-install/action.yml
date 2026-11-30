@@ -1,0 +1,21 @@
+name: Start the Claude Code install
+description: Starts the Claude Code installer in the background, so a build can run meanwhile. finish-claude-code-install waits for it.
+
+outputs:
+  pid:
+    description: The installer's process id, for finish-claude-code-install.
+    value: ${{ steps.start.outputs.pid }}
+
+runs:
+  using: composite
+  steps:
+    # The installer runs in a process of its own. Start-Process, not Start-Job: a job would end with this step's
+    # PowerShell, while the runner ends leftover processes only when the job ends. No secret is in its environment.
+    - id: start
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $log = Join-Path $env:RUNNER_TEMP 'claude-install.log'
+        $process = Start-Process pwsh -PassThru -ArgumentList '-NoLogo', '-NoProfile', '-Command', "irm https://claude.ai/install.ps1 | iex *> '$log'"
+        "pid=$($process.Id)" >> $env:GITHUB_OUTPUT
+        Write-Host "Claude Code install started as process $($process.Id), logging to $log."

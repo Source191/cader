@@ -1,0 +1,28 @@
+name: Finish the Claude Code install
+description: Waits for the install start-claude-code-install started and puts claude on the PATH of the later steps.
+
+inputs:
+  pid:
+    description: The process id start-claude-code-install gave.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # If the background install is not there, it is run again in the foreground, so the job never depends on the
+    # background process having survived.
+    - shell: pwsh
+      env:
+        INSTALL_PID: ${{ inputs.pid }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Wait-Process -Id $env:INSTALL_PID -Timeout 300 -ErrorAction SilentlyContinue
+        $log = Join-Path $env:RUNNER_TEMP 'claude-install.log'
+        if (Test-Path $log) { Get-Content $log }
+        $claude = "$env:USERPROFILE\.local\bin\claude.exe"
+        if (-not (Test-Path $claude)) {
+            Write-Host '::warning::The background Claude Code install did not finish; installing in the foreground.'
+            irm https://claude.ai/install.ps1 | iex
+        }
+        Add-Content $env:GITHUB_PATH "$env:USERPROFILE\.local\bin"
+        & $claude --version

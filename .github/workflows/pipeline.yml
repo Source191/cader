@@ -24,7 +24,7 @@ concurrency:
   group: pipeline-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Read-only token for every job but release: package and handoff run the downloaded Claude Code installer, and the
+# Read-only token for every job but release: tests, package and handoff run the downloaded Claude Code installer, and the
 # handoff job runs a live Claude session in the checkout. The release job raises its own rights and checks nothing out.
 permissions:
   contents: read
@@ -258,16 +258,29 @@ jobs:
     if: needs.gate.outputs.skip != 'true'
     runs-on: windows-latest
     timeout-minutes: 30
+    # For the Claude Code CLI, as in package and handoff: it must not update itself mid-run.
+    env:
+      DISABLE_AUTOUPDATER: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # One test lists sessions through the real Claude Code CLI and skips without it.
+      - name: Start the Claude Code install
+        id: claude
+        uses: ./.github/actions/start-claude-code-install
 
       - uses: ./.github/actions/setup-build
 
       - name: Build (Release, warnings are errors)
         shell: pwsh
         run: dotnet build -c Release
+
+      - name: Finish the Claude Code install
+        uses: ./.github/actions/finish-claude-code-install
+        with:
+          pid: ${{ steps.claude.outputs.pid }}
 
       - name: Test
         shell: pwsh
@@ -330,18 +343,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # The installer runs in a process of its own while the build runs, and "Finish the Claude Code install"
-      # waits for it. Start-Process, not Start-Job: a job would end with this step's PowerShell, while the runner
-      # ends leftover processes only when the job ends. No secret is in this job's environment.
       - name: Start the Claude Code install
         id: claude
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $log = Join-Path $env:RUNNER_TEMP 'claude-install.log'
-          $process = Start-Process pwsh -PassThru -ArgumentList '-NoLogo', '-NoProfile', '-Command', "irm https://claude.ai/install.ps1 | iex *> '$log'"
-          "pid=$($process.Id)" >> $env:GITHUB_OUTPUT
-          Write-Host "Claude Code install started as process $($process.Id), logging to $log."
+        uses: ./.github/actions/start-claude-code-install
 
       - uses: ./.github/actions/setup-build
         id: setup
@@ -391,21 +395,9 @@ jobs:
       # trust is seeded: the smoke check never starts a session. If the background install is not there, it is run
       # again in the foreground, so the job never depends on the background process having survived.
       - name: Finish the Claude Code install
-        shell: pwsh
-        env:
-          INSTALL_PID: ${{ steps.claude.outputs.pid }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Wait-Process -Id $env:INSTALL_PID -Timeout 300 -ErrorAction SilentlyContinue
-          $log = Join-Path $env:RUNNER_TEMP 'claude-install.log'
-          if (Test-Path $log) { Get-Content $log }
-          $claude = "$env:USERPROFILE\.local\bin\claude.exe"
-          if (-not (Test-Path $claude)) {
-              Write-Host '::warning::The background Claude Code install did not finish; installing in the foreground.'
-              irm https://claude.ai/install.ps1 | iex
-          }
-          Add-Content $env:GITHUB_PATH "$env:USERPROFILE\.local\bin"
-          & $claude --version
+        uses: ./.github/actions/finish-claude-code-install
+        with:
+          pid: ${{ steps.claude.outputs.pid }}
 
       # The runner has no config.json, so the default roots apply: repositories in ~\source\repos and worktrees in
       # ~\source\worktrees. The linked worktree is the one force remove is opened (and cancelled) on; it must have
@@ -687,13 +679,7 @@ jobs:
       - name: Start the Claude Code install
         id: claude
         if: steps.gate.outputs.enabled == 'true'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $log = Join-Path $env:RUNNER_TEMP 'claude-install.log'
-          $process = Start-Process pwsh -PassThru -ArgumentList '-NoLogo', '-NoProfile', '-Command', "irm https://claude.ai/install.ps1 | iex *> '$log'"
-          "pid=$($process.Id)" >> $env:GITHUB_OUTPUT
-          Write-Host "Claude Code install started as process $($process.Id), logging to $log."
+        uses: ./.github/actions/start-claude-code-install
 
       # Only the tool: the hand-off check runs bin\Release\net11.0\cader.exe, and dotnet run builds
       # tools\HeadlessTerminal itself. The test projects are built and run by tests.
@@ -704,21 +690,9 @@ jobs:
 
       - name: Finish the Claude Code install
         if: steps.gate.outputs.enabled == 'true'
-        shell: pwsh
-        env:
-          INSTALL_PID: ${{ steps.claude.outputs.pid }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Wait-Process -Id $env:INSTALL_PID -Timeout 300 -ErrorAction SilentlyContinue
-          $log = Join-Path $env:RUNNER_TEMP 'claude-install.log'
-          if (Test-Path $log) { Get-Content $log }
-          $claude = "$env:USERPROFILE\.local\bin\claude.exe"
-          if (-not (Test-Path $claude)) {
-              Write-Host '::warning::The background Claude Code install did not finish; installing in the foreground.'
-              irm https://claude.ai/install.ps1 | iex
-          }
-          Add-Content $env:GITHUB_PATH "$env:USERPROFILE\.local\bin"
-          & $claude --version
+        uses: ./.github/actions/finish-claude-code-install
+        with:
+          pid: ${{ steps.claude.outputs.pid }}
 
       # The runner has no desktop to accept the trust prompt on, so trust the checkout here. The
       # only places this record is ever written by a script; see .claude\rules\claude-code.md.
