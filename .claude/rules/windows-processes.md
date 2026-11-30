@@ -49,13 +49,13 @@ The facts behind `ProcessRegistry`, `ProcessTree`, `ProcessRunner` and git's fet
 
 ## Git's reflog (checked 22 November 2026, git 2.56.1.windows.1)
 
-- **A branch's creation:** the oldest line of `git reflog show --date=unix --format=%gd%x09%gs refs/heads/<branch>` reads `branch: Created from <start>` for a branch made by `git branch`, `checkout -b`, `switch -c` or `worktree add -b` (a rename keeps it oldest; `main` after `git init`, and a clone, start otherwise), so `GitCli.BranchCreatedAtAsync` answers its time only for that subject (`GitCliIntegrationShould.ReadWhenABranchWasCreated`).
+- **A branch's creation:** the oldest line of `git reflog show --date=unix --format=%gd%x09%gs refs/heads/<branch>` reads `branch: Created from <start>` for a branch made by `git branch`, `checkout -b`, `switch -c` or `worktree add -b` (a rename keeps it oldest; `main` after `git init`, and a clone, start otherwise), so `GitCli.BranchCreatedAtAsync` answers its time only for that subject (`GitCliBranchesShould.ReadWhenABranchWasCreated`).
 
 ## What git writes in its folder (checked 29 November 2026, git 2.56.1.windows.1, Windows 11 26100)
 
 - **Every command a row shows** writes a name `ChangeFilter` marks: worktree add, remove and prune (`worktrees\<name>`), switch (its `HEAD`), commit, branch create and delete, rebase, fetch and origin's prune (a ref under `refs`, renamed from its `.lock`, or deleted; a fetch with nothing new still writes `FETCH_HEAD`), pack-refs (`packed-refs`, renamed from `packed-refs.new`), an upstream set or a branch deleted (`config`), worktree lock and unlock (`worktrees\<name>\locked`).
-- **The scan's own reads** write none of those (`GitCliIntegrationShould.MarkTheRepositoryForEveryCommandARowDependsOn`, `LeaveTheRepositoryUnmarkedByTheScansOwnReads`).
+- **The scan's own reads** write none of those (`GitCliRepositoryMarksShould.MarkTheRepositoryForEveryCommandARowDependsOn`, `LeaveTheRepositoryUnmarkedByTheScansOwnReads`).
 
 ## Git status and the index (checked 29 November 2026, git 2.56.1.windows.1)
 
-- **Optional locks:** with `GIT_OPTIONAL_LOCKS=0` a `git status --porcelain` in a worktree whose tracked file has a newer write time leaves `.git\index` unwritten (same write time and size), where without it the index is rewritten; the touched, unchanged file is still not counted. `GitCli` sets it on every run (`GitCliIntegrationShould.LeaveTheIndexUnwrittenByStatus`, `NotCountATouchedUnchangedFile`).
+- **Optional locks:** with `GIT_OPTIONAL_LOCKS=0` a `git status --porcelain` in a worktree whose tracked file has a newer write time leaves `.git\index` unwritten (same write time and size), where without it the index is rewritten; the touched, unchanged file is still not counted. `GitCli` sets it on every run (`GitCliStatusShould.LeaveTheIndexUnwrittenByStatus`, `NotCountATouchedUnchangedFile`).
