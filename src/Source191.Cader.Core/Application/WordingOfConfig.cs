@@ -160,6 +160,7 @@ public static partial class Wording
     {
         return item switch
         {
+            SetupItem.ThisCopy => "U updates this copy; install.ps1 -Uninstall removes it, and offers to remove every other one it finds.",
             SetupItem.SettingsFile => "This tab writes the settings file: edit a setting above to change it.",
             SetupItem.ClaudeFolder => "Cader follows CLAUDE_CONFIG_DIR as Claude Code does: start Cader with it set to read another account.",
             SetupItem.DiagnosticLogFile => "Turn the log on or off with Diagnostic log above; f opens this file, c copies its path and d clears the log.",
@@ -174,6 +175,7 @@ public static partial class Wording
     {
         return item switch
         {
+            SetupItem.ThisCopy => "How this copy of Cader was installed, and where; copies share the settings and the Windows Terminal profiles.",
             SetupItem.SettingsFile => "The file the settings above are kept in; f opens it in your editor.",
             SetupItem.ClaudeFolder => "The folder Cader reads Claude's settings and transcripts from; CLAUDE_CONFIG_DIR chooses it.",
             SetupItem.DiagnosticLogFile => "Where the diagnostic log is written, rolling over at 10 MB; f opens it, c copies its path, d clears the log.",
@@ -188,6 +190,7 @@ public static partial class Wording
     {
         return item switch
         {
+            SetupItem.ThisCopy => "Cader",
             SetupItem.SettingsFile => "Settings file",
             SetupItem.ClaudeFolder => "Claude folder",
             SetupItem.DiagnosticLogFile => "Diagnostic log file",
@@ -214,6 +217,8 @@ public static partial class Wording
             (_, SetupState.LogFile file) => $"on, not written yet, {file.Files.Current.Path}",
             (_, SetupState.OlderLog { Files.Older: LogFileOnDisc.Written older }) => $"{FileSize(older.Bytes)}, {older.Path}",
             (_, SetupState.At at) => at.Path,
+            (_, SetupState.ThisCopy { Others: [] } copy) => $"{Installed(copy)}, {copy.Program}",
+            (_, SetupState.ThisCopy copy) => $"{Installed(copy)}, {copy.Program}; also in {string.Join(" and ", copy.Others)}",
             (_, SetupState.Folder { Claude: ClaudeFolder.FromVariable from }) => $"{from.Folder}, from CLAUDE_CONFIG_DIR",
             (_, SetupState.Folder { Claude: ClaudeFolder.NotUsable refused }) => $"{refused.Folder}, CLAUDE_CONFIG_DIR was not a full path and was not used",
             (_, SetupState.Folder folder) => folder.Claude.Folder.Value,
@@ -227,6 +232,16 @@ public static partial class Wording
             _ => state.ToString(),
         };
     }
+
+    /// <summary>How a copy was installed, and that a script install follows previews when it does.</summary>
+    private static string Installed(SetupState.ThisCopy copy) => (copy.Kind, copy.Channel) switch
+    {
+        (InstallKind.Winget, _) => "winget",
+        (InstallKind.Script, UpdateChannel.Preview) => "install script, previews",
+        (InstallKind.Script, _) => "install script",
+        (InstallKind.LocalBuild, _) => "local build",
+        (InstallKind.ByHand, _) => "extracted by hand",
+    };
 
     /// <summary>Each moment takes the offset the zone had then, so a check from before the clocks changed keeps its own.</summary>
     private static string When(DateTimeOffset when, DateTimeOffset now, TimeZoneInfo zone)

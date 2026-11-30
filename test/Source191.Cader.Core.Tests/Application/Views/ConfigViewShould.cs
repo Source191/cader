@@ -14,6 +14,7 @@ public sealed class ConfigViewShould
     private const string LogFile = @"C:\Users\me\AppData\Local\Cader\cader.log";
 
     private static readonly SetupFacts Facts = new(
+        TestSettings.ThisCopy,
         new SetupState.At(SettingsFile),
         new SetupState.Folder(TestSettings.DefaultClaudeFolder),
         new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).Read()),
@@ -91,6 +92,7 @@ public sealed class ConfigViewShould
     }
 
     [Theory]
+    [InlineData(SetupItem.ThisCopy)]
     [InlineData(SetupItem.SettingsFile)]
     [InlineData(SetupItem.DiagnosticLogFile)]
     [InlineData(SetupItem.TerminalProfiles)]
@@ -162,6 +164,13 @@ public sealed class ConfigViewShould
     {
         ConfigView.Reduce(At("setup:ClaudeFolder"), new KeyPressed(Key.Of('c'))).Effects.ShouldBe([new CopyFolderPath(FolderPath.From(@"C:\Users\me\.claude"))]);
         ConfigView.Reduce(At("setup:ClaudeFolder"), new KeyPressed(Key.Of('f'))).Effects.ShouldBe([new OpenFolderInEditor(FolderPath.From(@"C:\Users\me\.claude"))]);
+    }
+
+    [Fact]
+    public void CopyAndOpenCadersOwnFolderItself()
+    {
+        ConfigView.Reduce(At("setup:ThisCopy"), new KeyPressed(Key.Of('c'))).Effects.ShouldBe([new CopyFolderPath(TestSettings.ThisCopy.Program)]);
+        ConfigView.Reduce(At("setup:ThisCopy"), new KeyPressed(Key.Of('f'))).Effects.ShouldBe([new OpenFolderInEditor(TestSettings.ThisCopy.Program)]);
     }
 
     [Fact]
@@ -384,13 +393,13 @@ public sealed class ConfigViewShould
     {
         ConfigViewState down = ConfigView.Reduce(At("diagnostic-log"), new KeyPressed(Key.Down)).State;
 
-        down.Selected.ShouldBe(new ConfigRow.Setup(SetupItem.SettingsFile, new SetupState.At(SettingsFile)));
+        down.Selected.ShouldBe(new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy));
     }
 
     [Fact]
     public void StepOverTheSetupHeadingOnUp()
     {
-        ConfigViewState up = ConfigView.Reduce(At("setup:SettingsFile"), new KeyPressed(Key.Up)).State;
+        ConfigViewState up = ConfigView.Reduce(At("setup:ThisCopy"), new KeyPressed(Key.Up)).State;
 
         up.Selected.ShouldBe(new ConfigRow.DiagnosticLog(On: false));
     }
@@ -409,8 +418,8 @@ public sealed class ConfigViewShould
     {
         ConfigViewState oneRoot = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos), Facts, []))).State;
 
-        oneRoot.Title.Shown.ShouldBe(16);
-        oneRoot.Title.Total.ShouldBe(16);
+        oneRoot.Title.Shown.ShouldBe(17);
+        oneRoot.Title.Total.ShouldBe(17);
     }
 
     [Fact]

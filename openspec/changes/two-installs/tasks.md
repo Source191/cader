@@ -13,18 +13,18 @@
 - [x] 2.2 Yes, or `-Everything`, removes the winget copy (exact arguments), the script's folder and PATH entry, `local` and, after the settings question or at once with `-Everything`, the settings. Verify: `Uninstall.Tests.ps1`, the steps in the design's order.
 - [x] 2.3 winget missing or refusing: said with the command, the rest removed, and the closing summary lists what is left. A running Cader from any copy: nothing changed. No script copy: the others are still offered. Verify: `Uninstall.Tests.ps1`.
 - [x] 2.4 The profiles go only when no copy stays or the profile names the copy removed; another's or an unreadable one stays and is said. Verify: `Uninstall.Tests.ps1` with fragment fixtures.
-- [ ] 2.5 User guide and `installing.md` describe `-Everything` and what it never touches; README says the uninstall offers every copy. Verify: `Select-String README.md -Pattern winget` finds nothing.
+- [x] 2.5 User guide and `installing.md` describe `-Everything` and what it never touches; README says the uninstall offers every copy. Verify: `Select-String README.md -Pattern winget` finds nothing.
 
 ## 3. Cader reopens its own copy
 
-- [ ] 3.1 `TerminalFragmentShould`: the console profile's executable is read back, and a missing, unreadable or hand-edited fragment answers that it is not known. Verify: the test.
-- [ ] 3.2 `WindowsTerminalShould`: `ConsoleTab` uses the profile only for this executable or winget's link to it. Verify: red first with another copy's path.
+- [x] 3.1 `TerminalFragmentShould`: the console profile's executable is read back, and a missing, unreadable or hand-edited fragment answers that it is not known. Verify: the test.
+- [x] 3.2 `WindowsTerminalShould`: `ConsoleTab` uses the profile only for this executable or winget's link to it. Verify: red first with another copy's path.
 
 ## 4. The Config row
 
-- [ ] 4.1 `InstalledCopiesShould` over the fake folders: none, one other, several, a refused folder. Verify: the test.
-- [ ] 4.2 `SetupItem.ThisCopy` heads the setup rows; `WordingOfConfigShould` pins its value for each kind and channel, the amber second copy, its tooltip and Enter's advice; the counts are unchanged. Verify: the tests and `SetupFactsReaderShould`.
-- [ ] 4.3 Composition and `SceneHost`; user guide; `Version` and the CHANGELOG line. Verify: every check in the plan's Rules.
+- [x] 4.1 `InstalledCopiesShould` over the fake folders: none, one other, several, a refused folder. Verify: the test.
+- [x] 4.2 `SetupItem.ThisCopy` heads the setup rows; `WordingOfConfigShould` pins its value for each kind and channel, the amber second copy, its tooltip and Enter's advice; the counts are unchanged. Verify: the tests and `SetupFactsReaderShould`.
+- [x] 4.3 Composition and `SceneHost`; user guide; `Version` and the CHANGELOG line. Verify: every check in the plan's Rules.
 
 ## Owner checks
 

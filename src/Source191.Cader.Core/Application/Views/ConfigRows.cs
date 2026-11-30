@@ -34,6 +34,7 @@ public static class ConfigRows
     {
         return
         [
+            new ConfigRow.Setup(SetupItem.ThisCopy, facts.ThisCopy),
             new ConfigRow.Setup(SetupItem.SettingsFile, facts.SettingsFile),
             new ConfigRow.Setup(SetupItem.ClaudeFolder, facts.ClaudeFolder),
             new ConfigRow.Setup(SetupItem.DiagnosticLogFile, LogFileAs(settings, facts.DiagnosticLogFile)),

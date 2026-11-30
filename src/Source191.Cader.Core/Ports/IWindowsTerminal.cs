@@ -9,7 +9,7 @@ public interface IWindowsTerminal
 
     /// <summary>
     /// The wt.exe run that opens the console in a fresh tab which sets its own title and colour: the Cader profile while
-    /// the fragment is installed, else a plain tab running <paramref name="consoleExecutable"/>. Throws
+    /// it starts <paramref name="consoleExecutable"/>, else a plain tab running <paramref name="consoleExecutable"/>. Throws
     /// <see cref="TerminalException"/> when wt.exe is not on the PATH.
     /// </summary>
     WindowsTerminalCall ConsoleTab(string consoleExecutable, FolderPath startingDirectory);

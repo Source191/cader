@@ -17,19 +17,23 @@ public static class ProgramFolder
             return baseDirectory;
         }
 
+        return LinkTarget(processPath) is string target ? Path.GetDirectoryName(target) ?? baseDirectory : baseDirectory;
+    }
+
+    /// <summary>Whether two paths name one program: the same path, or one winget's link to the other, in any case.</summary>
+    public static bool AreOneProgram(string first, string second) =>
+        string.Equals(LinkTarget(first) ?? first, LinkTarget(second) ?? second, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The file a link ends at; null for a file that is no link, is missing or cannot be read.</summary>
+    private static string? LinkTarget(string path)
+    {
         try
         {
-            FileSystemInfo? target = File.ResolveLinkTarget(processPath, returnFinalTarget: true);
-
-            return target is null ? baseDirectory : Path.GetDirectoryName(target.FullName) ?? baseDirectory;
+            return File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName;
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return baseDirectory;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return baseDirectory;
+            return null;
         }
     }
 }

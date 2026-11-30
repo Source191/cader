@@ -50,14 +50,30 @@ public sealed class WindowsTerminalShould
     }
 
     [Fact]
-    public void AnswerTheConsoleTabInTheCaderProfileWhenTheFragmentExists()
+    public void AnswerTheConsoleTabInTheCaderProfileWhenItStartsThisCopy()
     {
-        WindowsTerminal terminal = new(new FakeProcessRunner(), new FakeTerminalFragment().Installed(), new ProgramLocation.Found(Wt), new ProgramLocation.Found(Pwsh));
+        WindowsTerminal terminal = new(new FakeProcessRunner(), new FakeTerminalFragment().Starting(ConsoleExecutable.ToUpperInvariant()), new ProgramLocation.Found(Wt), new ProgramLocation.Found(Pwsh));
 
         WindowsTerminalCall call = terminal.ConsoleTab(ConsoleExecutable, Home);
 
         call.Executable.ShouldBe(Wt);
         call.Arguments.ShouldBe(WindowsTerminalArguments.ForConsoleProfileTab(Home));
+    }
+
+    [Fact]
+    public void AnswerAPlainConsoleTabWhenTheProfileStartsAnotherCopy()
+    {
+        WindowsTerminal terminal = new(new FakeProcessRunner(), new FakeTerminalFragment().Starting(@"C:\Users\me\AppData\Local\Microsoft\WinGet\Links\cader.exe"), new ProgramLocation.Found(Wt), new ProgramLocation.Found(Pwsh));
+
+        terminal.ConsoleTab(ConsoleExecutable, Home).Arguments.ShouldBe(WindowsTerminalArguments.ForConsoleTab(ConsoleExecutable, Home));
+    }
+
+    [Fact]
+    public void AnswerAPlainConsoleTabWhenTheProfilesProgramIsNotKnown()
+    {
+        WindowsTerminal terminal = new(new FakeProcessRunner(), new FakeTerminalFragment().Installed(), new ProgramLocation.Found(Wt), new ProgramLocation.Found(Pwsh));
+
+        terminal.ConsoleTab(ConsoleExecutable, Home).Arguments.ShouldBe(WindowsTerminalArguments.ForConsoleTab(ConsoleExecutable, Home));
     }
 
     [Fact]

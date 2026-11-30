@@ -12,6 +12,9 @@ public interface ITerminalFragment
 
     bool Exists { get; }
 
+    /// <summary>The program the Cader profile starts, which is another copy's when that copy ran the setup last.</summary>
+    ConsoleProfileProgram ConsoleProgram { get; }
+
     Task WriteAsync(TerminalProfiles profiles, CancellationToken cancellationToken);
 
     /// <summary>Deletes the console's fragment folder and nothing else; false when there was nothing to delete.</summary>

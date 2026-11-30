@@ -11,6 +11,16 @@ public sealed class FakeTerminalFragment : ITerminalFragment
 
     public bool Exists { get; private set; }
 
+    public ConsoleProfileProgram ConsoleProgram { get; private set; } = new ConsoleProfileProgram.NotKnown();
+
+    /// <summary>The Cader profile starts this program, as a setup run by that copy leaves it.</summary>
+    public FakeTerminalFragment Starting(string executable)
+    {
+        ConsoleProgram = new ConsoleProfileProgram.Starts(executable);
+
+        return Installed();
+    }
+
     /// <summary>Every write, oldest first.</summary>
     public IReadOnlyList<TerminalProfiles> Written => written;
 

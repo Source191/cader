@@ -1,3 +1,4 @@
+using Source191.Cader.Adapters.Files;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 
@@ -29,10 +30,13 @@ public sealed class WindowsTerminal(IProcessRunner processes, ITerminalFragment 
         }
     }
 
-    /// <summary>The fragment is checked as the call is built, as for a tab, so a setup run while the console is open counts.</summary>
+    /// <summary>
+    /// The fragment is checked as the call is built, as for a tab, so a setup run while the console is open counts. The Cader
+    /// profile is used only while it starts this copy: another copy's setup would open that one.
+    /// </summary>
     public WindowsTerminalCall ConsoleTab(string consoleExecutable, FolderPath startingDirectory) => new(
         Wt(),
-        fragment.Exists ? WindowsTerminalArguments.ForConsoleProfileTab(startingDirectory) : WindowsTerminalArguments.ForConsoleTab(consoleExecutable, startingDirectory));
+        fragment.ConsoleProgram is ConsoleProfileProgram.Starts starts && ProgramFolder.AreOneProgram(starts.Executable, consoleExecutable) ? WindowsTerminalArguments.ForConsoleProfileTab(startingDirectory) : WindowsTerminalArguments.ForConsoleTab(consoleExecutable, startingDirectory));
 
     private string Wt() => wt switch
     {

@@ -31,6 +31,28 @@ public sealed class TerminalFragment(string fragmentsRoot, string iconSource) : 
 
     public bool Exists => File.Exists(Location);
 
+    public ConsoleProfileProgram ConsoleProgram
+    {
+        get
+        {
+            try
+            {
+                using JsonDocument fragment = JsonDocument.Parse(File.ReadAllText(Location));
+
+                return fragment.RootElement.GetProperty("profiles").EnumerateArray()
+                    .Where(profile => profile.TryGetProperty("name", out JsonElement name) && name.ValueEquals(TerminalProfiles.ConsoleProfileName))
+                    .Select(profile => profile.TryGetProperty("commandline", out JsonElement command) ? command.GetString() : null)
+                    .FirstOrDefault()?.Trim('"') is { Length: > 0 } executable
+                    ? new ConsoleProfileProgram.Starts(executable)
+                    : new ConsoleProfileProgram.NotKnown();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+            {
+                return new ConsoleProfileProgram.NotKnown();
+            }
+        }
+    }
+
     public async Task WriteAsync(TerminalProfiles profiles, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(FragmentFolder);

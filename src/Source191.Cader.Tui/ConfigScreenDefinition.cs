@@ -30,6 +30,7 @@ internal sealed class ConfigScreenDefinition(TimeProvider clock) : IScreenDefini
     public Color RowColour(ConfigRow row) => row switch
     {
         ConfigRow.Heading => Palette.Orange,
+        ConfigRow.Setup { State: SetupState.ThisCopy { Others: [_, ..] } } => Palette.Amber,
         ConfigRow.Setup => Palette.Grey,
         _ => Palette.White,
     };

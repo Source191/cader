@@ -14,6 +14,14 @@ public closed record SetupState
     /// <summary>In place at this path: the settings file, the profiles' fragment, the diagnostic log.</summary>
     public sealed record At(string Path) : SetupState;
 
+    /// <summary>How the running copy was installed, the releases it follows and its folder, and the folders of any other copies.</summary>
+    public sealed record ThisCopy(InstallKind Kind, UpdateChannel Channel, FolderPath Program, IReadOnlyList<FolderPath> Others) : SetupState
+    {
+        public bool Equals(ThisCopy? other) => other is not null && Kind == other.Kind && Channel == other.Channel && Program.Equals(other.Program) && Others.SequenceEqual(other.Others);
+
+        public override int GetHashCode() => HashCode.Combine(Kind, Channel, Program, Others.Count);
+    }
+
     /// <summary>The Claude folder Cader reads, and where its choice came from.</summary>
     public sealed record Folder(ClaudeFolder Claude) : SetupState;
 
