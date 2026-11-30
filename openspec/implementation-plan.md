@@ -18,7 +18,7 @@ Nine OpenSpec changes, built as one stack of pull requests, bottom first. Each c
 - [x] **Step 6:** `reset-and-confirm-settings`. Opus 5.5, high. 0.23.0-preview.3.
 - [x] **Step 7:** `f5-on-the-key-bar`. Sonnet 5.5, medium. 0.23.0-preview.4.
 - [ ] **Checkpoint B:** the owner tries the Config dialogs and the key bar; agents never press a saving key against the real `config.json`.
-- [ ] **Step 8:** `session-descriptions`. Opus 5.5, high. 0.23.0-preview.5.
+- [x] **Step 8:** `session-descriptions`. Opus 5.5, high. 0.23.0-preview.5.
 - [ ] **Step 9:** `slim-claude-context`. Opus 5.5, high. No version raise.
 
 ## Why this order
