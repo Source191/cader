@@ -55,6 +55,14 @@ public sealed class KeyBarShould
     }
 
     [Fact]
+    public void KeepAnItemThatEndsAtTheWidthOnceThoseAfterItAreDropped()
+    {
+        KeyBar bar = new([Copy, Filter, Report], []);
+
+        bar.FittedTo(Filter.End).First.ShouldBe([Copy, Filter]);
+    }
+
+    [Fact]
     public void KeepHelpAndQuitAndMoveThemLeft()
     {
         KeyBar bar = new([], [Copy, Filter, Help, Report, Quit]);
