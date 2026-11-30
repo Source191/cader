@@ -52,7 +52,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The SDK global.json names, installed as in the build-test-pack action, which says why; the line records which.
+      # The SDK global.json names, installed as in the setup-build action, which says why; the line records which.
       - name: Install the .NET SDK
         if: steps.gate.outputs.enabled == 'true'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0

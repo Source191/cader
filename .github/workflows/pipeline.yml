@@ -4,10 +4,10 @@ name: pipeline
 # and, when Version changed, releases. Runs on every pull request, whatever its base, and every push to main. A pull
 # request stacked on another branch is checked against that branch, so each one in a stack is green before it is
 # retargeted to main. Branch protection on main requires the `check` job (the job's name, not this file's), so a red
-# pull request cannot merge. Windows only: the code uses P/Invoke, ConPTY and cmd.exe in the integration tests.
+# pull request cannot merge. The jobs that build run on Windows: the code uses P/Invoke, ConPTY and cmd.exe in the integration tests.
 # (ConPTY: https://learn.microsoft.com/windows/console/creating-a-pseudoconsole-session)
 #
-# A push to main that changes Version in src/Source191.Cader/Source191.Cader.csproj is also a release: the check
+# A push to main that changes Version in src/Source191.Cader/Source191.Cader.csproj is also a release: the package
 # job zips the winget build for each architecture named for the plain Version, smoke-tests each zip on a runner of its
 # architecture, and the release job publishes both as a GitHub Release, so each merge builds and tests once and a
 # commit whose check failed is never released; a stable
@@ -24,44 +24,32 @@ concurrency:
   group: pipeline-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Read-only token for every job but release: check and handoff run the downloaded Claude Code installer, and the
+# Read-only token for every job but release: package and handoff run the downloaded Claude Code installer, and the
 # handoff job runs a live Claude session in the checkout. The release job raises its own rights and checks nothing out.
 permissions:
   contents: read
 
+# These keep the SDK's first run quiet and send no telemetry from CI.
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+  DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: 1
+
 jobs:
-  # One leg per architecture, each on a runner of its own architecture, because the smoke check starts the real executable
-  # and an Arm zip cannot be run on x64. The win-x64 leg keeps the job name `check` that branch protection requires and
-  # also runs the tests and the whitespace check, which do not depend on the architecture; the win-arm64 leg builds,
-  # publishes and smoke-checks, and is named for its architecture. The release job needs every leg, so one architecture
-  # never ships alone. windows-11-arm is GitHub's hosted Arm runner, free for public repositories
-  # (https://docs.github.com/actions/using-github-hosted-runners/using-github-hosted-runners/about-github-hosted-runners).
-  check:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: check
-            runner: windows-latest
-            runtime: win-x64
-          - name: check (win-arm64)
-            runner: windows-11-arm
-            runtime: win-arm64
-    # For the release job: set only on a push to main that changed Version.
+  # What decides the rest, once and first: the version, changelog and context budget checks, whether the jobs that build can
+  # be skipped, and the version a release would have. On Ubuntu, whose runners start sooner; its scripts are pwsh and git.
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
+      skip: ${{ steps.skip.outputs.skip }}
+      tree: ${{ steps.tree.outputs.sha }}
+      # Set only on a push to main that changed Version.
       changed: ${{ steps.package.outputs.changed }}
       version: ${{ steps.package.outputs.version }}
-    # For the smoke check's Claude Code CLI, as in handoff: it must not update itself mid-run. The DOTNET_ variables
-    # keep the SDK's first run quiet and send no telemetry from CI.
-    env:
-      DISABLE_AUTOUPDATER: 1
-      DOTNET_NOLOGO: 1
-      DOTNET_CLI_TELEMETRY_OPTOUT: 1
-      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
-      DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: 1
+      suffix: ${{ steps.package.outputs.suffix }}
     steps:
       # The job's token is never left in .git\config: only the Dependabot step pushes, with a token of its own on the
       # URL. Depth 2 keeps both parents of a pull request's merge ref for the version check.
@@ -81,7 +69,7 @@ jobs:
       # a stable release collects its lines. The commit's message carries [dependabot skip], so Dependabot keeps
       # rebasing the pull request (dropping the commit) when main moves, and this step raises Version again.
       - name: Check out the Dependabot branch
-        if: matrix.runtime == 'win-x64' && github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+        if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.head_ref }}
@@ -91,7 +79,7 @@ jobs:
 
       - name: Raise the version for Dependabot
         id: bump
-        if: matrix.runtime == 'win-x64' && github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+        if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
         shell: pwsh
         working-directory: dependabot-branch
         env:
@@ -133,7 +121,7 @@ jobs:
       # The second checkout was only for the bump step. Removed here, it is not read by the later steps: the whitespace
       # check would format the openspec samples in it, and the NuGet cache key's hashFiles would count its projects.
       - name: Remove the Dependabot branch checkout
-        if: always() && matrix.runtime == 'win-x64' && github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+        if: always() && github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
         shell: pwsh
         run: Remove-Item -Recurse -Force dependabot-branch
 
@@ -142,7 +130,7 @@ jobs:
       # it was built on and HEAD is that branch after the merge, so the diff is exactly what the pull
       # request changes. First, so a missing bump fails before the build; skipped when the step above pushed one.
       - name: Check the version was raised
-        if: matrix.runtime == 'win-x64' && github.event_name == 'pull_request' && steps.bump.outputs.pushed != 'true'
+        if: github.event_name == 'pull_request' && steps.bump.outputs.pushed != 'true'
         shell: pwsh
         run: .github/scripts/Assert-VersionBumped.ps1 -Base HEAD^1 -Head HEAD
 
@@ -150,14 +138,13 @@ jobs:
       # line under Unreleased, and a change that raises Version to a stable version turns Unreleased into that version's
       # section (CONTRIBUTING.md, Pull requests).
       - name: Check the changelog was updated
-        if: matrix.runtime == 'win-x64' && github.event_name == 'pull_request' && steps.bump.outputs.pushed != 'true'
+        if: github.event_name == 'pull_request' && steps.bump.outputs.pushed != 'true'
         shell: pwsh
         run: .github/scripts/Assert-ChangelogUpdated.ps1 -Base HEAD^1 -Head HEAD
 
       # CLAUDE.md and .claude\rules are read by Claude Code on every turn, so each stays within 12 KB and 600-character
       # lines (.claude\rules\checks.md). Before the documentation-only skip, because a change to them alone is one.
       - name: Check the Claude context budget
-        if: matrix.runtime == 'win-x64'
         shell: pwsh
         run: .github/scripts/Assert-ClaudeContextBudget.ps1 -Root .
 
@@ -175,7 +162,7 @@ jobs:
           }
           "sha=$tree" >> $env:GITHUB_OUTPUT
 
-      # A marker this pull request saved when the tree passed ("Remember that the tree passed", the last step). Caches are
+      # A marker this pull request saved when the tree passed ("Remember that the tree passed", in check). Caches are
       # scoped by ref, so only its own runs, its base's and main's are read. A fork's or Dependabot's code could save a
       # marker for a tree it has yet to push, so theirs is never believed. A miss, or a cache service that is down, is a
       # full run. Pushes to main never look, so a release is always built and tested.
@@ -188,14 +175,13 @@ jobs:
           && github.event.pull_request.user.login != 'dependabot[bot]'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/checked-tree
-          key: checked-${{ matrix.runtime }}-${{ steps.tree.outputs.sha }}
+          path: checked-tree
+          key: checked-${{ steps.tree.outputs.sha }}
           lookup-only: true
 
       # A pull request that changes only documentation (openspec\, or .md files outside .github\), or whose tree it has
-      # already passed, passes here without building. Every later step checks the output, so the job still runs and
-      # reports `check`, which branch protection requires (a workflow-level paths-ignore would leave that check pending
-      # for ever). Pushes to main always run every step.
+      # already passed, skips the jobs that build. They are skipped here and not by a workflow-level paths-ignore, which
+      # would leave the required check pending for ever; check passes on the skip. Pushes to main always run every job.
       - name: Decide whether to skip the build
         id: skip
         if: github.event_name == 'pull_request'
@@ -213,32 +199,6 @@ jobs:
               'skip=true' >> $env:GITHUB_OUTPUT
           }
 
-      # The installer runs in a process of its own while the build runs, and "Finish the Claude Code install"
-      # waits for it. Start-Process, not Start-Job: a job would end with this step's PowerShell, while the runner
-      # ends leftover processes only when the job ends. No secret is in this job's environment.
-      - name: Start the Claude Code install
-        id: claude
-        if: steps.skip.outputs.skip != 'true'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $log = Join-Path $env:RUNNER_TEMP 'claude-install.log'
-          $process = Start-Process pwsh -PassThru -ArgumentList '-NoLogo', '-NoProfile', '-Command', "irm https://claude.ai/install.ps1 | iex *> '$log'"
-          "pid=$($process.Id)" >> $env:GITHUB_OUTPUT
-          Write-Host "Claude Code install started as process $($process.Id), logging to $log."
-
-      # The NuGet global packages folder, keyed on every file that decides what is restored. The tool's own csproj is left
-      # out: it references no packages, and Version, which most pull requests raise, would make every key new. A pull
-      # request reads main's cache and saves none ("Save the NuGet cache" below): each saved about 1.1 GB, and the
-      # repository's 10 GB limit then evicted main's. (https://github.com/actions/cache)
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: nuget
-        if: steps.skip.outputs.skip != 'true'
-        with:
-          path: ~\.nuget\packages
-          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.csproj', '!src/Source191.Cader/Source191.Cader.csproj', '**/Directory.Build.props', 'nuget.config', 'global.json') }}
-          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
-
       # A push to main that changes Version is a release: its zip is named for the plain Version, and the smoke check
       # below runs that very zip, which the release job then publishes. Every other run names its zip
       # <Version>-ci.<run number>, so it is never taken for a release's. The suffix is worked out here because an
@@ -247,7 +207,6 @@ jobs:
       # request is in view.
       - name: Decide the release version
         id: package
-        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         env:
           RUN_NUMBER: ${{ github.run_number }}
@@ -292,21 +251,138 @@ jobs:
           "version=$after" >> $env:GITHUB_OUTPUT
           "suffix=" >> $env:GITHUB_OUTPUT
 
-      - uses: ./.github/actions/build-test-pack
-        id: build
-        if: steps.skip.outputs.skip != 'true'
+  # Builds the whole solution, where warnings are errors, and runs every test. The tests do not depend on the architecture.
+  tests:
+    name: tests
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version-suffix: ${{ steps.package.outputs.suffix }}
-          runtime-identifier: ${{ matrix.runtime }}
-          run-tests: ${{ matrix.runtime == 'win-x64' }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Build (Release, warnings are errors)
+        shell: pwsh
+        run: dotnet build -c Release
+
+      - name: Test
+        shell: pwsh
+        run: dotnet test -c Release --no-build
+
+  # The repository's own scripts (test\Scripts, with the Pester the runner image carries) and the whitespace check, neither
+  # of which needs a build.
+  scripts:
+    name: scripts
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Script tests
+        shell: pwsh
+        run: Invoke-Pester -Path test\Scripts -CI
+
+      - uses: ./.github/actions/setup-build
+        with:
+          packages: 'false'
+
+      # Whitespace only: EnforceCodeStyleInBuild and TreatWarningsAsErrors in Directory.Build.props already fail
+      # the build on every style and analyser rule at warning, which is what dotnet format's style and analyzers
+      # passes check. Folder mode reads the same .editorconfig without loading an MSBuild workspace (about 2 s
+      # against 16 s on the runner) and skips the SDK's generated files under obj unless --include-generated is
+      # given. openspec is left out: its archive holds sample .cs files that are not part of the solution.
+      # (https://learn.microsoft.com/dotnet/core/tools/dotnet-format)
+      - name: Format (whitespace)
+        shell: pwsh
+        run: dotnet format whitespace --folder --verify-no-changes --exclude openspec
+
+  # One leg per architecture, each on a runner of its own architecture, because the smoke check starts the real executable
+  # and an Arm zip cannot be run on x64. check needs both, so one architecture never ships alone. windows-11-arm is GitHub's
+  # hosted Arm runner, free for public repositories
+  # (https://docs.github.com/actions/using-github-hosted-runners/using-github-hosted-runners/about-github-hosted-runners).
+  package:
+    name: package (${{ matrix.runtime }})
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            runtime: win-x64
+          - runner: windows-11-arm
+            runtime: win-arm64
+    # For the smoke check's Claude Code CLI, as in handoff: it must not update itself mid-run.
+    env:
+      DISABLE_AUTOUPDATER: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The installer runs in a process of its own while the build runs, and "Finish the Claude Code install"
+      # waits for it. Start-Process, not Start-Job: a job would end with this step's PowerShell, while the runner
+      # ends leftover processes only when the job ends. No secret is in this job's environment.
+      - name: Start the Claude Code install
+        id: claude
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $log = Join-Path $env:RUNNER_TEMP 'claude-install.log'
+          $process = Start-Process pwsh -PassThru -ArgumentList '-NoLogo', '-NoProfile', '-Command', "irm https://claude.ai/install.ps1 | iex *> '$log'"
+          "pid=$($process.Id)" >> $env:GITHUB_OUTPUT
+          Write-Host "Claude Code install started as process $($process.Id), logging to $log."
+
+      - uses: ./.github/actions/setup-build
+        id: setup
+
+      # What the smoke check runs; the tests job builds the rest.
+      - name: Build the smoke check's driver
+        shell: pwsh
+        run: dotnet build tools\HeadlessTerminal -c Release
+
+      # The self-contained single-file build winget installs (src\Source191.Cader\README.md, The winget build). It builds
+      # the program for the architecture, so warnings are errors; the assembly keeps the csproj Version.
+      - name: Publish the winget build
+        shell: pwsh
+        env:
+          RUNTIME_IDENTIFIER: ${{ matrix.runtime }}
+        run: dotnet publish src\Source191.Cader "-p:PublishProfile=$env:RUNTIME_IDENTIFIER"
+
+      # Named for the csproj Version plus gate's suffix (ci.<run number>), or for the plain Version on a release.
+      - name: Zip the winget build
+        id: zip
+        shell: pwsh
+        env:
+          VERSION_SUFFIX: ${{ needs.gate.outputs.suffix }}
+          RUNTIME_IDENTIFIER: ${{ matrix.runtime }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Select-Xml -Path src\Source191.Cader\Source191.Cader.csproj -XPath '//Version').Node.InnerText
+          if (-not [string]::IsNullOrEmpty($env:VERSION_SUFFIX)) {
+              $version = "$version-$env:VERSION_SUFFIX"
+          }
+          $zip = .github/scripts/Compress-WingetBuild.ps1 -PublishFolder artifacts\publish -RuntimeIdentifier $env:RUNTIME_IDENTIFIER -Version $version -DestinationFolder artifacts\winget
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "zip=$zip" >> $env:GITHUB_OUTPUT
 
       # The winget build from any commit, the way a preview is tried: tools\install-local.ps1 -FromArtifact <downloaded
       # folder> extracts it. The zip is uploaded as it is, so the artefact holds the zip a release would attach.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.skip.outputs.skip != 'true'
         with:
-          name: cader-${{ steps.build.outputs.version }}-${{ matrix.runtime }}
-          path: ${{ steps.build.outputs.zip }}
+          name: cader-${{ steps.zip.outputs.version }}-${{ matrix.runtime }}
+          path: ${{ steps.zip.outputs.zip }}
           if-no-files-found: error
 
       # The smoke check (.claude\rules\checks.md, "Smoke check of the packed tool") runs the zip a user would install, so a
@@ -315,7 +391,6 @@ jobs:
       # trust is seeded: the smoke check never starts a session. If the background install is not there, it is run
       # again in the foreground, so the job never depends on the background process having survived.
       - name: Finish the Claude Code install
-        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         env:
           INSTALL_PID: ${{ steps.claude.outputs.pid }}
@@ -336,7 +411,6 @@ jobs:
       # ~\source\worktrees. The linked worktree is the one force remove is opened (and cancelled) on; it must have
       # no session in it, or the removal is refused with no dialog.
       - name: Seed a repository for the smoke check
-        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -353,10 +427,9 @@ jobs:
       # Into a folder of its own, as winget extracts a portable zip, so the exe that runs is the one in the zip with
       # only the zip's files beside it.
       - name: Unzip the winget build
-        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         env:
-          ZIP: ${{ steps.build.outputs.zip }}
+          ZIP: ${{ steps.zip.outputs.zip }}
         run: |
           $ErrorActionPreference = 'Stop'
           Expand-Archive -LiteralPath $env:ZIP -DestinationPath "$env:RUNNER_TEMP\winget-zip"
@@ -364,7 +437,6 @@ jobs:
       # `cader --version` prints exactly the csproj Version, with no commit after it: what a release shows on GitHub
       # and in winget. A check run names its zip Version-ci.<run>, but the assembly keeps Version.
       - name: Check the unzipped build's version
-        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -375,7 +447,6 @@ jobs:
           }
 
       - name: Smoke check
-        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         working-directory: tools\HeadlessTerminal
         run: dotnet run --project . -c Release --no-build -- smoke "$env:RUNNER_TEMP\winget-zip\cader.exe" Northwind.Smoke-smoke
@@ -394,11 +465,11 @@ jobs:
       # smoke check, so a zip that failed it is never handed to the release job.
       - name: Write the release notes and copy the install script
         id: notes
-        if: matrix.runtime == 'win-x64' && steps.package.outputs.changed == 'true'
+        if: matrix.runtime == 'win-x64' && needs.gate.outputs.changed == 'true'
         shell: pwsh
         env:
-          VERSION: ${{ steps.package.outputs.version }}
-          ZIP: ${{ steps.build.outputs.zip }}
+          VERSION: ${{ needs.gate.outputs.version }}
+          ZIP: ${{ steps.zip.outputs.zip }}
         run: |
           $ErrorActionPreference = 'Stop'
           $folder = Split-Path $env:ZIP
@@ -409,46 +480,73 @@ jobs:
           "install=$(Join-Path $folder 'install.ps1')" >> $env:GITHUB_OUTPUT
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.package.outputs.changed == 'true'
+        if: needs.gate.outputs.changed == 'true'
         with:
           name: release-${{ matrix.runtime }}
           path: |
-            ${{ steps.build.outputs.zip }}
+            ${{ steps.zip.outputs.zip }}
             ${{ steps.notes.outputs.path }}
             ${{ steps.notes.outputs.install }}
           if-no-files-found: error
 
-      # Only on main, whose cache every pull request reads, and only under a key main does not have yet.
+      # Only on main, whose cache every pull request reads, and only under a key main does not have yet. The whole
+      # solution is restored first, so the one entry also holds what the tests job needs.
+      - name: Restore the rest of the solution
+        if: github.event_name == 'push' && steps.setup.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: dotnet restore
+
       - name: Save the NuGet cache
-        if: github.event_name == 'push' && steps.nuget.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && steps.setup.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~\.nuget\packages
-          key: ${{ steps.nuget.outputs.cache-primary-key }}
+          key: ${{ steps.setup.outputs.cache-primary-key }}
 
-      # The marker "Look for an earlier pass of the tree" reads, saved last, so every step above passed. Never by a run that
-      # skipped: a documentation-only run has built nothing, and against another base the same tree may hold code.
-      - name: Write the tree's marker
-        if: github.event_name == 'pull_request' && steps.skip.outputs.skip != 'true'
+  # The check branch protection requires, by this job's name. It must run whatever happened to the others: GitHub counts a
+  # skipped job as a passed required check, and without always() this one would be skipped when a job it needs fails or is
+  # cancelled. A job added to the pipeline that must pass is added to its needs. On Ubuntu as gate is, because a cache marker
+  # is read only by the operating system that saved it.
+  check:
+    name: check
+    needs: [gate, tests, scripts, package]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check every job passed
         shell: pwsh
         env:
-          TREE: ${{ steps.tree.outputs.sha }}
-        run: Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'checked-tree') -Value $env:TREE
+          NEEDS: ${{ toJSON(needs) }}
+        run: .github/scripts/Assert-JobsPassed.ps1 -Needs $env:NEEDS
+
+      # The marker gate's "Look for an earlier pass of the tree" reads, saved only after every job passed. Never when they
+      # were skipped: a documentation-only run has built nothing, and against another base the same tree may hold code.
+      - name: Write the tree's marker
+        if: github.event_name == 'pull_request' && needs.gate.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          TREE: ${{ needs.gate.outputs.tree }}
+        run: Set-Content -LiteralPath checked-tree -Value $env:TREE
 
       - name: Remember that the tree passed
-        if: github.event_name == 'pull_request' && steps.skip.outputs.skip != 'true'
+        if: github.event_name == 'pull_request' && needs.gate.outputs.skip != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/checked-tree
-          key: checked-${{ matrix.runtime }}-${{ steps.tree.outputs.sha }}
+          path: checked-tree
+          key: checked-${{ needs.gate.outputs.tree }}
 
-  # Attests and publishes the zips the check job's legs built, tested and smoke-checked, and nothing else: it checks nothing out
+  # Attests and publishes the zips the package job's legs built and smoke-checked, and nothing else: it checks nothing out
   # and runs no build, so the write and signing rights are held only by steps that download, attest and call gh. Only a
   # push to main that changed Version gets this far.
   release:
     name: Publish the release
-    needs: check
-    if: needs.check.outputs.changed == 'true'
+    needs: [gate, check]
+    if: needs.gate.outputs.changed == 'true'
     runs-on: windows-latest
     timeout-minutes: 10
     # contents to publish the release; id-token and attestations to sign the zip's provenance.
@@ -476,13 +574,13 @@ jobs:
           $paths = foreach ($runtime in 'win-x64', 'win-arm64') {
               $zips = @(Get-ChildItem release -Filter "cader_*_$runtime.zip")
               if ($zips.Count -ne 1) {
-                  throw "Expected exactly one cader_<version>_$runtime.zip in the check job's artefacts, found $($zips.Count)."
+                  throw "Expected exactly one cader_<version>_$runtime.zip in the package job's artefacts, found $($zips.Count)."
               }
               $zips[0].FullName
           }
           $found = @(Get-ChildItem release -Filter install.ps1)
           if ($found.Count -ne 1) {
-              throw "Expected exactly one install.ps1 in the check job's artefacts, found $($found.Count)."
+              throw "Expected exactly one install.ps1 in the package job's artefacts, found $($found.Count)."
           }
           $paths += $found[0].FullName
           "paths<<ZIPS" >> $env:GITHUB_OUTPUT
@@ -507,7 +605,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.check.outputs.version }}
+          VERSION: ${{ needs.gate.outputs.version }}
           ZIPS: ${{ steps.zip.outputs.paths }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -542,6 +640,8 @@ jobs:
   # screen is in the artefact, not this log: read it with the tool's `count drive-raw.txt "Claude Code v"`.
   handoff:
     name: handoff
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: windows-latest
     timeout-minutes: 15
     continue-on-error: true
@@ -550,14 +650,12 @@ jobs:
     env:
       DISABLE_AUTOUPDATER: 1
     steps:
-      # Depth 2 keeps both parents of a pull request's merge ref for the documentation gate, as in check.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
           persist-credentials: false
 
-      # One output for both reasons to skip: no token, or a pull request that changes only documentation.
-      - name: Gate on the token secret and the change
+      # Nothing to run without the token.
+      - name: Gate on the token secret
         id: gate
         shell: pwsh
         env:
@@ -568,15 +666,11 @@ jobs:
               Write-Host "::notice::handoff skipped: no CLAUDE_CODE_OAUTH_TOKEN secret"
               "enabled=false" >> $env:GITHUB_OUTPUT
           }
-          elseif ($env:GITHUB_EVENT_NAME -eq 'pull_request' -and (.github/scripts/Test-DocumentationOnly.ps1 -Base HEAD^1 -Head HEAD)) {
-              Write-Host "::notice::handoff skipped: documentation-only change"
-              "enabled=false" >> $env:GITHUB_OUTPUT
-          }
           else {
               "enabled=true" >> $env:GITHUB_OUTPUT
           }
 
-      # The SDK global.json names, installed as in the build-test-pack action, which says why.
+      # The SDK global.json names, installed as in the setup-build action, which says why.
       - name: Install the .NET SDK
         if: steps.gate.outputs.enabled == 'true'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -588,7 +682,7 @@ jobs:
         shell: pwsh
         run: dotnet --version
 
-      # In the background while the tool builds, as in check; finished before the trust step, because the
+      # In the background while the tool builds, as in package; finished before the trust step, because the
       # installer and that step may both write ~\.claude.json.
       - name: Start the Claude Code install
         id: claude
@@ -602,7 +696,7 @@ jobs:
           Write-Host "Claude Code install started as process $($process.Id), logging to $log."
 
       # Only the tool: the hand-off check runs bin\Release\net11.0\cader.exe, and dotnet run builds
-      # tools\HeadlessTerminal itself. The test projects are built and run by check.
+      # tools\HeadlessTerminal itself. The test projects are built and run by tests.
       - name: Build the tool (Release)
         if: steps.gate.outputs.enabled == 'true'
         shell: pwsh

@@ -179,13 +179,13 @@ After a Terminal.Gui update, check the dialog titles without a terminal: from `t
 
 ## Continuous integration
 
-`.github\workflows\pipeline.yml` runs on every pull request and push to `main` on a Windows runner, and its `check` job must pass, on a branch up to date with `main`, before a pull request can merge.
+`.github\workflows\pipeline.yml` runs on every pull request and push to `main`, and its `check` job must pass, on a branch up to date with `main`, before a pull request can merge.
 
-- **What `check` does:** checks the version bump and the changelog line, builds in Release, runs every test, checks whitespace, publishes the self-contained winget build and zips it as `cader_<Version>-ci.<run number>_win-x64.zip`, uploads the zip as an artefact (see [Trying your build](#trying-your-build)), then extracts it and runs the smoke check against its `cader.exe`. A second leg, `check (win-arm64)`, does the same for `win-arm64` on the hosted `windows-11-arm` runner, without the tests, which do not depend on the architecture; the `check` that branch protection requires is the x64 leg.
+- **What `check` needs:** `gate` checks the version bump, the changelog line and the context budget; then, side by side, `tests` builds in Release and runs every test, `scripts` runs the Pester tests and checks whitespace, and `package` publishes the self-contained winget build, zips it as `cader_<Version>-ci.<run number>_<rid>.zip`, uploads the zip as an artefact (see [Trying your build](#trying-your-build)), then extracts it and runs the smoke check against its `cader.exe`, once for `win-x64` and once for `win-arm64` on the hosted `windows-11-arm` runner. `check` passes only when all of them did.
 - **Documentation-only pull requests:** one that changes only files under `openspec\` or `.md` files outside `.github\` passes after the version and changelog checks without building. Run the tests yourself if you touched the README or the user guide, because `DocumentedMinimumShould` reads both.
 - **A tree that has passed:** updating a stacked pull request after the one below it merges gives a new commit with the same files, so its run repeats only the version, changelog and context budget checks. Its zip is the earlier run's.
 - **Stable versions in a stack:** `stable-release` fails a pull request that would bring a stable version's changelog section to `main` under another `Version`, because that version would never be released. Merge the pull request that raises `Version` to it, wait for its release, then update and merge the rest.
-- **The hand-off job:** a second job, `handoff`, runs the hand-off check against a real throwaway session when the repository's Claude Code token is available; it never blocks a merge.
+- **The hand-off job:** another job, `handoff`, runs the hand-off check against a real throwaway session when the repository's Claude Code token is available; it never blocks a merge.
 - **CodeQL:** `.github\workflows\codeql.yml` scans the C# and the workflows; it is not a required check.
 - **Owner-only workflows:** `publish.yml` submits a stable release to winget, `claude-contract.yml` checks each night's Claude Code CLI and `mutation.yml` mutation-tests Core after each release and every week, none of them on a pull request; [MAINTAINING.md](MAINTAINING.md) describes all three.
 

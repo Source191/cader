@@ -1,0 +1,47 @@
+name: Set up the build
+description: >-
+  Restores the NuGet packages from main's cache (unless packages is false) and installs the .NET SDK global.json names.
+  Run by the jobs of pipeline.yml that use dotnet.
+
+inputs:
+  packages:
+    description: true restores the NuGet global packages folder from the cache.
+    required: false
+    default: 'true'
+
+outputs:
+  cache-hit:
+    description: true when the cache holds exactly these packages.
+    value: ${{ steps.nuget.outputs.cache-hit }}
+  cache-primary-key:
+    description: The key to save the packages under.
+    value: ${{ steps.nuget.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    # The NuGet global packages folder, keyed on every file that decides what is restored. The tool's own csproj is left
+    # out: it references no packages, and Version, which most pull requests raise, would make every key new. A pull
+    # request reads main's cache and saves none (pipeline.yml's "Save the NuGet cache"): each saved about 1.1 GB, and the
+    # repository's 10 GB limit then evicted main's. (https://github.com/actions/cache)
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: nuget
+      if: inputs.packages == 'true'
+      with:
+        path: ~\.nuget\packages
+        key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.csproj', '!src/Source191.Cader/Source191.Cader.csproj', '**/Directory.Build.props', 'nuget.config', 'global.json') }}
+        restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
+
+    # global.json (11.0.100, latestMinor) names the SDK. The windows-latest image of 14 November 2026
+    # (windows-2025-vs2026 20261103.298.1) carries SDKs up to 10.0.403 and no 11.0, so the SDK global.json names is
+    # installed from global.json itself, rollForward included (https://github.com/actions/setup-dotnet#using-the-global-json-file-input).
+    # The step can go once both runner images carry an 11.0 SDK.
+    - name: Install the .NET SDK
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        global-json-file: global.json
+
+    # The line records which SDK built this run (https://learn.microsoft.com/dotnet/core/tools/global-json).
+    - name: Show the .NET SDK
+      shell: pwsh
+      run: dotnet --version
