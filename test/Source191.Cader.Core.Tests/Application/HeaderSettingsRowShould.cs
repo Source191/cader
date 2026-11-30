@@ -56,7 +56,7 @@ public sealed class HeaderSettingsRowShould
         await updates.RunAsync(TestContext.Current.CancellationToken);
         IReadOnlyList<TextPart> after = header.Rows(118).Single();
 
-        before.ShouldBe(Wording.SettingsRow(Running, Claude, new UpdateStatus.UpToDate(), MemorySize.Zero));
+        before.ShouldBe(Wording.SettingsRow(Running, Claude, new UpdateStatus.UpToDate(ReleaseVersions.Version("0.9.0")), MemorySize.Zero));
         after.ShouldBe(Wording.SettingsRow(Running, Claude, new UpdateStatus.Available(ReleaseVersions.Version("0.20.0"), newer), MemorySize.Zero));
     }
 

@@ -16,6 +16,25 @@ public sealed class UpdateCheckRuleShould
         UpdateCheckRule.ShouldCheck(Release, UpdateChannel.Stable, enabled: true, Now.AddDays(-3), Now).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(-1440, true)]
+    [InlineData(-5, true)]
+    [InlineData(-4, false)]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void AskAgainAfterFiveMinutesOrWhenTheClockMovedBack(int minutes, bool asks)
+    {
+        UpdateCheckRule.ShouldAsk(Release, UpdateChannel.Stable, enabled: true, Now.AddMinutes(minutes), Now).ShouldBe(asks);
+    }
+
+    [Fact]
+    public void NeverAskWhenOffOrForACopyThatFollowsNoReleases()
+    {
+        UpdateCheckRule.ShouldAsk(Release, UpdateChannel.Stable, enabled: false, Now.AddDays(-1), Now).ShouldBeFalse();
+        UpdateCheckRule.ShouldAsk(Release, UpdateChannel.Local, enabled: true, Now.AddDays(-1), Now).ShouldBeFalse();
+        UpdateCheckRule.ShouldAsk(Preview, UpdateChannel.Stable, enabled: true, Now.AddDays(-1), Now).ShouldBeFalse();
+    }
+
     [Fact]
     public void NotCheckWithinADay()
     {
@@ -80,16 +99,16 @@ public sealed class UpdateCheckRuleShould
     public void OfferOnlyAHigherRelease()
     {
         UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("0.10.0")).ShouldBe(new UpdateStatus.Available(ReleaseVersions.Version("0.9.0"), ReleaseVersions.Version("0.10.0")));
-        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("0.9.0")).ShouldBe(new UpdateStatus.UpToDate());
-        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("0.8.0")).ShouldBe(new UpdateStatus.UpToDate());
-        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, new NewestRelease.None()).ShouldBe(new UpdateStatus.UpToDate());
-        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("rubbish")).ShouldBe(new UpdateStatus.UpToDate());
+        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("0.9.0")).ShouldBe(new UpdateStatus.UpToDate(ReleaseVersions.Version("0.9.0")));
+        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("0.8.0")).ShouldBe(new UpdateStatus.UpToDate(ReleaseVersions.Version("0.9.0")));
+        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, new NewestRelease.None()).ShouldBe(new UpdateStatus.UpToDate(ReleaseVersions.Version("0.9.0")));
+        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("rubbish")).ShouldBe(new UpdateStatus.UpToDate(ReleaseVersions.Version("0.9.0")));
     }
 
     [Fact]
     public void NeverOfferAPrereleaseOnTheStableChannel()
     {
-        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("0.10.0-preview.1")).ShouldBe(new UpdateStatus.UpToDate());
+        UpdateCheckRule.Offer(Release, UpdateChannel.Stable, enabled: true, NewestRelease.Recorded("0.10.0-preview.1")).ShouldBe(new UpdateStatus.UpToDate(ReleaseVersions.Version("0.9.0")));
     }
 
     [Fact]
@@ -97,7 +116,7 @@ public sealed class UpdateCheckRuleShould
     {
         UpdateCheckRule.Offer(Preview, UpdateChannel.Preview, enabled: true, NewestRelease.Recorded("0.10.0-preview.4")).ShouldBe(new UpdateStatus.Available(ReleaseVersions.Version("0.10.0-preview.3"), ReleaseVersions.Version("0.10.0-preview.4")));
         UpdateCheckRule.Offer(Preview, UpdateChannel.Preview, enabled: true, NewestRelease.Recorded("0.10.0")).ShouldBe(new UpdateStatus.Available(ReleaseVersions.Version("0.10.0-preview.3"), ReleaseVersions.Version("0.10.0")));
-        UpdateCheckRule.Offer(Preview, UpdateChannel.Preview, enabled: true, NewestRelease.Recorded("0.10.0-preview.3")).ShouldBe(new UpdateStatus.UpToDate());
+        UpdateCheckRule.Offer(Preview, UpdateChannel.Preview, enabled: true, NewestRelease.Recorded("0.10.0-preview.3")).ShouldBe(new UpdateStatus.UpToDate(ReleaseVersions.Version("0.10.0-preview.3")));
     }
 
     [Fact]
