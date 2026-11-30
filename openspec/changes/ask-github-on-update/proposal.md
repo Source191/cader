@@ -34,4 +34,4 @@ None.
 
 ## Impact
 
-- `UpdateCheck`, `UpdateCheckRule`, `RefreshTimes`, `ScreenLoop`, `SelfUpdate` and its decision, a new effect with its handler and outcome, `DialogEffects`, the `Wording` files with their facts, `Composition`, `SceneHost`; README, user guide, `updating.md`; `CHANGELOG.md` and `Version`.
+- `UpdateCheck`, `UpdateCheckRule`, `RefreshTimes`, `ScreenLoop`, `SelfUpdate` and its decision, `DialogEffects` and `IEffectContext`, a new `UpdateWatch`, the `Wording` files with their facts, `ConsoleComposition`, `SceneHost`; README, user guide, `updating.md`; `CHANGELOG.md` and `Version`.
