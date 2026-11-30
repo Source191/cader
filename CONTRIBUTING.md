@@ -219,4 +219,4 @@ Releasing and publishing are the owner's; see [MAINTAINING.md](MAINTAINING.md).
 
 ### Releasing a stable version
 
-The pull request that raises `Version` to a stable version (no `-preview.N`) turns `## Unreleased` into that version's section, `## 0.21.0 - 2026-11-20`, and starts a new, empty `## Unreleased` above it; the check fails while the section is missing or Unreleased still has entries. Preview versions leave the entries under Unreleased, so the stable section collects every preview's changes.
+The pull request that raises `Version` to a stable version (no `-preview.N`) turns `## Unreleased` into that version's section, `## 0.21.0 - 2026-11-20`, and starts a new, empty `## Unreleased` above it; the check fails while the section is missing or Unreleased still has entries. Preview versions leave the entries under Unreleased, so the stable section collects every preview's changes; before an update to a preview, the What's new dialog lists the Unreleased entries the running copy's own changelog lacks, matched on heading and text, so rewording an entry shows it again.

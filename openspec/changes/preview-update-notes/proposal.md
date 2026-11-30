@@ -36,5 +36,5 @@ None.
 - `Application\Views\SelfUpdate`, `UpdateDecision`, `Application\UpdateCheck` (reads the packaged changelog when a prerelease is offered), `Application\WordingOfReleaseNotes`, `Tui\DialogEffects`.
 - `Ports\IWindowsTerminal` gains the call that opens Cader in a fresh tab, a new `Ports\WindowsTerminalCall`; `Adapters\Terminal\WindowsTerminal` and `WindowsTerminalArguments`; `Application\TabScripts` and `StartUpdateHandler`.
 - Wiring in `ConsoleComposition` and `tools\ReadmeScene\SceneHost`; `FakeWindowsTerminal`, `FakePackagedReleaseNotes`.
-- `.claude\rules\installing.md` and `windows.md`, `docs\verified-facts\windows.md`; `CHANGELOG.md` and `Version` (0.22.0-preview.74).
+- `.claude\rules\installing.md`, `docs\verified-facts\installing.md`, `CONTRIBUTING.md`'s changelog section; `CHANGELOG.md` and `Version` (0.22.0-preview.74).
 - **Implement with:** Opus 5.5 at medium effort (reason above).
