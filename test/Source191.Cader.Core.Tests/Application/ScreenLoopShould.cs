@@ -86,7 +86,7 @@ public sealed class ScreenLoopShould : IDisposable
         await loop.UpdateCheckTask;
 
         exitCode.ShouldBe(0);
-        updates.Status.ShouldBe(new UpdateStatus.UpToDate());
+        updates.Status.ShouldBe(new UpdateStatus.UpToDate(ReleaseVersions.Version("0.9.0")));
         Failed failed = log.Snapshot().Select(timed => timed.Event).OfType<Failed>().Single();
         failed.Site.ShouldBe(FailureSite.UpdateCheck);
         failed.What.ShouldBe(CodeName.For(typeof(UpdateCheck)));
@@ -158,7 +158,7 @@ public sealed class ScreenLoopShould : IDisposable
         UpdateCheck checkTurnedOff = new(Running, UpdateChannel.Stable, () => false, new InMemoryState(), new FakePackageVersions([]), new FakePackagedReleaseNotes(), new FakeTimeProvider(Fixtures.Noon));
         WhatsNewOnStart firstEverStart = new(Running, new InMemoryState(), new FakePackagedReleaseNotes(Changelog), log);
 
-        return new ScreenLoop(screen, ownTab, console, updates ?? checkTurnedOff, whatsNew ?? firstEverStart, log);
+        return new ScreenLoop(screen, ownTab, console, new UpdateWatch(updates ?? checkTurnedOff, new FakeTimeProvider(Fixtures.Noon), log), whatsNew ?? firstEverStart, log);
     }
 
     public void Dispose()

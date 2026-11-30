@@ -70,7 +70,7 @@ public static partial class Wording
         ConfigRow.DefaultPlace => "Where the wizard opened with n starts a session: a new worktree, or the repository's current branch.",
         ConfigRow.SessionsRefresh => "How often the sessions are listed on their own; showing the tab, an action and F5 list them too.\n0 turns the timer off; a change Claude Code records still lists them, and rings the bell. Enter changes it.",
         ConfigRow.WorktreesRefresh => "How often the shown Worktrees tab rescans on its own; showing it, an action and F5 rescan it too.\n0 turns the timer off; Enter changes it.",
-        ConfigRow.CheckForUpdates => "Whether to ask GitHub once a day for a newer release, which U then installs.",
+        ConfigRow.CheckForUpdates => "Whether to ask GitHub for a newer release, once a day and when you press U, which installs it.",
         ConfigRow.DiagnosticLog => "Writes the diagnostic log to a file, named on the Diagnostic log file row below; Enter turns it on or off.",
         ConfigRow.Setup setup => SetupDescription(setup.Item),
         ConfigRow.Account => "The label names this account in the Sessions tab's ACCOUNT column; Enter renames it.",
@@ -169,7 +169,7 @@ public static partial class Wording
             SetupItem.ClaudeBell => "Run cader setup-terminal to make Claude ring the terminal bell when a session needs you.",
             SetupItem.GitHubCli => "Run winget install --id GitHub.cli, then gh auth login, and restart Cader, which looks for it as it starts.",
             SetupItem.AzureCli => "Run winget install --id Microsoft.AzureCLI, az extension add --name azure-devops and az login, then restart Cader.",
-            SetupItem.LastUpdateCheck => "GitHub is asked at most once a day; turn the check on or off with Check for updates.",
+            SetupItem.LastUpdateCheck => "GitHub is asked once a day and when you press U; turn the check on or off with Check for updates.",
         };
     }
 

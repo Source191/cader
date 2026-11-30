@@ -320,7 +320,11 @@ public sealed class WordingShould
     [Fact]
     public void SayItIsUpToDate()
     {
-        Wording.Describe(new StatusMessage.UpToDate()).ShouldBe("This is the newest release.");
+        Wording.Describe(new StatusMessage.UpToDate(ReleaseVersions.Version("0.22.0"), TimeSpan.Zero)).ShouldBe("0.22.0 is the newest release (checked just now).");
+        Wording.Describe(new StatusMessage.UpToDate(ReleaseVersions.Version("0.22.0"), TimeSpan.FromSeconds(-5))).ShouldBe("0.22.0 is the newest release (checked just now).");
+        Wording.Describe(new StatusMessage.UpToDate(ReleaseVersions.Version("0.22.0"), TimeSpan.FromMinutes(3.5))).ShouldBe("0.22.0 is the newest release (checked 3m ago).");
+        Wording.Describe(new StatusMessage.ReleasesNotReached()).ShouldBe("GitHub could not be asked for a newer release; check the connection and press U again.");
+        Wording.Describe(new StatusMessage.Working(new SelfUpdate())).ShouldBe("Asking GitHub for a newer release...");
     }
 
     [Fact]

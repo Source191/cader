@@ -185,6 +185,8 @@ internal sealed class TableBody<TState, TRow> : ITabBody, IEffectContext, IDispo
 
     public void Reduce(ViewInput input) => Apply(input);
 
+    public bool InFront => isShown && ReferenceEquals(app.TopRunnableView, View.GetTopSuperView());
+
     public void ShowMessage(StatusMessage message) => State = definition.WithMessage(State, message);
 
     public void Dispatch(ViewEffect effect) => Dispatch(effect, outcome => new StatusMessage.Reported(outcome));

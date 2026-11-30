@@ -53,4 +53,10 @@ public static class RefreshTimes
 
     /// <summary>The least time between checks for a newer release.</summary>
     public static readonly TimeSpan UpdateCheck = TimeSpan.FromHours(24);
+
+    /// <summary>How often an open console looks whether that check is due: a laptop's sleep and a failed check are caught up within it.</summary>
+    public static readonly TimeSpan UpdateDue = TimeSpan.FromHours(1);
+
+    /// <summary>The least time between requests the update key makes, well inside GitHub's 60 an hour for an address, which other tools share.</summary>
+    public static readonly TimeSpan UpdateAskAgain = TimeSpan.FromMinutes(5);
 }
