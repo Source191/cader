@@ -9,7 +9,7 @@ public sealed class WindowsTerminalShould
 {
     private const string Wt = @"C:\Users\me\AppData\Local\Microsoft\WindowsApps\wt.exe";
     private const string Pwsh = @"C:\Program Files\PowerShell\7\pwsh.exe";
-    private const string ConsoleExecutable =@"C:\Users\me\AppData\Local\Programs\Cader\cader.exe";
+    private const string ConsoleExecutable = @"C:\Users\me\AppData\Local\Programs\Cader\cader.exe";
     private static readonly FolderPath Home = FolderPath.From(@"C:\Users\me");
 
     private static readonly TabLaunch Launch = new("Title", TabPalette.Default[0], FolderPath.From(@"C:\repos\Northwind.Orders"), "Write-Host hi");
