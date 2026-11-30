@@ -46,7 +46,9 @@ public sealed class LaunchStepsShould
 
         LaunchStage[] stages = [LaunchStage.Fetching, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude, LaunchStage.OpeningTab];
         stages.Select(stage => steps.Step(stage).Number).ShouldBe([1, 2, 3, 4]);
-        Should.Throw<ArgumentException>(() => steps.Step(LaunchStage.Pulling));
+        Should.Throw<ArgumentException>(() => steps.Step(LaunchStage.Pulling)).ShouldSatisfyAllConditions(
+            refusal => refusal.ParamName.ShouldBe("stage"),
+            refusal => refusal.Message.ShouldStartWith("This launch runs no Pulling step."));
     }
 
     [Fact]

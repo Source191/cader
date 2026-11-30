@@ -286,6 +286,14 @@ public sealed class LaunchServiceShould
     }
 
     [Fact]
+    public async Task ReportEachStepItRunsForAPulledNewWorktree()
+    {
+        IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree with { BeforeBranching = BeforeBranching.Pull });
+
+        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Pull), LaunchStage.Pulling, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
+    }
+
+    [Fact]
     public async Task ReportEachStepItRunsForANewWorktreeWithNothingToUpdate()
     {
         IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree with { BeforeBranching = BeforeBranching.None });
