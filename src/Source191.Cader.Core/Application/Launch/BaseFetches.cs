@@ -68,8 +68,10 @@ public sealed class BaseFetches(IGit git, TimeProvider clock)
         }
         catch (Exception failure) when (failure is GitException or ProcessTimedOutException)
         {
-            return new EarlyFetch.NotFetched();
+            // Refused or timed out: nothing was fetched, and the launch fetches for itself.
         }
+
+        return new EarlyFetch.NotFetched();
     }
 
     /// <summary>What an early fetch came to: the branch it fetched and when it finished, or nothing fetched.</summary>
