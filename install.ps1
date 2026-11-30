@@ -18,10 +18,12 @@
 
         & ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -Uninstall
 
-    It asks once whether to remove your settings and history as well (No unless you answer yes), runs the installed
-    cader setup-terminal --remove to take Cader's profiles out of Windows Terminal, then removes the program folder and its
-    user PATH entry. It changes nothing while a Cader from that folder runs, and never touches a winget install, the
-    local builds of tools\install-local.ps1 or your Claude Code sessions.
+    It runs the installed cader setup-terminal --remove to take Cader's profiles out of Windows Terminal, then removes the
+    program folder and its user PATH entry, and asks once whether to remove your settings and history as well (No unless
+    you answer yes). When it finds another copy (a winget package, a local build of tools\install-local.ps1) it lists them
+    and asks once whether to remove them all; one that stays keeps the settings, and the profiles that start it. It
+    changes nothing while a Cader from any of them runs. It never touches Claude Code, its sessions or its settings, the
+    prerequisites, or a copy extracted by hand, which it names.
 
 .PARAMETER SkipPrerequisites
     Installs Cader without checking for or offering the prerequisites. Through the one-liner:
@@ -36,13 +38,17 @@
 
 .PARAMETER RemoveSettings
     With -Uninstall, removes your settings and history in %LOCALAPPDATA%\Cader without asking.
+
+.PARAMETER Everything
+    With -Uninstall, removes every copy found, Cader's Windows Terminal profiles and your settings and history, without asking.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Install')]
 param(
     [Parameter(ParameterSetName = 'Install')] [switch] $SkipPrerequisites,
     [Parameter(ParameterSetName = 'Install')] [switch] $Prerelease,
     [Parameter(ParameterSetName = 'Uninstall')] [switch] $Uninstall,
-    [Parameter(ParameterSetName = 'Uninstall')] [switch] $RemoveSettings
+    [Parameter(ParameterSetName = 'Uninstall')] [switch] $RemoveSettings,
+    [Parameter(ParameterSetName = 'Uninstall')] [switch] $Everything
 )
 
 # Everything is a function, so a test can dot-source the script and replace what reaches GitHub, the PATH or another
@@ -67,6 +73,7 @@ function Install-Cader {
         [switch] $SkipPrerequisites,
         [switch] $Prerelease,
         [string] $LocalAppData,
+        [string] $ProgramFiles,
         [string] $Architecture
     )
 
@@ -81,7 +88,14 @@ function Install-Cader {
     if (-not $Architecture) {
         $Architecture = Get-CaderNativeArchitecture
     }
+    if (-not $ProgramFiles) {
+        $ProgramFiles = [Environment]::GetFolderPath('ProgramFiles')
+    }
     $folder = Join-Path $LocalAppData 'Programs\Cader'
+    $winget = @(Get-CaderCopies -LocalAppData $LocalAppData -ProgramFiles $ProgramFiles | Where-Object { $_.Kind -eq 'winget' }) | Select-Object -First 1
+    if ($winget -and -not (Test-Path -LiteralPath (Join-Path $folder 'cader.exe'))) {
+        throw "Cader is already installed as $($winget.Name), and two copies would share one set of settings, so nothing was changed: remove it with $(Get-CaderWingetUninstall) and run this again, or keep it and update it with U."
+    }
 
     if (-not $SkipPrerequisites) {
         Invoke-CaderPrerequisites
@@ -117,6 +131,9 @@ function Install-Cader {
     $found = Find-CaderOnPath
     if ($found -and -not [string]::Equals((Split-Path -Parent $found).TrimEnd('\'), $folder.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)) {
         Write-Host "Another cader comes first on your PATH: $found. Remove it, or run Cader as $(Join-Path $folder 'cader.exe')." -ForegroundColor Yellow
+    }
+    if ($winget) {
+        Write-Host "Cader is installed as $($winget.Name) too, and both copies share the same settings and Windows Terminal profiles. Remove it with: $(Get-CaderWingetUninstall)" -ForegroundColor Yellow
     }
     Write-Host 'Start it with cader in Windows Terminal.'
 }
@@ -354,6 +371,8 @@ function Find-CaderProgram {
 
 function Find-CaderOnPath { Find-CaderProgram 'cader.exe' }
 
+function Find-CaderEveryOnPath { @(Get-Command -Name 'cader.exe' -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }) }
+
 function Find-CaderWinget { Find-CaderProgram 'winget.exe' }
 
 function Test-CaderWindowsTerminal {
@@ -527,10 +546,75 @@ Cader is installed without them; install them yourself:$(-join $list)
 
 # Installing: above. Uninstalling, with -Uninstall: below.
 
+# The copies of Cader on this machine, each with its kind, its folder and the folders its process may run from: the
+# script's, winget's (winget's link to it lies in a Links folder), the local builds of tools\install-local.ps1, and the one
+# the PATH finds anywhere else, which was extracted by hand.
+function Get-CaderCopies {
+    param([string] $LocalAppData, [string] $ProgramFiles)
+    $script = Join-Path $LocalAppData 'Programs\Cader'
+    if (Test-Path -LiteralPath $script) {
+        New-CaderCopy -Kind 'script' -Folder $script
+    }
+    $links = @()
+    foreach ($winget in @((Join-Path $LocalAppData 'Microsoft\WinGet'), (Join-Path $ProgramFiles 'WinGet'))) {
+        $link = Join-Path $winget 'Links'
+        $links += $link
+        $packages = Join-Path $winget 'Packages'
+        if (Test-Path -LiteralPath $packages) {
+            Get-ChildItem -LiteralPath $packages -Directory -Filter 'Source191.Cader_*' | ForEach-Object { New-CaderCopy -Kind 'winget' -Folder $_.FullName -Link $link }
+        }
+    }
+    $local = Join-Path $LocalAppData 'Cader\local'
+    if (Test-Path -LiteralPath (Join-Path $local 'cader.exe')) {
+        New-CaderCopy -Kind 'local' -Folder $local
+    }
+    $known = @($script, $local) + $links
+    Find-CaderEveryOnPath |
+        ForEach-Object { Split-Path -Parent $_ } |
+        Where-Object { $folder = $_; $folder -notmatch '\\WinGet\\Packages\\Source191\.Cader_' -and -not ($known | Where-Object { Test-CaderInside -Path $folder -Folder $_ }) } |
+        Select-Object -Unique |
+        ForEach-Object { New-CaderCopy -Kind 'hand' -Folder $_ }
+}
+
+function New-CaderCopy {
+    param([string] $Kind, [string] $Folder, [string] $Link)
+    $names = @{ script = 'the install script''s copy'; winget = 'the winget package'; local = 'the local build'; hand = 'a copy extracted by hand' }
+    [pscustomobject]@{ Kind = $Kind; Folder = $Folder; Link = $Link; Name = "$($names[$Kind]) in $Folder" }
+}
+
+# Whether a path is the folder or lies inside it, in any case.
+function Test-CaderInside {
+    param([string] $Path, [string] $Folder)
+    ($Path.TrimEnd('\') + '\').StartsWith($Folder.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)
+}
+
+function Get-CaderWingetUninstall { 'winget uninstall --id Source191.Cader --exact --source winget' }
+
+# The program the Cader profile starts, as cader setup-terminal wrote it; nothing when there is no fragment, 'unknown' when
+# it cannot be read.
+function Get-CaderProfileExecutable {
+    param([string] $LocalAppData)
+    $fragment = Join-Path $LocalAppData 'Microsoft\Windows Terminal\Fragments\Cader\cader.json'
+    if (-not (Test-Path -LiteralPath $fragment)) {
+        return $null
+    }
+    try {
+        $read = Get-Content -LiteralPath $fragment -Raw -Encoding UTF8 | ConvertFrom-Json
+        $console = @($read.profiles) | Where-Object { $_.name -eq 'Cader' } | Select-Object -First 1
+        $command = ([string]$console.commandline).Trim('"')
+    }
+    catch {
+        return 'unknown'
+    }
+    if ($command) { $command } else { 'unknown' }
+}
+
 function Uninstall-Cader {
     param(
         [switch] $RemoveSettings,
-        [string] $LocalAppData
+        [switch] $Everything,
+        [string] $LocalAppData,
+        [string] $ProgramFiles
     )
 
     # Set here, not at the top of the script, so iex leaves the user's own preference as it was.
@@ -539,20 +623,53 @@ function Uninstall-Cader {
     if (-not $LocalAppData) {
         $LocalAppData = [Environment]::GetFolderPath('LocalApplicationData')
     }
+    if (-not $ProgramFiles) {
+        $ProgramFiles = [Environment]::GetFolderPath('ProgramFiles')
+    }
     $folder = Join-Path $LocalAppData 'Programs\Cader'
     $settings = Join-Path $LocalAppData 'Cader'
+    $found = @(Get-CaderCopies -LocalAppData $LocalAppData -ProgramFiles $ProgramFiles)
+    $copies = @($found | Where-Object { $_.Kind -ne 'hand' })
+    $byHand = @($found | Where-Object { $_.Kind -eq 'hand' })
 
-    if (-not (Test-Path -LiteralPath $folder)) {
+    if ($copies.Count -eq 0 -and -not $Everything) {
         Write-Host "Cader is not installed in $folder; nothing to remove."
+        Write-CaderStaying -Copies $byHand
         return
     }
-    Assert-CaderNotRunning -Folder $folder
-    $dropSettings = $RemoveSettings -or (Confirm-CaderSettingsRemoval)
+    foreach ($copy in $copies) {
+        Assert-CaderNotRunning -Folder $copy.Folder
+        if ($copy.Link) {
+            Assert-CaderNotRunning -Folder $copy.Link
+        }
+    }
 
-    Remove-CaderTerminalProfiles -Executable (Join-Path $folder 'cader.exe')
-    Remove-Item -LiteralPath $folder -Recurse -Force
-    $fromPath = if (Remove-CaderFromUserPath -Folder $folder) { ' and your PATH' } else { '' }
-    Write-Host "Removed Cader from $folder$fromPath." -ForegroundColor Green
+    $removing = @(Select-CaderRemoval -Copies $copies -Everything:$Everything)
+    if ($copies.Count -gt 0 -and $removing.Count -eq 0) {
+        Write-Host 'Nothing was removed.'
+        return
+    }
+    $staying = @($copies | Where-Object { $removing -notcontains $_ })
+    $dropSettings = $Everything -or $RemoveSettings -or ($staying.Count -eq 0 -and (Confirm-CaderSettingsRemoval))
+
+    if ($removing.Count -gt 0) {
+        Remove-CaderProfilesOf -Removing $removing -Staying $staying -LocalAppData $LocalAppData
+    }
+    # winget's first: what it refuses is known before the rest goes.
+    $left = @()
+    $wingetCopies = @($removing | Where-Object { $_.Kind -eq 'winget' })
+    if ($wingetCopies.Count -gt 0) {
+        $left = @(Remove-CaderWingetCopies -Copies $wingetCopies)
+    }
+    foreach ($copy in $removing | Where-Object { $_.Kind -eq 'script' }) {
+        Remove-Item -LiteralPath $copy.Folder -Recurse -Force
+        $fromPath = if (Remove-CaderFromUserPath -Folder $copy.Folder) { ' and your PATH' } else { '' }
+        Write-Host "Removed Cader from $($copy.Folder)$fromPath." -ForegroundColor Green
+    }
+    foreach ($copy in $removing | Where-Object { $_.Kind -eq 'local' }) {
+        Remove-Item -LiteralPath $copy.Folder -Recurse -Force
+        Write-Host "Removed the local build from $($copy.Folder)." -ForegroundColor Green
+    }
 
     if ($dropSettings) {
         Remove-CaderSettings -Folder $settings
@@ -561,8 +678,93 @@ function Uninstall-Cader {
     else {
         Write-Host "Kept your settings and history in $settings."
     }
+    Write-CaderStaying -Copies ($staying + $left + $byHand)
 }
 
+# The copies to remove. The script's alone needs no question; beside others, everything is listed and asked about once, No
+# unless the answer is yes, and with no one to answer only the script's goes.
+function Select-CaderRemoval {
+    param([object[]] $Copies, [switch] $Everything)
+    $own = @($Copies | Where-Object { $_.Kind -eq 'script' })
+    if ($Everything -or $Copies.Count -eq $own.Count) {
+        return $Copies
+    }
+    if (Test-CaderInteractive) {
+        $list = foreach ($copy in $Copies) {
+            @"
+
+  - $($copy.Name)
+"@
+        }
+        Write-Host @"
+Cader is on this machine as:$(-join $list)
+"@
+        $answer = Read-CaderAnswer -Prompt 'Remove all of these? [y/N]'
+        if ($answer -match '^\s*(y|yes)\s*$') {
+            return $Copies
+        }
+    }
+    $own
+}
+
+# Windows Terminal's Cader profiles go with the last copy, or with the copy they start; another copy's stay.
+function Remove-CaderProfilesOf {
+    param([object[]] $Removing, [object[]] $Staying, [string] $LocalAppData)
+    if ($Staying.Count -gt 0) {
+        $starts = Get-CaderProfileExecutable -LocalAppData $LocalAppData
+        if (-not $starts) {
+            return
+        }
+        $own = $Removing | Where-Object { (Test-CaderInside -Path $starts -Folder $_.Folder) -or ($_.Link -and (Test-CaderInside -Path $starts -Folder $_.Link)) }
+        if (-not $own) {
+            Write-Host "Kept Windows Terminal's Cader profiles, which another copy uses or which could not be read."
+            return
+        }
+    }
+    $runs = @($Removing | ForEach-Object { Join-Path $_.Folder 'cader.exe' })
+    $executable = $runs | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $executable) {
+        $executable = $runs[0]
+    }
+    Remove-CaderTerminalProfiles -Executable $executable
+}
+
+# winget removes its own package; answers the copies it left, which the summary names.
+function Remove-CaderWingetCopies {
+    param([object[]] $Copies)
+    $winget = Find-CaderWinget
+    $code = -1
+    if ($winget) {
+        $code = Invoke-CaderWinget -Winget $winget -Arguments @('uninstall', '--id', 'Source191.Cader', '--exact', '--source', 'winget')
+    }
+    foreach ($copy in $Copies) {
+        if ($code -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $copy.Folder 'cader.exe'))) {
+            Write-Host "Removed $($copy.Name)." -ForegroundColor Green
+        }
+        else {
+            $why = if ($winget) { "winget did not remove it (exit code $code)" } else { 'winget was not found' }
+            Write-Host "$($copy.Name) stays: $why. Remove it with: $(Get-CaderWingetUninstall)" -ForegroundColor Yellow
+            $copy
+        }
+    }
+}
+
+# What is still on the machine, so a removal of one copy, or one half done, never reads as all.
+function Write-CaderStaying {
+    param([object[]] $Copies)
+    if ($Copies.Count -eq 0) {
+        return
+    }
+    $list = foreach ($copy in $Copies) {
+        @"
+
+  - $($copy.Name)
+"@
+    }
+    Write-Host @"
+Still on this machine, using the same settings:$(-join $list)
+"@ -ForegroundColor Yellow
+}
 # Asked once, No unless the answer is yes; with no one to answer, the settings stay.
 function Confirm-CaderSettingsRemoval {
     if (-not (Test-CaderInteractive)) {
@@ -641,11 +843,11 @@ function Remove-CaderSettings {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    if ($RemoveSettings -and -not $Uninstall) {
-        throw '-RemoveSettings goes with -Uninstall; nothing was changed.'
+    if (($RemoveSettings -or $Everything) -and -not $Uninstall) {
+        throw '-RemoveSettings and -Everything go with -Uninstall; nothing was changed.'
     }
     if ($Uninstall) {
-        Uninstall-Cader -RemoveSettings:$RemoveSettings
+        Uninstall-Cader -RemoveSettings:$RemoveSettings -Everything:$Everything
     }
     else {
         Install-Cader -SkipPrerequisites:$SkipPrerequisites -Prerelease:$Prerelease

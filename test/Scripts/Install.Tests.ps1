@@ -9,13 +9,14 @@ BeforeAll {
 
     function Invoke-Install {
         param([string] $Architecture = 'x64', [switch] $Prerelease, [switch] $WithPrerequisites)
-        Install-Cader -LocalAppData $script:LocalAppData -Architecture $Architecture -Prerelease:$Prerelease -SkipPrerequisites:(-not $WithPrerequisites) 6>&1 | Out-String
+        Install-Cader -LocalAppData $script:LocalAppData -ProgramFiles $script:ProgramFiles -Architecture $Architecture -Prerelease:$Prerelease -SkipPrerequisites:(-not $WithPrerequisites) 6>&1 | Out-String
     }
 }
 
 Describe 'Install-Cader' {
     BeforeEach {
         $script:LocalAppData = New-FixtureFolder $TestDrive
+        $script:ProgramFiles = New-FixtureFolder $TestDrive
         $script:Temporary = New-FixtureFolder $TestDrive
         $script:Folder = Join-Path $script:LocalAppData 'Programs\Cader'
         $script:UserPath = 'C:\Windows\System32;%USERPROFILE%\bin'
@@ -29,6 +30,7 @@ Describe 'Install-Cader' {
         Mock Send-CaderSettingChange { }
         Mock Add-CaderToSessionPath { }
         Mock Get-CaderProcess { @() }
+        Mock Find-CaderEveryOnPath { @() }
         Mock Find-CaderOnPath { Join-Path $script:Folder 'cader.exe' }
         Mock Get-CaderVersion { (Get-Content -LiteralPath $Path -TotalCount 1).Split(' ')[0] }
     }

@@ -60,3 +60,32 @@ function New-FixtureInstall {
     }
     $folder
 }
+
+# A winget package folder as winget extracts it.
+function New-FixtureWinget {
+    param(
+        [Parameter(Mandatory)] [string] $WingetRoot
+    )
+    $folder = Join-Path $WingetRoot 'Packages\Source191.Cader_Microsoft.Winget.Source_8wekyb3d8bbwe'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    Set-Content -LiteralPath (Join-Path $folder 'cader.exe') -Value 'winget'
+    $folder
+}
+
+# A local build as tools\install-local.ps1 leaves it.
+function New-FixtureLocalBuild {
+    param([Parameter(Mandatory)] [string] $LocalAppData)
+    $folder = Join-Path $LocalAppData 'Cader\local'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    Set-Content -LiteralPath (Join-Path $folder 'cader.exe') -Value 'local'
+    $folder
+}
+
+# Windows Terminal's Cader fragment, its console profile starting the given program.
+function New-FixtureFragment {
+    param([Parameter(Mandatory)] [string] $LocalAppData, [Parameter(Mandatory)] [string] $Executable)
+    $file = Join-Path $LocalAppData 'Microsoft\Windows Terminal\Fragments\Cader\cader.json'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $file) | Out-Null
+    @{ profiles = @(@{ name = 'Cader'; commandline = """$Executable""" }, @{ name = 'Cader session'; commandline = 'pwsh.exe' }) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $file
+    $file
+}

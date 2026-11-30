@@ -4,15 +4,15 @@
 
 ## 1. The script finds the copies
 
-- [ ] 1.1 `Get-CaderCopies` answers the script, winget (both roots), local build and PATH copies, each once. Verify: facts in a new `test\Scripts\Copies.Tests.ps1`.
-- [ ] 1.2 A first install beside a winget copy changes nothing and names `winget uninstall`; an update beside one installs and warns. Verify: `Install.Tests.ps1`.
+- [x] 1.1 `Get-CaderCopies` answers the script, winget (both roots), local build and PATH copies, each once. Verify: facts in a new `test\Scripts\Copies.Tests.ps1`.
+- [x] 1.2 A first install beside a winget copy changes nothing and names `winget uninstall`; an update beside one installs and warns. Verify: `Install.Tests.ps1`.
 
 ## 2. The script removes them
 
-- [ ] 2.1 With more than one copy, `-Uninstall` lists them and asks once; No, Enter and a non-interactive session remove only the script copy, keep the settings unasked and say what stays. Verify: `Uninstall.Tests.ps1`.
-- [ ] 2.2 Yes, or `-Everything`, removes the winget copy (exact arguments), the script's folder and PATH entry, `local` and, after the settings question or at once with `-Everything`, the settings. Verify: `Uninstall.Tests.ps1`, the steps in the design's order.
-- [ ] 2.3 winget missing or refusing: said with the command, the rest removed, and the closing summary lists what is left. A running Cader from any copy: nothing changed. No script copy: the others are still offered. Verify: `Uninstall.Tests.ps1`.
-- [ ] 2.4 The profiles go only when no copy stays or the profile names the copy removed; another's or an unreadable one stays and is said. Verify: `Uninstall.Tests.ps1` with fragment fixtures.
+- [x] 2.1 With more than one copy, `-Uninstall` lists them and asks once; No, Enter and a non-interactive session remove only the script copy, keep the settings unasked and say what stays. Verify: `Uninstall.Tests.ps1`.
+- [x] 2.2 Yes, or `-Everything`, removes the winget copy (exact arguments), the script's folder and PATH entry, `local` and, after the settings question or at once with `-Everything`, the settings. Verify: `Uninstall.Tests.ps1`, the steps in the design's order.
+- [x] 2.3 winget missing or refusing: said with the command, the rest removed, and the closing summary lists what is left. A running Cader from any copy: nothing changed. No script copy: the others are still offered. Verify: `Uninstall.Tests.ps1`.
+- [x] 2.4 The profiles go only when no copy stays or the profile names the copy removed; another's or an unreadable one stays and is said. Verify: `Uninstall.Tests.ps1` with fragment fixtures.
 - [ ] 2.5 User guide and `installing.md` describe `-Everything` and what it never touches; README says the uninstall offers every copy. Verify: `Select-String README.md -Pattern winget` finds nothing.
 
 ## 3. Cader reopens its own copy

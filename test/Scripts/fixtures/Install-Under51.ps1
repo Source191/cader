@@ -24,10 +24,11 @@ function Send-CaderSettingChange { }
 function Add-CaderToSessionPath { param([string] $Folder) }
 function Get-CaderProcess { param([string] $Folder) @() }
 function Find-CaderOnPath { $null }
+function Find-CaderEveryOnPath { @() }
 function Invoke-CaderSetupTerminalRemove { param([string] $Executable) 0 }
 
 try {
-    Install-Cader -SkipPrerequisites -LocalAppData $LocalAppData -Architecture x64
+    Install-Cader -SkipPrerequisites -LocalAppData $LocalAppData -ProgramFiles $root -Architecture x64
     if ($script:UserPath -ne "%USERPROFILE%\bin;$(Join-Path $LocalAppData 'Programs\Cader')") {
         throw "The user PATH reads $($script:UserPath)."
     }
@@ -38,7 +39,7 @@ try {
         throw 'The installed cader.exe is not the zip''s.'
     }
 
-    Uninstall-Cader -RemoveSettings -LocalAppData $LocalAppData
+    Uninstall-Cader -RemoveSettings -LocalAppData $LocalAppData -ProgramFiles $root
     if (Test-Path -LiteralPath (Join-Path $LocalAppData 'Programs\Cader')) {
         throw 'The uninstall left the folder.'
     }
