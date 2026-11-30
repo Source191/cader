@@ -17,6 +17,12 @@ Moved from `.claude\rules\checks.md` on 22 November 2026 (slim-claude-context) a
 - `gh api repos/Source191/cader/actions/cache/usage` answered 10,240,468,204 bytes in 18 entries, against GitHub's 10 GB: 493 MB (x64) and 634 MB (Arm) for nearly every pull request.
 - The timeline of #421 has `base_ref_changed` at 16:23:57 and `merged` at 16:24:14, so a check that looks at the base would not have run against `main` before the merge.
 
+## The checks as parallel jobs, 30 November 2026
+
+- `check` ended 237 s and 245 s after two full runs began, against a median of 337 s as one job. `tests` is the longest: about 8 s checkout, 21 s packages and SDK, 83 s build, 84 s tests.
+- The first of those runs skipped 11 tests in place of 10: `ListTheMachineSessionsThroughTheRealClaudeCli` had run only because the one job was also installing Claude Code, so `tests` installs it too.
+- Splitting `GitCliIntegrationShould` took the Infrastructure tests from 157 s to 84 s on 16 cores, and from 103 s to 85 s on the runner.
+
 ## Hand-off check, as it stood
 
 - `dotnet run --project tools\HeadlessTerminal -- check` runs `cader here` with a throwaway name and no prompt, which makes no model call, waits through `StepRunner` for Claude's `Claude Code v` banner, about 12 s, sends Ctrl+Z and waits for `here` to exit, then stops and removes the job by name; exit 1 means `here` did not exit after the detach, 2 that the check could not start (no Release exe, for one), 3 that the banner never appeared (checked 31 October 2026, CLI 2.1.316). Its defaults are relative to the current folder, so run it from `tools\HeadlessTerminal` (CI: `dotnet run --project . -- check` there) after `dotnet build src\Source191.Cader -c Release`.

@@ -30,5 +30,5 @@ None: tooling only (`skip_specs`).
 
 ## Impact
 
-- `pipeline.yml`, the `build-test-pack` action (replaced by `setup-build`), a new `Assert-JobsPassed.ps1` and its Pester tests, the comments that name the action, `checks.md`, CONTRIBUTING and MAINTAINING.
+- `pipeline.yml`, the `build-test-pack` action (replaced by `setup-build`, `start-claude-code-install` and `finish-claude-code-install`), a new `Assert-JobsPassed.ps1` and its Pester tests, the comments that name the action, `checks.md`, CONTRIBUTING and MAINTAINING.
 - **A failing Arm build blocks a merge.** It did not before, and the merge then released nothing.
