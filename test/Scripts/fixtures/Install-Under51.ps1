@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 . $Script
 
 $root = New-FixtureFolder $LocalAppData
-$script:Release = New-FixtureRelease -Root $root
+$script:Release = New-FixtureRelease -Root $root -Version '0.22.0'
 $script:Temporary = New-FixtureFolder $root
 $script:UserPath = '%USERPROFILE%\bin'
 

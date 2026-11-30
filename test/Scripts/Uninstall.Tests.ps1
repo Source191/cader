@@ -8,7 +8,7 @@ BeforeAll {
     . $script:InstallScript
 
     # Every file and folder Cader writes in %LOCALAPPDATA%\Cader, as JsonFileStore, the diagnostic log and the crash file name them.
-    $script:SettingsFiles = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log', 'config.json.0123456789abcdef0123456789abcdef.tmp')
+    $script:SettingsFiles = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'claude-version.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log', 'config.json.0123456789abcdef0123456789abcdef.tmp', 'claude-version.json.0123456789abcdef0123456789abcdef.tmp')
     $script:SettingsFolders = @('tabs', 'recent', 'created', 'descriptions')
 
     function New-Settings([string] $LocalAppData) {
@@ -30,7 +30,7 @@ BeforeAll {
 Describe 'Uninstall-Cader' {
     BeforeEach {
         $script:LocalAppData = New-FixtureFolder $TestDrive
-        $script:Folder = New-FixtureInstall $script:LocalAppData
+        $script:Folder = New-FixtureInstall $script:LocalAppData -Version '0.21.1'
         $script:Settings = New-Settings $script:LocalAppData
         $script:UserPath = "C:\Windows\System32;$script:Folder;%USERPROFILE%\bin;$($script:Folder.ToUpperInvariant())\"
         $script:SetupRemoved = $null

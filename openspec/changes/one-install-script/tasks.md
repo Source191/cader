@@ -10,15 +10,15 @@
 
 ## 2. The fixes
 
-- [ ] 2.1 `claude-version.json` and its left-over `.tmp` are removed with the settings; `SourceConventionsShould.RemoveEveryStateFileOnUninstall` fails for a `JsonFileStore` file or folder the script does not name. Verify: both tests, red first.
-- [ ] 2.2 `Install.Tests.ps1`: a release asset with no digest, or one that is not `sha256:` and 64 hex digits, changes nothing and says why. Verify: red first.
-- [ ] 2.3 `DocumentedMinimumShould` reads `install.ps1`'s comparison, its prerequisite name and its help. Verify: changing one of the three locally fails it.
-- [ ] 2.4 The version parameters of `New-FixtureRelease`, `New-FixtureInstall` and `Invoke-Compress` are mandatory and every call states one. Verify: `Invoke-Pester test\Scripts`.
+- [x] 2.1 `claude-version.json` and its left-over `.tmp` are removed with the settings; `SourceConventionsShould.RemoveEveryStateFileOnUninstall` fails for a `JsonFileStore` file or folder the script does not name. Verify: both tests, red first.
+- [x] 2.2 `Install.Tests.ps1`: a release asset with no digest, or one that is not `sha256:` and 64 hex digits, changes nothing and says why. Verify: red first.
+- [x] 2.3 `DocumentedMinimumShould` reads `install.ps1`'s comparison, its prerequisite name and its help. Verify: changing one of the three locally fails it.
+- [x] 2.4 The version parameters of `New-FixtureRelease`, `New-FixtureInstall` and `Invoke-Compress` are mandatory and every call states one. Verify: `Invoke-Pester test\Scripts`.
 
 ## 3. Multi-line text
 
-- [ ] 3.1 `install.ps1`'s multi-line messages are here-strings, ASCII and the same on both editions. Verify: the output facts pass unchanged and `Select-String -Pattern '[^\x00-\x7F]' install.ps1` finds nothing.
-- [ ] 3.2 `Format-MutationComment.ps1`, `Compare-MutationReports.ps1` and the issue body in `claude-contract.yml` build their Markdown with here-strings. Verify: their tests compare the whole text as before.
+- [x] 3.1 `install.ps1`'s multi-line messages are here-strings, ASCII and the same on both editions. Verify: the output facts pass unchanged and `Select-String -Pattern '[^\x00-\x7F]' install.ps1` finds nothing.
+- [x] 3.2 `Format-MutationComment.ps1`, `Compare-MutationReports.ps1` and the issue body in `claude-contract.yml` build their Markdown with here-strings. Verify: their tests compare the whole text as before.
 
 ## 4. Shipping and documentation
 

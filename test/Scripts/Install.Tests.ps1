@@ -19,7 +19,7 @@ Describe 'Install-Cader' {
         $script:Temporary = New-FixtureFolder $TestDrive
         $script:Folder = Join-Path $script:LocalAppData 'Programs\Cader'
         $script:UserPath = 'C:\Windows\System32;%USERPROFILE%\bin'
-        $script:Release = New-FixtureRelease -Root $TestDrive
+        $script:Release = New-FixtureRelease -Root $TestDrive -Version '0.22.0'
         $script:Steps = @()
         Mock Get-CaderRelease { $script:Release }
         Mock Save-CaderZip { Copy-Item -LiteralPath $Url -Destination $Destination }
@@ -49,7 +49,7 @@ Describe 'Install-Cader' {
     }
 
     It 'picks the arm64 zip on an Arm machine' {
-        $script:Release = New-FixtureRelease -Root $TestDrive -Runtimes 'win-x64', 'win-arm64'
+        $script:Release = New-FixtureRelease -Root $TestDrive -Version '0.22.0' -Runtimes 'win-x64', 'win-arm64'
 
         $output = Invoke-Install -Architecture arm64
 
@@ -65,14 +65,14 @@ Describe 'Install-Cader' {
     }
 
     It 'fails when the release has no zip for the machine' {
-        $script:Release = New-FixtureRelease -Root $TestDrive -Runtimes 'win-arm64'
+        $script:Release = New-FixtureRelease -Root $TestDrive -Version '0.22.0' -Runtimes 'win-arm64'
 
         { Invoke-Install } | Should -Throw '*no zip for this machine*'
         $script:Folder | Should -Not -Exist
     }
 
     It 'replaces an older copy, leaving no file of the old zip, and says which version it replaced' {
-        New-FixtureInstall $script:LocalAppData -Extra 'old.dll' | Out-Null
+        New-FixtureInstall $script:LocalAppData -Version '0.21.1' -Extra 'old.dll' | Out-Null
 
         $output = Invoke-Install
 
@@ -84,7 +84,7 @@ Describe 'Install-Cader' {
     }
 
     It 'leaves the old copy when the download fails' {
-        New-FixtureInstall $script:LocalAppData | Out-Null
+        New-FixtureInstall $script:LocalAppData -Version '0.21.1' | Out-Null
         Mock Save-CaderZip { throw 'Could not download.' }
 
         { Invoke-Install } | Should -Throw
@@ -92,11 +92,25 @@ Describe 'Install-Cader' {
     }
 
     It 'refuses when the digest does not match, leaving the old copy' {
-        New-FixtureInstall $script:LocalAppData | Out-Null
+        New-FixtureInstall $script:LocalAppData -Version '0.21.1' | Out-Null
         $script:Release.assets[0].digest = 'sha256:' + ('0' * 64)
 
         { Invoke-Install } | Should -Throw '*SHA-256*'
         (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.21.1 win-x64'
+    }
+
+    It 'refuses a release whose asset gives <Name>, leaving the old copy' -ForEach @(
+        @{ Name = 'no digest'; Digest = $null }
+        @{ Name = 'an empty digest'; Digest = '' }
+        @{ Name = 'another kind of digest'; Digest = 'sha512:' + ('0' * 128) }
+        @{ Name = 'a short digest'; Digest = 'sha256:' + ('0' * 63) }
+    ) {
+        New-FixtureInstall $script:LocalAppData -Version '0.21.1' | Out-Null
+        $script:Release.assets[0].digest = $Digest
+
+        { Invoke-Install } | Should -Throw '*no SHA-256*https://github.com/Source191/cader/releases*'
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.21.1 win-x64'
+        Get-ChildItem -LiteralPath $script:Temporary | Should -BeNullOrEmpty
     }
 
     It 'leaves no temporary file, after a success or a failure' {
@@ -117,7 +131,7 @@ Describe 'Install-Cader' {
     }
 
     It 'refuses while Cader runs from the folder, downloading nothing' {
-        New-FixtureInstall $script:LocalAppData | Out-Null
+        New-FixtureInstall $script:LocalAppData -Version '0.21.1' | Out-Null
         Mock Get-CaderProcess { @([pscustomobject]@{ Id = 4242 }) }
 
         { Invoke-Install } | Should -Throw '*4242*quit Cader and run this again*'
@@ -372,7 +386,7 @@ Describe 'Prerequisites' {
         $script:LocalAppData = New-FixtureFolder $TestDrive
         $script:Temporary = New-FixtureFolder $TestDrive
         $script:UserPath = ''
-        $script:Release = New-FixtureRelease -Root $TestDrive
+        $script:Release = New-FixtureRelease -Root $TestDrive -Version '0.22.0'
         $script:Answer = $Answer
         Mock Read-CaderAnswer { $script:Answer }
         Mock Test-CaderGit { $false }

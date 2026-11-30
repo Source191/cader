@@ -25,8 +25,8 @@ function New-FixtureZip([string] $Root, [string] $Version, [string] $Runtime, [s
 # A release as GitHub's API answers it, each asset's download address being its local zip and its digest the zip's SHA-256.
 function New-FixtureRelease {
     param(
-        [string] $Root,
-        [string] $Version = '0.22.0',
+        [Parameter(Mandatory)] [string] $Root,
+        [Parameter(Mandatory)] [string] $Version,
         [string[]] $Runtimes = @('win-x64'),
         [string[]] $Extra = @(),
         [switch] $Draft,
@@ -44,7 +44,13 @@ function New-FixtureRelease {
 }
 
 # An installed copy as the install script leaves it: cader.exe naming its version, and the channel marker.
-function New-FixtureInstall([string] $LocalAppData, [string] $Version = '0.21.1', [string] $Channel = 'stable', [string[]] $Extra = @()) {
+function New-FixtureInstall {
+    param(
+        [Parameter(Mandatory)] [string] $LocalAppData,
+        [Parameter(Mandatory)] [string] $Version,
+        [string] $Channel = 'stable',
+        [string[]] $Extra = @()
+    )
     $folder = Join-Path $LocalAppData 'Programs\Cader'
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     Set-Content -LiteralPath (Join-Path $folder 'cader.exe') -Value "$Version win-x64"

@@ -113,40 +113,55 @@ $result = [pscustomobject]@{
 }
 
 function Format-Markdown($result) {
-    $lines = [Collections.Generic.List[string]]::new()
-    $lines.Add('# Mutation report comparison')
-    $lines.Add('')
-    $lines.Add('| | Mutants | ' + ($statuses -join ' | ') + ' | Score |')
-    $lines.Add('|---|---|' + ('---|' * $statuses.Count) + '---|')
-    foreach ($side in $result.Baseline, $result.Comparison) {
-        $lines.Add("| $($side.Name) | $($side.Total) | " + (($statuses | ForEach-Object { $side.Statuses[$_] }) -join ' | ') + " | $($side.Score) |")
-    }
-    $lines.Add('')
-    $lines.Add("Paired: $($result.Paired); ids agreeing: $($result.IdsAgreeing); one-sided: $($result.OneSided.Count). A change reads $($result.Baseline.Name) -> $($result.Comparison.Name).")
-    foreach ($change in $result.Changes) {
-        $lines.Add('')
-        $lines.Add("## $($change.Change): $($change.Count)")
-        $lines.Add('')
-        $lines.Add('| Count | File | Mutator | Killing tests |')
-        $lines.Add('|---|---|---|---|')
-        foreach ($group in $change.Groups) {
-            $tests = ($group.KillingTests | ForEach-Object { "$($_.Name) ($($_.Count))" }) -join '; '
-            $lines.Add("| $($group.Count) | $($group.File) | $($group.Mutator) | $tests |")
-        }
-    }
-    if ($result.OneSided.Count -gt 0) {
-        $lines.Add('')
-        $lines.Add("## Present in one report only: $($result.OneSided.Count)")
-        $lines.Add('')
-        $lines.Add('| Side | File | Line | Mutator | Status |')
-        $lines.Add('|---|---|---|---|---|')
-        foreach ($mutant in $result.OneSided | Select-Object -First $Top) {
-            $lines.Add("| $($mutant.Side) | $($mutant.File) | $($mutant.Line) | $($mutant.Mutator) | $($mutant.Status) |")
-        }
-    }
-    $lines -join "`n"
-}
+    $sides = foreach ($side in $result.Baseline, $result.Comparison) {
+        @"
 
+| $($side.Name) | $($side.Total) | $(($statuses | ForEach-Object { $side.Statuses[$_] }) -join ' | ') | $($side.Score) |
+"@
+    }
+    $changes = foreach ($change in $result.Changes) {
+        $rows = foreach ($group in $change.Groups) {
+            @"
+
+| $($group.Count) | $($group.File) | $($group.Mutator) | $(($group.KillingTests | ForEach-Object { "$($_.Name) ($($_.Count))" }) -join '; ') |
+"@
+        }
+        @"
+
+
+## $($change.Change): $($change.Count)
+
+| Count | File | Mutator | Killing tests |
+|---|---|---|---|$(-join $rows)
+"@
+    }
+    $oneSided = if ($result.OneSided.Count -gt 0) {
+        $rows = foreach ($mutant in $result.OneSided | Select-Object -First $Top) {
+            @"
+
+| $($mutant.Side) | $($mutant.File) | $($mutant.Line) | $($mutant.Mutator) | $($mutant.Status) |
+"@
+        }
+        @"
+
+
+## Present in one report only: $($result.OneSided.Count)
+
+| Side | File | Line | Mutator | Status |
+|---|---|---|---|---|$(-join $rows)
+"@
+    }
+
+    # A here-string takes the line endings of this file; the report is written with LF.
+    @"
+# Mutation report comparison
+
+| | Mutants | $($statuses -join ' | ') | Score |
+|---|---|$('---|' * $statuses.Count)---|$(-join $sides)
+
+Paired: $($result.Paired); ids agreeing: $($result.IdsAgreeing); one-sided: $($result.OneSided.Count). A change reads $($result.Baseline.Name) -> $($result.Comparison.Name).$(-join $changes)$oneSided
+"@.Replace("`r`n", "`n")
+}
 $result.Markdown = Format-Markdown $result
 if ($OutputPath) { Set-Content -LiteralPath $OutputPath -Value $result.Markdown }
 $result

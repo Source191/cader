@@ -182,7 +182,13 @@ jobs:
               $failures = 'No failed test or error line was recorded; see the run log.'
           }
           $fence = '```'
-          $body = "$what`n`n$fence" + "text`n$failures`n$fence"
+          $body = @"
+          $what
+
+          ${fence}text
+          $failures
+          $fence
+          "@
           $body.Substring(0, [Math]::Min($body.Length, 60000)) | Set-Content issue-body.md
           $open = gh issue list --label claude-cli --state open --json number | ConvertFrom-Json | Select-Object -First 1
           if ($open) {

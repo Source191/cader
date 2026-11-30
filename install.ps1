@@ -216,11 +216,11 @@ function Save-CaderZip {
     }
 }
 
-# GitHub gives each release asset's SHA-256 as sha256:<hex>; a release without one is installed as downloaded.
+# GitHub gives each release asset's SHA-256 as sha256:<hex>; without one there is nothing to check the download against.
 function Assert-CaderDigest {
     param([string] $Path, [string] $Digest)
     if ($Digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
-        return
+        throw "The release gives no SHA-256 to check the download against, so nothing was changed: download Cader from $(Get-CaderReleasePage)."
     }
     $expected = $Matches[1]
     $actual = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
@@ -488,11 +488,16 @@ function Invoke-CaderPrerequisites {
     }
 
     $winget = Find-CaderWinget
-    Write-Host 'Cader needs these, which are missing:'
-    foreach ($prerequisite in $missing) {
+    $list = foreach ($prerequisite in $missing) {
         $found = if ($prerequisite.Found) { " ($($prerequisite.Found) found)" } else { '' }
-        Write-Host "  - $($prerequisite.Name)$found"
+        @"
+
+  - $($prerequisite.Name)$found
+"@
     }
+    Write-Host @"
+Cader needs these, which are missing:$(-join $list)
+"@
 
     if ($winget -and (Test-CaderInteractive)) {
         $administrator = @($missing | Where-Object { $_.MayNeedAdministrator } | ForEach-Object { $_.Name })
@@ -509,10 +514,15 @@ function Invoke-CaderPrerequisites {
         }
     }
 
-    Write-Host 'Cader is installed without them; install them yourself:'
-    foreach ($prerequisite in $missing) {
-        Write-Host "  - $($prerequisite.Name): $(Format-CaderManualInstall -Prerequisite $prerequisite -Winget $winget)"
+    $list = foreach ($prerequisite in $missing) {
+        @"
+
+  - $($prerequisite.Name): $(Format-CaderManualInstall -Prerequisite $prerequisite -Winget $winget)
+"@
     }
+    Write-Host @"
+Cader is installed without them; install them yourself:$(-join $list)
+"@
 }
 
 # Installing: above. Uninstalling, with -Uninstall: below.
@@ -610,7 +620,7 @@ function Remove-CaderSettings {
     if (-not (Test-Path -LiteralPath $Folder)) {
         return
     }
-    $files = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log')
+    $files = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'claude-version.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log')
     $folders = @('tabs', 'recent', 'created', 'descriptions')
     foreach ($name in $files) {
         $file = Join-Path $Folder $name
