@@ -233,17 +233,13 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
             }
 
             pending.RemoveAll(read => read.IsCompletedSuccessfully);
-            int before = merged.Count;
             while (merged.Count < reading.Length && reading[merged.Count].IsCompletedSuccessfully)
             {
                 Merge(merged, repositories[merged.Count], await reading[merged.Count]);
             }
 
-            if (merged.Count > before)
-            {
-                prefix = await ShownAsync([.. merged.Rows], merged, slots, cancellationToken);
-            }
-
+            // Shown again even when this read merged nothing new, so the report carries the pull requests landed meanwhile.
+            prefix = await ShownAsync([.. merged.Rows], merged, slots, cancellationToken);
             progress.Report(new ScanProgress(prefix, reading.Length - pending.Count, reading.Length));
         }
     }
@@ -378,7 +374,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     /// </summary>
     private sealed record RepositoryBranches(IReadOnlyList<WorktreeRow> Rows, IReadOnlyList<WorktreeRow> OriginCandidates, IReadOnlyList<GitBranch.Local> Locals, bool Complete)
     {
-        public static readonly RepositoryBranches Unread = new([], [], [], Complete: false);
+        public static RepositoryBranches Unread => new([], [], [], Complete: false);
     }
 
     /// <summary>
@@ -394,12 +390,27 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
             ? layout
             : null;
 
-    /// <summary>Whether each linked worktree's folder and its .git file exist, in the listing's order.</summary>
+    /// <summary>Whether each linked worktree's folder and its .git file exist, in the listing's order; a path that is not a full path has no row, so it is left out.</summary>
     private IReadOnlyList<(bool Folder, bool GitFile)> OnDisc(IReadOnlyList<GitWorktreeEntry> entries) =>
-        [.. entries.Where(entry => !entry.IsMain).Select(entry => FolderPath.TryParse(entry.Path, out FolderPath? path) ? (folders.DirectoryExists(path.Value), folders.FileExists(IOPath.Combine(path.Value, ".git"))) : (false, false))];
+        [.. Paths(entries.Where(entry => !entry.IsMain).Select(entry => entry.Path)).Select(path => (folders.DirectoryExists(path.Value), folders.FileExists(IOPath.Combine(path.Value, ".git"))))];
 
-    /// <summary>Keeps a layout unless one read by a later scan is already held, so an earlier scan that ends last never puts back what it read before.</summary>
-    private void Keep(FolderPath repository, RepositoryLayout layout) => layouts.AddOrUpdate(repository, layout, (_, held) => held.Start.Stamp > layout.Start.Stamp ? held : layout);
+    /// <summary>
+    /// Keeps a layout unless one read by a later scan is already held, so an earlier scan that ends last never puts back
+    /// what it read before. No two scans share a stamp.
+    /// </summary>
+    private void Keep(FolderPath repository, RepositoryLayout layout) =>
+        layouts.AddOrUpdate(repository, layout, (_, held) => Math.Max(held.Start.Stamp, layout.Start.Stamp) == layout.Start.Stamp ? layout : held);
+
+    /// <summary>A layout this scan read, kept for the next unless a read behind it failed; an empty worktree listing is one git could not give, so its branches are unread.</summary>
+    private RepositoryLayout Kept(FolderPath repository, RepositoryLayout layout)
+    {
+        if (layout.Branches.Complete)
+        {
+            Keep(repository, layout);
+        }
+
+        return layout;
+    }
 
     /// <summary>
     /// One repository's rows: its layout (the worktree listing and the branches) from the cache when it may still be used,
@@ -426,12 +437,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         Task<RepositoryBranches> branches = held is null ? BranchesAsync(repository, entries, slots, cancellationToken) : Task.FromResult(held.Branches);
         InspectedRow[] inspected = await Task.WhenAll(rows);
         RepositoryBranches listed = await branches;
-        RepositoryLayout layout = held ?? new RepositoryLayout(entries, OnDisc(entries), listed, start);
-        // An empty worktree listing is one git could not give; a read that failed anywhere is read again by the next scan.
-        if (held is null && entries.Count > 0 && listed.Complete)
-        {
-            Keep(repository, layout);
-        }
+        RepositoryLayout layout = held ?? Kept(repository, new RepositoryLayout(entries, OnDisc(entries), listed, start));
 
         return new Registrations(paths, await Task.WhenAll(inspected.Select(row => WithLastCommitAsync(row, listed, slots, cancellationToken))), layout);
     }

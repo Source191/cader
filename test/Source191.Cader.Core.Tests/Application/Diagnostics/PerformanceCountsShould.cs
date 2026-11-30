@@ -40,6 +40,14 @@ public sealed class PerformanceCountsShould
     }
 
     [Fact]
+    public void WriteOneDrawInTheSingular()
+    {
+        counts.Draws.Add(TimeSpan.FromMilliseconds(3));
+
+        DiagnosticLine.Render(counts, clock.GetUtcNow()).ShouldContain($"2026-11-01T09:00:00.000Z [{Environment.ProcessId}] draws since start console: 1 run, median 3 ms, p95 3 ms, longest 3 ms");
+    }
+
+    [Fact]
     public void LeaveTheDrawCountsOutBeforeTheFirstDraw()
     {
         DiagnosticLine.Render(counts, clock.GetUtcNow()).ShouldNotContain(line => line.Contains(" draws since start ", StringComparison.Ordinal));

@@ -14,7 +14,6 @@ public sealed class RunningLoadsShould
 
         first.ShouldBeTrue();
         second.ShouldBeFalse();
-        loads.IsRunning.ShouldBeTrue();
     }
 
     [Fact]
@@ -25,13 +24,12 @@ public sealed class RunningLoadsShould
 
         loads.TryReserve();
         Task<string> loading = load(CancellationToken.None);
-        bool runningWhileItWaits = loads.IsRunning;
+        bool reservedWhileItWaits = loads.TryReserve();
         rows.SetResult("rows");
         string answered = await loading;
 
-        runningWhileItWaits.ShouldBeTrue();
+        reservedWhileItWaits.ShouldBeFalse();
         answered.ShouldBe("rows");
-        loads.IsRunning.ShouldBeFalse();
         loads.TryReserve().ShouldBeTrue();
     }
 
@@ -43,12 +41,11 @@ public sealed class RunningLoadsShould
 
         loads.TryReserve();
         Task<string> loading = load(CancellationToken.None);
-        bool runningWhileItWaits = loads.IsRunning;
+        bool reservedWhileItWaits = loads.TryReserve();
         rows.SetException(new InvalidOperationException("git could not be started"));
 
         await Should.ThrowAsync<InvalidOperationException>(() => loading);
-        runningWhileItWaits.ShouldBeTrue();
-        loads.IsRunning.ShouldBeFalse();
+        reservedWhileItWaits.ShouldBeFalse();
         loads.TryReserve().ShouldBeTrue();
     }
 
@@ -80,11 +77,11 @@ public sealed class RunningLoadsShould
         Task<string> scanning = scan(CancellationToken.None);
         afterAnAction.SetResult("rows after the action");
         await reloading;
-        bool runningAfterTheFirst = loads.IsRunning;
+        bool reservedAfterTheFirst = loads.TryReserve();
         onShow.SetResult("rows on show");
         await scanning;
 
-        runningAfterTheFirst.ShouldBeTrue();
-        loads.IsRunning.ShouldBeFalse();
+        reservedAfterTheFirst.ShouldBeFalse();
+        loads.TryReserve().ShouldBeTrue();
     }
 }

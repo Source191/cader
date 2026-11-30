@@ -9,14 +9,8 @@ public sealed record KeyBar(IReadOnlyList<KeyBarItem> First, IReadOnlyList<KeyBa
 
     public int Width => First.Concat(Second).Select(item => item.End).DefaultIfEmpty(0).Max();
 
-    /// <summary>The bar with each row that ends past <paramref name="width"/> cut to fit, or this bar when both rows fit.</summary>
-    public KeyBar FittedTo(int width)
-    {
-        IReadOnlyList<KeyBarItem> first = Fitted(First, width);
-        IReadOnlyList<KeyBarItem> second = Fitted(Second, width);
-
-        return first == First && second == Second ? this : new KeyBar(first, second);
-    }
+    /// <summary>The bar with each row that ends past <paramref name="width"/> cut to fit; a row that fits is kept as it is, so a bar that fits equals this one.</summary>
+    public KeyBar FittedTo(int width) => new(Fitted(First, width), Fitted(Second, width));
 
     /// <summary>
     /// Drops the row's last item other than Help and Quit until it fits (the last item of all once only those are left),

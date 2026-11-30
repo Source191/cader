@@ -73,6 +73,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Internal
 
+- The weekly mutation run's survivors are gone: new facts pin which pull request refreshes are timed, a branch lookup or creation read that fails, the edges of the key bar and the wizard's fit, the list's next match, the folder groups of the sessions table and the worktree scan's waits, and code no test could tell from its mutant is simpler (a guard for a state that never happens, a counted ticket, values built once in a static field), and a scan that ends as Cader closes no longer starts folder watches; nothing a user can see changes (#410)
 - Core moves to C# 15 now that the mutation testing tool (Stryker.NET 5.2.0) compiles it: every type hierarchy with a fixed set of cases is a closed record, so a switch over one needs no fallback that throws and a new case fails the build instead of the console at run time; labelled break and continue are held as a style rule (#299)
 - The origin pruner no longer passes an unread true or false through its failure handling, which a mutation run flagged as untested (#368)
 - Each refresh allocates less: the process table names a process with one string and reads a parent's image name into a stack buffer, the worktree listing is parsed as spans, transcripts are read as bytes with Utf8JsonReader so a long message line is never decoded, the table paints and colour schemes are shared, and a table works each cell out once; allocation-budget facts hold each path (#369)

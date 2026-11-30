@@ -319,6 +319,19 @@ public sealed class WorktreeInventoryBranchesShould : IDisposable
     }
 
     [Fact]
+    public async Task ListTheBranchesAgainNextScanWhenOneCountFailed()
+    {
+        Branches(Local("spike-refunds", string.Empty), Local("old-idea", string.Empty));
+        processes.Answer(request => request.Arguments.SequenceEqual(["rev-list", "--count", "refs/heads/spike-refunds", "--not", "--remotes"]), new ProcessResult(128, string.Empty, "fatal: bad revision"));
+        WorktreeInventory inventory = Inventory;
+        await inventory.ScanAsync(reports, CancellationToken.None);
+
+        await inventory.ScanAsync(reports, CancellationToken.None);
+
+        processes.CapturedRequests.Count(request => request.Arguments[0] == "for-each-ref").ShouldBe(2, "a layout with a count git could not make is never kept, though the other branch's count was made");
+    }
+
+    [Fact]
     public async Task CountUnusedBranchesTogether()
     {
         string[] unused = ["spike-a", "spike-b", "spike-c", "spike-d"];

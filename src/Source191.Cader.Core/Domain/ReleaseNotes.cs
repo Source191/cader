@@ -135,7 +135,7 @@ public sealed record ReleaseNotes
             Close();
             string first = heading.Trim().Split(' ')[0];
             version = ReleaseVersion.TryParse(first, out ReleaseVersion? read) ? read : null;
-            inUnreleased = version is null && string.Equals(first, UnreleasedHeading, StringComparison.Ordinal);
+            inUnreleased = string.Equals(first, UnreleasedHeading, StringComparison.Ordinal);
             kind = null;
         }
 

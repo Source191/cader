@@ -97,6 +97,23 @@ public sealed class SessionsViewShould
     }
 
     [Fact]
+    public void HeadEachFolderOutsideARepositoryOnItsOwn()
+    {
+        SessionRow notes = Row(Job("notes", DisplayState.NeedsInput, "notes", "aaaa0001") with { WorkingDirectory = FolderPath.From(@"C:\Users\me\scratch\notes") }) with { Location = new SessionLocation.Outside("notes") };
+        SessionRow drafts = Row(Job("drafts", DisplayState.Stopped, "drafts", "aaaa0002") with { WorkingDirectory = FolderPath.From(@"C:\Users\me\scratch\drafts") }) with { Location = new SessionLocation.Outside("drafts") };
+
+        SessionsViewState loaded = Reduce(SessionsViewState.Empty, new RowsLoaded([notes, drafts]));
+
+        loaded.Lines.ShouldBe(
+        [
+            new TableLine<SessionRow>.Heading(drafts),
+            new TableLine<SessionRow>.Row(drafts),
+            new TableLine<SessionRow>.Heading(notes),
+            new TableLine<SessionRow>.Row(notes),
+        ]);
+    }
+
+    [Fact]
     public void PutFolderGroupsAfterRepositories()
     {
         SessionRow orders = Row("fix-123", DisplayState.Stopped, "Northwind.Orders", jobId: "aaaa0001");

@@ -319,12 +319,58 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
     [Fact]
     public async Task TakeAWorktreesLastCommitFromItsBranchTip()
     {
-        processes.AnswerBranches(Orders, Local("main", "refs/remotes/origin/main"), Local("fix-123", "refs/remotes/origin/fix-123"));
+        processes.AnswerBranches(Orders, Local("main", "refs/remotes/origin/main", tipAt: "2026-10-01T09:00:00+00:00"), Local("fix-123", "refs/remotes/origin/fix-123"));
 
         WorktreeRow row = await FixWorktreeAfterScanAsync(MainOnMainAndFix123InItsWorktree);
 
-        row.LastCommitAt.ShouldBe(new LastCommit.Made(DateTimeOffset.Parse(TipAt, CultureInfo.InvariantCulture)));
+        row.LastCommitAt.ShouldBe(new LastCommit.Made(DateTimeOffset.Parse(TipAt, CultureInfo.InvariantCulture)), "fix-123's tip, not main's");
         LogRuns.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task KeepTheFolderOfAWorktreeGitCannotCount()
+    {
+        processes.Answer(request => request.Arguments[0] == "status", new ProcessResult(128, string.Empty, "fatal: not a git repository"));
+
+        WorktreeRow row = await FixWorktreeAfterScanAsync(MainOnMainAndFix123InItsWorktree);
+
+        row.ShouldSatisfyAllConditions(
+            () => row.FolderExists.ShouldBeTrue(),
+            () => row.DirtyFiles.ShouldBe(0),
+            () => row.LastCommitAt.ShouldBe(new LastCommit.Unknown()));
+    }
+
+    [Fact]
+    public async Task EndAScanWhoseProgressFailsOnlyOnceEveryReadHasEnded()
+    {
+        ScriptOrdersWithFix123AndAnUnusedBranch();
+        ScriptBillingWithMainAlone();
+        HeldRuns runs = new(request => IsListingOf(request, Billing));
+        runs.Attach(processes);
+
+        Task<IReadOnlyList<WorktreeRow>> scan = inventory.ScanAsync(new RefusingProgress(), CancellationToken.None);
+        Task first;
+        try
+        {
+            await runs.WhenStarted(request => IsListingOf(request, Billing), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            first = await Task.WhenAny(scan, Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        first.ShouldNotBeSameAs(scan, "Northwind.Billing's listing still holds a slot");
+        await Should.ThrowAsync<InvalidOperationException>(() => scan);
+    }
+
+    /// <summary>A tab that has gone: every report throws.</summary>
+    private sealed class RefusingProgress : IProgress<ScanProgress>
+    {
+        public void Report(ScanProgress value)
+        {
+            throw new InvalidOperationException("The tab has closed.");
+        }
     }
 
     [Fact]

@@ -27,6 +27,17 @@ public sealed class ListSelectionShould
     private static readonly ListSelection<string> Grouped = Alphabetical.EmptyList().Load(["fig", "avocado", "apple", "kale"]);
 
     [Fact]
+    public void MoveToTheNextWantedRowAfterTheSelectedOne()
+    {
+        ListSelection<string> onKale = Alphabetical.EmptyList().Load(["apple", "fig", "kale", "pear"]).Move(+2);
+
+        bool found = onKale.TryMoveToNext(row => row is "fig" or "pear", out ListSelection<string>? moved);
+
+        found.ShouldBeTrue();
+        moved.ShouldNotBeNull().Selected.ShouldBe("pear", "fig comes before kale, so it is reached only by wrapping");
+    }
+
+    [Fact]
     public void SelectTheFirstVisibleRowOnFirstLoad()
     {
         Loaded.Visible.ShouldBe(["apple", "fig", "pear"]);

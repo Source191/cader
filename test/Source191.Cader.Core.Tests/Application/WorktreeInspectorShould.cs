@@ -67,6 +67,30 @@ public sealed class WorktreeInspectorShould
     }
 
     [Fact]
+    public async Task EndAScansCountsOnlyOnceBothReadsHaveEvenWhenOneFails()
+    {
+        processes.Answer(request => request.Arguments.Contains("status"), new ProcessResult(128, string.Empty, "fatal: not a git repository"));
+        HeldRuns runs = new(request => request.Arguments.Contains("rev-list"));
+        runs.Attach(processes);
+        using ReadSlots slots = new(8);
+
+        Task<WorktreeCounts> counting = Inspector.CountWithoutLastCommitAsync(Worktree, slots, CancellationToken.None);
+        Task first;
+        try
+        {
+            await runs.WhenEnded(request => request.Arguments.Contains("status"), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            first = await Task.WhenAny(counting, Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            runs.OpenAll();
+        }
+
+        first.ShouldNotBeSameAs(counting, "the unpushed count is still running in its slot");
+        await Should.ThrowAsync<GitException>(() => counting);
+    }
+
+    [Fact]
     public async Task AnswerAnUnknownLastCommitWhenGitHasNone()
     {
         processes

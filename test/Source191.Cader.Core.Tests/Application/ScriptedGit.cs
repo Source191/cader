@@ -11,7 +11,7 @@ internal static class ScriptedGit
 
     public const string MainOnMainAndFix123InItsWorktree = "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree C:/Users/me/source/repos/Northwind.Orders-fix-123\nHEAD b\nbranch refs/heads/fix-123\n";
 
-    public static string Local(string name, string upstream, string track = "", string email = Email) => $"refs/heads/{name}\0{upstream}\0{track}\0{TipAt}\0<{email}>\0\n";
+    public static string Local(string name, string upstream, string track = "", string email = Email, string tipAt = TipAt) => $"refs/heads/{name}\0{upstream}\0{track}\0{tipAt}\0<{email}>\0\n";
 
     public static string Origin(string name, string email = Email) => $"refs/remotes/origin/{name}\0\0\0{TipAt}\0<{email}>\0\n";
 

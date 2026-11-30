@@ -174,7 +174,7 @@ internal abstract class DetailReader<TRow>
         }
 
         /// <summary>Hands the rest back to the requests once the selection has rested, on the UI thread, in place of a rest still waiting.</summary>
-        private void RestThen(int ticket)
+        private void RestThen(object ticket)
         {
             StopResting();
             resting = app.AddTimeout(DetailRequests.RestBeforeReading, () =>

@@ -112,13 +112,17 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         return !Files(path).Any() && !Directories(path).Any();
     }
 
+    /// <summary>The file's lines split at each line feed; an empty file has none, as File.ReadLines reads it.</summary>
     public IEnumerable<string> Lines(string file)
     {
         string full = Normalise(file);
 
-        return files.TryGetValue(full, out string? contents)
-            ? contents.Split('\n')
-            : throw new FileNotFoundException($"Could not find file '{full}'.", full);
+        if (!files.TryGetValue(full, out string? contents))
+        {
+            throw new FileNotFoundException($"Could not find file '{full}'.", full);
+        }
+
+        return contents.Length == 0 ? [] : contents.Split('\n');
     }
 
     public void DeleteTree(string path)

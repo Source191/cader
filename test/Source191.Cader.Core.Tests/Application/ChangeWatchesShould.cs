@@ -211,6 +211,17 @@ public sealed class ChangeWatchesShould : IDisposable
         changes.Live.ShouldBeEmpty();
     }
 
+    [Fact]
+    public void StartNoWatchOnceDisposed()
+    {
+        watches.Follow(Plan(Orders));
+        watches.Dispose();
+
+        watches.Follow(Plan(Orders, Billing));
+
+        changes.Live.ShouldBeEmpty("a scan that ends as the console closes starts nothing");
+    }
+
     public void Dispose()
     {
         watches.Dispose();

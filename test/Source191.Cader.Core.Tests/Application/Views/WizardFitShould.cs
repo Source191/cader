@@ -21,6 +21,12 @@ public sealed class WizardFitShould
     }
 
     [Fact]
+    public void FitTheOverviewWizardOnAScreenExactlyItsWidth()
+    {
+        WizardFit.For(screenColumns: 80, screenRows: 36, chooser: true).ShouldBe(new WizardFit.Fits(Width: 80, Height: 34, ListRows: 5));
+    }
+
+    [Fact]
     public void KeepAMarginOfUpToTwoRows()
     {
         Height(screenRows: 30).ShouldBe(30);

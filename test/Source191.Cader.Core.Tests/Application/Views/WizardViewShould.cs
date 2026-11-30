@@ -522,6 +522,16 @@ public sealed class WizardViewShould
         }
     }
 
+    [Fact]
+    public void NotAskForARepositoryTheCursorReachesAfterConfirmingAnother()
+    {
+        WizardUpdate templates = WizardView.Reduce(Opened, new WizardInput.ConfirmRepository());
+
+        templates.Effect.ShouldBe(new WizardEffect.Prefetch(FolderPath.From(Templates)));
+        WizardView.Reduce(templates.State, new WizardInput.ListMoved(20)).Effect.ShouldBe(new WizardEffect.None(), "a move down to Northwind.Billing withdraws the confirmed repository");
+        WizardView.Reduce(templates.State, new WizardInput.ChoiceSelected(6)).Effect.ShouldBe(new WizardEffect.None(), "so does a click on Northwind.Billing");
+    }
+
     [Theory]
     [InlineData(LaunchMode.CurrentBranch, WorktreeBase.RemoteDefault, BeforeBranching.Fetch)]
     [InlineData(LaunchMode.NewWorktree, WorktreeBase.Head, BeforeBranching.Pull)]

@@ -611,6 +611,27 @@ public sealed class SessionRowEnricherShould : IDisposable
     }
 
     [Fact]
+    public async Task AskForAFreshLoginWhenOneOfSeveralRowsOrganisationsIsUnseen()
+    {
+        OrganisationId northwind = OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91");
+        OrganisationId contoso = OrganisationId.From("0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60");
+        logins.AnswerAll(new ProcessResult(0, $$"""{"loggedIn":true,"email":"me@northwind.example","orgId":"{{northwind.Value}}","orgName":"Northwind Traders"}""", string.Empty));
+        Session.Background remembered = Session(@"C:\repos\Northwind.Orders");
+        Session.Background unseen = Session(@"C:\repos\Northwind.Billing");
+        transcripts.WithOwner(remembered.SessionId, northwind);
+        transcripts.WithOwner(unseen.SessionId, contoso);
+
+        await Enricher.EnrichAsync([remembered, unseen], CancellationToken.None);
+        await accounts.RefreshStaleAsync(anyUnseen: false);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        IReadOnlyList<SessionRow> rows = await Enricher.EnrichAsync([remembered, unseen], CancellationToken.None);
+        await accounts.RefreshStaleAsync(anyUnseen: false);
+
+        rows[0].Account.ShouldBeOfType<RowAccount.Known>();
+        logins.CapturedRequests.Count.ShouldBe(2, "contoso is still unseen though northwind is remembered");
+    }
+
+    [Fact]
     public async Task LeaveTheLoginForFifteenMinutesWhenEveryOrganisationIsRemembered()
     {
         OrganisationId northwind = OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91");
