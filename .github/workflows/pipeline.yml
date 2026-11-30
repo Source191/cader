@@ -161,17 +161,54 @@ jobs:
         shell: pwsh
         run: .github/scripts/Assert-ClaudeContextBudget.ps1 -Root .
 
-      # A pull request that changes only documentation (openspec\, or .md files outside .github\) passes here
-      # without building: nothing it changes is compiled, tested or run. Every later step checks the output, so the
-      # job still runs and reports `check`, which branch protection requires (a workflow-level paths-ignore would
-      # leave that check pending for ever). Pushes to main always run every step.
-      - name: Skip the build for a documentation-only change
-        id: documentation
+      # The tree of the merge ref: exactly what this run builds. Updating a stacked pull request after the one below it
+      # merges gives a new commit with the same tree, which need not be built and tested again.
+      - name: Read the tree
+        id: tree
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if (.github/scripts/Test-DocumentationOnly.ps1 -Base HEAD^1 -Head HEAD) {
+          $tree = git rev-parse 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0) {
+              throw "git rev-parse failed with exit code $LASTEXITCODE."
+          }
+          "sha=$tree" >> $env:GITHUB_OUTPUT
+
+      # A marker this pull request saved when the tree passed ("Remember that the tree passed", the last step). Caches are
+      # scoped by ref, so only its own runs, its base's and main's are read. A fork's or Dependabot's code could save a
+      # marker for a tree it has yet to push, so theirs is never believed. A miss, or a cache service that is down, is a
+      # full run. Pushes to main never look, so a release is always built and tested.
+      # (https://docs.github.com/actions/reference/workflows-and-actions/dependency-caching)
+      - name: Look for an earlier pass of the tree
+        id: passed
+        if: >-
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && github.event.pull_request.user.login != 'dependabot[bot]'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/checked-tree
+          key: checked-${{ matrix.runtime }}-${{ steps.tree.outputs.sha }}
+          lookup-only: true
+
+      # A pull request that changes only documentation (openspec\, or .md files outside .github\), or whose tree it has
+      # already passed, passes here without building. Every later step checks the output, so the job still runs and
+      # reports `check`, which branch protection requires (a workflow-level paths-ignore would leave that check pending
+      # for ever). Pushes to main always run every step.
+      - name: Decide whether to skip the build
+        id: skip
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          PASSED: ${{ steps.passed.outputs.cache-hit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:PASSED -eq 'true') {
+              Write-Host '::notice::This pull request has already passed with this tree: the build, tests, zip and smoke check were skipped.'
+              'skip=true' >> $env:GITHUB_OUTPUT
+          }
+          elseif (.github/scripts/Test-DocumentationOnly.ps1 -Base HEAD^1 -Head HEAD) {
               Write-Host '::notice::Documentation-only change: the build, tests, zip and smoke check were skipped.'
               'skip=true' >> $env:GITHUB_OUTPUT
           }
@@ -181,7 +218,7 @@ jobs:
       # ends leftover processes only when the job ends. No secret is in this job's environment.
       - name: Start the Claude Code install
         id: claude
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -190,14 +227,16 @@ jobs:
           "pid=$($process.Id)" >> $env:GITHUB_OUTPUT
           Write-Host "Claude Code install started as process $($process.Id), logging to $log."
 
-      # The NuGet global packages folder, keyed on every file that decides what is restored. GitHub scopes caches by
-      # ref: a pull request reads main's cache but writes only its own, and main never reads a pull request's, so only
-      # runs on main write the cache a release build restores from. (https://github.com/actions/cache)
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.documentation.outputs.skip != 'true'
+      # The NuGet global packages folder, keyed on every file that decides what is restored. The tool's own csproj is left
+      # out: it references no packages, and Version, which most pull requests raise, would make every key new. A pull
+      # request reads main's cache and saves none ("Save the NuGet cache" below): each saved about 1.1 GB, and the
+      # repository's 10 GB limit then evicted main's. (https://github.com/actions/cache)
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: nuget
+        if: steps.skip.outputs.skip != 'true'
         with:
           path: ~\.nuget\packages
-          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props', 'nuget.config', 'global.json') }}
+          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.csproj', '!src/Source191.Cader/Source191.Cader.csproj', '**/Directory.Build.props', 'nuget.config', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
 
       # A push to main that changes Version is a release: its zip is named for the plain Version, and the smoke check
@@ -208,7 +247,7 @@ jobs:
       # request is in view.
       - name: Decide the release version
         id: package
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         env:
           RUN_NUMBER: ${{ github.run_number }}
@@ -255,7 +294,7 @@ jobs:
 
       - uses: ./.github/actions/build-test-pack
         id: build
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         with:
           version-suffix: ${{ steps.package.outputs.suffix }}
           runtime-identifier: ${{ matrix.runtime }}
@@ -264,7 +303,7 @@ jobs:
       # The winget build from any commit, the way a preview is tried: tools\install-local.ps1 -FromArtifact <downloaded
       # folder> extracts it. The zip is uploaded as it is, so the artefact holds the zip a release would attach.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         with:
           name: cader-${{ steps.build.outputs.version }}-${{ matrix.runtime }}
           path: ${{ steps.build.outputs.zip }}
@@ -276,7 +315,7 @@ jobs:
       # trust is seeded: the smoke check never starts a session. If the background install is not there, it is run
       # again in the foreground, so the job never depends on the background process having survived.
       - name: Finish the Claude Code install
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         env:
           INSTALL_PID: ${{ steps.claude.outputs.pid }}
@@ -297,7 +336,7 @@ jobs:
       # ~\source\worktrees. The linked worktree is the one force remove is opened (and cancelled) on; it must have
       # no session in it, or the removal is refused with no dialog.
       - name: Seed a repository for the smoke check
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -314,7 +353,7 @@ jobs:
       # Into a folder of its own, as winget extracts a portable zip, so the exe that runs is the one in the zip with
       # only the zip's files beside it.
       - name: Unzip the winget build
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         env:
           ZIP: ${{ steps.build.outputs.zip }}
@@ -325,7 +364,7 @@ jobs:
       # `cader --version` prints exactly the csproj Version, with no commit after it: what a release shows on GitHub
       # and in winget. A check run names its zip Version-ci.<run>, but the assembly keeps Version.
       - name: Check the unzipped build's version
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -336,7 +375,7 @@ jobs:
           }
 
       - name: Smoke check
-        if: steps.documentation.outputs.skip != 'true'
+        if: steps.skip.outputs.skip != 'true'
         shell: pwsh
         working-directory: tools\HeadlessTerminal
         run: dotnet run --project . -c Release --no-build -- smoke "$env:RUNNER_TEMP\winget-zip\cader.exe" Northwind.Smoke-smoke
@@ -378,6 +417,30 @@ jobs:
             ${{ steps.notes.outputs.path }}
             ${{ steps.notes.outputs.install }}
           if-no-files-found: error
+
+      # Only on main, whose cache every pull request reads, and only under a key main does not have yet.
+      - name: Save the NuGet cache
+        if: github.event_name == 'push' && steps.nuget.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~\.nuget\packages
+          key: ${{ steps.nuget.outputs.cache-primary-key }}
+
+      # The marker "Look for an earlier pass of the tree" reads, saved last, so every step above passed. Never by a run that
+      # skipped: a documentation-only run has built nothing, and against another base the same tree may hold code.
+      - name: Write the tree's marker
+        if: github.event_name == 'pull_request' && steps.skip.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          TREE: ${{ steps.tree.outputs.sha }}
+        run: Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'checked-tree') -Value $env:TREE
+
+      - name: Remember that the tree passed
+        if: github.event_name == 'pull_request' && steps.skip.outputs.skip != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/checked-tree
+          key: checked-${{ matrix.runtime }}-${{ steps.tree.outputs.sha }}
 
   # Attests and publishes the zips the check job's legs built, tested and smoke-checked, and nothing else: it checks nothing out
   # and runs no build, so the write and signing rights are held only by steps that download, attest and call gh. Only a

@@ -73,8 +73,8 @@ jobs:
         if: steps.range.outputs.kind != 'skip'
         with:
           path: ~\.nuget\packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.props', 'nuget.config', 'global.json') }}
-          restore-keys: nuget-${{ runner.os }}-
+          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.csproj', '!src/Source191.Cader/Source191.Cader.csproj', '**/Directory.Build.props', 'nuget.config', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
 
       # The SDK global.json names, installed as in the build-test-pack action, which says why.
       - name: Install the .NET SDK
