@@ -4,9 +4,9 @@
 
 ## 1. One script
 
-- [ ] 1.1 `Uninstall.Tests.ps1` dot-sources `install.ps1` and every existing fact passes over the merged functions; the nine repeated functions appear once. Verify: `Invoke-Pester test\Scripts\Uninstall.Tests.ps1`.
-- [ ] 1.2 Parameter sets: through `& ([scriptblock]::Create(...))`, `-Uninstall` uninstalls, `-Uninstall -RemoveSettings` removes settings, and `-Uninstall -Prerelease`, `-Uninstall -SkipPrerequisites` and `-RemoveSettings` alone fail with nothing changed. Verify: the new facts in `Uninstall.Tests.ps1`.
-- [ ] 1.3 The Windows PowerShell 5.1 harness uninstalls what it installed. Verify: `Install-Under51.ps1`'s fact.
+- [x] 1.1 `Uninstall.Tests.ps1` dot-sources `install.ps1` and every existing fact passes over the merged functions; the nine repeated functions appear once. Verify: `Invoke-Pester test\Scripts\Uninstall.Tests.ps1`.
+- [x] 1.2 Parameter sets: through `& ([scriptblock]::Create(...))`, `-Uninstall` uninstalls, `-Uninstall -RemoveSettings` removes settings, and `-Uninstall -Prerelease`, `-Uninstall -SkipPrerequisites` and `-RemoveSettings` alone fail with nothing changed. Verify: the new facts in `Uninstall.Tests.ps1`.
+- [x] 1.3 The Windows PowerShell 5.1 harness uninstalls what it installed. Verify: `Install-Under51.ps1`'s fact.
 
 ## 2. The fixes
 

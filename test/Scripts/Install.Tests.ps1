@@ -238,15 +238,15 @@ Describe 'Get-CaderNativeArchitecture' {
 }
 
 Describe 'install.ps1 under Windows PowerShell 5.1' {
-    It 'installs a local zip' -Skip:(-not (Test-Path "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe")) {
+    It 'installs a local zip and uninstalls it' -Skip:(-not (Test-Path "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe")) {
         $localAppData = New-FixtureFolder $TestDrive
         $harness = Join-Path $PSScriptRoot 'fixtures\Install-Under51.ps1'
 
         $output = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $harness -Script (Resolve-Path $script:InstallScript).Path -LocalAppData $localAppData 2>&1 | Out-String
 
         $LASTEXITCODE | Should -Be 0 -Because $output
-        (Get-Content (Join-Path $localAppData 'Programs\Cader\cader.exe')) | Should -Be '0.22.0 win-x64'
         $output | Should -Match 'Installed Cader 0\.22\.0 \(win-x64\)'
+        $output | Should -Match 'Removed Cader from'
     }
 }
 

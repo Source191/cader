@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs or upgrades Cader from its GitHub releases into %LOCALAPPDATA%\Programs\Cader and adds it to your PATH.
+    Installs, upgrades or uninstalls Cader in %LOCALAPPDATA%\Programs\Cader, from its GitHub releases.
 
 .DESCRIPTION
     Run it from Windows PowerShell 5.1 or PowerShell 7, with no administrator rights:
@@ -13,7 +13,15 @@
     to your user PATH once. Running it again upgrades. It changes nothing while a Cader from that folder runs.
 
     Every release attaches this script and carries a copy inside its zip, which Cader's U key runs to update itself.
-    Uninstall with uninstall.ps1, attached to the same releases.
+
+    Uninstall with -Uninstall:
+
+        & ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -Uninstall
+
+    It asks once whether to remove your settings and history as well (No unless you answer yes), runs the installed
+    cader setup-terminal --remove to take Cader's profiles out of Windows Terminal, then removes the program folder and its
+    user PATH entry. It changes nothing while a Cader from that folder runs, and never touches a winget install, the
+    local builds of tools\install-local.ps1 or your Claude Code sessions.
 
 .PARAMETER SkipPrerequisites
     Installs Cader without checking for or offering the prerequisites. Through the one-liner:
@@ -22,10 +30,19 @@
 .PARAMETER Prerelease
     Installs the newest release including previews, and keeps this install on previews when Cader updates itself.
     Running the script again without it returns the install to stable releases.
+
+.PARAMETER Uninstall
+    Uninstalls instead of installing.
+
+.PARAMETER RemoveSettings
+    With -Uninstall, removes your settings and history in %LOCALAPPDATA%\Cader without asking.
 #>
+[CmdletBinding(DefaultParameterSetName = 'Install')]
 param(
-    [switch] $SkipPrerequisites,
-    [switch] $Prerelease
+    [Parameter(ParameterSetName = 'Install')] [switch] $SkipPrerequisites,
+    [Parameter(ParameterSetName = 'Install')] [switch] $Prerelease,
+    [Parameter(ParameterSetName = 'Uninstall')] [switch] $Uninstall,
+    [Parameter(ParameterSetName = 'Uninstall')] [switch] $RemoveSettings
 )
 
 # Everything is a function, so a test can dot-source the script and replace what reaches GitHub, the PATH or another
@@ -36,11 +53,12 @@ function Get-CaderReleasePage { 'https://github.com/Source191/cader/releases' }
 
 function Get-CaderLanguageMode { $ExecutionContext.SessionState.LanguageMode.ToString() }
 
-# Constrained Language Mode refuses the .NET calls the install needs, so nothing is started and the error says how to do it by hand.
+# Constrained Language Mode refuses the .NET calls the script needs, so nothing is started and the error says how to do it by hand.
 function Assert-CaderFullLanguage {
+    param([string] $ByHand)
     $mode = Get-CaderLanguageMode
     if ($mode -ne 'FullLanguage') {
-        throw "This PowerShell runs in $mode, so the install script cannot run here and nothing was changed. Install Cader by hand: download the zip for your machine from $(Get-CaderReleasePage), extract it to a folder of your own and add that folder to your PATH."
+        throw "This PowerShell runs in $mode, so the script cannot run here and nothing was changed. $ByHand"
     }
 }
 
@@ -56,7 +74,7 @@ function Install-Cader {
     # PowerShell's progress bar slows a large download many times over.
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
-    Assert-CaderFullLanguage
+    Assert-CaderFullLanguage -ByHand "Install Cader by hand: download the zip for your machine from $(Get-CaderReleasePage), extract it to a folder of your own and add that folder to your PATH."
     if (-not $LocalAppData) {
         $LocalAppData = [Environment]::GetFolderPath('LocalApplicationData')
     }
@@ -497,6 +515,129 @@ function Invoke-CaderPrerequisites {
     }
 }
 
+# Installing: above. Uninstalling, with -Uninstall: below.
+
+function Uninstall-Cader {
+    param(
+        [switch] $RemoveSettings,
+        [string] $LocalAppData
+    )
+
+    # Set here, not at the top of the script, so iex leaves the user's own preference as it was.
+    $ErrorActionPreference = 'Stop'
+    Assert-CaderFullLanguage -ByHand 'Remove Cader by hand: delete %LOCALAPPDATA%\Programs\Cader and take it out of your user PATH.'
+    if (-not $LocalAppData) {
+        $LocalAppData = [Environment]::GetFolderPath('LocalApplicationData')
+    }
+    $folder = Join-Path $LocalAppData 'Programs\Cader'
+    $settings = Join-Path $LocalAppData 'Cader'
+
+    if (-not (Test-Path -LiteralPath $folder)) {
+        Write-Host "Cader is not installed in $folder; nothing to remove."
+        return
+    }
+    Assert-CaderNotRunning -Folder $folder
+    $dropSettings = $RemoveSettings -or (Confirm-CaderSettingsRemoval)
+
+    Remove-CaderTerminalProfiles -Executable (Join-Path $folder 'cader.exe')
+    Remove-Item -LiteralPath $folder -Recurse -Force
+    $fromPath = if (Remove-CaderFromUserPath -Folder $folder) { ' and your PATH' } else { '' }
+    Write-Host "Removed Cader from $folder$fromPath." -ForegroundColor Green
+
+    if ($dropSettings) {
+        Remove-CaderSettings -Folder $settings
+        Write-Host "Removed your settings and history from $settings."
+    }
+    else {
+        Write-Host "Kept your settings and history in $settings."
+    }
+}
+
+# Asked once, No unless the answer is yes; with no one to answer, the settings stay.
+function Confirm-CaderSettingsRemoval {
+    if (-not (Test-CaderInteractive)) {
+        return $false
+    }
+    (Read-CaderAnswer -Prompt 'Also remove your settings and history? [y/N]') -match '^\s*(y|yes)\s*$'
+}
+
+function Invoke-CaderSetupTerminalRemove {
+    param([string] $Executable)
+    try {
+        & $Executable setup-terminal --remove --yes | Out-Host
+        $LASTEXITCODE
+    }
+    catch {
+        -1
+    }
+}
+
+# The installed copy takes its own profiles out of Windows Terminal; when it cannot, the uninstall says how to do it by
+# hand and carries on.
+function Remove-CaderTerminalProfiles {
+    param([string] $Executable)
+    $byHand = "If you set them up, remove the Cader profiles in Windows Terminal's settings and the folder %LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\Cader."
+    if (-not (Test-Path -LiteralPath $Executable)) {
+        Write-Host "$Executable is missing, so Windows Terminal's Cader profiles were not removed. $byHand" -ForegroundColor Yellow
+        return
+    }
+    $code = Invoke-CaderSetupTerminalRemove -Executable $Executable
+    if ($code -ne 0) {
+        Write-Host "cader setup-terminal --remove failed (exit code $code), so Windows Terminal's Cader profiles may still be there. $byHand" -ForegroundColor Yellow
+    }
+}
+
+# Takes out every entry naming the folder (expanded, without a trailing backslash, in any case), keeping the others as
+# written. Answers whether it took one out.
+function Remove-CaderFromUserPath {
+    param([string] $Folder)
+    $wanted = $Folder.TrimEnd('\')
+    $entries = ([string](Get-CaderUserPath)).Split(';')
+    $kept = @($entries | Where-Object { -not [string]::Equals([Environment]::ExpandEnvironmentVariables($_.Trim()).TrimEnd('\'), $wanted, [StringComparison]::OrdinalIgnoreCase) })
+    if ($kept.Count -eq $entries.Count) {
+        return $false
+    }
+    Set-CaderUserPath -Value ($kept -join ';')
+    Send-CaderSettingChange
+    $true
+}
+
+# Only what Cader writes in its folder: JsonFileStore's files and folders (and those of earlier versions), the diagnostic
+# log and its older file, the crash log, and a write's left-over <file>.<guid>.tmp. Never the local builds' folder, nor
+# anything else; the folder goes only when nothing is left in it.
+function Remove-CaderSettings {
+    param([string] $Folder)
+    if (-not (Test-Path -LiteralPath $Folder)) {
+        return
+    }
+    $files = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log')
+    $folders = @('tabs', 'recent', 'created', 'descriptions')
+    foreach ($name in $files) {
+        $file = Join-Path $Folder $name
+        if (Test-Path -LiteralPath $file) {
+            Remove-Item -LiteralPath $file -Force
+        }
+        Get-ChildItem -LiteralPath $Folder -Filter "$name.*.tmp" -File -Force | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+    }
+    foreach ($name in $folders) {
+        $child = Join-Path $Folder $name
+        if (Test-Path -LiteralPath $child) {
+            Remove-Item -LiteralPath $child -Recurse -Force
+        }
+    }
+    if (-not (Get-ChildItem -LiteralPath $Folder -Force | Select-Object -First 1)) {
+        Remove-Item -LiteralPath $Folder -Force
+    }
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
-    Install-Cader -SkipPrerequisites:$SkipPrerequisites -Prerelease:$Prerelease
+    if ($RemoveSettings -and -not $Uninstall) {
+        throw '-RemoveSettings goes with -Uninstall; nothing was changed.'
+    }
+    if ($Uninstall) {
+        Uninstall-Cader -RemoveSettings:$RemoveSettings
+    }
+    else {
+        Install-Cader -SkipPrerequisites:$SkipPrerequisites -Prerelease:$Prerelease
+    }
 }
