@@ -6,7 +6,7 @@ Lets a person who installed Cader with winget learn that a newer release exists 
 ## Requirements
 
 ### Requirement: Cader checks for a newer release at most once a day
-Cader SHALL ask for the newest release at most once in any 24 hours, recording when it last asked and what it found: a winget install asks the winget community repository, any other install GitHub's releases, the newest including prereleases on the preview channel. When that release is newer than the running version, the check SHALL ask GitHub once for its changelog and record its notes. The check SHALL run in the background and SHALL NOT delay the first screen, a key or a refresh.
+By itself, at its start and while open, Cader SHALL ask for the newest release at most once in 24 hours, recording when and what it found: a winget install asks the winget community repository, any other install GitHub's releases, the newest including prereleases on the preview channel. For one newer than the running version it SHALL ask GitHub once for its changelog and record its notes. The check SHALL run in the background and SHALL NOT delay the first screen, a key or a refresh.
 
 #### Scenario: First start of the day
 - **WHEN** Cader starts and its last recorded check is more than 24 hours old
@@ -19,6 +19,10 @@ Cader SHALL ask for the newest release at most once in any 24 hours, recording w
 #### Scenario: A script install on the preview channel
 - **WHEN** a preview-channel script install of Cader 0.22.0-preview.66 checks and GitHub's newest release is the prerelease v0.22.0-preview.67
 - **THEN** it records 0.22.0-preview.67 and offers it
+
+#### Scenario: Left open for a day
+- **WHEN** a console has been open for 25 hours since the last recorded check
+- **THEN** it has asked for the newest release once more, without a key being pressed
 
 #### Scenario: A newer release is found
 - **WHEN** the check finds 0.21.0 while Cader 0.19.0 runs
@@ -42,7 +46,7 @@ Cader SHALL ask for the newest release at most once in any 24 hours, recording w
 
 #### Scenario: The newest release cannot be found
 - **WHEN** the request for the newest release, or the one for its changelog, fails or takes longer than 3 seconds
-- **THEN** Cader shows no update notice, says nothing about the failure, and tries again on the next start
+- **THEN** Cader shows no update notice, says nothing about the failure, and tries again within the hour or on the next start
 
 #### Scenario: The check fails unexpectedly
 - **WHEN** anything inside the check fails, such as the record that cannot be written
@@ -121,7 +125,7 @@ When the newest recorded release is higher than the running version by semantic 
 - **THEN** the tab stays open showing the failure and a hint for that install kind, and Cader is not started again
 
 #### Scenario: No update known
-- **WHEN** the user presses `U` and no newer release is recorded, or the check is off
+- **WHEN** the user presses `U` and no newer release is known once it has asked, or the check is off
 - **THEN** no dialog opens and the status line says that Cader is up to date or that the check is off
 
 ### Requirement: An environment variable turns the check off
@@ -213,3 +217,38 @@ After an update the fresh tab SHALL run the copy that was updated: in the Cader 
 #### Scenario: The profile starts this copy
 - **WHEN** the Cader profile starts the copy that was updated
 - **THEN** the fresh tab opens in the Cader profile
+
+### Requirement: The update key asks before it answers
+When the check is on and this copy follows releases, `U` SHALL ask for the newest release unless it was asked in the last five minutes, and SHALL answer from what is then known, without stopping the console from being used. It SHALL say there is nothing newer only with the running version and when the source was asked.
+
+#### Scenario: Published since the last check
+- **WHEN** the last check, 20 hours ago, found the running 0.22.0-preview.73, 0.22.0 has been published since, and the user presses `U`
+- **THEN** Cader asks for the newest release and the What's new dialogue offers 0.22.0
+
+#### Scenario: Nothing newer
+- **WHEN** the user presses `U` on 0.22.0 and the source's newest release is 0.22.0
+- **THEN** the status line says 0.22.0 is the newest release and that it was checked just now
+
+#### Scenario: Pressed again at once
+- **WHEN** the user presses `U` three minutes after the source was asked, by this console or another
+- **THEN** no request is made and the answer says it was checked 3 minutes ago
+
+#### Scenario: Pressed while a check runs
+- **WHEN** the user presses `U` while Cader's own check is asking
+- **THEN** one request is made and both use its answer
+
+#### Scenario: The source cannot be reached
+- **WHEN** the user presses `U`, the request fails and no newer release is recorded
+- **THEN** the status line says GitHub could not be asked, and not that this is the newest release
+
+#### Scenario: The source cannot be reached and a release is recorded
+- **WHEN** the user presses `U`, the request fails and 0.22.0 is recorded as newer
+- **THEN** the What's new dialogue offers 0.22.0
+
+#### Scenario: The answer arrives under a dialogue
+- **WHEN** another dialogue is open, or another tab is shown, when the answer finds a newer release
+- **THEN** no dialogue opens over it, and the status line says the release is available and to press U
+
+#### Scenario: The check is off
+- **WHEN** the user presses `U` with `checkForUpdates` false, `CADER_NO_UPDATE_CHECK` set or in a local build
+- **THEN** no request is made

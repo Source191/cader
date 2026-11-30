@@ -314,6 +314,9 @@ public static partial class Wording
             LaunchBase.None => throw new UnreachableException(),
         };
     }
+    /// <summary>How long ago the source was asked; a moment, or a clock moved back, is just now.</summary>
+    private static string Checked(TimeSpan ago) => ago < TimeSpan.FromMinutes(1) ? "checked just now" : $"checked {Durations.Age(ago)} ago";
+
     /// <summary>What the status line says, beside the busy spinner, while an effect runs off the UI thread.</summary>
     public static string Working(ViewEffect effect)
     {
@@ -342,6 +345,7 @@ public static partial class Wording
             DescribeSession => "Saving the description...",
             SaveSettings => "Saving settings...",
             ResetSettings => "Resetting...",
+            SelfUpdate => "Asking GitHub for a newer release...",
             StartUpdate update => $"Opening a tab to update to {update.Newest}...",
             ShowProblemReport => "Gathering the diagnostics...",
             OpenProblemReport => "Opening the problem report in your browser...",
@@ -615,7 +619,8 @@ public static partial class Wording
             StatusMessage.WizardTooSmall small => $"The new-session window needs at least {small.NeededColumns} x {small.NeededRows}; this terminal is {small.Columns} x {small.Rows}.",
             StatusMessage.NothingToMeasure stopped => $"{Name(stopped.Name)} has no process to measure; it is stopped.",
             StatusMessage.NoPullRequest none => Describe(none),
-            StatusMessage.UpToDate => "This is the newest release.",
+            StatusMessage.UpToDate newest => $"{newest.Current} is the newest release ({Checked(newest.AskedAgo)}).",
+            StatusMessage.ReleasesNotReached => "GitHub could not be asked for a newer release; check the connection and press U again.",
             StatusMessage.NewerReleaseFound found => $"Version {found.Version} is available: press U to see what changed.",
             StatusMessage.UpdateCheckOff => "The update check is off, or this is a development build; nothing to update to.",
             StatusMessage.LocalBuild => @"This is a local build: rerun tools\install-local.ps1 to update it.",
