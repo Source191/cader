@@ -22,9 +22,9 @@
 
 ## 4. Shipping and documentation
 
-- [ ] 4.1 `Compress-WingetBuild.ps1`, the csproj and `pipeline.yml` ship and attest `install.ps1` alone. Verify: `Compress-WingetBuild.Tests.ps1`; `git grep uninstall.ps1 -- ':!openspec/changes/archive' ':!CHANGELOG.md'` finds nothing.
-- [ ] 4.2 README, user guide, MAINTAINING and `installing.md` give the new uninstall one-liner; `CLAUDE.md`'s list names one script. Verify: `Assert-ClaudeContextBudget.ps1 -Root .`.
-- [ ] 4.3 `Version` and the CHANGELOG line. Verify: every check in `openspec\implementation-plan.md`, Rules.
+- [x] 4.1 `Compress-WingetBuild.ps1`, the csproj and `pipeline.yml` ship and attest `install.ps1` alone. Verify: `Compress-WingetBuild.Tests.ps1`; `git grep uninstall.ps1 -- ':!openspec/changes/archive' ':!CHANGELOG.md'` finds nothing.
+- [x] 4.2 README, user guide, MAINTAINING and `installing.md` give the new uninstall one-liner; `CLAUDE.md`'s list names one script. Verify: `Assert-ClaudeContextBudget.ps1 -Root .`.
+- [x] 4.3 `Version` and the CHANGELOG line. Verify: every check in `openspec\implementation-plan.md`, Rules.
 
 ## Owner checks
 

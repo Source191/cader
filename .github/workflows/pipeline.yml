@@ -351,9 +351,9 @@ jobs:
 
       # A stable release's notes start with its CHANGELOG.md section, written beside the zip so the artefact stays
       # flat; a prerelease's file is empty and unused. The release job checks nothing out, so the notes travel with the
-      # zip, and so do install.ps1 and uninstall.ps1, which the release attaches for the README's one-liners. After the
+      # zip, and so does install.ps1, which the release attaches for the README's one-liners. After the
       # smoke check, so a zip that failed it is never handed to the release job.
-      - name: Write the release notes and copy the install scripts
+      - name: Write the release notes and copy the install script
         id: notes
         if: matrix.runtime == 'win-x64' && steps.package.outputs.changed == 'true'
         shell: pwsh
@@ -365,10 +365,9 @@ jobs:
           $folder = Split-Path $env:ZIP
           $notes = Join-Path $folder 'release-notes.md'
           .github/scripts/Write-ReleaseNotes.ps1 -Version $env:VERSION -Destination $notes
-          Copy-Item -LiteralPath install.ps1, uninstall.ps1 -Destination $folder
+          Copy-Item -LiteralPath install.ps1 -Destination $folder
           "path=$notes" >> $env:GITHUB_OUTPUT
           "install=$(Join-Path $folder 'install.ps1')" >> $env:GITHUB_OUTPUT
-          "uninstall=$(Join-Path $folder 'uninstall.ps1')" >> $env:GITHUB_OUTPUT
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.package.outputs.changed == 'true'
@@ -378,7 +377,6 @@ jobs:
             ${{ steps.build.outputs.zip }}
             ${{ steps.notes.outputs.path }}
             ${{ steps.notes.outputs.install }}
-            ${{ steps.notes.outputs.uninstall }}
           if-no-files-found: error
 
   # Attests and publishes the zips the check job's legs built, tested and smoke-checked, and nothing else: it checks nothing out
@@ -397,17 +395,17 @@ jobs:
       attestations: write
     steps:
       # Both legs' release artefacts, flat in one folder: each holds its zip, and the win-x64 leg's holds the notes and
-      # the two install scripts.
+      # the install script.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-*
           merge-multiple: true
           path: release
 
-      # Exactly one zip per architecture and one of each install script, so a missing leg or a stray file stops the
-      # release; the names it fails with say which. The scripts are attached as they are, so the README's one-liners
+      # Exactly one zip per architecture and the install script, so a missing leg or a stray file stops the
+      # release; the names it fails with say which. The script is attached as it is, so the README's one-liners
       # (releases/latest/download/install.ps1) only ever run a released script.
-      - name: Find the zips and scripts
+      - name: Find the zips and the script
         id: zip
         shell: pwsh
         run: |
@@ -419,18 +417,16 @@ jobs:
               }
               $zips[0].FullName
           }
-          $paths += foreach ($script in 'install.ps1', 'uninstall.ps1') {
-              $found = @(Get-ChildItem release -Filter $script)
-              if ($found.Count -ne 1) {
-                  throw "Expected exactly one $script in the check job's artefacts, found $($found.Count)."
-              }
-              $found[0].FullName
+          $found = @(Get-ChildItem release -Filter install.ps1)
+          if ($found.Count -ne 1) {
+              throw "Expected exactly one install.ps1 in the check job's artefacts, found $($found.Count)."
           }
+          $paths += $found[0].FullName
           "paths<<ZIPS" >> $env:GITHUB_OUTPUT
           $paths >> $env:GITHUB_OUTPUT
           "ZIPS" >> $env:GITHUB_OUTPUT
 
-      # Signed build provenance for each zip and script: which commit and workflow built it, kept by GitHub, so anyone can check it
+      # Signed build provenance for each zip and the script: which commit and workflow built it, kept by GitHub, so anyone can check it
       # with gh attestation verify before an install. The attestation is made on the downloaded bytes, which are the ones released.
       # (https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds,
       # https://cli.github.com/manual/gh_attestation_verify)
@@ -452,7 +448,7 @@ jobs:
           ZIPS: ${{ steps.zip.outputs.paths }}
         run: |
           $ErrorActionPreference = 'Stop'
-          # Both zips first, then the two scripts, all attached.
+          # Both zips first, then the script, all attached.
           $assets = @($env:ZIPS -split '\r?\n' | Where-Object { $_ })
           $arguments = @("v$env:VERSION") + $assets + @('--repo', $env:GITHUB_REPOSITORY, '--title', "v$env:VERSION", '--generate-notes', '--target', $env:GITHUB_SHA)
           if ($env:VERSION.Contains('-')) {
