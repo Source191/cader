@@ -62,7 +62,7 @@ function ConvertTo-PathPattern([string] $Glob) {
 $root = (Resolve-Path -LiteralPath $Root).Path
 $files = @(
     Join-Path $root 'CLAUDE.md' | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
-    $rules = Join-Path $root '.claude\rules'
+    $rules = Join-Path $root '.claude/rules'
     if (Test-Path -LiteralPath $rules -PathType Container) {
         Get-ChildItem -LiteralPath $rules -Filter '*.md' -File | ForEach-Object FullName
     }

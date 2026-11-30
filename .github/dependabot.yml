@@ -17,7 +17,7 @@ updates:
     # The workflows, and the composite action whose setup-dotnet pin they share.
     directories:
       - /
-      - /.github/actions/build-test-pack
+      - /.github/actions/setup-build
     schedule:
       interval: weekly
     # CodeQL fails when its init and analyze steps run different versions, so they are bumped in one pull request.

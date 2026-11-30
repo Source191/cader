@@ -13,14 +13,15 @@ What each check does and how CI runs it. The commands, and when each check is du
 ## Workflows
 
 - **`pipeline.yml`:** runs on pull requests and pushes to `main` on Windows and is required by branch protection; a pull request the owner did not open also needs the owner's approval (`.github\CODEOWNERS` and the "Owner approves main" ruleset, which the owner bypasses).
-- **The SDK:** a pinned `actions/setup-dotnet` installs the SDK `global.json` names, in `check`, `handoff`, `claude-contract.yml` and `mutation.yml`, because `windows-latest` carried no 11.0 SDK (added 14 November 2026); the step can go once both runner images carry one.
-- **What `check` does:** builds Release, tests, checks whitespace only (`dotnet format whitespace --folder --exclude openspec`, because the build already fails on style), publishes the winget build (`Properties\PublishProfiles\win-x64.pubxml`), zips its five files with `Compress-WingetBuild.ps1` and uploads the zip.
+- **The SDK:** a pinned `actions/setup-dotnet` installs the SDK `global.json` names, in the `setup-build` action, `handoff`, `claude-contract.yml` and `mutation.yml`, because `windows-latest` carried no 11.0 SDK (added 14 November 2026); the step can go once both runner images carry one.
+- **The jobs:** `gate` (Ubuntu) runs the version, changelog and budget checks and decides the skip and the release version; then side by side `tests` (the solution build, every test), `scripts` (Pester, `dotnet format whitespace --folder --exclude openspec`) and `package`.
 - **The zip check:** `Compress-WingetBuild.ps1` fails on a missing file or any other (a PDB above all), or a `libonigwrap.dll` of the other architecture.
-- **The matrix:** the `win-x64` leg on `windows-latest` is named `check` (the name branch protection requires) and also runs the tests, Pester (`test\Scripts`) and the whitespace check; `check (win-arm64)` on `windows-11-arm` builds, publishes and smoke-checks only. Each leg uploads `cader-<version>-<rid>`.
+- **`package`:** a leg each for `win-x64` and `win-arm64` (on `windows-11-arm`): publishes the winget build (`Properties\PublishProfiles`), zips its five files, uploads `cader-<version>-<rid>` and smoke-checks it.
+- **`check`,** the name branch protection requires, needs them all and runs `Assert-JobsPassed.ps1` with `if: always()`: GitHub counts a skipped job as a passed required check, so without it a failure upstream would pass. A new job that must pass joins its `needs`.
 - **The NuGet cache:** `actions/cache` of the global packages folder, keyed on every `*.csproj` but the tool's own (no packages, and `Version` would make each key new), `Directory.Build.props`, `nuget.config` and `global.json`. Every run restores it and only a push to `main` saves it (since 30 November 2026, when pull requests' copies had filled the 10 GB limit).
 - **The `DOTNET_` first-run variables** are kept because they cost nothing, not for speed (2 November 2026).
-- **A tree checked once:** a pull request's passing leg saves a cache marker named for its merge tree, and a later run of that pull request with the same tree skips the build after the version, changelog and budget checks. Never for a fork or Dependabot, whose code could save one; never on `main`; never saved by a run that skipped.
-- **Documentation only:** a pull request touching only `openspec\` or `.md` files outside `.github\` skips the build after the version, changelog and budget checks (`Test-DocumentationOnly.ps1`); pushes to `main` run everything; a new commit cancels a pull request's older run.
+- **A tree checked once:** `check` saves a cache marker named for a pull request's merge tree, and a later run of it with the same tree skips the jobs that build. Never for a fork or Dependabot, whose code could save one; never on `main`; never saved by a run that skipped. A marker is read only by the operating system that saved it, so `gate` and `check` share one.
+- **Documentation only:** a pull request touching only `openspec\` or `.md` files outside `.github\` skips the same jobs (`Test-DocumentationOnly.ps1`); pushes to `main` run everything; a new commit cancels a pull request's older run.
 - **The context budget:** `Assert-ClaudeContextBudget.ps1` runs before that skip and holds `CLAUDE.md` and each `.claude\rules\*.md` to 12,288 bytes and 600-character lines, the rules one tracked file loads to 28,672 bytes together and the average under `src` to 9,216 (`test\Scripts\Assert-ClaudeContextBudget.Tests.ps1`).
 - **Pinned actions:** every action is pinned to its release commit with the version in a comment. Dependabot groups the `github/codeql-action` steps into one pull request, because CodeQL fails when `init` and `analyze` differ (seen 13 November 2026), and NuGet updates into one weekly `nuget` group.
 - **`codeql.yml`:** CodeQL over the C# (build mode none) and the workflows on pull requests, pushes to `main` and weekly, never a required check.
@@ -28,9 +29,9 @@ What each check does and how CI runs it. The commands, and when each check is du
 ## Releases
 
 - **The release:** `pipeline.yml` publishes a GitHub Release tagged `v<version>` when a push to `main` changes `Version` in the csproj (`release.yml` did until 3 November 2026; the workflow was `check.yml`, and its job keeps the name `check` for branch protection).
-- **The version step:** `check`'s "Decide the release version" compares the csproj with the first parent, names the zip for the plain `Version` instead of `-ci.N`, smoke-tests that zip and uploads it as `release-<rid>` (both legs; x64 adds the notes).
-- **The `release` job:** `needs: check`, no checkout, holds `contents: write`, `id-token: write` and `attestations: write`; it finds exactly one zip per architecture, attaches a build provenance attestation to each and runs `gh release create`. A commit whose check failed is never released.
-- **Release notes:** for a stable version `check` writes its `CHANGELOG.md` section (`Write-ReleaseNotes.ps1`); the release passes it with `--notes-file` beside `--generate-notes` and `--notes-start-tag` the previous stable tag, which prepends it to the generated notes (gh 2.103.3, 1 November 2026).
+- **The version step:** `gate`'s "Decide the release version" compares the csproj with the first parent; `package` then names the zip for the plain `Version` instead of `-ci.N`, smoke-tests that zip and uploads it as `release-<rid>` (both legs; x64 adds the notes).
+- **The `release` job:** `needs: [gate, check]`, no checkout, holds `contents: write`, `id-token: write` and `attestations: write`; it finds exactly one zip per architecture, attaches a build provenance attestation to each and runs `gh release create`. A commit whose check failed is never released.
+- **Release notes:** for a stable version `package` writes its `CHANGELOG.md` section (`Write-ReleaseNotes.ps1`); the release passes it with `--notes-file` beside `--generate-notes` and `--notes-start-tag` the previous stable tag, which prepends it to the generated notes (gh 2.103.3, 1 November 2026).
 - **Immutable releases are off** (1 November 2026); a fix is a new version all the same.
 - **`publish.yml`:** nothing reaches winget automatically. It is `workflow_dispatch` with a `tag` input, one `winget` job in the `winget` environment (the owner's approval, `main` only, the `WINGET_PKGS_TOKEN` secret; `contents: read`, `attestations: read`).
 - **What it checks:** it refuses a prerelease tag, downloads both zips (failing naming a missing architecture), runs `gh attestation verify` on each with `--signer-workflow` `pipeline.yml` and `--source-ref refs/heads/main`, and fails when winget-pkgs has no `manifests/s/Source191/Cader` (the first version is submitted by hand, MAINTAINING.md).
@@ -38,7 +39,7 @@ What each check does and how CI runs it. The commands, and when each check is du
 
 ## Version and changelog gates
 
-- **`Assert-VersionBumped.ps1`** (the first step of `check`) fails a pull request that changes the packaged tool without raising `Version`, so each merge of one is a release.
+- **`Assert-VersionBumped.ps1`** (in `gate`) fails a pull request that changes the packaged tool without raising `Version`, so each merge of one is a release.
 - **`Assert-ChangelogUpdated.ps1`** (sharing `ToolPaths.ps1`) fails one that leaves `CHANGELOG.md` unchanged, or raises `Version` to a stable version without that version's section and an empty Unreleased.
 - **`Assert-NoStableSkipped.ps1`** (`stable-release.yml`) fails a pull request that brings a stable `CHANGELOG.md` section to `main` under another `Version`, comparing with `main` whatever the base: a stack is retargeted seconds before it merges (30 November 2026).
 - **Dependabot's bump:** a step run by `DEPENDABOT_BUMP_TOKEN` (a Dependabot secret; it fails naming the secret when missing) runs `Step-Version.ps1 -Preview`, adds the pull request's Internal line with `Add-InternalChangelogEntry.ps1` and pushes with `[dependabot skip]` so Dependabot keeps rebasing.
@@ -62,7 +63,7 @@ What each check does and how CI runs it. The commands, and when each check is du
 - **Exit codes:** 0 passes, 1 a blocked UI thread, 2 no exe, 4 a step whose marker never appeared (named in the output).
 - **The owner's smokes:** `smoke-update <exe>` (U opens What's new) and `smoke-whats-new <exe>` (What's new before the console) need a stable build with a recorded newer release or older `last-run.json`, which CI's `-ci.N` never is, so they are the owner's, with seeded state in the real `%LOCALAPPDATA%\Cader`.
 - **Its keys and markers** come from `Wording` (hints, dialog tab titles, a column only each view has, the worktrees title's ", selected: " as the scan-finished signal), so a new dialog is one step in `SmokeScript`.
-- **In CI:** `check` installs the Claude Code CLI signed out (`claude agents --json` prints `[]`), seeds `~\source\repos\Northwind.Smoke` with the linked worktree `Northwind.Smoke-smoke`, extracts the winget zip and runs its `cader.exe`: the one test of the bits users install.
+- **In CI:** `package` installs the Claude Code CLI signed out (`claude agents --json` prints `[]`), seeds `~\source\repos\Northwind.Smoke` with the linked worktree `Northwind.Smoke-smoke`, extracts the winget zip and runs its `cader.exe`: the one test of the bits users install.
 
 ## Claude Code contract tests
 

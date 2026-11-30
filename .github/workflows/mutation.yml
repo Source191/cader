@@ -76,7 +76,7 @@ jobs:
           key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.csproj', '!src/Source191.Cader/Source191.Cader.csproj', '**/Directory.Build.props', 'nuget.config', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
 
-      # The SDK global.json names, installed as in the build-test-pack action, which says why.
+      # The SDK global.json names, installed as in the setup-build action, which says why.
       - name: Install the .NET SDK
         if: steps.range.outputs.kind != 'skip'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
