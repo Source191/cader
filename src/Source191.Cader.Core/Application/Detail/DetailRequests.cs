@@ -14,11 +14,13 @@ public sealed class DetailRequests
     /// <summary>The selection while no row is selected: no row's key equals it.</summary>
     private static readonly object NoRow = new();
 
-    private object selected = NoRow;
-    private int rests;
+    /// <summary>The ticket while no rest is waiting: no rest's ticket equals it.</summary>
+    private static readonly object NoRest = new();
 
-    /// <summary>The ticket of the rest still waiting, or none (0).</summary>
-    private int resting;
+    private object selected = NoRow;
+
+    /// <summary>The ticket of the rest still waiting, or <see cref="NoRest"/>.</summary>
+    private object resting = NoRest;
 
     private bool reading;
 
@@ -30,19 +32,19 @@ public sealed class DetailRequests
     {
         selected = key;
         held = false;
-        resting = ++rests;
+        resting = new object();
 
         return new DetailStep.Rest(resting);
     }
 
     /// <summary>The selection has rested for the rest's time: its row is read unless a newer move, a refresh, a hidden tab or a cleared selection replaced it.</summary>
-    public DetailStep Rested(int ticket) => ticket == resting ? Ask(selected) : new DetailStep.Wait();
+    public DetailStep Rested(object ticket) => ReferenceEquals(ticket, resting) ? Ask(selected) : new DetailStep.Wait();
 
     /// <summary>The rows were refreshed or the tab was shown again: the row is read at once, in place of a rest still waiting, or held while a read runs.</summary>
     public DetailStep Ask(object key)
     {
         selected = key;
-        resting = 0;
+        resting = NoRest;
         if (reading)
         {
             held = true;
@@ -72,7 +74,7 @@ public sealed class DetailRequests
     public void Hidden()
     {
         held = false;
-        resting = 0;
+        resting = NoRest;
     }
 
     /// <summary>No row is selected: every answer still on its way is dropped, and a rest or a request still waiting reads nothing.</summary>
