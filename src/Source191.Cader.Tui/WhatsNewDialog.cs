@@ -1,5 +1,6 @@
 using Source191.Cader.Application;
 using Source191.Cader.Application.Diagnostics;
+using System.Drawing;
 using System.Text;
 using Terminal.Gui.App;
 using Terminal.Gui.ViewBase;
@@ -8,8 +9,8 @@ using Terminal.Gui.Views;
 namespace Source191.Cader.Tui;
 
 /// <summary>
-/// What changed, in a read-only box that scrolls (Tab reaches it, then the arrow keys and PageUp and PageDown), as tall as
-/// the lines need up to nine tenths of the screen, like the help. Before an update its buttons are Update now, Release
+/// What changed, wrapped to a box up to 100 columns wide (<see cref="NotesFit"/>) that the arrow keys, PageUp, PageDown,
+/// Home, End and the mouse wheel scroll while the focus stays on the buttons. Before an update they are Update now, Release
 /// page and Later, with Later the default so an Enter pressed as it opens does nothing; Release page leaves it open.
 /// After an update it has Close alone. Esc closes it either way. Update now has no hotkey, so a second U never updates.
 /// The lines are notes read from outside the program, already stripped of control characters, and the box shows them as
@@ -23,57 +24,75 @@ internal static class WhatsNewDialog
     public static bool AskBeforeUpdate(IApplication app, DiagnosticLog log, string title, IReadOnlyList<string> lines, Action openReleasePage)
     {
         bool update = false;
-        using Dialog dialog = Create(app, log, title, lines);
-
-        Button updateNow = Plain(Wording.UpdateNowButton);
-        updateNow.Accepting += (_, accepting) =>
-        {
-            accepting.Handled = true;
-            update = true;
-            app.RequestStop(dialog);
-        };
-        Button releasePage = new() { Text = $"_{Wording.ReleasePageButton}" };
-        releasePage.Accepting += (_, accepting) =>
-        {
-            accepting.Handled = true;
-            openReleasePage();
-        };
-        dialog.AddButton(updateNow);
-        dialog.AddButton(releasePage);
-        dialog.AddButton(Closing(app, dialog, $"_{Wording.LaterButton}"));
-
-        app.Run(dialog);
+        Run(
+            app,
+            log,
+            title,
+            lines,
+            dialog =>
+            {
+                Button updateNow = Plain(Wording.UpdateNowButton);
+                updateNow.Accepting += (_, accepting) =>
+                {
+                    accepting.Handled = true;
+                    update = true;
+                    app.RequestStop(dialog);
+                };
+                Button releasePage = new() { Text = $"_{Wording.ReleasePageButton}" };
+                releasePage.Accepting += (_, accepting) =>
+                {
+                    accepting.Handled = true;
+                    openReleasePage();
+                };
+                dialog.AddButton(updateNow);
+                dialog.AddButton(releasePage);
+                dialog.AddButton(Closing(app, dialog, $"_{Wording.LaterButton}"));
+            });
 
         return update;
     }
 
     /// <summary>The first start of a new version: the lines and Close.</summary>
-    public static void ShowAfterUpdate(IApplication app, DiagnosticLog log, string title, IReadOnlyList<string> lines)
-    {
-        using Dialog dialog = Create(app, log, title, lines);
-        dialog.AddButton(Closing(app, dialog, $"_{Wording.CloseButton}"));
+    public static void ShowAfterUpdate(IApplication app, DiagnosticLog log, string title, IReadOnlyList<string> lines) =>
+        Run(app, log, title, lines, dialog => dialog.AddButton(Closing(app, dialog, $"_{Wording.CloseButton}")));
 
-        app.Run(dialog);
-    }
-
-    private static Dialog Create(IApplication app, DiagnosticLog log, string title, IReadOnlyList<string> lines)
+    /// <summary>Runs the dialog over the lines, its buttons added by <paramref name="addButtons"/>, fitting it again whenever the screen changes.</summary>
+    private static void Run(IApplication app, DiagnosticLog log, string title, IReadOnlyList<string> lines, Action<Dialog> addButtons)
     {
-        int width = Math.Clamp(Math.Max(lines.Max(line => line.Length), title.Length) + 6, 50, app.Screen.Width - 2);
-        int height = Math.Min(lines.Count + 6, app.Screen.Height * 9 / 10);
-        Dialog dialog = new() { Title = title, Width = width, Height = height };
+        using Dialog dialog = new() { Title = title };
         dialog.SetScheme(Palette.Focusable(Palette.White));
         DialogTabTitle.Apply(app, log, dialog, DialogName.WhatsNew);
 
-        // TextView is marked obsolete in favour of the separate tui-cs Editor package; a read-only scrolling box does not justify another dependency.
-#pragma warning disable CS0618
-        TextView body = new() { X = 1, Y = 0, Width = Dim.Fill(1), Height = Dim.Fill(), ReadOnly = true, WordWrap = false, Text = string.Join('\n', lines) };
-#pragma warning restore CS0618
-        body.SetScheme(Palette.Plain(Palette.Amber));
-        dialog.Add(body);
+        NotesBox notes = new();
+        notes.View.X = 1;
+        notes.View.Width = Dim.Fill(1);
+        notes.View.Height = Dim.Fill();
+        notes.View.SetScheme(Palette.Plain(Palette.Amber));
+        dialog.Add(notes.View);
+        dialog.KeyDown += (_, key) => key.Handled = notes.Scroll(key);
+        addButtons(dialog);
 
-        return dialog;
+        Fit();
+        app.ScreenChanged += OnScreenChanged;
+        try
+        {
+            app.Run(dialog);
+        }
+        finally
+        {
+            app.ScreenChanged -= OnScreenChanged;
+        }
+
+        void OnScreenChanged(object? sender, EventArgs<Rectangle> changed) => Fit();
+
+        void Fit()
+        {
+            NotesFit fit = NotesFit.For(lines, title, app.Screen.Width, app.Screen.Height);
+            dialog.Width = fit.Width;
+            dialog.Height = fit.Height;
+            notes.Show(fit.Lines);
+        }
     }
-
     /// <summary>The default button, which takes the first focus and closes the dialog.</summary>
     private static Button Closing(IApplication app, Dialog dialog, string text)
     {
