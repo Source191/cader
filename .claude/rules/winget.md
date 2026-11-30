@@ -28,7 +28,7 @@ How winget installs and upgrades Cader, and what that means for the program. The
 ## Upgrading and removing
 
 - **Upgrading while Cader runs fails** with `0x8A150052` ("remove: Access is denied" on the executable) after deleting the package's other files, so the running Cader loses `CHANGELOG.md`, `logo.ico` and the native library until an upgrade with nothing running succeeds.
-- So `U` waits for Cader to exit before upgrading (`windows.md`, the update facts) and the README says to upgrade with no Cader open. `winget upgrade` keeps the same package folder and link.
+- So `U` waits for Cader to exit before upgrading (`updating.md`) and the README says to upgrade with no Cader open. `winget upgrade` keeps the same package folder and link.
 - **A local-manifest install** is listed as `ARP\User\X64\<id>__DefaultSource`, so `winget uninstall --id Source191.Cader --exact` finds nothing (`0x8A150014`) and the ARP id must be given. Uninstalling removes the link and the package folder and leaves `%LOCALAPPDATA%\Cader`.
 - **A dotnet tool shim** in `~\.dotnet\tools` comes before the Links folder on the PATH and shadows the winget `cader` until it is uninstalled. Not checked: winget's PATH fallback without Developer Mode.
 

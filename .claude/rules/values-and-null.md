@@ -9,8 +9,6 @@ paths:
   - "**/UserConfig*.cs"
   - "**/EditorSetting*.cs"
   - "**/TabFile*.cs"
-  - "**/UpdateCheckFile*.cs"
-  - "**/LastRunFile*.cs"
   - "**/SettingsFile*.cs"
   - "**/IGit.cs"
   - "**/IClaudeCli.cs"
@@ -25,7 +23,7 @@ The shapes the solution's own types take. The one-line rules every file follows 
 - **Values that look like strings are types:** folders are `FolderPath` (the only place two paths are compared); ids are `SessionId`, `JobId` and `BranchName`; a session's listed name is a `ListedName`, `Named(SessionName)` or `Unnamed`, decided once in `ClaudeAgentsListing`; its worktree part is a `WorktreeSlug`; a tab's owner is a `TabOwner`.
 - **Ports take the Domain value** where one exists (`SessionId`, `JobId`, `FolderPath`, `BranchName`, `SessionName`, `ListedName`, `OpeningPrompt`) and the adapter reads `.Value`. `PortParametersShould` fails for a string parameter named for one of them; `IGit` is kept and migrates in its own change.
 - **An unnamed session** shows blank through `Wording.Name`.
-- **Three doors, one spelling each:** each text value implements `ITextValue<T>`. The static `From` builds it or throws, for text the code already trusts (the constructor is private); `TryParse(string?, out T)` answers false, for text from outside; `Validate` returns the reason as a value, for text a person typed (`SessionName`, `ReportTitle`).
+- **Three doors, one spelling each:** each text value implements `ITextValue<T>`. The static `From` builds it or throws, for text the code already trusts (the private constructor stays explicit, never primary); `TryParse(string?, out T)` answers false, for text from outside; `Validate` returns the reason as a value, for text a person typed (`SessionName`, `ReportTitle`).
 - **No other door:** no static member answers a null instance and there is no `Parse` or `Of`; `TextValuesShould` enforces both, and `Parsed<T>()` keeps the texts of a sequence that parse.
 - **Try methods:** a Try method's `out` parameter is a non-nullable reference type `T` marked `[MaybeNullWhen(false)]`, never `[NotNullWhen(true)] out T?`, as `ITextValue` and the base class library's `IParsable` declare it; callers declare `out T? x`. `NullFreeModelsShould` keeps it in Core, review in `Infrastructure` and `Tui`.
 

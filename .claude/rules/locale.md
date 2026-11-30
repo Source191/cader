@@ -17,8 +17,9 @@ paths:
 
 # Locale and translation (checked 1 November 2026, .NET 10.0.403 SDK, git 2.56.0.windows.3)
 
-The rules every file follows (invariant culture, ordinal comparisons, times converted by zone) are in `CLAUDE.md`'s C# idioms; these are the details behind them and what other languages will need.
+The rules every file follows (invariant culture, ordinal comparisons, times converted by zone) are in `CLAUDE.md`'s Code rules; these are the details behind them and what other languages will need.
 
+- The tool runs in invariant globalisation mode. Number-aware order is `Domain\NumberAwareOrder`; times are stored in UTC and shown through `TimeZoneInfo.ConvertTime` with `TimeProvider.LocalTimeZone`.
 - Windows zone ids (`GMT Standard Time`, `E. Africa Standard Time`) resolve in invariant mode, from the registry, so tests use them, with a summer date wherever the UK must differ from UTC.
 - Always invariant, whatever language the screen speaks: `config.json` and the state files, the diagnostic lines, every argument given to git, claude, gh, az, wt and pwsh, the reading of their output, and `ITextValue` parsing.
 - Translating means turning invariant mode off in the tool project, which loads ICU and makes every culture-aware call follow the user's culture: decide each one, and run the tests under a culture such as `tr-TR`, whose dotted and dotless i break case-insensitive culture comparisons.

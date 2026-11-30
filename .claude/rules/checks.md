@@ -20,7 +20,7 @@ What each check does and how CI runs it. The commands, and when each check is du
 - **The NuGet cache:** `actions/cache` of the global packages folder, keyed on every `*.csproj`, `Directory.Build.props`, `nuget.config` and `global.json`; caches are scoped by ref, so only runs on `main` write the cache a release restores. Nothing prunes the entries, which grow (sizes in the evidence).
 - **The `DOTNET_` first-run variables** are kept because they cost nothing, not for speed (2 November 2026).
 - **Documentation only:** a pull request touching only `openspec\` or `.md` files outside `.github\` skips the build after the version, changelog and budget checks (`Test-DocumentationOnly.ps1`); pushes to `main` run everything; a new commit cancels a pull request's older run.
-- **The context budget:** `Assert-ClaudeContextBudget.ps1` runs before that skip and holds `CLAUDE.md` and each `.claude\rules\*.md` to 12,288 bytes and 600-character lines (`test\Scripts\Assert-ClaudeContextBudget.Tests.ps1`).
+- **The context budget:** `Assert-ClaudeContextBudget.ps1` runs before that skip and holds `CLAUDE.md` and each `.claude\rules\*.md` to 12,288 bytes and 600-character lines, the rules one tracked file loads to 28,672 bytes together and the average under `src` to 9,216 (`test\Scripts\Assert-ClaudeContextBudget.Tests.ps1`).
 - **Pinned actions:** every action is pinned to its release commit with the version in a comment. Dependabot groups the `github/codeql-action` steps into one pull request, because CodeQL fails when `init` and `analyze` differ (seen 13 November 2026), and NuGet updates into one weekly `nuget` group.
 - **`codeql.yml`:** CodeQL over the C# (build mode none) and the workflows on pull requests, pushes to `main` and weekly, never a required check.
 
