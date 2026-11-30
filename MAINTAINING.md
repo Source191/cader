@@ -13,6 +13,7 @@ Cader is the owner's personal project, and the owner owns it. Every account, sub
 | pipeline.yml, check job | Every pull request and push to main | Version and changelog checks, build, tests (x64 leg), the zip and its smoke check, once per architecture; the x64 leg is `check`, required by branch protection | DEPENDABOT_BUMP_TOKEN (Dependabot secret) |
 | pipeline.yml, release job | A push to main that changes Version | Attests both zips and the two install scripts and publishes the GitHub Release (a prerelease for a labelled version) | None beyond the job's own token |
 | pipeline.yml, handoff job | With check | The hand-off check against a real Claude session; never blocks a merge | CLAUDE_CODE_OAUTH_TOKEN |
+| stable-release.yml | Every pull request, edits included | Fails one whose merge would leave a stable version unreleased | None |
 | publish.yml | By hand, with a stable tag | Verifies the release's zip and submits it to winget-pkgs | The winget environment and its WINGET_PKGS_TOKEN |
 | claude-contract.yml | Nightly at 03:17 UTC, or by hand | The Claude Code contract tests and the hand-off check against the latest CLI; raises the claude-cli issue | CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_CLI_WATCHER variable |
 | mutation.yml | After a release on main, Sundays at 03:00 UTC, or by hand | Stryker over Core: the release's changes, or all of Core weekly; raises the mutation issue | MUTATION_WATCHER variable |
