@@ -54,6 +54,12 @@ public sealed class HangingWrapShould
     }
 
     [Fact]
+    public void CutALongWordOnTheFirstLineRatherThanLeaveItBlank()
+    {
+        HangingWrap.Lines(["       abcdefghijkl"], 12).ShouldBe(["       abcde", "      fghijk", "      l"]);
+    }
+
+    [Fact]
     public void NeverCutASurrogatePair()
     {
         HangingWrap.Lines([new string('x', 19) + "😀"], 20).ShouldBe([new string('x', 19), "😀"]);
