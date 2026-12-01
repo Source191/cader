@@ -10,8 +10,9 @@
     It first checks for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later and offers, once, to
     install any that is missing, and asks about each of the GitHub and Azure CLIs, which are optional. It then installs
     the newest stable release of Cader for this machine (win-arm64 on Arm when the release has one, win-x64 otherwise),
-    checks the download's SHA-256 against the release, and adds the folder to your user PATH once. Running it again
-    upgrades. It changes nothing while a Cader from that folder runs.
+    checks the download's SHA-256 against the release, and adds the folder to your user PATH once. On a first install it
+    offers to run cader setup-terminal, which adds Cader's Windows Terminal profiles and turns on Claude Code's terminal
+    bell. Running it again upgrades, and never runs setup. It changes nothing while a Cader from that folder runs.
 
     Every release attaches this script and carries a copy inside its zip, which Cader's U key runs to update itself.
 
@@ -137,7 +138,48 @@ function Install-Cader {
     if ($winget) {
         Write-Host "Cader is installed as $($winget.Name) too, and both copies share the same settings and Windows Terminal profiles. Remove it with: $(Get-CaderWingetUninstall)" -ForegroundColor Yellow
     }
+    # Only on a first install with no profiles yet: an update must not bring back profiles the user removed or replace
+    # the sounds they chose.
+    if (-not $previous -and -not (Get-CaderProfileExecutable -LocalAppData $LocalAppData)) {
+        Add-CaderTerminalProfiles -Executable (Join-Path $folder 'cader.exe')
+    }
     Write-Host 'Start it with cader in Windows Terminal.'
+}
+
+# Asks once, Yes unless the answer is no, because setup also changes one of Claude Code's own settings; asks nothing
+# with no one to answer.
+function Add-CaderTerminalProfiles {
+    param([string] $Executable)
+    $later = 'Add them later with: cader setup-terminal'
+    if (-not (Test-CaderInteractive)) {
+        Write-Host "Cader's Windows Terminal profiles were not added. $later"
+        return
+    }
+    Write-Host @"
+Cader adds two Windows Terminal profiles, Cader and Cader session, each with its own bell and icon, and turns on
+Claude Code's terminal bell, so you hear when a session needs you.
+"@
+    if ((Read-CaderAnswer -Prompt 'Add the Cader profiles and the bell? [Y/n]') -match '^\s*(n|no)\s*$') {
+        Write-Host $later
+        return
+    }
+    $code = Invoke-CaderSetupTerminal -Executable $Executable
+    if ($code -ne 0) {
+        Write-Host "cader setup-terminal failed (exit code $code), so the profiles may not have been added. $later" -ForegroundColor Yellow
+        return
+    }
+    Write-Host 'Restart Windows Terminal to see the Cader profiles in its new-tab menu.'
+}
+
+function Invoke-CaderSetupTerminal {
+    param([string] $Executable)
+    try {
+        & $Executable setup-terminal --yes | Out-Host
+        $LASTEXITCODE
+    }
+    catch {
+        -1
+    }
 }
 
 # The machine's own architecture, from the registry: an x64 PowerShell under emulation on Arm answers x64 for its own
