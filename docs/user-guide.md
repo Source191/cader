@@ -22,10 +22,11 @@ It runs on Windows 10 or 11. Install it from Windows PowerShell or PowerShell 7,
 irm https://github.com/Source191/cader/releases/latest/download/install.ps1 | iex
 ```
 
-Open a new terminal, run `claude` once to sign in, then `cader`.
+Restart Windows Terminal, run `claude` once to sign in, then open Cader from Windows Terminal's new-tab menu, or run `cader`.
 
 - **What the script brings:** it checks for Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later and offers, once, to install any that is missing (Claude Code with its own installer); git's and PowerShell 7's installers may ask for an administrator. With no one to answer, or when you say no, it says how to install each and installs Cader anyway. Cader carries its own .NET runtime.
 - **Where it goes:** `%LOCALAPPDATA%\Programs\Cader`, added once to your user PATH. The script picks the build for your machine, checks the download's SHA-256 against the release, and changes nothing while a Cader from that folder runs.
+- **Windows Terminal profiles:** on a first install the script offers to run `cader setup-terminal --yes` for you (Enter accepts), which adds the Cader profiles and turns on Claude Code's terminal bell ([notifications and profiles](#notifications-and-profiles)). An update never runs it, so profiles you removed stay removed and sounds you chose stay. After a winget install, or if you said no, run `cader setup-terminal` yourself.
 - **Skipping the check:** `& ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -SkipPrerequisites`, for when you install the prerequisites yourself: [Windows Terminal](https://learn.microsoft.com/windows/terminal/install), [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows), [git](https://git-scm.com/downloads/win), and Claude Code with `irm https://claude.ai/install.ps1 | iex` (then add `~\.local\bin` to your PATH).
 - **Pull requests:** the GitHub CLI (`gh auth login`) or the Azure CLI (`az extension add --name azure-devops`, `az login`) fills in the PR column. Both are optional and each serves one host: the install script asks about each that is missing (No unless you say yes; their installers ask for an administrator), the Config tab's GitHub CLI and Azure CLI rows say where Cader found them, and without one the column stays blank, some BRANCH flags do not show and the Worktrees tab's pane says why. Restart Cader after installing one.
 - **Upgrading:** it tells you when a newer release is out; `U` shows what changed and updates it in a tab of its own, which runs the install script that came with your copy. With Cader closed, running the install command again does the same.
@@ -154,7 +155,7 @@ The Config tab's Accounts rows are the legend: each shows the label, the account
 
 ## Notifications and profiles
 
-`cader setup-terminal` is the one step that sets up both bells and the profiles:
+`cader setup-terminal` is the one step that sets up both bells and the profiles; the install script offers to run it on a first install:
 
 - **The Cader profile:** a Windows Terminal profile that starts Cader, with its own bell and icon. Choose it from the new-tab menu, or make it Windows Terminal's startup profile to have Cader open every time.
 - **The Cader session profile:** the profile every session tab opens with, with a different bell, so you can tell Cader's bell from a session's.
