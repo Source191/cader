@@ -48,6 +48,12 @@ public sealed class HangingWrapShould
     }
 
     [Fact]
+    public void HangLaterLinesNoFurtherInThanHalfTheBox()
+    {
+        HangingWrap.Lines(["        ab cd ef"], 12).ShouldBe(["        ab", "      cd ef"]);
+    }
+
+    [Fact]
     public void NeverCutASurrogatePair()
     {
         HangingWrap.Lines([new string('x', 19) + "😀"], 20).ShouldBe([new string('x', 19), "😀"]);
