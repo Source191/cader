@@ -424,7 +424,7 @@ public sealed class WordingShould
     [Fact]
     public void AskForANewName()
     {
-        Wording.RenamePrompt(Listed.As("fix-123")).ShouldBe("Rename fix-123. The session restarts under the new name and keeps its conversation.");
+        Wording.RenamePrompt(Listed.As("fix-123")).ShouldBe("Rename fix-123.\nThe session restarts under the new name and keeps its conversation.");
     }
 
     [Fact]
@@ -448,13 +448,13 @@ public sealed class WordingShould
     [Fact]
     public void AskBeforeDeletingAnUnmergedBranchCreatedHere()
     {
-        Wording.DeleteBranchQuestion("fix-123", createdHere: true).ShouldBe("Branch fix-123 is not merged. Delete it anyway?");
+        Wording.DeleteBranchQuestion(new BranchToConfirm(FolderPath.From(@"C:\Users\me\source\repos\Northwind.Inventory"), BranchName.From("fix-123")), createdHere: true).ShouldBe("Branch fix-123 in Northwind.Inventory is not merged.\nDelete it anyway? Its commits that are on no remote branch are lost.");
     }
 
     [Fact]
     public void AskBeforeDeletingABranchNotCreatedHere()
     {
-        Wording.DeleteBranchQuestion("fix-123", createdHere: false).ShouldBe("Branch fix-123 was not created here. Delete it anyway?");
+        Wording.DeleteBranchQuestion(new BranchToConfirm(FolderPath.From(@"C:\Users\me\source\repos\Northwind.Inventory"), BranchName.From("fix-123")), createdHere: false).ShouldBe("Cader did not create branch fix-123 in Northwind.Inventory.\nDelete it anyway? Its commits that are on no remote branch are lost.");
     }
 
     [Fact]
@@ -503,7 +503,7 @@ public sealed class WordingShould
     [Fact]
     public void SayWhereToSupportIt()
     {
-        Wording.SupportLine.ShouldBe("Buy me a sliver of a Claude Max plan: https://buymeacoffee.com/simonvane");
+        Wording.SupportLine.ShouldBe("Buy me a slice of a Claude Max plan: https://buymeacoffee.com/simonvane");
     }
 
     [Fact]
@@ -516,15 +516,35 @@ public sealed class WordingShould
     public void TitleAndWarnTheForcedDeletionOfABranchRowAsABranchNotAFolder()
     {
         Wording.ForceTitle(Placement.Folder).ShouldBe(Wording.ForceRemoveTitle);
-        Wording.ForceWarning(Placement.Folder).ShouldBe(Wording.ForceRemoveWarning);
         Wording.ForceTitle(Placement.NoFolder).ShouldBe("Force delete branch");
-        Wording.ForceWarning(Placement.NoFolder).ShouldBe("This deletes the local branch below and every commit on it that is on no remote branch.\nTo confirm, give its name:");
+        Wording.ForceWarning(ForcedRow(WorktreeHealthKind.Ok, new Head.OnBranch(BranchName.From("fix-123"))))
+            .ShouldBe("A worktree of Northwind.Inventory, on branch fix-123.\n" + Wording.ForceRemoveWarning);
+        Wording.ForceWarning(ForcedRow(WorktreeHealthKind.Branch, new Head.OnBranch(BranchName.From("spike-refunds"))))
+            .ShouldBe("A local branch of Northwind.Inventory.\nThis deletes the local branch below and every commit on it that is on no remote branch.\nTo confirm, give its name:");
+    }
+
+    [Fact]
+    public void NameTheRepositoryAloneForAForcedRemovalOnNoBranch()
+    {
+        Wording.ForceWarning(ForcedRow(WorktreeHealthKind.Ok, new Head.Detached())).ShouldBe("A worktree of Northwind.Inventory.\n" + Wording.ForceRemoveWarning);
+    }
+
+    [Fact]
+    public void SayWhatEscKeepsInATypedConfirmation()
+    {
+        Wording.ForceHint(Placement.Folder).ShouldBe("Enter removes once the text matches exactly. Esc keeps the worktree.");
+        Wording.ForceHint(Placement.NoFolder).ShouldBe("Enter deletes once the text matches exactly. Esc keeps the branch.");
+    }
+
+    private static WorktreeRow ForcedRow(WorktreeHealthKind health, Head head)
+    {
+        return new WorktreeRow(FolderPath.From(@"C:\Users\me\source\repos\Northwind.Inventory"), FolderPath.From(@"C:\Users\me\source\worktrees\Northwind.Inventory-fix-123"), head, new WorktreeHealth(health, new HealthReason.None()), 0, 0, new LastCommit.Unknown(), new WorktreeSession.None(), 0, OwnerExists: true, FolderExists: true);
     }
 
     [Fact]
     public void AskBeforeDeletingABranchRowsBranch()
     {
-        Wording.DeleteBranchRowQuestion("spike-refunds").ShouldBe("Delete the local branch spike-refunds?\nEvery commit on it is on a remote branch or inside its merged pull request.");
+        Wording.DeleteBranchRowQuestion(new BranchToConfirm(FolderPath.From(@"C:\Users\me\source\repos\Northwind.Inventory"), BranchName.From("spike-refunds"))).ShouldBe("Delete the local branch spike-refunds in Northwind.Inventory?\nEvery commit on it is on a remote branch or inside its merged pull request.");
     }
 
     [Fact]

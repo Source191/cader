@@ -36,7 +36,7 @@ public sealed class WordingOfDescriptionsShould
     public void WordTheBox()
     {
         Wording.DescriptionTitle.ShouldBe("Describe session");
-        Wording.DescriptionPrompt(Listed.As("fix-123")).ShouldBe("What fix-123 is for, kept on this machine only. Blank removes it.");
+        Wording.DescriptionPrompt(Listed.As("fix-123")).ShouldBe("What fix-123 is for, kept on this machine only.\nBlank removes it.");
         Wording.DescriptionBoxCaption.ShouldBe("Description, then Enter:");
         Wording.DescriptionBoxHint.ShouldBe("Esc keeps it as it is.");
         Wording.DescriptionCaption.ShouldBe("Description (optional)");

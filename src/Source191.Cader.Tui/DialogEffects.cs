@@ -57,7 +57,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     /// <summary>Back on the UI thread after a removal: ask about the branch it left, and delete it on a yes.</summary>
     private static StatusMessage AskAboutBranch(IEffectContext context, Outcome removal, BranchToConfirm branch, bool createdHere)
     {
-        if (!Confirm.Ask(context.App, context.Diagnostics, DialogName.DeleteBranch, Wording.DeleteBranchTitle, Wording.DeleteBranchQuestion(branch.Branch.Value, createdHere), [.. Wording.DeleteBranchButtons]))
+        if (!Confirm.Ask(context.App, context.Diagnostics, DialogName.DeleteBranch, Wording.DeleteBranchTitle, Wording.DeleteBranchQuestion(branch, createdHere), [.. Wording.DeleteBranchButtons]))
         {
             return new StatusMessage.BranchKept(removal);
         }
@@ -71,7 +71,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     /// <summary>d on a branch row: the same question and buttons as the branch a removal leaves, and the same DeleteBranch on a yes.</summary>
     private static void ConfirmDeleteBranchRow(IEffectContext context, BranchToConfirm branch)
     {
-        if (!Confirm.Ask(context.App, context.Diagnostics, DialogName.DeleteBranch, Wording.DeleteBranchTitle, Wording.DeleteBranchRowQuestion(branch.Branch.Value), [.. Wording.DeleteBranchButtons]))
+        if (!Confirm.Ask(context.App, context.Diagnostics, DialogName.DeleteBranch, Wording.DeleteBranchTitle, Wording.DeleteBranchRowQuestion(branch), [.. Wording.DeleteBranchButtons]))
         {
             context.ShowMessage(new StatusMessage.Kept());
             return;
@@ -146,7 +146,8 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             context.Diagnostics,
             confirm.Row.Placement switch { Placement.Folder => DialogName.ForceRemove, Placement.NoFolder => DialogName.ForceDeleteBranch },
             Wording.ForceTitle(confirm.Row.Placement),
-            Wording.ForceWarning(confirm.Row.Placement),
+            Wording.ForceWarning(confirm.Row),
+            Wording.ForceHint(confirm.Row.Placement),
             confirm.ConfirmationText);
         ViewInput answered = answer switch
         {
