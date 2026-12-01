@@ -35,7 +35,7 @@ public sealed class NotesFitShould
     [Fact]
     public void BeAsWideAsItsLongestLineNeeds()
     {
-        NotesFit.For([new string('x', 70)], Title, columns: 120, rows: 36).Width.ShouldBe(77);
+        NotesFit.For(["0.21.0", new string('x', 70), "  Added"], Title, columns: 120, rows: 36).Width.ShouldBe(77);
     }
 
     [Fact]
