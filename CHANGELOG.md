@@ -4,6 +4,17 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-01
+
+### Added
+
+- A first install with the install script offers to add Cader's Windows Terminal profiles and turn on Claude Code's terminal bell, so cader setup-terminal is no longer a separate step; an update never runs it, so profiles you removed stay removed (#432)
+
+### Fixed
+
+- Every question now shows in full: the Delete branch question after a removal, and Quit, showed only their title and buttons, and longer questions lost their last line. The branch questions name the repository and what deleting loses, a forced removal names the repository and branch and what Esc keeps, and a branch name with an underscore keeps it (#432)
+- cader --help asks for a slice of a Claude Max plan, an easier word than sliver (#432)
+
 ## 0.23.0 - 2026-11-30
 
 ### Added
