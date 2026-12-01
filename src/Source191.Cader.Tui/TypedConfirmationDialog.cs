@@ -21,9 +21,24 @@ internal static class TypedConfirmationDialog
     public static TypedAnswer Show(IApplication app, DiagnosticLog log, DialogName name, string title, string message, string hintText, string expected)
     {
         TypedAnswer confirmed = new TypedAnswer.Cancelled();
-        using Dialog dialog = new() { Title = title, Width = 94, Height = 16 };
-        dialog.SetScheme(Palette.Focusable(Palette.White));
+        using Dialog dialog = Compose(title, message, hintText, expected, text => app.Clipboard?.TrySetClipboardData(text) == true, (asked, answer) =>
+        {
+            confirmed = answer;
+            app.RequestStop(asked);
+        });
         DialogTabTitle.Apply(app, log, dialog, name);
+
+        app.Run(dialog);
+
+        return confirmed;
+    }
+
+    /// <summary>The dialog with its warning, the name, the box and the hint; a match or Cancel reports its answer, and F2 copies the name through <paramref name="copy"/>.</summary>
+    internal static Dialog Compose(string title, string message, string hintText, string expected, Func<string, bool> copy, Action<Dialog, TypedAnswer> answered)
+    {
+        // Six rows are chrome with buttons (terminal-gui-dialogs.md): 16 leaves the ten rows the hint ends on.
+        Dialog dialog = new() { Title = title, Width = 94, Height = 16 };
+        dialog.SetScheme(Palette.Focusable(Palette.White));
 
         Label text = new() { HotKeySpecifier = new Rune(0xFFFF), X = 1, Y = 1, Width = Dim.Fill(1), Height = 3, Text = message };
         text.SetScheme(Palette.Plain(Palette.Amber));
@@ -57,8 +72,7 @@ internal static class TypedConfirmationDialog
             string typed = input.Text;
             if (string.Equals(typed, expected, StringComparison.Ordinal))
             {
-                confirmed = new TypedAnswer.Typed(typed);
-                app.RequestStop(dialog);
+                answered(dialog, new TypedAnswer.Typed(typed));
                 return;
             }
 
@@ -71,13 +85,13 @@ internal static class TypedConfirmationDialog
             if (key == GuiKey.F2)
             {
                 key.Handled = true;
-                hint.Text = app.Clipboard?.TrySetClipboardData(expected) == true
+                hint.Text = copy(expected)
                     ? Wording.CopiedToClipboard(expected)
                     : Wording.ClipboardUnavailable;
             }
         };
-        Button copy = new() { Text = Wording.CopyNameButton };
-        copy.Accepting += (_, accepting) =>
+        Button copyName = new() { Text = Wording.CopyNameButton };
+        copyName.Accepting += (_, accepting) =>
         {
             accepting.Handled = true;
             dialog.NewKeyDownEvent(GuiKey.F2);
@@ -87,9 +101,9 @@ internal static class TypedConfirmationDialog
         cancel.Accepting += (_, accepting) =>
         {
             accepting.Handled = true;
-            app.RequestStop(dialog);
+            answered(dialog, new TypedAnswer.Cancelled());
         };
-        dialog.AddButton(copy);
+        dialog.AddButton(copyName);
         dialog.AddButton(cancel);
         dialog.Initialized += (_, _) =>
         {
@@ -97,8 +111,6 @@ internal static class TypedConfirmationDialog
             target.SelectAll();
         };
 
-        app.Run(dialog);
-
-        return confirmed;
+        return dialog;
     }
 }
