@@ -1,5 +1,6 @@
 using Source191.Cader.Application;
 using Source191.Cader.Application.Diagnostics;
+using System.Text;
 using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.ViewBase;
@@ -14,11 +15,26 @@ internal static class NameDialog
     public static TypedAnswer Show(IApplication app, DiagnosticLog log, DialogName name, string title, string message, string caption, string hintText, string current)
     {
         TypedAnswer answer = new TypedAnswer.Cancelled();
-        using Dialog dialog = new() { Title = title, Width = 72, Height = 11 };
-        dialog.SetScheme(Palette.Focusable(Palette.White));
+        using Dialog dialog = Compose(title, message, caption, hintText, current, (asked, given) =>
+        {
+            answer = given;
+            app.RequestStop(asked);
+        });
         DialogTabTitle.Apply(app, log, dialog, name);
 
-        Label text = new() { X = 1, Y = 1, Width = Dim.Fill(1), Height = 2, Text = message };
+        app.Run(dialog);
+
+        return answer;
+    }
+
+    /// <summary>The dialog with its question, box and hint; Enter in the box reports what was typed, Cancel reports <see cref="TypedAnswer.Cancelled"/>.</summary>
+    internal static Dialog Compose(string title, string message, string caption, string hintText, string current, Action<Dialog, TypedAnswer> answered)
+    {
+        // Six rows are chrome with a button (terminal-gui-dialogs.md), so 12 leaves the six rows the hint ends on.
+        Dialog dialog = new() { Title = title, Width = 72, Height = 12 };
+        dialog.SetScheme(Palette.Focusable(Palette.White));
+
+        Label text = new() { HotKeySpecifier = new Rune(0xFFFF), X = 1, Y = 1, Width = Dim.Fill(1), Height = 2, Text = message };
         text.SetScheme(Palette.Plain(Palette.Amber));
         Label boxCaption = new() { X = 1, Y = 3, Text = caption };
         TextField input = new() { X = 1, Y = 4, Width = Dim.Fill(1), Text = current };
@@ -31,20 +47,17 @@ internal static class NameDialog
         input.Accepting += (_, accepting) =>
         {
             accepting.Handled = true;
-            answer = new TypedAnswer.Typed(input.Text);
-            app.RequestStop(dialog);
+            answered(dialog, new TypedAnswer.Typed(input.Text));
         };
         Button cancel = new() { Text = Wording.CancelWithEscButton };
         cancel.Accepting += (_, accepting) =>
         {
             accepting.Handled = true;
-            app.RequestStop(dialog);
+            answered(dialog, new TypedAnswer.Cancelled());
         };
         dialog.AddButton(cancel);
         dialog.Initialized += (_, _) => input.SetFocus();
 
-        app.Run(dialog);
-
-        return answer;
+        return dialog;
     }
 }

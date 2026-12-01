@@ -28,7 +28,7 @@ public static partial class Wording
     public static string GitNotFound => "git was not found on the PATH. Install Git for Windows (winget install --id Git.Git --exact --source winget) and open a new terminal.";
 
     /// <summary>Where to support the console, printed under its description in <c>cader --help</c>.</summary>
-    public static string SupportLine => $"Buy me a sliver of a Claude Max plan: {SupportPage}";
+    public static string SupportLine => $"Buy me a slice of a Claude Max plan: {SupportPage}";
 
     private static readonly Uri SupportPage = new("https://buymeacoffee.com/simonvane");
 
@@ -43,14 +43,24 @@ public static partial class Wording
         Placement.NoFolder => "Force delete branch",
     };
 
-    public static string ForceWarning(Placement placement) => placement switch
+    /// <summary>The typed confirmation's warning: what the row is and where, then what is lost.</summary>
+    public static string ForceWarning(WorktreeRow row) => row.Placement switch
     {
-        Placement.Folder => ForceRemoveWarning,
-        Placement.NoFolder => "This deletes the local branch below and every commit on it that is on no remote branch.\nTo confirm, give its name:",
+        Placement.Folder => $"A worktree of {row.Repository.Name}{OnBranch(row.Head)}.\n{ForceRemoveWarning}",
+        Placement.NoFolder => $"A local branch of {row.Repository.Name}.\nThis deletes the local branch below and every commit on it that is on no remote branch.\nTo confirm, give its name:",
     };
 
+    /// <summary>The typed confirmation's last line: what Enter does, and what Esc keeps.</summary>
+    public static string ForceHint(Placement placement) => placement switch
+    {
+        Placement.Folder => "Enter removes once the text matches exactly. Esc keeps the worktree.",
+        Placement.NoFolder => "Enter deletes once the text matches exactly. Esc keeps the branch.",
+    };
+
+    private static string OnBranch(Head head) => head is Head.OnBranch on ? $", on branch {on.Branch.Value}" : string.Empty;
+
     /// <summary>d on a branch row with nothing at risk: the reducer has already found every commit on a remote branch or inside the merged head.</summary>
-    public static string DeleteBranchRowQuestion(string branch) => $"Delete the local branch {branch}?\nEvery commit on it is on a remote branch or inside its merged pull request.";
+    public static string DeleteBranchRowQuestion(BranchToConfirm branch) => $"Delete the local branch {branch.Branch.Value} in {branch.Repository.Name}?\nEvery commit on it is on a remote branch or inside its merged pull request.";
 
     /// <summary>The typed-confirmation dialog's line when Enter is pressed on an empty box: the worktree's folder name, or a branch row's branch.</summary>
     public static string NothingTypedYet(string expected) => $"Nothing typed yet; the name to type is {expected}.";
@@ -422,7 +432,7 @@ public static partial class Wording
         ListedName.Unnamed => string.Empty,
     };
 
-    public static string RenamePrompt(ListedName name) => $"Rename {Name(name)}. The session restarts under the new name and keeps its conversation.";
+    public static string RenamePrompt(ListedName name) => $"Rename {Name(name)}.\nThe session restarts under the new name and keeps its conversation.";
 
     public static string DeleteSessionQuestion(ListedName name) => $"Delete {Name(name)}?\nIts worktree is removed only when nothing in it would be lost.";
 
@@ -434,11 +444,14 @@ public static partial class Wording
         return $"{what}\nNone of them has been sent a message, so nothing is lost.";
     }
 
-    public static string DeleteBranchQuestion(string branch, bool createdHere)
+    /// <summary>The branch a removal left: which branch in which repository, why it was kept, and what deleting it loses.</summary>
+    public static string DeleteBranchQuestion(BranchToConfirm branch, bool createdHere)
     {
-        return createdHere
-            ? $"Branch {branch} is not merged. Delete it anyway?"
-            : $"Branch {branch} was not created here. Delete it anyway?";
+        string kept = createdHere
+            ? $"Branch {branch.Branch.Value} in {branch.Repository.Name} is not merged."
+            : $"Cader did not create branch {branch.Branch.Value} in {branch.Repository.Name}.";
+
+        return $"{kept}\nDelete it anyway? Its commits that are on no remote branch are lost.";
     }
 
     // cader setup-terminal.

@@ -33,6 +33,9 @@ Describe 'Install-Cader' {
         Mock Find-CaderEveryOnPath { @() }
         Mock Find-CaderOnPath { Join-Path $script:Folder 'cader.exe' }
         Mock Get-CaderVersion { (Get-Content -LiteralPath $Path -TotalCount 1).Split(' ')[0] }
+        Mock Test-CaderInteractive { $true }
+        Mock Read-CaderAnswer { '' }
+        Mock Invoke-CaderSetupTerminal { 0 }
     }
 
     It 'installs the x64 zip into Programs\Cader, adds the folder to the user PATH once and says what it installed' {
@@ -202,6 +205,62 @@ Describe 'Install-Cader' {
 
         Should -Invoke Get-CaderRelease -Times 1 -Exactly -ParameterFilter { -not $Prerelease }
         (Get-Content (Join-Path $script:Folder 'update-channel.txt')).Trim() | Should -Be 'stable'
+    }
+
+    It 'adds the Windows Terminal profiles on a first install, Yes unless the answer is no, and says to restart Terminal' {
+        $output = Invoke-Install
+
+        Should -Invoke Read-CaderAnswer -Times 1 -Exactly -ParameterFilter { $Prompt -eq 'Add the Cader profiles and the bell? [Y/n]' }
+        Should -Invoke Invoke-CaderSetupTerminal -Times 1 -Exactly -ParameterFilter { $Executable -eq (Join-Path $script:Folder 'cader.exe') }
+        $output | Should -Match 'Restart Windows Terminal'
+    }
+
+    It 'adds no profiles when the answer is no, saying how to add them later' {
+        Mock Read-CaderAnswer { 'n' }
+
+        $output = Invoke-Install
+
+        Should -Invoke Invoke-CaderSetupTerminal -Times 0
+        $output | Should -Match 'cader setup-terminal'
+    }
+
+    It 'asks nothing and adds no profiles with no one to answer, saying how to add them' {
+        Mock Test-CaderInteractive { $false }
+
+        $output = Invoke-Install
+
+        Should -Invoke Read-CaderAnswer -Times 0
+        Should -Invoke Invoke-CaderSetupTerminal -Times 0
+        $output | Should -Match 'cader setup-terminal'
+    }
+
+    It 'leaves the profiles alone on an update, so a removal or a chosen sound stays' {
+        New-FixtureInstall $script:LocalAppData -Version '0.21.1' | Out-Null
+
+        Invoke-Install | Out-Null
+
+        Should -Invoke Read-CaderAnswer -Times 0
+        Should -Invoke Invoke-CaderSetupTerminal -Times 0
+    }
+
+    It 'leaves the profiles alone when another copy already set them up' {
+        $fragment = Join-Path $script:LocalAppData 'Microsoft\Windows Terminal\Fragments\Cader'
+        New-Item -ItemType Directory -Path $fragment -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $fragment 'cader.json') -Value '{ "profiles": [] }'
+
+        Invoke-Install | Out-Null
+
+        Should -Invoke Invoke-CaderSetupTerminal -Times 0
+    }
+
+    It 'says how to add the profiles when setup fails, and still installs' {
+        Mock Invoke-CaderSetupTerminal { 1 }
+
+        $output = Invoke-Install
+
+        $output | Should -Match 'failed \(exit code 1\)'
+        $output | Should -Match 'cader setup-terminal'
+        (Get-Content (Join-Path $script:Folder 'cader.exe')) | Should -Be '0.22.0 win-x64'
     }
 }
 
@@ -403,11 +462,12 @@ Describe 'Prerequisites' {
         Mock Add-CaderToSessionPath { }
         Mock Get-CaderProcess { @() }
         Mock Find-CaderOnPath { $null }
+        Mock Invoke-CaderSetupTerminal { 0 }
 
         Invoke-Install -WithPrerequisites | Out-Null
 
         Join-Path $script:LocalAppData 'Programs\Cader\cader.exe' | Should -Exist
-        Should -Invoke Read-CaderAnswer -Times 1 -Exactly
+        Should -Invoke Read-CaderAnswer -Times 1 -Exactly -ParameterFilter { $Prompt -notmatch 'Cader profiles' }
     }
 
     It 'skips the check with -SkipPrerequisites, passed through a scriptblock as the README gives it' {

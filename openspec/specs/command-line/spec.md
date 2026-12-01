@@ -21,7 +21,7 @@ What Cader does with its command line as a whole: which arguments open the conso
 - **THEN** standard error names --frob as unrecognised, the console does not open, and the exit code is 1
 
 ### Requirement: Help is printed on request
-`cader --help`, `-h`, `/h`, `-?` and `/?` SHALL print Cader's help to standard output and exit 0. The help SHALL describe Cader, say where to support it (`Buy me a sliver of a Claude Max plan: https://buymeacoffee.com/simonvane`), list the `here` and `setup-terminal` commands with their descriptions, and list the help and version options. It SHALL NOT list the commands Cader runs for itself.
+`cader --help`, `-h`, `/h`, `-?` and `/?` SHALL print Cader's help to standard output and exit 0. The help SHALL describe Cader, say where to support it (`Buy me a slice of a Claude Max plan: https://buymeacoffee.com/simonvane`), list the `here` and `setup-terminal` commands with their descriptions, and list the help and version options. It SHALL NOT list the commands Cader runs for itself.
 
 #### Scenario: Help
 - **WHEN** the user runs cader --help
@@ -29,7 +29,7 @@ What Cader does with its command line as a whole: which arguments open the conso
 
 #### Scenario: Help says where to support Cader
 - **WHEN** the user runs cader --help
-- **THEN** the description includes Buy me a sliver of a Claude Max plan: https://buymeacoffee.com/simonvane
+- **THEN** the description includes Buy me a slice of a Claude Max plan: https://buymeacoffee.com/simonvane
 
 #### Scenario: Every help spelling
 - **WHEN** the user runs cader with -h, /h, -? or /?

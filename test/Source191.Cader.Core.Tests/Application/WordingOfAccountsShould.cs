@@ -51,6 +51,6 @@ public sealed class WordingOfAccountsShould
     [Fact]
     public void AskForALabelNamingTheAccountInFull()
     {
-        Wording.AccountLabelPrompt(Work).ShouldBe("A label of up to 8 characters for work · me@northwind.example · Northwind Traders:");
+        Wording.AccountLabelPrompt(Work).ShouldBe("A label of up to 8 characters for:\nwork · me@northwind.example · Northwind Traders");
     }
 }

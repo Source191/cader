@@ -40,7 +40,7 @@ In Windows PowerShell or PowerShell 7, on Windows 10 or 11, with no administrato
 irm https://github.com/Source191/cader/releases/latest/download/install.ps1 | iex
 ```
 
-It first checks for what Cader needs (Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later) and offers, once, to install any that is missing; git's and PowerShell 7's installers may ask for an administrator, but Cader's own install never does. It also asks about two optional tools, the GitHub CLI and the Azure CLI, which show pull requests from each host: say no to one you do not need. Then it installs the newest release in `%LOCALAPPDATA%\Programs\Cader`, the build for your machine (native on both x64 and Arm Windows 11), checks the download against the release and adds that folder to your PATH. Cader carries its own .NET; on x64 it needs a processor with the x86-64-v2 instructions (SSE4.2 and POPCNT, which Windows 11 already requires), as .NET 11 does.
+It first checks for what Cader needs (Windows Terminal, PowerShell 7, git and Claude Code 2.1.309 or later) and offers, once, to install any that is missing; git's and PowerShell 7's installers may ask for an administrator, but Cader's own install never does. It also asks about two optional tools, the GitHub CLI and the Azure CLI, which show pull requests from each host: say no to one you do not need. Then it installs the newest release in `%LOCALAPPDATA%\Programs\Cader`, the build for your machine (native on both x64 and Arm Windows 11), checks the download against the release and adds that folder to your PATH. On a first install it also offers to add Cader's Windows Terminal profiles and turn on Claude Code's terminal bell: press Enter to accept. Cader carries its own .NET; on x64 it needs a processor with the x86-64-v2 instructions (SSE4.2 and POPCNT, which Windows 11 already requires), as .NET 11 does.
 
 To install the prerequisites yourself instead, use each one's own installer: [Windows Terminal](https://learn.microsoft.com/windows/terminal/install), [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows), [git](https://git-scm.com/downloads/win) and Claude Code:
 
@@ -55,7 +55,7 @@ Then skip the check:
 & ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -SkipPrerequisites
 ```
 
-Open a new terminal, run `claude` once to sign in, then `cader`. It tells you when a newer release is out, and `U` updates it; running the install command again does the same. The [user guide](https://github.com/Source191/cader/blob/main/docs/user-guide.md#installing) covers the rest.
+Restart Windows Terminal, run `claude` once to sign in, then open Cader from Windows Terminal's new-tab menu. It tells you when a newer release is out, and `U` updates it; running the install command again does the same. The [user guide](https://github.com/Source191/cader/blob/main/docs/user-guide.md#installing) covers the rest.
 
 ## Uninstall
 
@@ -67,18 +67,18 @@ It removes Cader's Windows Terminal profiles, the program and its PATH entry, an
 
 ## Getting started
 
-1. **Create a session:** run `cader` in an ordinary Windows Terminal tab and press `n`. Choose a repository (the default is `~\source\repos`; change that on the Config tab), give the session a name and, if you like, an opening prompt, then press F5. It gets its own worktree and opens in a coloured tab named after it.
+1. **Create a session:** open Cader from Windows Terminal's new-tab menu and press `n`. Choose a repository (the default is `~\source\repos`; change that on the Config tab), give the session a name and, if you like, an opening prompt, then press F5. It gets its own worktree and opens in a coloured tab named after it.
 
    ![Starting a session: n opens the new-session wizard, Northwind.Inventory is chosen, add-stock-alerts is typed as the name with an opening prompt, F5 opens the session in a purple tab, and back on the Sessions tab the new session is listed as working.](https://raw.githubusercontent.com/Source191/cader/main/assets/readme/new-session.gif)
 
 2. **See your sessions:** the Sessions tab lists every session with what it is doing. Amber means it needs you, and the console's tab rings. Enter switches to a session's tab.
-3. **Run several:** press `n` again for each piece of work; each gets its own worktree and tab, all in the one list. Already in a folder? `cader here` starts a session there.
+3. **Run several:** press `n` again for each piece of work; each gets its own worktree and tab, all in the one list.
 4. **Close the terminal; your sessions stay:** closing tabs, Cader or Windows Terminal stops nothing. Start Cader again and every session is still listed, and Enter takes you back. After a reboot they show as stopped, and `R` resumes them all.
-5. **Use the Cader profiles:** run `cader setup-terminal` and restart Windows Terminal. It adds a Cader profile (open Cader from the new-tab menu, or make it the startup profile) and a Cader session profile for session tabs, each with its own bell, and turns on Claude Code's terminal bell, so you hear both when a session needs you. See [notifications and profiles](https://github.com/Source191/cader/blob/main/docs/user-guide.md#notifications-and-profiles).
+5. **Use the Cader profiles:** choose Cader from Windows Terminal's new-tab menu, or make it Terminal's startup profile so Cader opens every time. Session tabs open in the Cader session profile, with a bell of their own, so you can tell which one rang. See [notifications and profiles](https://github.com/Source191/cader/blob/main/docs/user-guide.md#notifications-and-profiles).
 
 `?` on any tab lists every key, and the key bar shows the ones for the selected row.
 
-Got your first session running? Buy me a sliver of a Claude Max plan:
+Got your first session running? Buy me a slice of a Claude Max plan:
 
 <a href="https://buymeacoffee.com/simonvane"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-orange.png" alt="Buy me a coffee" height="40"></a>
 

@@ -26,6 +26,7 @@ How Cader is installed and how it tells which way; the update check and `U` are 
 - **The PATH** is read raw and written as `ExpandString` (`Get-CaderUserPath`, `Set-CaderUserPath`), so `%USERPROFILE%` entries stay unexpanded; an entry matches expanded, without a trailing backslash, in any case.
 - **The digest:** a download whose release gives no SHA-256, or another, changes nothing.
 - **Optional tools:** `gh` and `az` (with its azure-devops extension) are asked about one by one after the prerequisites, No by default, never as dependencies: each serves one host, and winget has no optional dependency.
+- **Profiles on a first install:** with no earlier copy in the folder and no fragment (`Get-CaderProfileExecutable`), `Add-CaderTerminalProfiles` asks once, Yes unless no, and runs the new copy's `cader setup-terminal --yes` (`Invoke-CaderSetupTerminal`, mocked like the remove); never on an update, so a removal or a chosen sound stays.
 - **The swap:** the zip is expanded into `Cader.new`, `update-channel.txt` (`stable`, or `preview` after `-Prerelease`) is written there, the old folder is renamed to `Cader.old` (which fails cleanly while a file is in use) and the new one into place.
 - **The uninstall** deletes only the files Cader writes in `%LOCALAPPDATA%\Cader`, named in `Remove-CaderSettings` (`SourceConventionsShould.RemoveEveryStateFileOnUninstall` holds it to `JsonFileStore`), never `local`, and first runs the installed copy's `cader setup-terminal --remove --yes` by its full path.
 

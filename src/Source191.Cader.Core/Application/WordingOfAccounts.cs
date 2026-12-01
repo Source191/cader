@@ -31,7 +31,7 @@ public static partial class Wording
     public static string AccountLabelTitle => "Rename account";
 
     /// <summary>The prompt in that dialog, naming the account in full.</summary>
-    public static string AccountLabelPrompt(KnownAccount account) => $"A label of up to {AccountLabel.MostCharacters} characters for {AccountInFull(account)}:";
+    public static string AccountLabelPrompt(KnownAccount account) => $"A label of up to {AccountLabel.MostCharacters} characters for:\n{AccountInFull(account)}";
 
     /// <summary>Why a typed account label is refused.</summary>
     public static string Describe(AccountLabelProblem problem) => problem switch

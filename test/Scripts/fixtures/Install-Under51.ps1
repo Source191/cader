@@ -26,6 +26,9 @@ function Get-CaderProcess { param([string] $Folder) @() }
 function Find-CaderOnPath { $null }
 function Find-CaderEveryOnPath { @() }
 function Invoke-CaderSetupTerminalRemove { param([string] $Executable) 0 }
+function Test-CaderInteractive { $true }
+function Read-CaderAnswer { param([string] $Prompt) 'y' }
+function Invoke-CaderSetupTerminal { param([string] $Executable) 0 }
 
 try {
     Install-Cader -SkipPrerequisites -LocalAppData $LocalAppData -ProgramFiles $root -Architecture x64
