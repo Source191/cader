@@ -601,14 +601,14 @@ public sealed class WordingOfOutcomesShould
     public void ExplainTheTrustTabThatStartsTheDraft()
     {
         Wording.Describe(new StartSessionOutcome.NotTrusted(FolderPath.From(@"C:\repos\Northwind.Orders"), "fix-tests", new SavedDraft.Saved(DraftId.From("0f8fad5bd9cb469fa16570867728950e"))))
-            .ShouldBe("Northwind.Orders is not a trusted workspace yet. Accept the trust prompt in the Claude tab and exit Claude; fix-tests then starts there with your prompt and description.");
+            .ShouldBe("Northwind.Orders is not a trusted workspace yet. Accept the trust prompt in the new fix-tests tab, and the session starts there with your prompt and description.");
     }
 
     [Fact]
     public void ExplainTheTrustTabWhenNoDraftWasSaved()
     {
         Wording.Describe(new StartSessionOutcome.NotTrusted(FolderPath.From(@"C:\repos\Northwind.Orders"), "fix-tests", new SavedDraft.NotSaved()))
-            .ShouldBe("Northwind.Orders is not a trusted workspace yet. A Claude tab was opened there: accept the trust prompt, exit, then retry.");
+            .ShouldBe("Northwind.Orders is not a trusted workspace yet. A Claude tab was opened there: accept the trust prompt, then retry.");
     }
 
     [Fact]

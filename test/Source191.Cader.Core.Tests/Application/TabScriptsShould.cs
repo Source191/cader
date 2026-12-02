@@ -45,7 +45,7 @@ public sealed class TabScriptsShould
         tab.StartingDirectory.ShouldBe(Repository);
         tab.Colour.ShouldBe(TabPalette.Green);
         tab.Script.Split('\n').ShouldBe([
-            "Write-Host 'Cader: accept the trust prompt for Northwind.Orders, then exit Claude; fix-tests then starts here with your prompt and description.' -ForegroundColor Cyan",
+            "Write-Host 'Cader: accept the trust prompt for Northwind.Orders, and fix-tests starts here with your prompt and description.' -ForegroundColor Cyan",
             $"& '{Claude}'",
             $"& '{OwnExecutable}' 'start-draft' '0f8fad5bd9cb469fa16570867728950e'",
             "if ($LASTEXITCODE -eq 0) { exit }",
@@ -59,7 +59,7 @@ public sealed class TabScriptsShould
 
         tab.Title.ShouldBe("Trust Northwind.Orders");
         tab.Script.Split('\n').ShouldBe([
-            "Write-Host 'Cader: accept the trust prompt for Northwind.Orders, then exit Claude and press n in Cader to retry.' -ForegroundColor Cyan",
+            "Write-Host 'Cader: accept the trust prompt for Northwind.Orders, then press n in Cader to retry.' -ForegroundColor Cyan",
             $"& '{Claude}'",
         ]);
     }
@@ -146,6 +146,6 @@ public sealed class TabScriptsShould
         TabLaunch tab = scripts.Trust(FolderPath.From(@"C:\repos\Bob's tools"), SessionName.From("Bob's fix"), new SavedDraft.Saved(DraftId.From("0f8fad5bd9cb469fa16570867728950e")));
 
         tab.Script.Split('\n')[0].ShouldBe(
-            "Write-Host 'Cader: accept the trust prompt for Bob''s tools, then exit Claude; Bob''s fix then starts here with your prompt and description.' -ForegroundColor Cyan");
+            "Write-Host 'Cader: accept the trust prompt for Bob''s tools, and Bob''s fix starts here with your prompt and description.' -ForegroundColor Cyan");
     }
 }

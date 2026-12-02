@@ -79,10 +79,10 @@ public static partial class Wording
     /// <summary>The title of the tab that lets a person accept Claude Code's trust prompt for a folder.</summary>
     public static string TrustTabTitle(string folderName) => $"Trust {folderName}";
 
-    public static string TrustTabMessage(string folderName) => $"Cader: accept the trust prompt for {folderName}, then exit Claude and press n in Cader to retry.";
+    public static string TrustTabMessage(string folderName) => $"Cader: accept the trust prompt for {folderName}, then press n in Cader to retry.";
 
-    /// <summary>The trust tab's message when it starts the session from its draft once Claude exits.</summary>
-    public static string TrustTabStartsTheDraft(string folderName, string sessionName) => $"Cader: accept the trust prompt for {folderName}, then exit Claude; {sessionName} then starts here with your prompt and description.";
+    /// <summary>The trust tab's message when it starts the session from its draft once the trust prompt is answered.</summary>
+    public static string TrustTabStartsTheDraft(string folderName, string sessionName) => $"Cader: accept the trust prompt for {folderName}, and {sessionName} starts here with your prompt and description.";
 
     /// <summary>What the trust tab says when its draft was started, discarded or forgotten before Claude exited.</summary>
     public const string DraftGone = "That launch draft is gone: it was started or discarded. Start the session from Cader's wizard.";

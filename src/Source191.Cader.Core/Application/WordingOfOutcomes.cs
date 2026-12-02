@@ -350,9 +350,9 @@ public static partial class Wording
         {
             StartSessionOutcome.StartedAndOpened opened => $"{Started(opened.Name, opened.JobId.Value)} {Describe(opened.Tab)}{Updated(opened.Update)}",
             StartSessionOutcome.NotTrusted { Draft: SavedDraft.Saved } untrusted =>
-                $"{untrusted.Directory.Name} is not a trusted workspace yet. Accept the trust prompt in the Claude tab and exit Claude; {untrusted.Name} then starts there with your prompt and description.",
+                $"{untrusted.Directory.Name} is not a trusted workspace yet. Accept the trust prompt in the new {untrusted.Name} tab, and the session starts there with your prompt and description.",
             StartSessionOutcome.NotTrusted untrusted =>
-                $"{untrusted.Directory.Name} is not a trusted workspace yet. A Claude tab was opened there: accept the trust prompt, exit, then retry.",
+                $"{untrusted.Directory.Name} is not a trusted workspace yet. A Claude tab was opened there: accept the trust prompt, then retry.",
             StartSessionOutcome.Failed { Draft: SavedDraft.Saved } failed => $"Could not start: {failed.Message} Your draft is kept: press n to try again.",
             StartSessionOutcome.Failed failed => $"Could not start: {failed.Message}",
             _ => outcome.ToString(),
