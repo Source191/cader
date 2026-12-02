@@ -11,8 +11,8 @@
 
 ## 2. The rules
 
-- [ ] 2.1 `LaunchDraftsShould.Save`: forgets the folder's other drafts and the replaced one, answers `Saved(id)`; a refused write answers `NotSaved` and logs `Failed` with no text. Verify: red, then `Application\Launch\LaunchDrafts`, `SavedDraft`, `PriorDraft`.
-- [ ] 2.2 `LaunchDraftsShould.Offered`: newest first; a draft over 30 days old is forgotten and left out; `ForgetAsync` swallows and logs a refusal. Verify: red, then the methods.
+- [x] 2.1 `LaunchDraftsShould.Save`: forgets the folder's other drafts and the replaced one, answers `Saved(id)`; a refused write answers `NotSaved` and logs `Failed` with no text. Verify: red, then `Application\Launch\LaunchDrafts`, `SavedDraft`, `PriorDraft`.
+- [x] 2.2 `LaunchDraftsShould.Offered`: newest first; a draft over 30 days old is forgotten and left out; `ForgetAsync` swallows and logs a refusal. Verify: red, then the methods.
 
 ## 3. Starting from the wizard and the trust tab
 

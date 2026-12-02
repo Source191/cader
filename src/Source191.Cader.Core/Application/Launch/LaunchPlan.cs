@@ -19,6 +19,9 @@ public sealed record LaunchPlan(
     /// <summary>What the session is said to be for, kept once it has started.</summary>
     public OptionalDescription Description { get; init; } = new OptionalDescription.None();
 
+    /// <summary>The draft the wizard showed when Start was pressed, forgotten when this launch's own draft is saved.</summary>
+    public PriorDraft ReplacesDraft { get; init; } = new PriorDraft.None();
+
     /// <summary>The draft this launch is kept as until its session starts; a worktree, new or reused, is read back as a new worktree.</summary>
     public LaunchDraft Draft(DraftId id, DateTimeOffset savedAt) => new(
         id,
