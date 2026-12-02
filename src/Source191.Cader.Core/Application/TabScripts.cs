@@ -1,3 +1,4 @@
+using Source191.Cader.Application.Launch;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 
@@ -34,16 +35,26 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
             "if ($LASTEXITCODE -eq 0) { exit }"));
 
     /// <summary>
-    /// A plain Claude tab in an untrusted folder, so the trust prompt can be accepted interactively. The folder name is
-    /// user text, so the whole message is one quoted value, never script source.
+    /// A Claude tab in an untrusted folder, so the trust prompt can be accepted interactively. With a saved draft, once
+    /// Claude exits the tab starts the session from the draft and attaches, closing after a detach as a session's tab does;
+    /// only the draft's id is in the script, so a long prompt never reaches the command line. The folder and session names
+    /// are user text, so the whole message is one quoted value, never script source.
     /// </summary>
-    public TabLaunch Trust(FolderPath directory) => new(
+    public TabLaunch Trust(FolderPath directory, SessionName name, SavedDraft draft) => new(
         Wording.TrustTabTitle(directory.Name),
         TrustColour,
         directory,
-        string.Join('\n',
-            $"Write-Host {PowerShellScript.Quote(Wording.TrustTabMessage(directory.Name))} -ForegroundColor Cyan",
-            PowerShellScript.Invoke(claudeExecutable, [])));
+        draft switch
+        {
+            SavedDraft.Saved saved => string.Join('\n',
+                $"Write-Host {PowerShellScript.Quote(Wording.TrustTabStartsTheDraft(directory.Name, name.Value))} -ForegroundColor Cyan",
+                PowerShellScript.Invoke(claudeExecutable, []),
+                PowerShellScript.Invoke(consoleExecutable, ["start-draft", saved.Id.Value]),
+                "if ($LASTEXITCODE -eq 0) { exit }"),
+            SavedDraft.NotSaved => string.Join('\n',
+                $"Write-Host {PowerShellScript.Quote(Wording.TrustTabMessage(directory.Name))} -ForegroundColor Cyan",
+                PowerShellScript.Invoke(claudeExecutable, [])),
+        });
 
     /// <summary>
     /// The update tab: waits for the console that opened it to exit (a running cader.exe locks its files), upgrades the

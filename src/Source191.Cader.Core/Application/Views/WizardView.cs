@@ -41,6 +41,8 @@ public static class WizardView
             WizardInput.NextField => Changed(state with { Focus = Next(state), RepositoryConfirmed = state.RepositoryConfirmed || state.Focus is WizardField.RepositoryList }),
             WizardInput.Start => Started(state),
             WizardInput.Cancel => new WizardUpdate(state, new WizardEffect.Close()),
+            WizardInput.NextDraft => Changed(state.OffersAnotherDraft ? state.Showing(state.Drafts.Next()) : state),
+            WizardInput.DiscardDraft => Discarded(state),
             _ => Changed(state),
         };
     }
@@ -110,6 +112,16 @@ public static class WizardView
         };
     }
 
+    /// <summary>F8 forgets the shown draft and shows the next, or clears the form to the settings keeping the folder; with no draft shown it does nothing.</summary>
+    private static WizardUpdate Discarded(WizardState state)
+    {
+        return state.Drafts.Current switch
+        {
+            DraftLookup.Found found => new WizardUpdate(state.Showing(state.Drafts.Without(found.Draft.Id)), new WizardEffect.ForgetDraft(found.Draft.Id)),
+            DraftLookup.Gone => Changed(state),
+        };
+    }
+
     private static WizardUpdate Started(WizardState state)
     {
         if (state.Chosen is not RepositoryPick.Picked picked)
@@ -121,7 +133,7 @@ public static class WizardView
 
         return LaunchPlanBuilder.Build(request, state.WorktreeRoot, state.Folders.DirectoryExists) switch
         {
-            LaunchPlanResult.Planned planned => new WizardUpdate(state, new WizardEffect.Launch(planned.Plan)),
+            LaunchPlanResult.Planned planned => new WizardUpdate(state, new WizardEffect.Launch(planned.Plan with { ReplacesDraft = state.Drafts.Prior })),
             LaunchPlanResult.Refused refused => Changed(state with { Problem = new WizardProblem.Refused(refused.Problem), Focus = refused.Problem is LaunchProblem.InvalidDescription ? WizardField.Description : WizardField.Name }),
         };
     }

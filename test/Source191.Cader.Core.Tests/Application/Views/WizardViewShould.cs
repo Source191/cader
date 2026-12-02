@@ -2,6 +2,7 @@ using Source191.Cader.Application;
 using Source191.Cader.Application.Launch;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
+using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
 
 namespace Source191.Cader.Core.Tests.Application.Views;
@@ -20,11 +21,11 @@ public sealed class WizardViewShould
         .WithDirectory(Path.Combine(Billing, ".git"))
         .WithDirectory(Path.Combine(Templates, ".git"));
 
-    private WizardState Opened => WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [FolderPath.From(Templates)], folders, TestSettings.For(Root), new WizardOrigin.Anywhere());
+    private WizardState Opened => WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [FolderPath.From(Templates)], [], folders, TestSettings.For(Root), new WizardOrigin.Anywhere());
 
     private WizardState InAgents => Reduce(Opened, new WizardInput.FilterChanged("agents"));
 
-    private WizardState FixedInBilling => WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], folders, TestSettings.For([Root], WorktreeRoot, WorktreeBase.Head), WizardOrigin.In(FolderPath.From(Billing)));
+    private WizardState FixedInBilling => WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], [], folders, TestSettings.For([Root], WorktreeRoot, WorktreeBase.Head), WizardOrigin.In(FolderPath.From(Billing)));
 
     // 1.1 Choices, filter and the list.
 
@@ -146,7 +147,7 @@ public sealed class WizardViewShould
     [Fact]
     public void TakeTheWorktreeRootAndBaseFromTheSettings()
     {
-        WizardState opened = WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], folders, TestSettings.For([Root], WorktreeRoot, WorktreeBase.Head), new WizardOrigin.Anywhere());
+        WizardState opened = WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], [], folders, TestSettings.For([Root], WorktreeRoot, WorktreeBase.Head), new WizardOrigin.Anywhere());
 
         opened.WorktreeRoot.ShouldBe(FolderPath.From(WorktreeRoot));
         opened.Base.ShouldBe(WorktreeBase.Head);
@@ -161,7 +162,7 @@ public sealed class WizardViewShould
     {
         Settings settings = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: place, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
 
-        WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], folders, settings, new WizardOrigin.Anywhere()).Mode.ShouldBe(place);
+        WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], [], folders, settings, new WizardOrigin.Anywhere()).Mode.ShouldBe(place);
     }
 
     [Theory]
@@ -171,7 +172,7 @@ public sealed class WizardViewShould
     {
         Settings settings = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: place, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
 
-        WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], folders, settings, WizardOrigin.In(FolderPath.From(Billing))).Mode.ShouldBe(LaunchMode.CurrentBranch);
+        WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], [], folders, settings, WizardOrigin.In(FolderPath.From(Billing))).Mode.ShouldBe(LaunchMode.CurrentBranch);
     }
 
     [Fact]
@@ -311,7 +312,7 @@ public sealed class WizardViewShould
     public void StartWithTheSavedBeforeBranching(BeforeBranching choice)
     {
         Settings settings = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: choice, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
-        WizardState opened = WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], folders, settings, new WizardOrigin.Anywhere());
+        WizardState opened = WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], [], folders, settings, new WizardOrigin.Anywhere());
 
         WizardUpdate started = WizardView.Reduce(Reduce(opened, new WizardInput.NameChanged("Fix 123")), new WizardInput.Start());
 
@@ -477,6 +478,90 @@ public sealed class WizardViewShould
     }
 
     private static WizardState Reduce(WizardState state, WizardInput input) => WizardView.Reduce(state, input).State;
+
+    // Drafts: F6 steps through them, F8 discards the one shown, Start replaces it.
+
+    private static LaunchDraft Draft(string folder, string name) =>
+        new(DraftId.New(), FolderPath.From(folder), FolderPath.From(folder), name, $"About {name}", $"Work on {name}", LaunchMode.NewWorktree, WorktreeBase.Head, BeforeBranching.None, Fixtures.Noon);
+
+    private WizardState WithDrafts(params LaunchDraft[] drafts) =>
+        WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], drafts, folders, TestSettings.For(Root), new WizardOrigin.Anywhere());
+
+    [Fact]
+    public void ShowTheNextDraftAndGoRoundAgain()
+    {
+        LaunchDraft agents = Draft(Agents, "fix-agents");
+        LaunchDraft billing = Draft(Billing, "fix-billing");
+        WizardState filtered = Reduce(WithDrafts(agents, billing), new WizardInput.FilterChanged("agents"));
+
+        WizardState second = Reduce(filtered, new WizardInput.NextDraft());
+        WizardState first = Reduce(second, new WizardInput.NextDraft());
+
+        second.Name.ShouldBe("fix-billing");
+        second.Filter.ShouldBeEmpty("the draft's folder is listed whatever was typed in the filter");
+        second.Chosen.ShouldBeOfType<RepositoryPick.Picked>().Choice.Path.ShouldBe(FolderPath.From(Billing));
+        first.Name.ShouldBe("fix-agents");
+        first.Drafts.Shown.ShouldBe(0);
+    }
+
+    [Fact]
+    public void DoNothingOnF6OrF8WithNoDraftAndOnF6WithOne()
+    {
+        WizardState none = Opened;
+        WizardView.Reduce(none, new WizardInput.NextDraft()).ShouldBe(new WizardUpdate(none, new WizardEffect.None()));
+        WizardView.Reduce(none, new WizardInput.DiscardDraft()).ShouldBe(new WizardUpdate(none, new WizardEffect.None()));
+        WizardState one = WithDrafts(Draft(Agents, "fix-agents"));
+        Reduce(one, new WizardInput.NextDraft()).ShouldBe(one);
+    }
+
+    [Fact]
+    public void DiscardTheShownDraftAndShowTheNext()
+    {
+        LaunchDraft agents = Draft(Agents, "fix-agents");
+        LaunchDraft billing = Draft(Billing, "fix-billing");
+
+        WizardUpdate update = WizardView.Reduce(WithDrafts(agents, billing), new WizardInput.DiscardDraft());
+
+        update.Effect.ShouldBe(new WizardEffect.ForgetDraft(agents.Id));
+        update.State.Drafts.Offered.ShouldBe([billing]);
+        update.State.Name.ShouldBe("fix-billing");
+    }
+
+    [Fact]
+    public void ClearToTheSettingsButKeepTheFolderWhenTheLastDraftIsDiscarded()
+    {
+        LaunchDraft billing = Draft(Billing, "fix-billing");
+        WizardState shown = WithDrafts(billing);
+
+        WizardUpdate update = WizardView.Reduce(shown, new WizardInput.DiscardDraft());
+
+        update.Effect.ShouldBe(new WizardEffect.ForgetDraft(billing.Id));
+        update.State.Drafts.Offered.ShouldBeEmpty();
+        update.State.Name.ShouldBeEmpty();
+        update.State.Description.ShouldBeEmpty();
+        update.State.Prompt.ShouldBeEmpty();
+        update.State.Mode.ShouldBe(Opened.Mode);
+        update.State.Base.ShouldBe(Opened.Base);
+        update.State.BeforeBranching.ShouldBe(Opened.BeforeBranching);
+        update.State.Chosen.ShouldBe(shown.Chosen);
+    }
+
+    [Fact]
+    public void ForgetNoDraftOnCancel()
+    {
+        WizardView.Reduce(WithDrafts(Draft(Agents, "fix-agents")), new WizardInput.Cancel()).Effect.ShouldBe(new WizardEffect.Close());
+    }
+
+    [Fact]
+    public void StartAPlanThatReplacesTheShownDraft()
+    {
+        LaunchDraft agents = Draft(Agents, "fix-agents");
+
+        WizardEffect started = WizardView.Reduce(WithDrafts(agents), new WizardInput.Start()).Effect;
+
+        started.ShouldBeOfType<WizardEffect.Launch>().Plan.ReplacesDraft.ShouldBe(new PriorDraft.Shown(agents.Id));
+        WizardView.Reduce(Fill(InAgents), new WizardInput.Start()).Effect.ShouldBeOfType<WizardEffect.Launch>().Plan.ReplacesDraft.ShouldBe(new PriorDraft.None());
+    }
 
     [Fact]
     public void KeepTheSelectionWhenAnArrowMovesInAnEmptyList()

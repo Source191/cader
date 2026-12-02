@@ -15,7 +15,7 @@ public sealed class CommandLineShould : IDisposable
 {
     private readonly List<string> calls = [];
     private readonly List<TerminalSetupRequest> setups = [];
-    private readonly List<(HereName Name, string Prompt)> heres = [];
+    private readonly List<(HereName Name, string Prompt, string Description)> heres = [];
     private readonly StringWriter output = new();
     private readonly StringWriter error = new();
 
@@ -63,6 +63,26 @@ public sealed class CommandLineShould : IDisposable
         heres.Select(here => here.Prompt).ShouldBe(["", "Fix them", ""], "a prompt left off is empty, as the wizard's empty box is");
     }
 
+    [Fact]
+    public async Task HandHereTheDescriptionTypedOrNothing()
+    {
+        await InvokeAsync("here");
+        await InvokeAsync("here", "fix-tests", "-d", "Flaky orders suite");
+        await InvokeAsync("here", "--description=Flaky orders suite");
+        await InvokeAsync("here", "-p", "Fix them", "-d", "");
+
+        heres.Select(here => here.Description).ShouldBe(["", "Flaky orders suite", "Flaky orders suite", ""], "a description left off is empty, as the wizard's empty box is");
+    }
+
+    [Fact]
+    public async Task StartADraftByItsId()
+    {
+        int exitCode = await InvokeAsync("start-draft", "0f8fad5bd9cb469fa16570867728950e");
+
+        exitCode.ShouldBe(0);
+        calls.ShouldBe(["draft 0f8fad5bd9cb469fa16570867728950e"]);
+    }
+
     [Theory]
     [InlineData("--promt")]
     [InlineData("-x")]
@@ -79,12 +99,12 @@ public sealed class CommandLineShould : IDisposable
     [Fact]
     public async Task NameTheOptionLikeNameBeforeTheLibrarysOwnError()
     {
-        int exitCode = await InvokeAsync("here", "-d", "x");
+        int exitCode = await InvokeAsync("here", "-x", "x");
 
         exitCode.ShouldBe(1);
         calls.ShouldBeEmpty();
-        error.ToString().ShouldStartWith(Wording.NameLooksLikeAnOption("-d"));
-        error.ToString().Split(Wording.NameLooksLikeAnOption("-d")).Length.ShouldBe(2, "the sentence is written once");
+        error.ToString().ShouldStartWith(Wording.NameLooksLikeAnOption("-x"));
+        error.ToString().Split(Wording.NameLooksLikeAnOption("-x")).Length.ShouldBe(2, "the sentence is written once");
         error.ToString().ShouldContain("'x'");
     }
 
@@ -133,7 +153,7 @@ public sealed class CommandLineShould : IDisposable
     [Fact]
     public async Task PassOnTheActionsExitCode()
     {
-        CommandActions actions = new(_ => Task.FromResult(0), (_, _, _) => Task.FromResult(2), (_, _) => Task.FromResult(0), (_, _, _) => Task.FromResult(0));
+        CommandActions actions = new(_ => Task.FromResult(0), (_, _, _, _) => Task.FromResult(2), (_, _) => Task.FromResult(0), (_, _, _) => Task.FromResult(0), (_, _) => Task.FromResult(0));
 
         int exitCode = await CommandLine.InvokeAsync(CommandLine.Build(actions), ["here", "a;b"], output, error);
 
@@ -156,6 +176,7 @@ public sealed class CommandLineShould : IDisposable
         output.ToString().ShouldContain("setup-terminal");
         output.ToString().ShouldContain("Claude Code");
         output.ToString().ShouldNotContain("claim-tab");
+        output.ToString().ShouldNotContain("start-draft");
     }
 
     [Fact]
@@ -184,6 +205,7 @@ public sealed class CommandLineShould : IDisposable
         exitCode.ShouldBe(0);
         calls.ShouldBeEmpty();
         output.ToString().ShouldContain("--prompt");
+        output.ToString().ShouldContain("--description");
         output.ToString().ShouldContain("name");
     }
 
@@ -227,7 +249,7 @@ public sealed class CommandLineShould : IDisposable
     [InlineData("-v")]
     [InlineData("help")]
     [InlineData("here", "-p", "first", "-p", "second")]
-    [InlineData("here", "fix-tests", "-d", "Flaky orders suite")]
+    [InlineData("here", "-d", "first", "-d", "second")]
     [InlineData("claim-tab", "not-a-guid", "4242")]
     public async Task RefuseWhatItCannotParseWithExitOne(params string[] arguments)
     {
@@ -283,11 +305,22 @@ public sealed class CommandLineShould : IDisposable
     [Fact]
     public void DescribeTheHiddenClaimTabCommandForMaintainers()
     {
-        Command claim = CommandLine.Build(new CommandActions(_ => Task.FromResult(0), (_, _, _) => Task.FromResult(0), (_, _) => Task.FromResult(0), (_, _, _) => Task.FromResult(0))).Subcommands.Single(command => command.Name == "claim-tab");
+        Command claim = Built.Subcommands.Single(command => command.Name == "claim-tab");
 
         claim.Description.ShouldBe("Run by the shell inside a tab the console opened, to claim that tab.");
         claim.Hidden.ShouldBeTrue();
     }
+
+    [Fact]
+    public void DescribeTheHiddenStartDraftCommandForMaintainers()
+    {
+        Command draft = Built.Subcommands.Single(command => command.Name == "start-draft");
+
+        draft.Description.ShouldBe("Run by the tab the console opened for Claude Code's trust prompt, to start the session from its draft.");
+        draft.Hidden.ShouldBeTrue();
+    }
+
+    private static Command Built => CommandLine.Build(new CommandActions(_ => Task.FromResult(0), (_, _, _, _) => Task.FromResult(0), (_, _) => Task.FromResult(0), (_, _, _) => Task.FromResult(0), (_, _) => Task.FromResult(0)));
 
     [Fact]
     public async Task LeaveABlankLineBetweenTheRefusalAndTheHelp()
@@ -303,9 +336,9 @@ public sealed class CommandLineShould : IDisposable
     {
         CommandActions actions = new(
             OpenConsole: _ => Record("console"),
-            StartHere: (name, prompt, _) =>
+            StartHere: (name, prompt, description, _) =>
             {
-                heres.Add((name, prompt));
+                heres.Add((name, prompt, description));
                 return Record($"here name={Describe(name)} prompt={(prompt.Length == 0 ? "(none)" : prompt)}");
             },
             SetUpTerminal: (request, _) =>
@@ -313,7 +346,8 @@ public sealed class CommandLineShould : IDisposable
                 setups.Add(request);
                 return Record("setup");
             },
-            ClaimTab: (registration, processId, _) => Record($"claim {registration:N} {processId}"));
+            ClaimTab: (registration, processId, _) => Record($"claim {registration:N} {processId}"),
+            StartDraft: (draft, _) => Record($"draft {draft}"));
 
         return CommandLine.InvokeAsync(CommandLine.Build(actions), arguments, output, error);
     }

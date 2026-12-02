@@ -38,4 +38,4 @@ An opening prompt and a description typed in the new-session wizard are lost whe
 - New `Domain\DraftId`, `Ports\LaunchDraft`, `Ports\ILaunchDrafts`, `Application\Launch\LaunchDrafts`; `JsonFileStore` and `InMemoryState` keep drafts.
 - `StartSessionHandler`, `StartSessionOutcome`, `TabScripts.Trust`, `HereCommand`, `HereCommandRunner`, `CommandLine` (`--description`, hidden `start-draft`), `CommandActions`, `HereComposition`, `ConsoleComposition`, the README scene's wiring.
 - `WizardState`, `WizardView`, `WizardInput`, `WizardEffect`, `LaunchPlan`, `LaunchWizardDialog`, `DialogEffects`; `Wording` and `WordingOfOutcomes`.
-- The user guide, `Version` 0.25.0 and `CHANGELOG.md`.
+- The user guide, `Version` 0.24.1 (a bug-fix release) and `CHANGELOG.md`.

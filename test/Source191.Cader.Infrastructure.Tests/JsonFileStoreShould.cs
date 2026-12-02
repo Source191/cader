@@ -432,6 +432,66 @@ public sealed class JsonFileStoreShould : IDisposable
     }
 
     [Fact]
+    public async Task KeepEachDraftInItsOwnFileAndForgetIt()
+    {
+        LaunchDraft first = Draft("0f8fad5bd9cb469fa16570867728950e", "fix-tests");
+        LaunchDraft second = Draft("7c9e6679742540de944be07fc1f90ae7", "fix-orders");
+        await Store.WriteDraftAsync(first with { Prompt = "Before" });
+        await Store.WriteDraftAsync(second);
+        await Store.WriteDraftAsync(first);
+
+        (await Store.ReadDraftsAsync()).ShouldBe([first, second], ignoreOrder: true);
+        File.Exists(Path.Combine(folder, "launch-drafts", "0f8fad5bd9cb469fa16570867728950e.json")).ShouldBeTrue();
+
+        await Store.ForgetDraftAsync(first.Id);
+        await Store.ForgetDraftAsync(first.Id);
+
+        (await Store.ReadDraftsAsync()).ShouldBe([second]);
+    }
+
+    [Fact]
+    public async Task KeepALongPromptWhole()
+    {
+        LaunchDraft draft = Draft("0f8fad5bd9cb469fa16570867728950e", "fix-tests") with { Prompt = new string('x', 20_000) + "\nand 'quotes' \"too\"" };
+        await Store.WriteDraftAsync(draft);
+
+        (await Store.ReadDraftsAsync()).ShouldBe([draft]);
+    }
+
+    [Fact]
+    public async Task LeaveOutADraftThatCannotBeRead()
+    {
+        LaunchDraft kept = Draft("0f8fad5bd9cb469fa16570867728950e", "fix-tests");
+        await Store.WriteDraftAsync(kept);
+        string drafts = Path.Combine(folder, "launch-drafts");
+        await File.WriteAllTextAsync(Path.Combine(drafts, "half.json"), """{ "id": "7c9e6679742540de944be07fc1f90ae7", "fold""", TestContext.Current.CancellationToken);
+        string written = await File.ReadAllTextAsync(Path.Combine(drafts, "0f8fad5bd9cb469fa16570867728950e.json"), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(drafts, "bad-id.json"), written.Replace("0f8fad5bd9cb469fa16570867728950e", "not-an-id", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(drafts, "bad-mode.json"), written.Replace("NewWorktree", "Sideways", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        (await Store.ReadDraftsAsync()).ShouldBe([kept]);
+    }
+
+    [Fact]
+    public async Task ReadNoDraftsBeforeAnyIsSaved()
+    {
+        (await Store.ReadDraftsAsync()).ShouldBeEmpty();
+        await Store.ForgetDraftAsync(DraftId.From("0f8fad5bd9cb469fa16570867728950e"));
+    }
+
+    private static LaunchDraft Draft(string id, string name) => new(
+        DraftId.From(id),
+        FolderPath.From(@"C:\repos\Northwind.Orders"),
+        FolderPath.From($@"C:\Users\me\source\worktrees\Northwind.Orders-{name}"),
+        name,
+        "Flaky orders suite",
+        "Fix the flaky orders tests",
+        LaunchMode.NewWorktree,
+        WorktreeBase.RemoteDefault,
+        BeforeBranching.Fetch,
+        Noon);
+
+    [Fact]
     public async Task KeepWhenADescribedSessionWasListedApartFromItsDescription()
     {
         DescribedSession described = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the stock import"), Noon);

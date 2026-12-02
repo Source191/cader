@@ -93,7 +93,8 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         TabScripts tabScripts = new(executables.Claude, ownPath);
         // The scene never checks or updates: a hand install with neither winget nor PowerShell to update with.
         OwnProcess own = new(Environment.ProcessId, home, InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(AppContext.BaseDirectory), new ProgramLocation.Missing(), new ProgramLocation.Missing());
-        EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"));
+        LaunchDrafts drafts = new(store, clock, log);
+        EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, drafts, progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"));
 
         ProblemReports reports = new(log, counts.Processes, crashFile, () => start, settings, clock);
         SessionTabs sessionTabs = new(store, processRegistry);
@@ -102,7 +103,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         RemoveWorktreeHandler removeWorktree = new(store, fileFolders, remover);
         DialogEffects dialogs = new(
             new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, deleteSession, removeWorktree, reports, processRegistry,
-            new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches, new SettingsReset(home));
+            new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches, drafts, new SettingsReset(home));
 
         ClaudeVersionWatch claudeWatch = new(Task.FromResult(claudeVersion));
         HeaderSettingsRow header = new(version, claudeWatch, updates, processRegistry, Environment.ProcessId);

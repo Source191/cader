@@ -4,6 +4,16 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ## Unreleased
 
+## 0.24.1 - 2026-12-02
+
+### Added
+
+- cader here takes a description with -d or --description, as the wizard's Description box does (#436)
+
+### Fixed
+
+- An opening prompt and description typed in the new-session wizard are no longer lost when Claude Code does not trust the repository yet: accept the trust prompt in the tab Cader opens and exit Claude Code, and the session starts in that tab with them. What the wizard held is kept as a draft until its session starts, so n after a failed start opens on it, filled in and titled with when it was saved; F8 discards it and F6 steps through several (#436)
+
 ## 0.24.0 - 2026-12-01
 
 ### Added

@@ -1,4 +1,5 @@
 using Source191.Cader.Application;
+using Source191.Cader.Application.Launch;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
@@ -36,15 +37,31 @@ public sealed class TabScriptsShould
     }
 
     [Fact]
-    public void BuildTheTrustScript()
+    public void BuildTheTrustScriptThatStartsTheDraft()
     {
-        TabLaunch tab = scripts.Trust(Repository);
+        TabLaunch tab = scripts.Trust(Repository, SessionName.From("fix-tests"), new SavedDraft.Saved(DraftId.From("0f8fad5bd9cb469fa16570867728950e")));
 
         tab.Title.ShouldBe("Trust Northwind.Orders");
         tab.StartingDirectory.ShouldBe(Repository);
         tab.Colour.ShouldBe(TabPalette.Green);
-        tab.Script.ShouldContain($"& '{Claude}'");
-        tab.Script.ShouldContain("accept the trust prompt");
+        tab.Script.Split('\n').ShouldBe([
+            "Write-Host 'Cader: accept the trust prompt for Northwind.Orders, then exit Claude; fix-tests then starts here with your prompt and description.' -ForegroundColor Cyan",
+            $"& '{Claude}'",
+            $"& '{OwnExecutable}' 'start-draft' '0f8fad5bd9cb469fa16570867728950e'",
+            "if ($LASTEXITCODE -eq 0) { exit }",
+        ]);
+    }
+
+    [Fact]
+    public void BuildTheTrustScriptAloneWhenNoDraftWasSaved()
+    {
+        TabLaunch tab = scripts.Trust(Repository, SessionName.From("fix-tests"), new SavedDraft.NotSaved());
+
+        tab.Title.ShouldBe("Trust Northwind.Orders");
+        tab.Script.Split('\n').ShouldBe([
+            "Write-Host 'Cader: accept the trust prompt for Northwind.Orders, then exit Claude and press n in Cader to retry.' -ForegroundColor Cyan",
+            $"& '{Claude}'",
+        ]);
     }
 
     [Fact]
@@ -126,9 +143,9 @@ public sealed class TabScriptsShould
     [Fact]
     public void QuoteUserTextSafely()
     {
-        TabLaunch tab = scripts.Trust(FolderPath.From(@"C:\repos\Bob's tools"));
+        TabLaunch tab = scripts.Trust(FolderPath.From(@"C:\repos\Bob's tools"), SessionName.From("Bob's fix"), new SavedDraft.Saved(DraftId.From("0f8fad5bd9cb469fa16570867728950e")));
 
         tab.Script.Split('\n')[0].ShouldBe(
-            "Write-Host 'Cader: accept the trust prompt for Bob''s tools, then exit Claude and press n in Cader to retry.' -ForegroundColor Cyan");
+            "Write-Host 'Cader: accept the trust prompt for Bob''s tools, then exit Claude; Bob''s fix then starts here with your prompt and description.' -ForegroundColor Cyan");
     }
 }

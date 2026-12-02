@@ -42,10 +42,11 @@ public sealed class StartSessionHandlerShould
         {
             GitCli git = new(processes, "git", TimeProvider.System);
             FakeTimeProvider clock = new(Fixtures.Noon);
-            LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, progress, new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
+            Source191.Cader.Application.Diagnostics.DiagnosticLog log = new(clock, []);
+            LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, progress, log);
             OpenTabHandler tabs = new(store, registry, terminal, clock, new TabScripts(Claude, OwnExecutable));
 
-            return new StartSessionHandler(service, tabs, terminal, new TabScripts(Claude, OwnExecutable), progress, hold);
+            return new StartSessionHandler(service, new LaunchDrafts(store, clock, log), tabs, terminal, new TabScripts(Claude, OwnExecutable), progress, hold);
         }
     }
 
@@ -147,21 +148,76 @@ public sealed class StartSessionHandlerShould
 
         Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
-        outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository)));
+        LaunchDraft kept = (await store.ReadDraftsAsync()).ShouldHaveSingleItem();
+        outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository), "Fix flaky tests", new SavedDraft.Saved(kept.Id)));
         TabLaunch tab = terminal.Opened.Single();
         tab.Title.ShouldBe("Trust Northwind.Orders");
         tab.StartingDirectory.Value.ShouldBe(Repository);
+        tab.Script.ShouldContain($"& '{OwnExecutable}' 'start-draft' '{kept.Id.Value}'");
     }
 
     [Fact]
-    public async Task SayWhyAStartFailed()
+    public async Task OpenThePlainTrustTabWhenTheDraftCannotBeSaved()
     {
-        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "supervisor not running"));
+        store.FailNextDraftWrite(new IOException("the state folder refused"));
+        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "Workspace not trusted. Run `claude` once and accept the trust prompt, then retry."));
 
         Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
-        outcome.ShouldBe(new StartSessionOutcome.Failed("supervisor not running"));
+        outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository), "Fix flaky tests", new SavedDraft.NotSaved()));
+        terminal.Opened.Single().Script.ShouldNotContain("start-draft");
+    }
+
+    [Fact]
+    public async Task SayWhyAStartFailedAndKeepTheDraft()
+    {
+        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "supervisor not running"));
+
+        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan with { OpeningPrompt = new OpeningPrompt.Text("Fix the flaky tests") }), CancellationToken.None);
+
+        LaunchDraft kept = (await store.ReadDraftsAsync()).ShouldHaveSingleItem();
+        kept.Prompt.ShouldBe("Fix the flaky tests");
+        outcome.ShouldBe(new StartSessionOutcome.Failed("supervisor not running", new SavedDraft.Saved(kept.Id)));
         terminal.Opened.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SaveTheDraftBeforeClaudeCodeIsAsked()
+    {
+        int draftsWhenAsked = -1;
+        processes.Answer(request => request.Arguments.Contains("--bg") && Counted(out draftsWhenAsked), new ProcessResult(0, Started, string.Empty));
+
+        await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
+
+        draftsWhenAsked.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ForgetTheDraftOnceTheSessionHasStarted()
+    {
+        await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
+
+        (await store.ReadDraftsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ForgetTheDraftThePlanReplaces()
+    {
+        LaunchDraft shown = Plan.Draft(DraftId.New(), Fixtures.Noon) with { Folder = FolderPath.From(@"C:\repos\Northwind.Billing") };
+        await store.WriteDraftAsync(shown);
+        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "supervisor not running"));
+
+        await Handler.HandleAsync(new StartSession(Plan with { ReplacesDraft = new PriorDraft.Shown(shown.Id) }), CancellationToken.None);
+
+        (await store.ReadDraftsAsync()).ShouldHaveSingleItem().Id.ShouldNotBe(shown.Id);
+    }
+
+    private bool Counted(out int drafts)
+    {
+#pragma warning disable RS0030 // The fake process runner asks this synchronously; the in-memory store answers at once.
+        drafts = store.ReadDraftsAsync().GetAwaiter().GetResult().Count;
+#pragma warning restore RS0030
+        return true;
     }
 
     [Fact]

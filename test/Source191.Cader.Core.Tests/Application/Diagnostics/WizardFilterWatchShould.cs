@@ -28,7 +28,7 @@ public sealed class WizardFilterWatchShould
 
     private IEnumerable<DiagnosticEvent> Recorded => log.Snapshot().Select(timed => timed.Event);
 
-    private WizardState Opened(WizardOrigin origin) => WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], folders, TestSettings.For(Root), origin);
+    private WizardState Opened(WizardOrigin origin) => WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], [], folders, TestSettings.For(Root), origin);
 
     [Fact]
     public void RecordTheRepositoriesOfferedOnOpening()

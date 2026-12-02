@@ -48,6 +48,18 @@ internal sealed class WizardControls
         All = state.ShowsChooser ? OneColumn() : FixedFolder(state);
     }
 
+    /// <summary>The texts and choices a launch draft fills in, from the state; the dialog calls it under its binding guard.</summary>
+    public void Fill(WizardState state)
+    {
+        Filter.Text = state.Filter;
+        Name.Text = state.Name;
+        Description.Text = state.Description;
+        Prompt.Text = state.Prompt;
+        Mode.Value = OptionSelectors.Index(state.Mode);
+        BaseRef.Value = OptionSelectors.Index(state.Base);
+        Before.Value = OptionSelectors.Index(state.BeforeBranching);
+    }
+
     public TextField Filter { get; } = new() { X = LeftColumn, Y = 1, Width = ColumnWidth };
 
     /// <summary>The repositories and folders under their headings, taking every row between the filter and the form; WizardFit sizes the dialog so there is at least one.</summary>

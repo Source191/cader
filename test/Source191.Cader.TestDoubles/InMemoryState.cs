@@ -7,7 +7,7 @@ namespace Source191.Cader.TestDoubles;
 /// Every state port in memory, with the same rules as the file store: recent repositories most recent first and
 /// capped at ten, one created-worktree record per path.
 /// </summary>
-public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords, ISessionDescriptions
+public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords, ISessionDescriptions, ILaunchDrafts
 {
     private const int RecentLimit = 10;
 
@@ -25,6 +25,9 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private Exception? nextRecordFailure;
     private Exception? nextDescriptionFailure;
     private Exception? nextDescriptionReadFailure;
+    private readonly Dictionary<DraftId, LaunchDraft> drafts = [];
+    private Exception? nextDraftFailure;
+    private Exception? nextDraftForgetFailure;
     private Exception? nextClaudeVersionFailure;
     private Task nextAccountWrite = Task.CompletedTask;
     private Task nextConfigWrite = Task.CompletedTask;
@@ -203,6 +206,58 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         {
             descriptions.Remove(job);
             listings.Remove(job);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<LaunchDraft>> ReadDraftsAsync()
+    {
+        lock (gate)
+        {
+            return Task.FromResult<IReadOnlyList<LaunchDraft>>([.. drafts.Values]);
+        }
+    }
+
+    /// <summary>Makes the next <c>WriteDraftAsync</c> throw, as a state file the file system refuses would.</summary>
+    public void FailNextDraftWrite(Exception exception)
+    {
+        nextDraftFailure = exception;
+    }
+
+    /// <summary>Makes the next <c>ForgetDraftAsync</c> throw, as a file another process holds would.</summary>
+    public void FailNextDraftForget(Exception exception)
+    {
+        nextDraftForgetFailure = exception;
+    }
+
+    public Task WriteDraftAsync(LaunchDraft draft)
+    {
+        if (nextDraftFailure is Exception failure)
+        {
+            nextDraftFailure = null;
+            return Task.FromException(failure);
+        }
+
+        lock (gate)
+        {
+            drafts[draft.Id] = draft;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task ForgetDraftAsync(DraftId draft)
+    {
+        if (nextDraftForgetFailure is Exception failure)
+        {
+            nextDraftForgetFailure = null;
+            return Task.FromException(failure);
+        }
+
+        lock (gate)
+        {
+            drafts.Remove(draft);
         }
 
         return Task.CompletedTask;
