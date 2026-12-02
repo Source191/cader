@@ -119,7 +119,7 @@ internal static class ConsoleComposition
             TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
         TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable);
 
-        return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
+        return HandlerComposition.Handlers(ports, launch.Launches, launch.Drafts, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
     }
 
     private static DialogEffects Dialogs(

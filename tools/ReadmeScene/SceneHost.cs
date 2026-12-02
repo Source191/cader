@@ -93,7 +93,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         TabScripts tabScripts = new(executables.Claude, ownPath);
         // The scene never checks or updates: a hand install with neither winget nor PowerShell to update with.
         OwnProcess own = new(Environment.ProcessId, home, InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(AppContext.BaseDirectory), new ProgramLocation.Missing(), new ProgramLocation.Missing());
-        EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"));
+        EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, new LaunchDrafts(store, clock, log), progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"));
 
         ProblemReports reports = new(log, counts.Processes, crashFile, () => start, settings, clock);
         SessionTabs sessionTabs = new(store, processRegistry);

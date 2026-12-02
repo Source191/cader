@@ -81,6 +81,9 @@ public static partial class Wording
 
     public static string TrustTabMessage(string folderName) => $"Cader: accept the trust prompt for {folderName}, then exit Claude and press n in Cader to retry.";
 
+    /// <summary>The trust tab's message when it starts the session from its draft once Claude exits.</summary>
+    public static string TrustTabStartsTheDraft(string folderName, string sessionName) => $"Cader: accept the trust prompt for {folderName}, then exit Claude; {sessionName} then starts here with your prompt and description.";
+
     public static string UpdateTabTitle => "Update Cader";
 
     public static string NotTheSame(string typed) => $"Not the same: you typed {typed}.";

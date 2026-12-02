@@ -9,8 +9,9 @@ public closed record StartSessionOutcome : Outcome
 {
     public sealed record StartedAndOpened(string Name, JobId JobId, OpenTabOutcome Tab, BaseUpdate Update) : StartSessionOutcome;
 
-    /// <summary>A Claude tab was opened in the directory so the trust prompt can be accepted.</summary>
-    public sealed record NotTrusted(FolderPath Directory) : StartSessionOutcome;
+    /// <summary>A Claude tab was opened in the directory so the trust prompt can be accepted; with a saved draft it then starts the named session itself.</summary>
+    public sealed record NotTrusted(FolderPath Directory, string Name, SavedDraft Draft) : StartSessionOutcome;
 
-    public sealed record Failed(string Message) : StartSessionOutcome;
+    /// <summary>The start failed; with a saved draft, the next n offers what was typed.</summary>
+    public sealed record Failed(string Message, SavedDraft Draft) : StartSessionOutcome;
 }

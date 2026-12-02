@@ -267,7 +267,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         LaunchService launches = new(claude, git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, new LaunchProgress(), new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
         EffectPorts ports = new(claude, git, new FakeProcessRegistry(), new FakeTranscripts(), new FakeWindowsTerminal(), store, store, clock, new FakeClipboard(), new FakeDesktop(), new FakeEditorLocator(), new FakeFolders(), new FakeCrashFile(), new FakeDiagnosticLogFiles());
 
-        return Composition.Handlers(ports, launches, new LaunchProgress(), new LaunchHold(), new TabScripts(Claude, OwnExecutable), TestSettings.Current(), accounts, new OwnProcess(4242, FolderPath.From(@"C:\Users\me"), InstallKind.Winget, UpdateChannel.Stable, FolderPath.From(@"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Source191.Cader_winget"), new ProgramLocation.Missing(), new ProgramLocation.Missing()), log, DiagnosticLogFile);
+        return Composition.Handlers(ports, launches, new LaunchDrafts(store, clock, log), new LaunchProgress(), new LaunchHold(), new TabScripts(Claude, OwnExecutable), TestSettings.Current(), accounts, new OwnProcess(4242, FolderPath.From(@"C:\Users\me"), InstallKind.Winget, UpdateChannel.Stable, FolderPath.From(@"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Source191.Cader_winget"), new ProgramLocation.Missing(), new ProgramLocation.Missing()), log, DiagnosticLogFile);
     }
 
     private async Task StartASessionWithAPromptAsync(ClaudeCli claude, GitCli git)

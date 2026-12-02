@@ -63,6 +63,7 @@ internal static class Fixtures
             _ when type == typeof(SetupItem) => SetupItem.TerminalProfiles,
             _ when type == typeof(RefreshedTab) => RefreshedTab.Worktrees,
             _ when type == typeof(ConfigRow) => new ConfigRow.CheckForUpdates(On: true),
+            _ when type == typeof(SavedDraft) => new SavedDraft.Saved(DraftId.From("0f8fad5bd9cb469fa16570867728950e")),
             _ => throw new InvalidOperationException($"A field of type {type.Name} needs a placeholder."),
         };
     }

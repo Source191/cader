@@ -16,9 +16,9 @@
 
 ## 3. Starting from the wizard and the trust tab
 
-- [ ] 3.1 `StartSessionHandlerShould`: the draft is saved before the launch and forgotten when it starts; a failed or untrusted launch keeps it and its outcome carries `Saved`; a plan replacing a draft forgets that one. Verify: red, then the handler and `StartSessionOutcome`.
-- [ ] 3.2 `TabScriptsShould`: a saved draft's trust tab runs `claude`, then `cader start-draft <id>` by the console's full path, with the message naming the session; a `NotSaved` one is today's tab; no name, prompt or description is in the script. Verify: red, then `TabScripts.Trust` and `Wording.TrustTabMessage`.
-- [ ] 3.3 `WordingOfOutcomesShould`: a failure with a saved draft ends `Your draft is kept: press n to try again.`; the untrusted sentence names the session that starts in the tab; neither changes for `NotSaved`. Verify: red, then the words; `StatusTonesShould` unchanged.
+- [x] 3.1 `StartSessionHandlerShould`: the draft is saved before the launch and forgotten when it starts; a failed or untrusted launch keeps it and its outcome carries `Saved`; a plan replacing a draft forgets that one. Verify: red, then the handler and `StartSessionOutcome`.
+- [x] 3.2 `TabScriptsShould`: a saved draft's trust tab runs `claude`, then `cader start-draft <id>` by the console's full path, with the message naming the session; a `NotSaved` one is today's tab; no name, prompt or description is in the script. Verify: red, then `TabScripts.Trust` and `Wording.TrustTabMessage`.
+- [x] 3.3 `WordingOfOutcomesShould`: a failure with a saved draft ends `Your draft is kept: press n to try again.`; the untrusted sentence names the session that starts in the tab; neither changes for `NotSaved`. Verify: red, then the words; `StatusTonesShould` unchanged.
 
 ## 4. The command line
 

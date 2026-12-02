@@ -1287,6 +1287,7 @@ public sealed class WordingShould
     {
         Wording.TrustTabTitle("Northwind.Orders").ShouldBe("Trust Northwind.Orders");
         Wording.TrustTabMessage("Bob's tools").ShouldBe("Cader: accept the trust prompt for Bob's tools, then exit Claude and press n in Cader to retry.");
+        Wording.TrustTabStartsTheDraft("Bob's tools", "fix-tests").ShouldBe("Cader: accept the trust prompt for Bob's tools, then exit Claude; fix-tests then starts here with your prompt and description.");
         Wording.UpdateTabTitle.ShouldBe("Update Cader");
     }
 
