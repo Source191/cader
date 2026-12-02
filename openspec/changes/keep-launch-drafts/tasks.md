@@ -4,10 +4,10 @@
 
 ## 1. The draft and its store
 
-- [ ] 1.1 `DraftIdShould`: written and parsed as a 32-digit `N` Guid; anything else is refused. Verify: red, then `Domain\DraftId`.
-- [ ] 1.2 `LaunchDraftShould`: `From(plan, id, savedAt)` keeps the name, the given description or blank, the prompt's words or blank, the folder, the directory, the base and Before branching, and Where from the plan's place (new or existing worktree is a new worktree). Verify: red, then `Ports\LaunchDraft` and `ILaunchDrafts`.
-- [ ] 1.3 `InMemoryStateShould`: drafts are written, read and forgotten by id. Verify: red, then `InMemoryState` implements `ILaunchDrafts`.
-- [ ] 1.4 `JsonFileStoreShould` (Infrastructure): a draft round-trips through `launch-drafts\<id>.json`; a damaged or half-written file is left out; forgetting a missing draft does nothing. Verify: red, then `DraftFile` and the store.
+- [x] 1.1 `DraftIdShould`: written and parsed as a 32-digit `N` Guid; anything else is refused. Verify: red, then `Domain\DraftId`.
+- [x] 1.2 `LaunchDraftShould`: `From(plan, id, savedAt)` keeps the name, the given description or blank, the prompt's words or blank, the folder, the directory, the base and Before branching, and Where from the plan's place (new or existing worktree is a new worktree). Verify: red, then `Ports\LaunchDraft` and `ILaunchDrafts`.
+- [x] 1.3 `InMemoryStateShould`: drafts are written, read and forgotten by id. Verify: red, then `InMemoryState` implements `ILaunchDrafts`.
+- [x] 1.4 `JsonFileStoreShould` (Infrastructure): a draft round-trips through `launch-drafts\<id>.json`; a damaged or half-written file is left out; forgetting a missing draft does nothing. Verify: red, then `DraftFile` and the store.
 
 ## 2. The rules
 
@@ -36,7 +36,7 @@
 ## 6. Docs and release
 
 - [ ] 6.1 The user guide: drafts in the wizard, the trust tab carrying on, `cader here -d`; `security.md` and `console-dialogs.md` lines for the draft file and the wizard's keys.
-- [ ] 6.2 `Version` 0.25.0 and its `CHANGELOG.md` line. Verify: `Assert-VersionBumped.ps1` and `Assert-ChangelogUpdated.ps1` against `origin/main`; `Assert-ClaudeContextBudget.ps1`.
+- [ ] 6.2 `Version` 0.24.1, a stable patch release (the owner chose a bug fix), and its `CHANGELOG.md` line. Verify: `Assert-VersionBumped.ps1` and `Assert-ChangelogUpdated.ps1` against `origin/main`; `Assert-ClaudeContextBudget.ps1`.
 
 ## Owner checks
 

@@ -14,7 +14,7 @@ namespace Source191.Cader.Adapters.State;
 /// beside the file and is moved over it. The single-file recent.json of earlier versions is imported once and
 /// removed; the created.json, the descriptions\ folder and sessions.json of earlier versions are no longer read.
 /// </summary>
-public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords, ISessionDescriptions
+public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegistry, IRecentRepositories, ICreatedWorktrees, IUserConfig, IUpdateCheckRecords, ILastRunVersion, IKnownAccounts, IClaudeVersionRecords, ISessionDescriptions, ILaunchDrafts
 {
     private const int RecentLimit = 10;
 
@@ -60,6 +60,8 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     private string AccountsPath => Path.Combine(folder, "accounts.json");
 
     private string ClaudeVersionPath => Path.Combine(folder, "claude-version.json");
+
+    private string LaunchDraftsFolder => Path.Combine(folder, "launch-drafts");
 
     public async Task<IReadOnlyList<TabRegistration>> ReadTabsAsync() => [.. (await ReadAllAsync<TabFile>(TabsFolder)).Select(file => file.ToRegistration())];
 
@@ -110,6 +112,17 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     {
         TryDelete(DescriptionPath(job));
         TryDelete(ListingPath(job));
+
+        return Task.CompletedTask;
+    }
+
+    public async Task<IReadOnlyList<LaunchDraft>> ReadDraftsAsync() => [.. (await ReadAllAsync<DraftFile>(LaunchDraftsFolder)).Select(file => file.ToDraft()).OfType<LaunchDraft>()];
+
+    public Task WriteDraftAsync(LaunchDraft draft) => WriteJsonAsync(DraftPath(draft.Id), DraftFile.From(draft));
+
+    public Task ForgetDraftAsync(DraftId draft)
+    {
+        TryDelete(DraftPath(draft));
 
         return Task.CompletedTask;
     }
@@ -201,6 +214,8 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     private string ListingPath(JobId job) => Path.Combine(DescriptionListingsFolder, $"{job.Value.ToLowerInvariant()}.json");
 
     private string DescriptionPath(JobId job) => Path.Combine(SessionDescriptionsFolder, $"{job.Value.ToLowerInvariant()}.json");
+
+    private string DraftPath(DraftId draft) => Path.Combine(LaunchDraftsFolder, $"{draft.Value}.json");
 
     private string CreatedFile(FolderPath path) => Path.Combine(CreatedFolder, $"{FileKey(path.Value.ToUpperInvariant())}.json");
 
@@ -342,6 +357,17 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
             JobId.TryParse(Job, out JobId? job) && SessionDescription.TryParse(Text, out SessionDescription? description)
                 ? new DescribedSession(job, description, LastListed)
                 : null;
+    }
+
+    /// <summary>
+    /// launch-drafts\&lt;draft id&gt;.json, <c>{"id": ..., "folder": ..., "directory": ..., "name": ..., "description": ..., "prompt": ..., "mode": "NewWorktree", ...}</c>:
+    /// what the wizard held when Start was pressed, until its session starts.
+    /// </summary>
+    private sealed record DraftFile(string Id, FolderPath Folder, FolderPath Directory, string Name, string Description, string Prompt, LaunchMode Mode, WorktreeBase Base, BeforeBranching BeforeBranching, DateTimeOffset SavedAt)
+    {
+        public static DraftFile From(LaunchDraft draft) => new(draft.Id.Value, draft.Folder, draft.Directory, draft.Name, draft.Description, draft.Prompt, draft.Mode, draft.Base, draft.BeforeBranching, draft.SavedAt);
+
+        public LaunchDraft? ToDraft() => DraftId.TryParse(Id, out DraftId? id) ? new LaunchDraft(id, Folder, Directory, Name, Description, Prompt, Mode, Base, BeforeBranching, SavedAt) : null;
     }
 
     /// <summary>session-descriptions\listed\&lt;job id&gt;.json, <c>{"job": "81cdb0f9", "lastListed": ..., "missed": false}</c>: when a described session was last listed.</summary>
