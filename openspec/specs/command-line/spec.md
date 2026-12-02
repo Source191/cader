@@ -37,7 +37,7 @@ What Cader does with its command line as a whole: which arguments open the conso
 
 #### Scenario: Plumbing stays out of the help
 - **WHEN** the help is printed
-- **THEN** it does not mention claim-tab
+- **THEN** it does not mention claim-tab or start-draft
 
 #### Scenario: Question mark on its own
 - **WHEN** the user runs cader ?
@@ -63,7 +63,7 @@ What Cader does with its command line as a whole: which arguments open the conso
 
 #### Scenario: Help for cader here
 - **WHEN** the user runs cader here --help
-- **THEN** standard output holds the usage of cader here with its name argument and its --prompt option, no session starts, and the exit code is 0
+- **THEN** standard output holds the usage of cader here with its name argument and its --prompt and --description options, no session starts, and the exit code is 0
 
 #### Scenario: Help after other arguments
 - **WHEN** the user runs cader here fix-tests -h
@@ -118,8 +118,8 @@ An option's value SHALL be accepted after a space, an equals sign or a colon, `-
 - **THEN** standard error names --promt and says to put -- before it, the help for cader here is shown, no session starts, and the exit code is 1
 
 #### Scenario: A mistyped option followed by a value
-- **WHEN** the user runs cader here -d x
-- **THEN** standard error names -d and says to put -- before it, then names x as unrecognised, the help for cader here is shown, no session starts, and the exit code is 1
+- **WHEN** the user runs cader here -x x
+- **THEN** standard error names -x and says to put -- before it, then names x as unrecognised, the help for cader here is shown, no session starts, and the exit code is 1
 
 #### Scenario: A dash-led name on purpose
 - **WHEN** the user runs cader here -- -experiment in a trusted repository

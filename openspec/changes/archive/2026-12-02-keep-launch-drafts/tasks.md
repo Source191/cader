@@ -35,8 +35,8 @@
 
 ## 6. Docs and release
 
-- [ ] 6.1 The user guide: drafts in the wizard, the trust tab carrying on, `cader here -d`; `security.md` and `console-dialogs.md` lines for the draft file and the wizard's keys.
-- [ ] 6.2 `Version` 0.24.1, a stable patch release (the owner chose a bug fix), and its `CHANGELOG.md` line. Verify: `Assert-VersionBumped.ps1` and `Assert-ChangelogUpdated.ps1` against `origin/main`; `Assert-ClaudeContextBudget.ps1`.
+- [x] 6.1 The user guide: drafts in the wizard, the trust tab carrying on, `cader here -d`; `security.md` and `console-dialogs.md` lines for the draft file and the wizard's keys.
+- [x] 6.2 `Version` 0.24.1, a stable patch release (the owner chose a bug fix), and its `CHANGELOG.md` line. Verify: `Assert-VersionBumped.ps1` and `Assert-ChangelogUpdated.ps1` against `origin/main`; `Assert-ClaudeContextBudget.ps1`.
 
 ## Owner checks
 
