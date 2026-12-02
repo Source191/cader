@@ -8,7 +8,7 @@ namespace Source191.Cader.Application;
 
 /// <summary>
 /// The whole command line, declared once with System.CommandLine: the console as the root action, <c>here</c>,
-/// <c>setup-terminal</c> and the hidden <c>claim-tab</c>. Help, version, parse errors and close-match suggestions are
+/// <c>setup-terminal</c> and the hidden <c>claim-tab</c> and <c>start-draft</c>. Help, version, parse errors and close-match suggestions are
 /// the library's; each command hands its values to the matching <see cref="CommandActions"/> delegate. Descriptions
 /// sit beside their symbols rather than in <see cref="Wording"/>, so an option and its words are changed together; the
 /// root's support line is the exception, read from <see cref="Wording.SupportLine"/> because its URL is a fact with one home.
@@ -19,7 +19,7 @@ public static class CommandLine
     {
         RootCommand root = new($"Every agent session in one tab, still there after a reboot.\n{Wording.SupportLine}")
         {
-            Subcommands = { Here(actions), SetupTerminal(actions), ClaimTab(actions) },
+            Subcommands = { Here(actions), SetupTerminal(actions), ClaimTab(actions), StartDraft(actions) },
         };
         root.SetAction((_, cancellationToken) => actions.OpenConsole(cancellationToken));
 
@@ -48,10 +48,11 @@ public static class CommandLine
     {
         Argument<string?> name = new("name") { Arity = ArgumentArity.ZeroOrOne, Description = "The session's name; the folder's name when left out." };
         Option<string?> prompt = new("--prompt", "-p") { Description = "An opening prompt to send; without one the session waits at its prompt." };
-        Command here = new("here", "Start a supervised Claude Code session in this folder, on its current branch, and attach to it in this tab. Ctrl+Z detaches; the session keeps running.") { name, prompt };
+        Option<string?> description = new("--description", "-d") { Description = "What the session is for, shown beside it in the console." };
+        Command here = new("here", "Start a supervised Claude Code session in this folder, on its current branch, and attach to it in this tab. Ctrl+Z detaches; the session keeps running.") { name, prompt, description };
         here.SetAction((parsed, cancellationToken) => OptionLikeName(parsed) is string token
             ? RefuseAsync(parsed, token)
-            : actions.StartHere(NameOf(parsed.GetValue(name)), parsed.GetValue(prompt) ?? string.Empty, cancellationToken));
+            : actions.StartHere(NameOf(parsed.GetValue(name)), parsed.GetValue(prompt) ?? string.Empty, parsed.GetValue(description) ?? string.Empty, cancellationToken));
 
         return here;
     }
@@ -112,5 +113,16 @@ public static class CommandLine
         claim.SetAction((parsed, cancellationToken) => actions.ClaimTab(parsed.GetValue(registration), parsed.GetValue(processId), cancellationToken));
 
         return claim;
+    }
+
+    /// <summary>The trust tab's last step: the draft's id as text, which the action reads as a draft id or as one that is gone.</summary>
+    private static Command StartDraft(CommandActions actions)
+    {
+        Argument<string> draft = new("draft-id");
+        Command start = new("start-draft", "Run by the tab the console opened for Claude Code's trust prompt, to start the session from its draft.") { draft };
+        start.Hidden = true;
+        start.SetAction((parsed, cancellationToken) => actions.StartDraft(parsed.GetValue(draft) ?? string.Empty, cancellationToken));
+
+        return start;
     }
 }

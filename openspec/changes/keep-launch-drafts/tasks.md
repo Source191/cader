@@ -22,9 +22,9 @@
 
 ## 4. The command line
 
-- [ ] 4.1 `HereCommandShould`: a description is planned and a refused one is `InvalidDescription`. Verify: red, then `HereCommand.Plan` with a description.
-- [ ] 4.2 `CommandLineShould`: `here -d` and `--description` reach `StartHere`; `here --help` lists `--description`; `-x x` is the option-like name; `start-draft <id>` reaches its action and is not in the help. Verify: red, then `CommandLine` and `CommandActions`.
-- [ ] 4.3 `HereCommandRunnerShould`: `start-draft` plans the draft in its directory, forgets it once started and attaches; a refused, failed or untrusted start keeps it with `here`'s exit codes; a missing draft prints `DraftGone` and exits 1; `here -d` records the description. Verify: red, then `HereCommandRunner.RunDraftAsync` and the wiring in `HereComposition` and `Program.cs`.
+- [x] 4.1 `HereCommandShould`: a description is planned and a refused one is `InvalidDescription`. Verify: red, then `HereCommand.Plan` with a description.
+- [x] 4.2 `CommandLineShould`: `here -d` and `--description` reach `StartHere`; `here --help` lists `--description`; `-x x` is the option-like name; `start-draft <id>` reaches its action and is not in the help. Verify: red, then `CommandLine` and `CommandActions`.
+- [x] 4.3 `HereCommandRunnerShould`: `start-draft` plans the draft in its directory, forgets it once started and attaches; a refused, failed or untrusted start keeps it with `here`'s exit codes; a missing draft prints `DraftGone` and exits 1; `here -d` records the description. Verify: red, then `HereCommandRunner.RunDraftAsync` and the wiring in `HereComposition` and `Program.cs`.
 
 ## 5. The wizard
 

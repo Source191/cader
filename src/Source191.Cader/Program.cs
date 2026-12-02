@@ -21,13 +21,15 @@ TaskScheduler.UnobservedTaskException += (_, unobserved) => crashes.RecordUnobse
 // Help, version and parse errors are System.CommandLine's and need neither Claude Code nor a terminal tab.
 RootCommand root = CommandLine.Build(new CommandActions(
     cancellationToken => crashes.GuardAsync(() => LaunchParts.RunAsync(parts, Console.Error, launch => ConsoleComposition.RunAsync(parts, launch, cancellationToken))),
-    (name, prompt, cancellationToken) => crashes.GuardAsync(() => LaunchParts.RunAsync(parts, Console.Error, launch => HereComposition.RunAsync(parts, launch, name, prompt, cancellationToken))),
+    (name, prompt, description, cancellationToken) => crashes.GuardAsync(() => LaunchParts.RunAsync(parts, Console.Error, launch => HereComposition.RunAsync(parts, launch, name, prompt, description, cancellationToken))),
     (request, cancellationToken) => TerminalSetupComposition.RunAsync(parts, request, cancellationToken),
     // Run by the shell inside a tab the console opened, before claude attach starts; the shell passes its own $PID.
     async (registrationId, processId, _) =>
     {
         await new TabClaimer(parts.Store, parts.ProcessRegistry).ClaimAsync(registrationId, processId);
         return 0;
-    }));
+    },
+    // Run by the trust tab once Claude Code exits there, with the id of the draft the console saved before asking.
+    (draft, cancellationToken) => crashes.GuardAsync(() => LaunchParts.RunAsync(parts, Console.Error, launch => HereComposition.RunDraftAsync(parts, launch, draft, cancellationToken)))));
 
 return await CommandLine.InvokeAsync(root, args, Console.Out, Console.Error);

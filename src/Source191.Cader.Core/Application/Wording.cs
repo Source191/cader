@@ -84,6 +84,9 @@ public static partial class Wording
     /// <summary>The trust tab's message when it starts the session from its draft once Claude exits.</summary>
     public static string TrustTabStartsTheDraft(string folderName, string sessionName) => $"Cader: accept the trust prompt for {folderName}, then exit Claude; {sessionName} then starts here with your prompt and description.";
 
+    /// <summary>What the trust tab says when its draft was started, discarded or forgotten before Claude exited.</summary>
+    public const string DraftGone = "That launch draft is gone: it was started or discarded. Start the session from Cader's wizard.";
+
     public static string UpdateTabTitle => "Update Cader";
 
     public static string NotTheSame(string typed) => $"Not the same: you typed {typed}.";
