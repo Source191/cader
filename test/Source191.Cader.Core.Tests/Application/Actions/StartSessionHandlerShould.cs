@@ -142,18 +142,22 @@ public sealed class StartSessionHandlerShould
     }
 
     [Fact]
-    public async Task OpenAClaudeTabToAcceptTrustWhenTheWorkspaceIsNotTrusted()
+    public async Task OpenTheSessionsOwnTabToAcceptTrustWhenTheWorkspaceIsNotTrusted()
     {
         processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "Workspace not trusted. Run `claude` once and accept the trust prompt, then retry."));
+        await store.WriteTabAsync(TabRegistration.Pending(new TabOwner.ForJob(JobId.From("0a1b2c3d")), TabPalette.Red, Fixtures.Noon));
 
         Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
         LaunchDraft kept = (await store.ReadDraftsAsync()).ShouldHaveSingleItem();
         outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository), "Fix flaky tests", new SavedDraft.Saved(kept.Id)));
         TabLaunch tab = terminal.Opened.Single();
-        tab.Title.ShouldBe("Trust Northwind.Orders");
+        tab.Title.ShouldBe("Fix flaky tests");
+        tab.Colour.ShouldBe(TabPalette.Blue);
         tab.StartingDirectory.Value.ShouldBe(Repository);
+        tab.Script.ShouldContain($"& '{Claude}' '/exit'");
         tab.Script.ShouldContain($"& '{OwnExecutable}' 'start-draft' '{kept.Id.Value}'");
+        (await store.ReadTabsAsync()).Count.ShouldBe(1, customMessage: "the trust tab is not registered");
     }
 
     [Fact]
@@ -165,7 +169,10 @@ public sealed class StartSessionHandlerShould
         Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
         outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository), "Fix flaky tests", new SavedDraft.NotSaved()));
-        terminal.Opened.Single().Script.ShouldNotContain("start-draft");
+        TabLaunch tab = terminal.Opened.Single();
+        tab.Title.ShouldBe("Trust Northwind.Orders");
+        tab.Colour.ShouldBe(TabPalette.Green);
+        tab.Script.ShouldNotContain("start-draft");
     }
 
     [Fact]

@@ -49,9 +49,15 @@ public sealed class StartSessionHandler(LaunchService service, LaunchDrafts draf
         return tabs.OpenStartedAsync(started.JobId, plan.Name, plan.Directory, cancellationToken);
     }
 
+    /// <summary>With a saved draft the tab is the session's from the start, in its name and the colour a new session tab would get; without one it is the green trust tab.</summary>
     private async Task<StartSessionOutcome> OpenTrustTabAsync(LaunchPlan plan, SavedDraft draft, CancellationToken cancellationToken)
     {
-        await terminal.OpenTabAsync(scripts.Trust(plan.Directory, plan.Name, draft), cancellationToken);
+        TabLaunch tab = draft switch
+        {
+            SavedDraft.Saved saved => scripts.TrustThenStart(plan.Directory, plan.Name, saved.Id, await tabs.ColourForNewTabAsync()),
+            SavedDraft.NotSaved => scripts.Trust(plan.Directory),
+        };
+        await terminal.OpenTabAsync(tab, cancellationToken);
 
         return new StartSessionOutcome.NotTrusted(plan.Directory, plan.Name.Value, draft);
     }
