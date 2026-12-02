@@ -920,7 +920,7 @@ function Remove-CaderSettings {
         return
     }
     $files = @('config.json', 'accounts.json', 'update-check.json', 'last-run.json', 'claude-version.json', 'recent.json', 'created.json', 'sessions.json', 'cader.log', 'cader.log.1', 'last-crash.log')
-    $folders = @('tabs', 'recent', 'created', 'session-descriptions', 'descriptions')
+    $folders = @('tabs', 'recent', 'created', 'session-descriptions', 'descriptions', 'launch-drafts')
     foreach ($name in $files) {
         $file = Join-Path $Folder $name
         if (Test-Path -LiteralPath $file) {

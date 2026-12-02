@@ -40,4 +40,10 @@ public abstract record WizardInput
 
     /// <summary>Esc or the Cancel button.</summary>
     public sealed record Cancel : WizardInput;
+
+    /// <summary>F6 or the Next draft button: show the next launch draft.</summary>
+    public sealed record NextDraft : WizardInput;
+
+    /// <summary>F8 or the Discard draft button: forget the launch draft shown.</summary>
+    public sealed record DiscardDraft : WizardInput;
 }

@@ -153,6 +153,11 @@ public static partial class Wording
 
     public static string StartButton => "_Start (F5)";
 
+    /// <summary>No hot letter: a letter typed beside a selector must never discard or switch a draft.</summary>
+    public static string NextDraftButton => "Next draft (F6)";
+
+    public static string DiscardDraftButton => "Discard draft (F8)";
+
     public static string SaveButton => "_Save (F5)";
 
     public static IReadOnlyList<string> ProblemReportButtons { get; } = ["Open in browser", "Copy text", "Cancel"];
@@ -376,11 +381,27 @@ public static partial class Wording
     /// <summary>What a script install's update tab says when the install script fails, under the script's own sentence.</summary>
     public static string ScriptUpdateFailedHint => "Cader: the update failed. If it says Cader is running, quit every Cader that is still open, then press U in Cader again, or run the install command from the README.";
 
-    public static string WizardTitle(WizardState wizard) => wizard.Origin switch
+    /// <summary>The wizard's title: where the session starts, and the draft shown and when it was saved, in local time.</summary>
+    public static string WizardTitle(WizardState wizard, DateTimeOffset now, TimeZoneInfo zone) => wizard.Drafts.Current switch
     {
-        WizardOrigin.Anywhere => "New session",
-        WizardOrigin.Fixed pinned => $"New session in {pinned.Choice.Name}",
+        DraftLookup.Found found => DraftTitle(wizard, found.Draft, When(found.Draft.SavedAt, now, zone)),
+        DraftLookup.Gone => wizard.Origin switch
+        {
+            WizardOrigin.Anywhere => "New session",
+            WizardOrigin.Fixed pinned => $"New session in {pinned.Choice.Name}",
+        },
     };
+
+    private static string DraftTitle(WizardState wizard, LaunchDraft draft, string saved)
+    {
+        string which = wizard.Drafts.Offered.Count == 1 ? "draft" : $"draft {wizard.Drafts.Shown + 1} of {wizard.Drafts.Offered.Count}";
+
+        return wizard.Origin switch
+        {
+            WizardOrigin.Anywhere => $"New session: {which} for {draft.Folder.Name}, saved {saved}",
+            WizardOrigin.Fixed pinned => $"New session in {pinned.Choice.Name}: {which} saved {saved}",
+        };
+    }
 
     public static string WizardChosenCaption(WizardState wizard) => wizard.ShowsChooser ? "Repository" : "Directory";
 

@@ -89,6 +89,7 @@ public sealed class SourceConventionsShould
         "Heartbeat.Interval",
         "Heartbeat.Sleep",
         "Heartbeat.Stall",
+        "LaunchDrafts.KeptUnused",
         "PeriodicCounts.Every",
         "RecordedProcessRunner.Slow",
         "RefreshCounts.Slow",

@@ -141,7 +141,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     public void KeepTheWizardFilterOutOfTheLog()
     {
         FakeFolders folders = new FakeFolders().WithDirectory(Path.Combine(Repository, ".git"));
-        WizardState opened = WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(RepositoryRoot)), [], folders, TestSettings.For(RepositoryRoot), new WizardOrigin.Anywhere());
+        WizardState opened = WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(RepositoryRoot)), [], [], folders, TestSettings.For(RepositoryRoot), new WizardOrigin.Anywhere());
         WizardFilterWatch watch = WizardFilterWatch.Open(opened, log, clock);
         watch.ListFilled();
         const string typed = "Northwind.Orders";

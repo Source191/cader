@@ -28,10 +28,10 @@
 
 ## 5. The wizard
 
-- [ ] 5.1 `WizardStateShould`: `Open` applies the newest draft it can offer (anywhere: folder among the choices; fixed: that folder only), selecting its row, confirming it and focusing the name; with none it opens as before. Verify: red, then `WizardDrafts`, `WizardDefaults` and `Open`.
-- [ ] 5.2 `WizardViewShould`: F6 cycles; F8 answers `ForgetDraft` and shows the next or clears to the defaults keeping the folder; both do nothing with no draft; Cancel forgets nothing; Start sets the plan's `ReplacesDraft`. Verify: red, then the inputs, effect and reducer cases.
-- [ ] 5.3 `WordingShould`: the wizard's title for one draft today, several on another day, a fixed folder and none; the two buttons' words. Verify: red, then `Wording.WizardTitle(state, now, zone)`.
-- [ ] 5.4 `LaunchWizardDialog` and `DialogEffects` read the offered drafts on a pool thread, set the title on every push, show the buttons only while they apply, bind F6 and F8, and run `ForgetDraft` without waiting; `SceneHost` copies the wiring. Verify: `KeyHelpParityShould`, `DialogEffectsShould`, the smoke check at 120 x 30.
+- [x] 5.1 `WizardStateShould`: `Open` applies the newest draft it can offer (anywhere: folder among the choices; fixed: that folder only), selecting its row, confirming it and focusing the name; with none it opens as before. Verify: red, then `WizardDrafts`, `WizardDefaults` and `Open`.
+- [x] 5.2 `WizardViewShould`: F6 cycles; F8 answers `ForgetDraft` and shows the next or clears to the defaults keeping the folder; both do nothing with no draft; Cancel forgets nothing; Start sets the plan's `ReplacesDraft`. Verify: red, then the inputs, effect and reducer cases.
+- [x] 5.3 `WordingShould`: the wizard's title for one draft today, several on another day, a fixed folder and none; the two buttons' words. Verify: red, then `Wording.WizardTitle(state, now, zone)`.
+- [x] 5.4 `LaunchWizardDialog` and `DialogEffects` read the offered drafts on a pool thread, set the title on every push, show the buttons only while they apply, bind F6 and F8, and run `ForgetDraft` without waiting; `SceneHost` copies the wiring. Verify: `KeyHelpParityShould`, `DialogEffectsShould`, the smoke check at 120 x 30. (Done: both facts pass; the smoke check runs in CI's package job, as the wizard opens and cancels there.)
 
 ## 6. Docs and release
 
