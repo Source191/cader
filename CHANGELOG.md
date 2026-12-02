@@ -4,6 +4,12 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ## Unreleased
 
+## 0.24.2 - 2026-12-03
+
+### Fixed
+
+- When Claude Code does not trust the repository yet, the tab Cader opens is the session's own, titled with its name and in a session colour, and the session starts there as soon as you accept the trust prompt: Claude Code closes by itself, so there is no need to exit it (#437)
+
 ## 0.24.1 - 2026-12-02
 
 ### Added
