@@ -67,9 +67,9 @@ It removes Cader's Windows Terminal profiles, the program and its PATH entry, an
 
 ## Getting started
 
-1. **Create a session:** open Cader from Windows Terminal's new-tab menu and press `n`. Choose a repository (the default is `~\source\repos`; change that on the Config tab), give the session a name and, if you like, an opening prompt, then press F5. It gets its own worktree and opens in a coloured tab named after it.
+1. **Create a session:** open Cader from Windows Terminal's new-tab menu and press `n`. Choose a repository (the default is `~\source\repos`; change that on the Config tab), give the session a name and, if you like, a description, then press F5. It gets its own worktree and opens in a coloured tab named after it.
 
-   ![Starting a session: n opens the new-session wizard, Northwind.Inventory is chosen, add-stock-alerts is typed as the name with an opening prompt, F5 opens the session in a purple tab, and back on the Sessions tab the new session is listed as working.](https://raw.githubusercontent.com/Source191/cader/main/assets/readme/new-session.gif)
+   ![Starting a session: n opens the new-session wizard, Northwind.Inventory is chosen, add-stock-alerts is typed as the name with a description, F5 opens the session in a purple tab, and back on the Sessions tab the new session is listed as working.](https://raw.githubusercontent.com/Source191/cader/main/assets/readme/new-session.gif)
 
 2. **See your sessions:** the Sessions tab lists every session with what it is doing. Amber means it needs you, and the console's tab rings. Enter switches to a session's tab.
 3. **Run several:** press `n` again for each piece of work; each gets its own worktree and tab, all in the one list.
