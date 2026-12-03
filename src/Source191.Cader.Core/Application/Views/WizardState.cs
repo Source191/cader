@@ -91,12 +91,12 @@ public sealed record WizardState(
 
     private WizardState FilledFrom(LaunchDraft draft)
     {
-        WizardState unfiltered = ShowsChooser ? this with { Filter = string.Empty } : this;
+        WizardState unfiltered = this with { Filter = string.Empty };
         int? row = unfiltered.Rows.Select((listed, index) => (listed, index)).Where(pair => pair.listed is WizardRow.Offered offered && offered.Choice.Path == draft.Folder).Select(pair => (int?)pair.index).FirstOrDefault();
 
         return unfiltered with
         {
-            SelectedIndex = row ?? SelectedIndex,
+            SelectedIndex = row,
             Name = draft.Name,
             Description = draft.Description,
             Prompt = draft.Prompt,
