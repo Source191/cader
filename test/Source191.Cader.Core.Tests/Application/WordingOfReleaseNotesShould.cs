@@ -46,7 +46,7 @@ public sealed class WordingOfReleaseNotesShould
             "    • The order list is sorted by date (#160)",
             string.Empty,
             "0.19.5",
-            "  No changes you would notice.",
+            "  Internal improvements only: tests, build and code quality; Cader works as before.",
         ]);
     }
 
@@ -123,7 +123,7 @@ public sealed class WordingOfReleaseNotesShould
     {
         ReleaseSection preview = new(ReleaseVersions.Version("0.22.0-preview.73"), []);
 
-        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed([preview])).Take(2).ShouldBe(["0.22.0-preview.73 (preview)", "  No changes you would notice."]);
+        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed([preview])).Take(2).ShouldBe(["0.22.0-preview.73 (preview)", "  Internal improvements only: tests, build and code quality; Cader works as before."]);
     }
 
     [Fact]
