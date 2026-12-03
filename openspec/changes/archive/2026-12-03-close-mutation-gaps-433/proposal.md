@@ -34,4 +34,4 @@ None. No requirement changes; the change declares `skip_specs: true`.
 - **Implement with:** Claude Opus 5.5 (`claude-opus-5-5`) at low effort: facts and small rewrites for mutants already located.
 - **Code:** `WizardDrafts`, `WizardState`, `CommandLine` (Core).
 - **Tests:** the facts above, and `InMemoryState` (TestDoubles).
-- **Version and changelog:** 0.24.3-preview.1 and an Internal line.
+- **Version and changelog:** 0.24.3 and an Internal line.

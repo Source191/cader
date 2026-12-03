@@ -23,7 +23,7 @@ Each fact is red against its mutant: apply the issue's replacement by hand, see 
 
 ## 3. Release
 
-- [x] 3.1 0.24.3-preview.1 and an Internal line in `CHANGELOG.md`.
+- [x] 3.1 0.24.3-preview.1 and an Internal line in `CHANGELOG.md`. Made a release, 0.24.3, at the owner's request.
 
 ## 4. Check
 

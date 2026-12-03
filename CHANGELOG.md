@@ -4,6 +4,8 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ## Unreleased
 
+## 0.24.3 - 2026-12-03
+
 ### Internal
 
 - The launch drafts, the wizard's drafts, the start-draft command and the checked-age wording are held by facts that kill every mutant the 0.24.0 and 0.24.1 release runs left, and the conditions no fact could tell apart are gone (#438)
