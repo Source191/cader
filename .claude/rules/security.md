@@ -62,3 +62,4 @@ The detail behind the security and privacy invariants in `CLAUDE.md`. Diagnostic
 ## Claude Code's files
 
 - **Trust flags only:** `Adapters\Claude\ClaudeTrustRecords` opens `.claude.json` read-only, sharing it with Claude Code's writes, and keeps only the `projects` keys whose `hasTrustDialogAccepted` is true; the account details beside them are skipped by the streaming reader and never held. A failure is recorded by `TrustRecords` as `Failed(TrustRecords)` with its `ExceptionSummary` alone, and nothing from the file reaches a log, an outcome or a child.
+- **The wizard's trust tab** (`TabScripts.Trust`) runs plain `claude` in the folder, and its script holds only the folder's name, quoted, never anything typed in the wizard.
