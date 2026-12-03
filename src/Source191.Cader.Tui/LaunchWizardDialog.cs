@@ -20,7 +20,7 @@ namespace Source191.Cader.Tui;
 internal static class LaunchWizardDialog
 {
     /// <summary>The effect the wizard ended on: <see cref="WizardEffect.Launch"/> with the plan, or <see cref="WizardEffect.Close"/>.</summary>
-    public static WizardEffect Show(IApplication app, DiagnosticLog log, TimeProvider clock, RepositoryCatalogue catalogue, IRecentRepositories recentRepositories, TrustRecords trustRecords, IFolders folders, Settings settings, WizardOrigin origin, BaseFetches fetches, WizardFit.Fits fit)
+    public static WizardEffect Show(IApplication app, DiagnosticLog log, TimeProvider clock, RepositoryCatalogue catalogue, IRecentRepositories recentRepositories, TrustRecords trustRecords, TrustTab trustTab, IFolders folders, Settings settings, WizardOrigin origin, BaseFetches fetches, WizardFit.Fits fit)
     {
         // Read once, on a pool thread: Terminal.Gui installs a synchronisation context while it runs, so awaiting
         // on the UI thread and then blocking for the result would deadlock (it did, after every attach-and-return).
@@ -43,6 +43,11 @@ internal static class LaunchWizardDialog
         dialog.SetScheme(Palette.Focusable(Palette.White));
         DialogTabTitle.Apply(app, log, dialog, DialogName.NewSession);
         dialog.Add(controls.All);
+        object? trustAgain = null;
+        bool readingTrust = false;
+        bool open = true;
+        // Shown only while the chosen folder is marked (Push); its action is bound below, once Apply can be called.
+        Button trustButton = new() { Text = Wording.TrustButton };
 
         void Apply(WizardInput input)
         {
@@ -58,7 +63,13 @@ internal static class LaunchWizardDialog
                 _ = fetches.Begin(prefetch.Repository);
             }
 
-            if (update.Effect is not (WizardEffect.None or WizardEffect.Prefetch))
+            if (update.Effect is WizardEffect.OpenTrustTab trusting)
+            {
+                _ = Task.Run(() => trustTab.OpenAsync(trusting.Folder));
+                ReadTrustAgain();
+            }
+
+            if (update.Effect is not (WizardEffect.None or WizardEffect.Prefetch or WizardEffect.OpenTrustTab))
             {
                 result = update.Effect;
                 app.RequestStop(dialog);
@@ -84,8 +95,38 @@ internal static class LaunchWizardDialog
             controls.Preview.Text = state.Preview;
             controls.Problem.Text = Wording.Describe(state.Problem);
             controls.Hint.Text = Wording.WizardHint(state);
+            trustButton.Visible = state.Untrusted is RepositoryPick.Picked;
             controls.Fields[state.Focus].SetFocus();
             binding = false;
+        }
+
+        // After F7, the records are read again on a pool thread every few seconds while the dialog is open, one read at a time,
+        // so the mark goes soon after the trust prompt is accepted; the answer is applied on the UI thread only while it is open.
+        void ReadTrustAgain()
+        {
+            trustAgain ??= app.AddTimeout(RefreshTimes.TrustAgain, () =>
+            {
+                if (!readingTrust)
+                {
+                    readingTrust = true;
+                    _ = ReadTrustAsync();
+                }
+
+                return open;
+            });
+        }
+
+        async Task ReadTrustAsync()
+        {
+            WorkspaceTrust read = await Task.Run(trustRecords.ReadAsync).ConfigureAwait(false);
+            app.Invoke(() =>
+            {
+                readingTrust = false;
+                if (open)
+                {
+                    Apply(new WizardInput.TrustRead(read));
+                }
+            });
         }
 
         // The texts follow their change events; reading them again at Start, as the dialog always did, means no missed event can launch a stale name.
@@ -127,13 +168,28 @@ internal static class LaunchWizardDialog
         controls.WhenEnterInSelectors(() => Apply(new WizardInput.NextField()));
         // An Enter no control took would otherwise close the dialog with nothing started.
         dialog.Accepting += (_, accepting) => accepting.Handled = true;
-        dialog.KeyDown += (_, key) => key.Handled = key == GuiKey.F5 && DialogButtons.Handled(Start);
+        dialog.KeyDown += (_, key) => key.Handled = Pressed(key) is Action pressed && DialogButtons.Handled(pressed);
         // No default button: Enter never starts anything by itself. F5 and the Start button do, and both open the session's tab.
         dialog.AddButton(DialogButtons.Button(Wording.StartButton, Start));
+        trustButton.Accepting += (_, accepting) => accepting.Handled = DialogButtons.Handled(() => Apply(new WizardInput.Trust()));
+        dialog.AddButton(trustButton);
         dialog.AddButton(DialogButtons.Button(Wording.CancelWithEscButton, () => Apply(new WizardInput.Cancel())));
         dialog.Initialized += (_, _) => Push();
 
         app.Run(dialog);
+        open = false;
+        if (trustAgain is not null)
+        {
+            app.RemoveTimeout(trustAgain);
+        }
+
+        // The dialog's own keys: F5 starts, F7 opens a tab to trust the chosen folder.
+        Action? Pressed(GuiKey key) => key switch
+        {
+            _ when key == GuiKey.F5 => Start,
+            _ when key == GuiKey.F7 => () => Apply(new WizardInput.Trust()),
+            _ => null,
+        };
 
         return result;
     }

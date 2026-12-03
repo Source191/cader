@@ -38,4 +38,10 @@ public abstract record WizardInput
 
     /// <summary>Esc or the Cancel button.</summary>
     public sealed record Cancel : WizardInput;
+
+    /// <summary>F7 or the Trust in Claude Code button: open a tab to trust the chosen folder.</summary>
+    public sealed record Trust : WizardInput;
+
+    /// <summary>Claude Code's trust records, read again after a trust tab was opened.</summary>
+    public sealed record TrustRead(WorkspaceTrust Records) : WizardInput;
 }

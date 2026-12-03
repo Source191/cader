@@ -128,7 +128,7 @@ public sealed class WizardViewShould
         WizardState inBilling = Reduce(Opened with { Trust = new WorkspaceTrust.Known([FolderPath.From(Agents)]) }, new WizardInput.FilterChanged("billing"));
 
         inBilling.Untrusted.ShouldBeOfType<RepositoryPick.Picked>().Choice.Name.ShouldBe("Northwind.Billing");
-        Wording.WizardHint(inBilling).ShouldBe("Northwind.Billing is not trusted yet: open a tab there, run claude and accept the trust prompt, then F5.   Esc cancel");
+        Wording.WizardHint(inBilling).ShouldBe("Northwind.Billing is not trusted yet: F7 opens a tab there for Claude Code's trust prompt, then F5.   Esc cancel");
         Wording.WizardHint(Reduce(inBilling, new WizardInput.FilterChanged("agents"))).ShouldStartWith("Type to filter");
     }
 
@@ -140,6 +140,37 @@ public sealed class WizardViewShould
         WizardView.Reduce(Reduce(inBilling, new WizardInput.NameChanged("Fix 123")), new WizardInput.Start()).Effect.ShouldBeOfType<WizardEffect.Launch>().Plan.Repository.Name.ShouldBe("Northwind.Billing");
     }
 
+    [Fact]
+    public void OpenATrustTabForTheMarkedChoiceAndKeepWhatWasTyped()
+    {
+        WizardState typed = Reduce(Reduce(Opened with { Trust = new WorkspaceTrust.Known([FolderPath.From(Agents)]) }, new WizardInput.FilterChanged("billing")), new WizardInput.NameChanged("Fix 123"));
+
+        WizardUpdate update = WizardView.Reduce(typed, new WizardInput.Trust());
+
+        update.Effect.ShouldBe(new WizardEffect.OpenTrustTab(FolderPath.From(Billing)));
+        update.State.ShouldBe(typed);
+    }
+
+    [Fact]
+    public void OpenNoTrustTabForAChoiceWithNoMark()
+    {
+        WizardState inAgents = Reduce(Opened with { Trust = new WorkspaceTrust.Known([FolderPath.From(Agents)]) }, new WizardInput.FilterChanged("agents"));
+
+        WizardView.Reduce(inAgents, new WizardInput.Trust()).Effect.ShouldNotBeOfType<WizardEffect.OpenTrustTab>();
+        WizardView.Reduce(Reduce(Opened, new WizardInput.FilterChanged("billing")), new WizardInput.Trust()).Effect.ShouldNotBeOfType<WizardEffect.OpenTrustTab>("trust unknown marks nothing");
+    }
+
+    [Fact]
+    public void DropTheMarkOnceTrustIsReadAgain()
+    {
+        WizardState inBilling = Reduce(Opened with { Trust = new WorkspaceTrust.Known([FolderPath.From(Agents)]) }, new WizardInput.FilterChanged("billing"));
+
+        WizardState read = Reduce(inBilling, new WizardInput.TrustRead(new WorkspaceTrust.Known([FolderPath.From(Agents), FolderPath.From(Billing)])));
+
+        read.Untrusted.ShouldBe(new RepositoryPick.None());
+        Wording.WizardListRows(read).ShouldNotContain(row => row.Contains("Northwind.Billing (not trusted yet)", StringComparison.Ordinal));
+        read.Chosen.ShouldBeOfType<RepositoryPick.Picked>().Choice.Name.ShouldBe("Northwind.Billing");
+    }
     [Fact]
     public void NeverMarkAFixedFolder()
     {

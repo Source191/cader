@@ -124,6 +124,12 @@ internal static class ConsoleComposition
         return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
     }
 
+    /// <summary>The wizard's trust tab, through its own Windows Terminal adapter: the adapter holds no state, so it is built where it is needed.</summary>
+    private static TrustTab TrustTab(SharedParts parts, LaunchParts launch) => new(
+        new WindowsTerminal(parts.Processes, parts.TerminalFragment, parts.Programs.Locate("wt"), parts.Programs.Locate("pwsh")),
+        new TabScripts(launch.Programs.Claude, parts.ConsoleExecutable),
+        parts.Log);
+
     private static DialogEffects Dialogs(
         SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, PackagedNotes packagedNotes, OwnProcess own, StartFacts start, FolderPath home)
     {
@@ -137,7 +143,7 @@ internal static class ConsoleComposition
         EditorPresets presets = new(new EditorLocator(folders, parts.Processes, EditorFolders.ForCurrentUser()));
 
         return new DialogEffects(
-            repositories, parts.Store, new TrustRecords(new ClaudeTrustRecords(parts.ClaudeFolder.SettingsFile(home)), parts.Log), folders, settings, solutions, updates, own.Kind, packagedNotes, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
+            repositories, parts.Store, new TrustRecords(new ClaudeTrustRecords(parts.ClaudeFolder.SettingsFile(home)), parts.Log), TrustTab(parts, launch), folders, settings, solutions, updates, own.Kind, packagedNotes, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
     }
 
     private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, Announcements announcements, ScreenClipboard clipboard)
