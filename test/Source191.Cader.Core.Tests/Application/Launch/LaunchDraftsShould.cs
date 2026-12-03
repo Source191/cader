@@ -91,6 +91,17 @@ public sealed class LaunchDraftsShould
     }
 
     [Fact]
+    public async Task OfferNoneAndLogNoTextWhenTheFolderCannotBeRead()
+    {
+        await Drafts.SaveAsync(Plan(Orders, "fix-tests"));
+        state.FailNextDraftRead(new UnauthorizedAccessException(@"C:\Users\me\AppData\Local\Cader\launch-drafts is denied"));
+
+        (await Drafts.OfferedAsync()).ShouldBeEmpty();
+        Failed recorded = log.Snapshot().Select(timed => timed.Event).ShouldHaveSingleItem().ShouldBeOfType<Failed>();
+        recorded.Failure.ToString().ShouldNotContain("launch-drafts");
+    }
+
+    [Fact]
     public async Task FindADraftByItsIdOrSayItIsGone()
     {
         DraftId id = await SavedIdAsync(Plan(Orders, "fix-tests"));

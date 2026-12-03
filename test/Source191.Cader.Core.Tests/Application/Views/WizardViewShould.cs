@@ -40,6 +40,7 @@ public sealed class WizardViewShould
         opened.Chosen.ShouldBeOfType<RepositoryPick.Picked>().Choice.Name.ShouldBe("Northwind.Templates");
         opened.Focus.ShouldBe(WizardField.RepositoryFilter);
         opened.Problem.ShouldBe(new WizardProblem.None());
+        opened.Description.ShouldBeEmpty();
         opened.Mode.ShouldBe(LaunchMode.NewWorktree);
         opened.Base.ShouldBe(WorktreeBase.RemoteDefault);
     }
@@ -525,6 +526,40 @@ public sealed class WizardViewShould
         update.Effect.ShouldBe(new WizardEffect.ForgetDraft(agents.Id));
         update.State.Drafts.Offered.ShouldBe([billing]);
         update.State.Name.ShouldBe("fix-billing");
+    }
+
+    [Fact]
+    public void KeepWhatWasTypedOnF6WithOneDraft()
+    {
+        WizardState typed = Reduce(WithDrafts(Draft(Agents, "fix-agents")), new WizardInput.NameChanged("fix-orders"));
+
+        Reduce(typed, new WizardInput.NextDraft()).Name.ShouldBe("fix-orders");
+    }
+
+    [Fact]
+    public void DiscardTheMiddleDraftAndShowTheOneAfterIt()
+    {
+        LaunchDraft agents = Draft(Agents, "fix-agents");
+        LaunchDraft billing = Draft(Billing, "fix-billing");
+        LaunchDraft templates = Draft(Templates, "fix-templates");
+        WizardState middle = Reduce(WithDrafts(agents, billing, templates), new WizardInput.NextDraft());
+
+        WizardUpdate update = WizardView.Reduce(middle, new WizardInput.DiscardDraft());
+
+        update.Effect.ShouldBe(new WizardEffect.ForgetDraft(billing.Id));
+        update.State.Drafts.Offered.ShouldBe([agents, templates]);
+        update.State.Name.ShouldBe("fix-templates");
+    }
+
+    [Fact]
+    public void FillInAWorktreeDraftOnAFixedFolderOnItsCurrentBranch()
+    {
+        LaunchDraft billing = Draft(Billing, "fix-billing");
+
+        WizardState shown = WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current(Root)), [], [billing], folders, TestSettings.For(Root), WizardOrigin.In(FolderPath.From(Billing)));
+
+        shown.Name.ShouldBe("fix-billing");
+        shown.Mode.ShouldBe(LaunchMode.CurrentBranch, "a fixed folder has no worktree choice");
     }
 
     [Fact]

@@ -219,6 +219,14 @@ public sealed class CommandLineShould : IDisposable
     }
 
     [Fact]
+    public async Task SayWhatTheDescriptionIsForInTheHelpOfHere()
+    {
+        await InvokeAsync("here", "--help");
+
+        Collapsed(output).ShouldContain("What the session is for, shown beside it in the console.");
+    }
+
+    [Fact]
     public async Task PrintTheHelpOfSetupTerminal()
     {
         int exitCode = await InvokeAsync("setup-terminal", "-h");

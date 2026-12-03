@@ -19,7 +19,7 @@ public sealed record WizardDrafts(IReadOnlyList<LaunchDraft> Offered, int Shown)
     };
 
     /// <summary>The next draft, round again to the first; with one draft or none, the same.</summary>
-    public WizardDrafts Next() => Offered.Count > 1 ? this with { Shown = (Shown + 1) % Offered.Count } : this;
+    public WizardDrafts Next() => Offered.Count > 0 ? this with { Shown = (Shown + 1) % Offered.Count } : this;
 
     /// <summary>The drafts without one, showing the draft that followed it, or the first when it was the last.</summary>
     public WizardDrafts Without(DraftId id)

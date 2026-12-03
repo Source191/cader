@@ -27,6 +27,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private Exception? nextDescriptionReadFailure;
     private readonly Dictionary<DraftId, LaunchDraft> drafts = [];
     private Exception? nextDraftFailure;
+    private Exception? nextDraftReadFailure;
     private Exception? nextDraftForgetFailure;
     private Exception? nextClaudeVersionFailure;
     private Task nextAccountWrite = Task.CompletedTask;
@@ -213,10 +214,22 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
 
     public Task<IReadOnlyList<LaunchDraft>> ReadDraftsAsync()
     {
+        if (nextDraftReadFailure is Exception failure)
+        {
+            nextDraftReadFailure = null;
+            return Task.FromException<IReadOnlyList<LaunchDraft>>(failure);
+        }
+
         lock (gate)
         {
             return Task.FromResult<IReadOnlyList<LaunchDraft>>([.. drafts.Values]);
         }
+    }
+
+    /// <summary>Makes the next <c>ReadDraftsAsync</c> throw, as a drafts folder the file system refuses would.</summary>
+    public void FailNextDraftRead(Exception exception)
+    {
+        nextDraftReadFailure = exception;
     }
 
     /// <summary>Makes the next <c>WriteDraftAsync</c> throw, as a state file the file system refuses would.</summary>

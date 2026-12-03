@@ -40,6 +40,14 @@ public sealed class DraftIdShould
     }
 
     [Fact]
+    public void SayWhatItRefusedAndWhatItNeeds()
+    {
+        ArgumentException refused = Should.Throw<ArgumentException>(() => DraftId.From("0f8fad5b"));
+
+        refused.Message.ShouldStartWith("0f8fad5b is not a draft id: 32 hex digits.");
+    }
+
+    [Fact]
     public void RefuseNothing()
     {
         DraftId.TryParse(null, out DraftId? id).ShouldBeFalse();
