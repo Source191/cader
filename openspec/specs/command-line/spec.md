@@ -37,7 +37,7 @@ What Cader does with its command line as a whole: which arguments open the conso
 
 #### Scenario: Plumbing stays out of the help
 - **WHEN** the help is printed
-- **THEN** it does not mention claim-tab or start-draft
+- **THEN** it does not mention claim-tab
 
 #### Scenario: Question mark on its own
 - **WHEN** the user runs cader ?
@@ -63,7 +63,7 @@ What Cader does with its command line as a whole: which arguments open the conso
 
 #### Scenario: Help for cader here
 - **WHEN** the user runs cader here --help
-- **THEN** standard output holds the usage of cader here with its name argument and its --prompt and --description options, no session starts, and the exit code is 0
+- **THEN** standard output holds the usage of cader here with its name argument and its --description option and no --prompt, no session starts, and the exit code is 0
 
 #### Scenario: Help after other arguments
 - **WHEN** the user runs cader here fix-tests -h
@@ -95,27 +95,27 @@ When an argument is not recognised and a command or option of the same command i
 - **WHEN** the user runs cader setup-terminal --sund C:\Windows\Media\chimes.wav
 - **THEN** standard error names --sund as unrecognised, standard output suggests --sound, nothing is written, and the exit code is 1
 
-### Requirement: Conventional option syntax is accepted
+### Requirement: Options take the conventional syntax
 An option's value SHALL be accepted after a space, an equals sign or a colon, `--` SHALL end the options so that what follows is taken as arguments, and an option that takes one value SHALL be refused when it is given twice.
 
 #### Scenario: A joined value
-- **WHEN** the user runs cader here fix-tests --prompt="Fix the tests" in a trusted repository
-- **THEN** a session named fix-tests starts with the opening prompt Fix the tests
+- **WHEN** the user runs cader here fix-tests --description="Flaky orders suite" in a trusted repository
+- **THEN** a session named fix-tests starts with the description Flaky orders suite
 
 #### Scenario: A name that starts with a dash
 - **WHEN** the user runs cader here -- -experiment in a trusted repository
 - **THEN** a session named -experiment starts
 
-#### Scenario: A repeated prompt
-- **WHEN** the user runs cader here -p first -p second
+#### Scenario: A repeated description
+- **WHEN** the user runs cader here -d first -d second
 - **THEN** it is a parse error with exit code 1, and no session starts
 
-### Requirement: A name that looks like an option needs --
+### Requirement: A name that looks like an option is refused without --
 `cader here` SHALL refuse a name that starts with `-` unless `--` came before it: standard error SHALL name the token and say to put `--` before it to use it as a name, before any other parse error the command line has, the help for `cader here` SHALL follow, nothing SHALL start, and the exit code SHALL be 1.
 
 #### Scenario: A mistyped option on its own
-- **WHEN** the user runs cader here --promt
-- **THEN** standard error names --promt and says to put -- before it, the help for cader here is shown, no session starts, and the exit code is 1
+- **WHEN** the user runs cader here --descriptoin
+- **THEN** standard error names --descriptoin and says to put -- before it, the help for cader here is shown, no session starts, and the exit code is 1
 
 #### Scenario: A mistyped option followed by a value
 - **WHEN** the user runs cader here -x x
@@ -125,13 +125,6 @@ An option's value SHALL be accepted after a space, an equals sign or a colon, `-
 - **WHEN** the user runs cader here -- -experiment in a trusted repository
 - **THEN** a session named -experiment starts
 
-#### Scenario: A prompt that starts with a dash
-- **WHEN** the user runs cader here fix-tests -p "-fix the tests" in a trusted repository
-- **THEN** the command line parses, the start refuses the prompt with the sentence that an opening prompt cannot start with a dash, no session starts, and the exit code is 2
-
-### Requirement: -- ends only Cader's own options
-`--` SHALL end Cader's own options only. The Claude Code CLI has no such marker, so an opening prompt that starts with `-` SHALL be refused by the session start (session-launch) rather than passed on to Claude Code, even after `--`.
-
-#### Scenario: A dash-led prompt never reaches Claude Code
-- **WHEN** the opening prompt given to cader here starts with `-`
-- **THEN** no Claude Code command is run with it, and the session start refuses it with the sentence that an opening prompt cannot start with a dash
+#### Scenario: The prompt option is gone
+- **WHEN** the user runs cader here fix-tests -p "Fix the tests"
+- **THEN** standard error names -p, no session starts, and the exit code is 1
