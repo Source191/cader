@@ -25,3 +25,11 @@ Moved from `.claude\rules\claude-code.md` on 22 November 2026 (slim-claude-conte
 ## Attaching before the supervisor lists the job (29 November 2026, CLI 2.1.332)
 
 - The hand-off check (`dotnet run -- check` from `tools\HeadlessTerminal`, Release build of the change, Windows 11, Claude Code variables cleared) ran `cader here` once `open-new-session-tab-sooner` had taken the listing out of the launch, so `claude attach <job id>` ran as soon as `claude --bg` answered. Claude's `Claude Code v` banner was in the capture at 10.1 s, Ctrl+Z detached, `here` exited 0 by itself, and the throwaway session was stopped and removed: exit 0 after 26 s. No retry was needed in the tab's script; the owner's manual check in a real Windows Terminal tab is at checkpoint D.
+
+## Trust records in .claude.json (3 December 2026, CLI 2.1.336)
+
+- Read once, read-only, on the owner's machine while the owner was away, printing only shape and counts, never a path or any other field: the file was 424 KB with 94 keys under `projects`, 81 with `hasTrustDialogAccepted` true and 13 false; every value seen was a JSON boolean.
+- Spelling: 84 keys were `C:/...` with forward slashes and a capital drive letter (as CI seeds them), 10 were backslash paths (all trusted, likely from older versions), none ended in a slash, and 7 pairs differed only in case. So the match normalises slashes and ignores case (`FolderPath`).
+- Parents: 12 of the 13 false keys sit one or two folders under a trusted key, and 7 of those have a `lastSessionId`, so sessions ran there. That points to Claude Code walking up to a trusted parent; Cader takes a parent's trust to cover the folders under it, which can only leave a mark off, never add a wrong one. The owner's check (a repository under a trusted parent starts without a prompt) is owed.
+- Worktrees: 3 keys under the worktrees folder, all trusted; `claude-code.md`'s earlier fact that linked worktrees inherit their repository's trust stands. The wizard marks only repositories and root folders, so it never needs the worktree rule.
+- Location: with `CLAUDE_CONFIG_DIR` set, Claude Code creates `.claude.json` inside that folder (the 14 November probe above); otherwise it is in the profile beside `.claude`.
