@@ -49,7 +49,7 @@ public static partial class Wording
         yield return SectionHeading(section.Version);
         if (section.Entries.Count == 0)
         {
-            yield return "  No changes you would notice.";
+            yield return "  Internal improvements only: tests, build and code quality; Cader works as before.";
         }
 
         // With no entries there is no group, so nothing follows the line above.
