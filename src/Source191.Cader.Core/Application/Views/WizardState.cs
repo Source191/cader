@@ -52,6 +52,12 @@ public sealed record WizardState(
     /// <summary>The description as typed; blank for none.</summary>
     public string Description { get; init; } = string.Empty;
 
+    /// <summary>What Claude Code trusts, read as the wizard opens; unknown, which marks nothing, until then and for a fixed folder.</summary>
+    public WorkspaceTrust Trust { get; init; } = new WorkspaceTrust.Unknown();
+
+    /// <summary>The chosen repository or folder when Claude Code's records say it does not trust it yet.</summary>
+    public RepositoryPick Untrusted => Chosen is RepositoryPick.Picked picked && ShowsChooser && Trust.Marks(picked.Choice.Path) ? picked : new RepositoryPick.None();
+
     /// <summary>False for a fixed directory: the filter, the list and the worktree choices are hidden.</summary>
     public bool ShowsChooser => Origin is WizardOrigin.Anywhere;
 

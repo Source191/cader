@@ -20,14 +20,18 @@ namespace Source191.Cader.Tui;
 internal static class LaunchWizardDialog
 {
     /// <summary>The effect the wizard ended on: <see cref="WizardEffect.Launch"/> with the plan, or <see cref="WizardEffect.Close"/>.</summary>
-    public static WizardEffect Show(IApplication app, DiagnosticLog log, TimeProvider clock, RepositoryCatalogue catalogue, IRecentRepositories recentRepositories, IFolders folders, Settings settings, WizardOrigin origin, BaseFetches fetches, WizardFit.Fits fit)
+    public static WizardEffect Show(IApplication app, DiagnosticLog log, TimeProvider clock, RepositoryCatalogue catalogue, IRecentRepositories recentRepositories, TrustRecords trustRecords, IFolders folders, Settings settings, WizardOrigin origin, BaseFetches fetches, WizardFit.Fits fit)
     {
         // Read once, on a pool thread: Terminal.Gui installs a synchronisation context while it runs, so awaiting
         // on the UI thread and then blocking for the result would deadlock (it did, after every attach-and-return).
 #pragma warning disable RS0030 // Blocks on a pool thread because Terminal.Gui's synchronisation context would deadlock an await here.
-        IReadOnlyList<FolderPath> recent = Task.Run(recentRepositories.ReadRecentRepositoriesAsync).GetAwaiter().GetResult();
+        // Trust is read beside them and only for the list: a fixed folder's wizard marks nothing.
+        Task<IReadOnlyList<FolderPath>> recentRead = Task.Run(recentRepositories.ReadRecentRepositoriesAsync);
+        Task<WorkspaceTrust> trustRead = origin is WizardOrigin.Anywhere ? Task.Run(trustRecords.ReadAsync) : Task.FromResult<WorkspaceTrust>(new WorkspaceTrust.Unknown());
+        IReadOnlyList<FolderPath> recent = recentRead.GetAwaiter().GetResult();
+        WorkspaceTrust trust = trustRead.GetAwaiter().GetResult();
 #pragma warning restore RS0030
-        WizardState state = WizardState.Open(catalogue, recent, folders, settings, origin);
+        WizardState state = WizardState.Open(catalogue, recent, folders, settings, origin) with { Trust = trust };
         WizardFilterWatch watch = WizardFilterWatch.Open(state, log, clock);
         WizardEffect result = new WizardEffect.Close();
         bool binding = false;
@@ -67,7 +71,7 @@ internal static class LaunchWizardDialog
         void Push()
         {
             binding = true;
-            IReadOnlyList<string> names = [.. state.Rows.Select(Wording.WizardListRow)];
+            IReadOnlyList<string> names = Wording.WizardListRows(state);
             if (!names.SequenceEqual(listed))
             {
                 listed = names;
@@ -79,6 +83,7 @@ internal static class LaunchWizardDialog
             controls.Chosen.Text = Wording.WizardChosen(state);
             controls.Preview.Text = state.Preview;
             controls.Problem.Text = Wording.Describe(state.Problem);
+            controls.Hint.Text = Wording.WizardHint(state);
             controls.Fields[state.Focus].SetFocus();
             binding = false;
         }

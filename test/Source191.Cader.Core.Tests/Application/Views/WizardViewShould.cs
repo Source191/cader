@@ -33,7 +33,7 @@ public sealed class WizardViewShould
     {
         WizardState opened = Opened;
 
-        opened.Rows.Select(Wording.WizardListRow).ShouldBe(["Recent", "  Northwind.Templates", "Folders (no repository)", @"  C:\Users\me\source\repos", "Repositories", "  Northwind.Agents", "  Northwind.Billing"]);
+        Wording.WizardListRows(opened).ShouldBe(["Recent", "  Northwind.Templates", "Folders (no repository)", @"  C:\Users\me\source\repos", "Repositories", "  Northwind.Agents", "  Northwind.Billing"]);
         opened.Choices.Select(choice => choice.Name).ShouldBe(["Northwind.Templates", Root, "Northwind.Agents", "Northwind.Billing"]);
         opened.SelectedIndex.ShouldBe(1, "the selection never rests on a heading");
         opened.Chosen.ShouldBeOfType<RepositoryPick.Picked>().Choice.Name.ShouldBe("Northwind.Templates");
@@ -106,6 +106,47 @@ public sealed class WizardViewShould
         plan.Directory.Value.ShouldBe(Root);
         plan.Place.ShouldBe(new LaunchPlace.CurrentBranch());
         Reduce(onTheRoot, new WizardInput.ListMoved(1)).Preview.ShouldBe(@"Worktree Northwind.Agents-cross-repo-notes under C:\Users\me\source\worktrees, on branch cross-repo-notes.", "moving back to a repository still makes a worktree");
+    }
+
+    [Fact]
+    public void MarkEveryChoiceClaudeCodeDoesNotTrustYet()
+    {
+        WizardState opened = Opened with { Trust = new WorkspaceTrust.Known([FolderPath.From(Agents), FolderPath.From(Templates)]) };
+
+        Wording.WizardListRows(opened).ShouldBe(["Recent", "  Northwind.Templates", "Folders (no repository)", @"  C:\Users\me\source\repos (not trusted yet)", "Repositories", "  Northwind.Agents", "  Northwind.Billing (not trusted yet)"]);
+    }
+
+    [Fact]
+    public void MarkNothingWhenTrustIsUnknown()
+    {
+        Wording.WizardListRows(Opened).ShouldNotContain(row => row.Contains("not trusted", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SayHowToTrustTheChosenRepositoryWhenItIsMarked()
+    {
+        WizardState inBilling = Reduce(Opened with { Trust = new WorkspaceTrust.Known([FolderPath.From(Agents)]) }, new WizardInput.FilterChanged("billing"));
+
+        inBilling.Untrusted.ShouldBeOfType<RepositoryPick.Picked>().Choice.Name.ShouldBe("Northwind.Billing");
+        Wording.WizardHint(inBilling).ShouldBe("Northwind.Billing is not trusted yet: open a tab there, run claude and accept the trust prompt, then F5.   Esc cancel");
+        Wording.WizardHint(Reduce(inBilling, new WizardInput.FilterChanged("agents"))).ShouldStartWith("Type to filter");
+    }
+
+    [Fact]
+    public void StartInAMarkedRepositoryAsInAnyOther()
+    {
+        WizardState inBilling = Reduce(Opened with { Trust = new WorkspaceTrust.Known([]) }, new WizardInput.FilterChanged("billing"));
+
+        WizardView.Reduce(Reduce(inBilling, new WizardInput.NameChanged("Fix 123")), new WizardInput.Start()).Effect.ShouldBeOfType<WizardEffect.Launch>().Plan.Repository.Name.ShouldBe("Northwind.Billing");
+    }
+
+    [Fact]
+    public void NeverMarkAFixedFolder()
+    {
+        WizardState fixedFolder = FixedInBilling with { Trust = new WorkspaceTrust.Known([]) };
+
+        fixedFolder.Untrusted.ShouldBe(new RepositoryPick.None());
+        Wording.WizardHint(fixedFolder).ShouldBe("Enter or F5 starts and opens in tab   Esc cancel");
     }
 
     // 1.2 Confirming the repository.
