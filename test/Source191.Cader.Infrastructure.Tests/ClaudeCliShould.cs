@@ -135,7 +135,7 @@ public sealed class ClaudeCliShould
     {
         processes.AnswerAll(new ProcessResult(0, StartedOutput, string.Empty));
 
-        StartResult result = await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, new OpeningPrompt.None(), CancellationToken.None);
+        StartResult result = await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, CancellationToken.None);
 
         processes.CapturedRequests.Single().ShouldSatisfyAllConditions(
             request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Directory)),
@@ -146,13 +146,13 @@ public sealed class ClaudeCliShould
     }
 
     [Fact]
-    public async Task PassTheOpeningPromptAfterTheFlags()
+    public async Task StartWithTheNameAndTitleSettingsAndNothingElse()
     {
         processes.AnswerAll(new ProcessResult(0, StartedOutput, string.Empty));
 
-        await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, new OpeningPrompt.Text("Fix the flaky test"), CancellationToken.None);
+        await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, CancellationToken.None);
 
-        processes.CapturedRequests.Single().Arguments.ShouldBe(["--bg", "-n", "Refund retry policy", "--settings", TitleSettings, "Fix the flaky test"]);
+        processes.CapturedRequests.Single().Arguments.ShouldBe(["--bg", "-n", "Refund retry policy", "--settings", TitleSettings]);
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class ClaudeCliShould
     {
         processes.AnswerAll(new ProcessResult(0, StartedOutput, string.Empty));
 
-        await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, new OpeningPrompt.None(), CancellationToken.None);
+        await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, CancellationToken.None);
         await Cli.ResumeBackgroundAsync(SessionId.From("81cdb0f9-8c3f-4c9b-b478-ca0a5ebf85c6"), FolderPath.From(Directory), Listed.None(), CancellationToken.None);
 
         processes.CapturedRequests.Count.ShouldBe(2);
@@ -172,7 +172,7 @@ public sealed class ClaudeCliShould
     {
         processes.AnswerAll(new ProcessResult(1, string.Empty, "Workspace not trusted. Run `claude` in C:\\repos\\Northwind.Orders once and accept the trust prompt, then retry."));
 
-        StartResult result = await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, new OpeningPrompt.None(), CancellationToken.None);
+        StartResult result = await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, CancellationToken.None);
 
         result.ShouldBeOfType<StartResult.WorkspaceNotTrusted>().Message.ShouldStartWith("Workspace not trusted.");
     }
@@ -182,7 +182,7 @@ public sealed class ClaudeCliShould
     {
         processes.AnswerAll(new ProcessResult(1, string.Empty, "Couldn't start the background service"));
 
-        StartResult result = await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, new OpeningPrompt.None(), CancellationToken.None);
+        StartResult result = await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, CancellationToken.None);
 
         result.ShouldBeOfType<StartResult.Failed>().Message.ShouldContain("background service");
     }
@@ -258,7 +258,7 @@ public sealed class ClaudeCliShould
     {
         processes.AnswerAll(new ProcessResult(0, "backgrounded · 81cdb0f9x · cc-spike", string.Empty));
 
-        StartResult result = await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, new OpeningPrompt.None(), CancellationToken.None);
+        StartResult result = await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, CancellationToken.None);
 
         result.ShouldBeOfType<StartResult.Failed>();
     }

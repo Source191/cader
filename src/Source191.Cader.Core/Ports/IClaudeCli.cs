@@ -15,7 +15,7 @@ public interface IClaudeCli
     Task<SessionListing> ListSessionsAsync(CancellationToken cancellationToken);
 
     /// <summary>Answers a <see cref="StartResult"/> in every case, including a refusal.</summary>
-    Task<StartResult> StartBackgroundAsync(FolderPath directory, SessionName name, OpeningPrompt openingPrompt, CancellationToken cancellationToken);
+    Task<StartResult> StartBackgroundAsync(FolderPath directory, SessionName name, CancellationToken cancellationToken);
 
     /// <summary>The attach's exit code; never throws for a non-zero one.</summary>
     Task<int> AttachAsync(JobId jobId, CancellationToken cancellationToken);

@@ -9,8 +9,6 @@ namespace Source191.Cader.Application;
 /// </summary>
 public sealed class TabScripts(string claudeExecutable, string consoleExecutable)
 {
-    private static readonly TabColour TrustColour = TabPalette.Green;
-
     /// <summary>The last palette colour, so a plain shell never looks like a session.</summary>
     private static readonly TabColour ShellColour = TabPalette.Last;
 
@@ -31,36 +29,6 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
             $"{PowerShellScript.Invoke(consoleExecutable, ["claim-tab", registration.Id.ToString("N")])} $PID",
             "Clear-Host",
             PowerShellScript.Invoke(claudeExecutable, ["attach", job.Value]),
-            "if ($LASTEXITCODE -eq 0) { exit }"));
-
-    /// <summary>
-    /// A Claude tab in an untrusted folder, when the launch's draft could not be saved, so the trust prompt can be accepted
-    /// interactively and the launch retried from the console. Claude Code is given <c>/exit</c> as its opening prompt, so it
-    /// leaves by itself once the trust prompt is answered. The folder name is user text, so the whole message is one quoted
-    /// value, never script source.
-    /// </summary>
-    public TabLaunch Trust(FolderPath directory) => new(
-        Wording.TrustTabTitle(directory.Name),
-        TrustColour,
-        directory,
-        string.Join('\n',
-            $"Write-Host {PowerShellScript.Quote(Wording.TrustTabMessage(directory.Name))} -ForegroundColor Cyan",
-            ExitOnceTrusted()));
-
-    /// <summary>
-    /// The session's own tab in an untrusted folder, titled with its name and in the colour a new session tab would get
-    /// (Windows Terminal keeps both, as the tab is opened with them fixed): Claude Code shows the trust prompt and leaves by
-    /// itself once it is answered, then the tab starts the session from the draft and attaches, closing after a detach as a
-    /// session's tab does. Only the draft's id is in the script, so a long prompt never reaches the command line.
-    /// </summary>
-    public TabLaunch TrustThenStart(FolderPath directory, SessionName name, DraftId draft, TabColour colour) => new(
-        Wording.Name(new ListedName.Named(name)),
-        colour,
-        directory,
-        string.Join('\n',
-            $"Write-Host {PowerShellScript.Quote(Wording.TrustTabStartsTheDraft(directory.Name, name.Value))} -ForegroundColor Cyan",
-            ExitOnceTrusted(),
-            PowerShellScript.Invoke(consoleExecutable, ["start-draft", draft.Value]),
             "if ($LASTEXITCODE -eq 0) { exit }"));
 
     /// <summary>
@@ -111,9 +79,6 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
 
         return $"{PowerShellScript.Invoke(call.Executable, call.Arguments)}; exit";
     }
-
-    /// <summary>Claude Code with <c>/exit</c> as its opening prompt, which it runs only once the trust prompt is accepted; declining ends it too.</summary>
-    private string ExitOnceTrusted() => PowerShellScript.Invoke(claudeExecutable, ["/exit"]);
 
     private static string[] ScriptFlags(bool prerelease) => prerelease ? ["-SkipPrerequisites", "-Prerelease"] : ["-SkipPrerequisites"];
 

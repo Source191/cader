@@ -8,7 +8,7 @@ namespace Source191.Cader.Application.Views;
 /// Keyboard model: focus starts in the repository filter; typing narrows the list, the arrow keys move into the list,
 /// and Enter confirms the repository and moves to the name. Enter in the other one-line fields moves on; only Start
 /// (F5) launches, starting the session and opening its tab, so a stray Enter never starts a half-filled session in a
-/// new worktree. A fixed folder (n on a worktree row) is the exception: its form is the name and the prompt, so Enter
+/// new worktree. A fixed folder (n on a worktree row) is the exception: its form is the name and the description, so Enter
 /// in the name starts the session and opens its tab, as F5 does. Once a repository is confirmed and the form says a new
 /// worktree from origin's default branch with something to do before branching, the wizard asks once per repository for
 /// its base to be fetched early, so the fetch runs while the name is typed.
@@ -34,15 +34,12 @@ public static class WizardView
             WizardInput.ModeChanged changed => Changed(state with { Mode = changed.Mode }),
             WizardInput.BaseChanged changed => Changed(state with { Base = changed.Base }),
             WizardInput.BeforeBranchingChanged changed => Changed(state with { BeforeBranching = changed.Choice }),
-            WizardInput.PromptChanged changed => Changed(state with { Prompt = changed.Text }),
             WizardInput.FieldFocused focused => Changed(state with { Focus = focused.Field, RepositoryConfirmed = state.RepositoryConfirmed || focused.Field is not (WizardField.RepositoryFilter or WizardField.RepositoryList) }),
             WizardInput.ConfirmRepository => Changed(Confirmed(state)),
             WizardInput.NextField when state is { Focus: WizardField.Name, ShowsChooser: false } => Started(state),
             WizardInput.NextField => Changed(state with { Focus = Next(state), RepositoryConfirmed = state.RepositoryConfirmed || state.Focus is WizardField.RepositoryList }),
             WizardInput.Start => Started(state),
             WizardInput.Cancel => new WizardUpdate(state, new WizardEffect.Close()),
-            WizardInput.NextDraft => Changed(state.OffersAnotherDraft ? state.Showing(state.Drafts.Next()) : state),
-            WizardInput.DiscardDraft => Discarded(state),
             _ => Changed(state),
         };
     }
@@ -94,31 +91,20 @@ public static class WizardView
 
     /// <summary>
     /// Enter moves through the form in its order: the name to the description, that to the Where choice, Where to the base, the base to Before
-    /// branching, that to the prompt; the prompt keeps it. A fixed folder's description goes to the prompt. Enter on the name of a fixed folder, with no Where choice,
-    /// starts the session before this is asked.
+    /// branching, which keeps it, as a fixed folder's description does. Enter on the name of a fixed folder, with no Where choice, starts the session
+    /// before this is asked.
     /// </summary>
     private static WizardField Next(WizardState state)
     {
         return state.Focus switch
         {
             WizardField.Name => WizardField.Description,
-            WizardField.Description => state.ShowsChooser ? WizardField.Mode : WizardField.Prompt,
+            WizardField.Description => state.ShowsChooser ? WizardField.Mode : WizardField.Description,
             WizardField.RepositoryFilter => WizardField.RepositoryFilter,
             WizardField.RepositoryList => WizardField.RepositoryList,
             WizardField.Mode => WizardField.Base,
             WizardField.Base => WizardField.BeforeBranching,
-            WizardField.BeforeBranching => WizardField.Prompt,
-            WizardField.Prompt => WizardField.Prompt,
-        };
-    }
-
-    /// <summary>F8 forgets the shown draft and shows the next, or clears the form to the settings keeping the folder; with no draft shown it does nothing.</summary>
-    private static WizardUpdate Discarded(WizardState state)
-    {
-        return state.Drafts.Current switch
-        {
-            DraftLookup.Found found => new WizardUpdate(state.Showing(state.Drafts.Without(found.Draft.Id)), new WizardEffect.ForgetDraft(found.Draft.Id)),
-            DraftLookup.Gone => Changed(state),
+            WizardField.BeforeBranching => WizardField.BeforeBranching,
         };
     }
 
@@ -129,11 +115,11 @@ public static class WizardView
             return Changed(state with { Problem = new WizardProblem.NoRepository(), Focus = WizardField.RepositoryFilter });
         }
 
-        LaunchRequest request = new(picked.Choice, state.Name, state.Mode, state.Base, state.Prompt, state.BeforeBranching) { DescriptionText = state.Description };
+        LaunchRequest request = new(picked.Choice, state.Name, state.Mode, state.Base, state.BeforeBranching) { DescriptionText = state.Description };
 
         return LaunchPlanBuilder.Build(request, state.WorktreeRoot, state.Folders.DirectoryExists) switch
         {
-            LaunchPlanResult.Planned planned => new WizardUpdate(state, new WizardEffect.Launch(planned.Plan with { ReplacesDraft = state.Drafts.Prior })),
+            LaunchPlanResult.Planned planned => new WizardUpdate(state, new WizardEffect.Launch(planned.Plan)),
             LaunchPlanResult.Refused refused => Changed(state with { Problem = new WizardProblem.Refused(refused.Problem), Focus = refused.Problem is LaunchProblem.InvalidDescription ? WizardField.Description : WizardField.Name }),
         };
     }

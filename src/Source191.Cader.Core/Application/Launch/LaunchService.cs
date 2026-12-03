@@ -29,7 +29,7 @@ public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updat
         }
 
         progress.Report(prepared.Steps.Step(LaunchStage.StartingClaude));
-        StartResult start = await claude.StartBackgroundAsync(plan.Directory, plan.Name, plan.OpeningPrompt, cancellationToken);
+        StartResult start = await claude.StartBackgroundAsync(plan.Directory, plan.Name, cancellationToken);
 
         return start switch
         {

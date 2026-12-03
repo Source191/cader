@@ -91,21 +91,4 @@ public sealed class InMemoryStateShould
         state.LastRunWrites.ShouldBe(2);
         (await state.ReadLastRunAsync()).ShouldBe(new LastRun.Ran(ReleaseVersions.Version("0.22.0")));
     }
-
-    [Fact]
-    public async Task KeepDraftsByIdAndForgetThem()
-    {
-        LaunchDraft first = new(DraftId.New(), FolderPath.From(@"C:\repos\Northwind.Orders"), FolderPath.From(@"C:\repos\Northwind.Orders"), "fix-tests", string.Empty, "Fix the tests", LaunchMode.CurrentBranch, WorktreeBase.RemoteDefault, BeforeBranching.Fetch, Fixtures.Noon);
-        LaunchDraft second = first with { Id = DraftId.New(), Name = "fix-orders" };
-        await state.WriteDraftAsync(first with { Prompt = "Before" });
-        await state.WriteDraftAsync(first);
-        await state.WriteDraftAsync(second);
-
-        (await state.ReadDraftsAsync()).ShouldBe([first, second], ignoreOrder: true);
-
-        await state.ForgetDraftAsync(first.Id);
-        await state.ForgetDraftAsync(first.Id);
-
-        (await state.ReadDraftsAsync()).ShouldBe([second]);
-    }
 }

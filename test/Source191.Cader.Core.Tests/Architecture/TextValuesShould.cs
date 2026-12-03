@@ -24,7 +24,7 @@ public sealed class TextValuesShould
     [Fact]
     public void FindEveryTextValue()
     {
-        TextValueTypes.Select(type => type.Name).ShouldBe(["AccountLabel", "BranchName", "CommitId", "DraftId", "OrganisationId", "FolderPath", "JobId", "RemoteBranch", "ReportTitle", "SessionDescription", "SessionId", "SessionName", "WorktreeSlug"], ignoreOrder: true);
+        TextValueTypes.Select(type => type.Name).ShouldBe(["AccountLabel", "BranchName", "CommitId", "OrganisationId", "FolderPath", "JobId", "RemoteBranch", "ReportTitle", "SessionDescription", "SessionId", "SessionName", "WorktreeSlug"], ignoreOrder: true);
     }
 
     [Theory]

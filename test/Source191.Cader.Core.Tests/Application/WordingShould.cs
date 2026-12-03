@@ -618,7 +618,7 @@ public sealed class WordingShould
     {
         LaunchPlan plan = new(
             FolderPath.From(Sessions.Repository), SessionName.From("Fix flaky tests"), new LaunchPlace.CurrentBranch(),
-            WorktreeBase.RemoteDefault, new OpeningPrompt.None(), new RepositoryChoice("Northwind.Orders", FolderPath.From(Sessions.Repository), IsRepository: true), BeforeBranching.Fetch);
+            WorktreeBase.RemoteDefault, new RepositoryChoice("Northwind.Orders", FolderPath.From(Sessions.Repository), IsRepository: true), BeforeBranching.Fetch);
 
         Wording.Working(new StartSession(plan)).ShouldBe("Starting Fix flaky tests...");
     }
@@ -942,15 +942,9 @@ public sealed class WordingShould
     }
 
     [Fact]
-    public void SayAnOpeningPromptCannotStartWithADash()
-    {
-        Wording.Describe(new LaunchProblem.PromptLooksLikeAnOption()).ShouldBe("A prompt cannot start with a dash: Claude Code would read it as options. Start with a word.");
-    }
-
-    [Fact]
     public void SayANameLooksLikeAnOption()
     {
-        Wording.NameLooksLikeAnOption("--promt").ShouldBe("--promt looks like an option, not a session name. To use it as the name, put -- before it: cader here -- --promt");
+        Wording.NameLooksLikeAnOption("--descriptoin").ShouldBe("--descriptoin looks like an option, not a session name. To use it as the name, put -- before it: cader here -- --descriptoin");
     }
 
     [Fact]
@@ -963,7 +957,7 @@ public sealed class WordingShould
     public void SayClaudeCodeIsOnlyABatchFileAndNameIt()
     {
         Wording.ClaudeIsABatchFile(@"C:\Users\me\AppData\Roaming\npm\claude.cmd")
-            .ShouldBe(@"Claude Code was found only as the batch file C:\Users\me\AppData\Roaming\npm\claude.cmd, which Cader does not run: cmd.exe would read session names and prompts as commands. Install the native build with irm https://claude.ai/install.ps1 | iex.");
+            .ShouldBe(@"Claude Code was found only as the batch file C:\Users\me\AppData\Roaming\npm\claude.cmd, which Cader does not run: cmd.exe would read session names as commands. Install the native build with irm https://claude.ai/install.ps1 | iex.");
     }
 
     [Fact]
@@ -975,26 +969,9 @@ public sealed class WordingShould
     [Fact]
     public void TitleTheWizardByWhereTheSessionStarts()
     {
-        Wording.WizardTitle(Wizard(), Fixtures.Noon, TimeZoneInfo.Utc).ShouldBe("New session");
-        Wording.WizardTitle(Wizard(FixedFolder), Fixtures.Noon, TimeZoneInfo.Utc).ShouldBe("New session in Northwind.Orders-fix-123");
+        Wording.WizardTitle(Wizard()).ShouldBe("New session");
+        Wording.WizardTitle(Wizard(FixedFolder)).ShouldBe("New session in Northwind.Orders-fix-123");
     }
-
-    [Fact]
-    public void TitleTheWizardByTheDraftItShowsAndWhenItWasSaved()
-    {
-        TimeZoneInfo unitedKingdom = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
-        DateTimeOffset now = new(2026, 12, 2, 18, 0, 0, TimeSpan.Zero);
-        LaunchDraft today = Draft(@"C:\Users\me\source\repos\Northwind.Orders", new DateTimeOffset(2026, 12, 2, 17, 15, 0, TimeSpan.Zero));
-        LaunchDraft earlier = Draft(@"C:\Users\me\source\repos\Northwind.Billing", new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero));
-        LaunchDraft summer = Draft(FixedFolder, new DateTimeOffset(2026, 7, 1, 8, 40, 0, TimeSpan.Zero));
-
-        Wording.WizardTitle(Wizard() with { Drafts = new WizardDrafts([today], 0) }, now, unitedKingdom).ShouldBe("New session: draft for Northwind.Orders, saved 17:15 today");
-        Wording.WizardTitle(Wizard() with { Drafts = new WizardDrafts([today, earlier, today], 1) }, now, unitedKingdom).ShouldBe("New session: draft 2 of 3 for Northwind.Billing, saved 1 December 2026 09:40");
-        Wording.WizardTitle(Wizard(FixedFolder) with { Drafts = new WizardDrafts([summer], 0) }, now, unitedKingdom).ShouldBe("New session in Northwind.Orders-fix-123: draft saved 1 July 2026 09:40");
-    }
-
-    private static LaunchDraft Draft(string folder, DateTimeOffset savedAt) =>
-        new(DraftId.New(), FolderPath.From(folder), FolderPath.From(folder), "fix-tests", string.Empty, string.Empty, LaunchMode.NewWorktree, WorktreeBase.RemoteDefault, BeforeBranching.None, savedAt);
 
     [Fact]
     public void CaptionTheChosenRepositoryOrTheFixedDirectory()
@@ -1301,12 +1278,8 @@ public sealed class WordingShould
     }
 
     [Fact]
-    public void TitleTheTrustAndUpdateTabs()
+    public void TitleTheUpdateTab()
     {
-        Wording.TrustTabTitle("Northwind.Orders").ShouldBe("Trust Northwind.Orders");
-        Wording.TrustTabMessage("Bob's tools").ShouldBe("Cader: accept the trust prompt for Bob's tools, then press n in Cader to retry.");
-        Wording.DraftGone.ShouldBe("That launch draft is gone: it was started or discarded. Start the session from Cader's wizard.");
-        Wording.TrustTabStartsTheDraft("Bob's tools", "fix-tests").ShouldBe("Cader: accept the trust prompt for Bob's tools, and fix-tests starts here with your prompt and description.");
         Wording.UpdateTabTitle.ShouldBe("Update Cader");
     }
 
@@ -1346,8 +1319,6 @@ public sealed class WordingShould
         Wording.CancelWithEscButton.ShouldBe("_Cancel (Esc)");
         Wording.CopyNameButton.ShouldBe("Cop_y name (F2)");
         Wording.StartButton.ShouldBe("_Start (F5)");
-        Wording.NextDraftButton.ShouldBe("Next draft (F6)");
-        Wording.DiscardDraftButton.ShouldBe("Discard draft (F8)");
         Wording.SaveButton.ShouldBe("_Save (F5)");
     }
 
@@ -1378,6 +1349,6 @@ public sealed class WordingShould
     {
         FakeFolders folders = new();
 
-        return WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current()), [], [], folders, TestSettings.For(), origin);
+        return WizardState.Open(new RepositoryCatalogue(folders, TestSettings.Current()), [], folders, TestSettings.For(), origin);
     }
 }

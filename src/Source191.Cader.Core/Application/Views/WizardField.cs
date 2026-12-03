@@ -10,5 +10,4 @@ public enum WizardField
     Mode,
     Base,
     BeforeBranching,
-    Prompt,
 }

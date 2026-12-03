@@ -15,7 +15,6 @@ public sealed class LaunchPlanShould
         NameText: "Fix #123: flaky tests!",
         Mode: LaunchMode.CurrentBranch,
         Base: WorktreeBase.RemoteDefault,
-        OpeningPromptText: string.Empty,
         BeforeBranching: BeforeBranching.Fetch);
 
     [Theory]
@@ -67,13 +66,6 @@ public sealed class LaunchPlanShould
     }
 
     [Fact]
-    public void DropABlankOpeningPromptSoTheSessionStartsIdle()
-    {
-        LaunchPlanBuilder.Build(Default, WorktreeRoot, _ => false).ShouldBeOfType<LaunchPlanResult.Planned>().Plan.OpeningPrompt.ShouldBe(new OpeningPrompt.None());
-        LaunchPlanBuilder.Build(Default with { OpeningPromptText = "  Fix the test " }, WorktreeRoot, _ => false).ShouldBeOfType<LaunchPlanResult.Planned>().Plan.OpeningPrompt.ShouldBe(new OpeningPrompt.Text("Fix the test"));
-    }
-
-    [Fact]
     public void PlaceANewWorktreeUnderTheWorktreeRoot()
     {
         LaunchPlan plan = LaunchPlanBuilder.Build(Default with { Mode = LaunchMode.NewWorktree }, WorktreeRoot, _ => false).ShouldBeOfType<LaunchPlanResult.Planned>().Plan;
@@ -117,24 +109,6 @@ public sealed class LaunchPlanShould
         LaunchPlanResult result = LaunchPlanBuilder.Build(Default with { NameText = name }, WorktreeRoot, _ => false);
 
         result.ShouldBe(new LaunchPlanResult.Refused(new LaunchProblem.InvalidName(NameProblem.Missing)));
-    }
-
-    [Theory]
-    [InlineData("- fix the tests")]
-    [InlineData("--dangerously-skip-permissions")]
-    [InlineData("  -p something")]
-    public void RefuseAnOpeningPromptThatStartsWithADash(string prompt)
-    {
-        LaunchPlanResult result = LaunchPlanBuilder.Build(Default with { OpeningPromptText = prompt }, WorktreeRoot, _ => false);
-
-        result.ShouldBe(new LaunchPlanResult.Refused(new LaunchProblem.PromptLooksLikeAnOption()));
-    }
-
-    [Fact]
-    public void LaunchAnOpeningPromptWithADashInsideIt()
-    {
-        LaunchPlanBuilder.Build(Default with { OpeningPromptText = "Fix the tests - all of them" }, WorktreeRoot, _ => false)
-            .ShouldBeOfType<LaunchPlanResult.Planned>().Plan.OpeningPrompt.ShouldBe(new OpeningPrompt.Text("Fix the tests - all of them"));
     }
 
     [Fact]

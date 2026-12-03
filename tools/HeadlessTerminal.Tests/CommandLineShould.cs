@@ -5,9 +5,9 @@ public sealed class CommandLineShould
     [Fact]
     public void LeavePlainArgumentsAloneAndQuoteTheOnesWithSpacesOrQuotes()
     {
-        string line = CommandLine.Build(@"C:\tools\cader.exe", ["here", "fix tests", "-p", "say \"hi\""]);
+        string line = CommandLine.Build(@"C:\tools\cader.exe", ["here", "fix tests", "-d", "say \"hi\""]);
 
-        line.ShouldBe(@"C:\tools\cader.exe here ""fix tests"" -p ""say \""hi\""""");
+        line.ShouldBe(@"C:\tools\cader.exe here ""fix tests"" -d ""say \""hi\""""");
     }
 
     [Fact]
