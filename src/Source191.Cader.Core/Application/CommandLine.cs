@@ -121,7 +121,7 @@ public static class CommandLine
         Argument<string> draft = new("draft-id");
         Command start = new("start-draft", "Run by the tab the console opened for Claude Code's trust prompt, to start the session from its draft.") { draft };
         start.Hidden = true;
-        start.SetAction((parsed, cancellationToken) => actions.StartDraft(parsed.GetValue(draft) ?? string.Empty, cancellationToken));
+        start.SetAction((parsed, cancellationToken) => actions.StartDraft(parsed.GetRequiredValue(draft), cancellationToken));
 
         return start;
     }
