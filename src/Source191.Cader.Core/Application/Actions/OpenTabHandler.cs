@@ -33,6 +33,15 @@ public sealed class OpenTabHandler(ITabRegistry tabs, IProcessRegistry processes
         return await OpenAsync(started, await tabs.ReadTabsAsync(), earlier: [], colours.Choose, cancellationToken);
     }
 
+    /// <summary>
+    /// The colour a new session tab would get now, for a tab opened before its session has a job (the trust tab that will
+    /// start one); no registration is written, so the colour is not held for it.
+    /// </summary>
+    public async Task<TabColour> ColourForNewTabAsync() => colours.Choose(ColoursInUse(await tabs.ReadTabsAsync(), clock.GetUtcNow())).Colour;
+
+    private TabColour[] ColoursInUse(IReadOnlyList<TabRegistration> stored, DateTimeOffset now) =>
+        [.. new TabRegistrations(stored).Live(now, processes).Select(registration => registration.Colour)];
+
     private async Task<OpenTabOutcome> OpenAsync(Session.Background session, Func<IReadOnlyList<TabColour>, ColourChoice> choose, CancellationToken cancellationToken)
     {
         IReadOnlyList<TabRegistration> stored = await tabs.ReadTabsAsync();
@@ -49,9 +58,7 @@ public sealed class OpenTabHandler(ITabRegistry tabs, IProcessRegistry processes
             await tabs.RemoveTabAsync(registration.Id);
         }
 
-        IReadOnlyList<TabRegistration> live = new TabRegistrations([.. stored.Except(earlier)]).Live(now, processes);
-        TabColour[] inUse = [.. live.Select(registration => registration.Colour)];
-        ColourChoice colour = choose(inUse);
+        ColourChoice colour = choose(ColoursInUse([.. stored.Except(earlier)], now));
         TabRegistration pending = TabRegistration.Pending(target.Owner, colour.Colour, now);
         await tabs.WriteTabAsync(pending);
 
