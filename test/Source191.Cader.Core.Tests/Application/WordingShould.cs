@@ -1332,6 +1332,7 @@ public sealed class WordingShould
         Wording.CancelWithEscButton.ShouldBe("_Cancel (Esc)");
         Wording.CopyNameButton.ShouldBe("Cop_y name (F2)");
         Wording.StartButton.ShouldBe("_Start (F5)");
+        Wording.TrustButton.ShouldBe("_Trust in Claude Code (F7)");
         Wording.SaveButton.ShouldBe("_Save (F5)");
     }
 
