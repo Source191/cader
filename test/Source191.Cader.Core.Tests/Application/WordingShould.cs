@@ -1291,6 +1291,12 @@ public sealed class WordingShould
     }
 
     [Fact]
+    public void SayWhatTheUpdateTabIsWaitingFor()
+    {
+        Wording.UpdateTabWaiting(ReleaseVersions.Version("0.24.3"), ReleaseVersions.Version("0.25.0")).ShouldBe("Updating Cader 0.24.3 to 0.25.0: waiting for Cader to close.");
+    }
+
+    [Fact]
     public void HintWhatToDoWhenTheUpgradeFails()
     {
         Wording.WingetUpdateFailedHint.ShouldBe("Cader: the upgrade failed. If winget says a file is in use, quit every Cader that is still open; if it found no newer package, winget may not have this release yet. Then press U in Cader again.");
