@@ -24,4 +24,5 @@ public enum DialogName
     RefreshChange,
     ResetSettings,
     Quit,
+    UntrustedStart,
 }
