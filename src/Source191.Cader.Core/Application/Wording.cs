@@ -337,6 +337,7 @@ public static partial class Wording
             RemoveWorktree remove => $"Removing {remove.Row.FolderName}...",
             PruneRepository => "Pruning...",
             OpenShellTab shell => $"Opening a shell in {shell.Row.FolderName}...",
+            OpenTrustTab trust => $"Opening a tab in {trust.Folder.Name} for Claude Code's trust prompt...",
             StartSession start => $"Starting {start.Plan.Name.Value}...",
             CopyFolderPath => "Copying...",
             OpenFolderInEditor open => $"Opening {open.Folder.Name} in the editor...",
