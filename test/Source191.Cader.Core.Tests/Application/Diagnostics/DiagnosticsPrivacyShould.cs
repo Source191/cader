@@ -123,14 +123,14 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         UpdateCheck updates = new(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => true, state, packages, new PackagedNotes(new ToolVersion("0.9.0"), new FakePackagedReleaseNotes(), new DiagnosticLog(clock, [])), new Announcements(), clock);
         await updates.RunAsync(CancellationToken.None);
         await state.WriteLastRunAsync(ReleaseVersion("0.9.0"));
-        WhatsNewAtStart shown = await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new FakePackagedReleaseNotes(changelog), log).DecideAsync();
+        StatusMessage shown = await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new PackagedNotes(new ToolVersion("0.10.0"), new FakePackagedReleaseNotes(changelog), log)).DecideAsync();
         await state.WriteLastRunAsync(ReleaseVersion("0.9.0"));
-        await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new FakePackagedReleaseNotes($"{Name}: {Prompt}"), log).DecideAsync();
+        await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new PackagedNotes(new ToolVersion("0.10.0"), new FakePackagedReleaseNotes($"{Name}: {Prompt}"), log)).DecideAsync();
         EffectDispatcher dispatcher = new EffectDispatcher(log, clock).Register(new OpenReleasePageHandler(new FakeDesktop()));
         await dispatcher.DispatchAsync(new OpenReleasePage(ReleaseVersion("0.10.0")), CancellationToken.None);
 
         updates.Notes.Sections.ShouldNotBeEmpty("the check read the Northwind notes");
-        shown.ShouldBeOfType<WhatsNewAtStart.Show>();
+        shown.ShouldBeOfType<StatusMessage.UpdatedTo>();
         sink.Lines.ShouldContain(line => line.Contains("no readable release notes in the package of 0.10.0", StringComparison.Ordinal));
         sink.Lines.ShouldContain(line => line.Contains("effect OpenReleasePage -> OpenReleasePageOutcome.Opened", StringComparison.Ordinal));
         string everything = string.Join('\n', sink.Lines);

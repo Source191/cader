@@ -19,42 +19,73 @@ public sealed class ScreenLoopShould : IDisposable
     private readonly FakeTerminalConsole console = new();
     private readonly DiagnosticLog log = new(new FakeTimeProvider(Fixtures.Noon), []);
     private readonly StringWriter terminal = new();
+    private readonly Announcements announcements = new();
 
     [Fact]
-    public async Task HandTheScreenWhatsNewToShowBeforeAnyKey()
+    public async Task AnnounceAnUpdateMadeOutsideCaderWithoutHoldingTheScreen()
     {
         InMemoryState state = new();
         await state.WriteLastRunAsync(ReleaseVersions.Version("0.8.0"));
         ScriptedConsoleScreen screen = new(state => new ConsoleExit(state, new Quit()));
-        WhatsNewOnStart whatsNew = new(Running, state, new FakePackagedReleaseNotes(Changelog), log);
+        PackagedNotes packaged = Packaged(Changelog);
+        ScreenLoop loop = Loop(screen, whatsNew: new WhatsNewOnStart(Running, state, packaged), packaged: packaged);
 
-        await Loop(screen, whatsNew: whatsNew).RunAsync(processId: 100, CancellationToken.None);
+        await loop.RunAsync(processId: 100, CancellationToken.None);
+        await loop.StartTask;
 
-        WhatsNewAtStart.Show show = screen.Openings.Single().ShouldBeOfType<WhatsNewAtStart.Show>();
-        show.Running.ShouldBe(ReleaseVersions.Version("0.9.0"));
-        show.Sections.Select(section => section.Version.ToString()).ShouldBe(["0.9.0"]);
+        screen.Given.Single().ShouldBe(ConsoleState.Empty);
+        announcements.Take().ShouldBe(new StatusMessage.UpdatedTo(ReleaseVersions.Version("0.9.0")));
     }
 
     [Fact]
-    public async Task HandTheScreenNothingOnAFirstEverStart()
+    public async Task RunTheScreenBeforeTheStartIsDecided()
     {
-        ScriptedConsoleScreen screen = new(state => new ConsoleExit(state, new Quit()));
+        BlockedLastRun lastRun = new();
+        PackagedNotes packaged = Packaged(Changelog);
+        ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())), whatsNew: new WhatsNewOnStart(Running, lastRun, packaged), packaged: packaged);
 
-        await Loop(screen).RunAsync(processId: 100, CancellationToken.None);
-
-        screen.Openings.Single().ShouldBe(WhatsNewAtStart.Nothing);
-    }
-
-    [Fact]
-    public async Task LogAFailedWhatsNewAndOpenTheConsole()
-    {
-        ScriptedConsoleScreen screen = new(state => new ConsoleExit(state, new Quit()));
-        WhatsNewOnStart whatsNew = new(Running, new UnreadableLastRun(), new FakePackagedReleaseNotes(Changelog), log);
-
-        int exitCode = await Loop(screen, whatsNew: whatsNew).RunAsync(processId: 100, CancellationToken.None);
+        int exitCode = await loop.RunAsync(processId: 100, CancellationToken.None);
 
         exitCode.ShouldBe(0);
-        screen.Openings.Single().ShouldBe(WhatsNewAtStart.Nothing);
+        loop.StartTask.IsCompleted.ShouldBeFalse();
+        lastRun.Release();
+        await loop.StartTask;
+    }
+
+    [Fact]
+    public async Task ReadTheInstalledNotesAsTheConsoleOpens()
+    {
+        PackagedNotes packaged = Packaged(Changelog);
+        ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())), packaged: packaged);
+
+        await loop.RunAsync(processId: 100, CancellationToken.None);
+        await loop.StartTask;
+
+        packaged.Current.Sections.Single().Version.ShouldBe(ReleaseVersions.Version("0.9.0"));
+    }
+
+    [Fact]
+    public async Task AnnounceNothingOnAFirstEverStart()
+    {
+        ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())));
+
+        await loop.RunAsync(processId: 100, CancellationToken.None);
+        await loop.StartTask;
+
+        announcements.Take().ShouldBe(StatusMessage.None);
+    }
+
+    [Fact]
+    public async Task LogAFailedStartDecisionAndOpenTheConsole()
+    {
+        PackagedNotes packaged = Packaged(Changelog);
+        ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())), whatsNew: new WhatsNewOnStart(Running, new UnreadableLastRun(), packaged), packaged: packaged);
+
+        int exitCode = await loop.RunAsync(processId: 100, CancellationToken.None);
+        await loop.StartTask;
+
+        exitCode.ShouldBe(0);
+        announcements.Take().ShouldBe(StatusMessage.None);
         Failed failed = log.Snapshot().Select(timed => timed.Event).OfType<Failed>().Single();
         failed.Site.ShouldBe(FailureSite.WhatsNew);
         failed.What.ShouldBe(CodeName.For(typeof(WhatsNewOnStart)));
@@ -152,18 +183,44 @@ public sealed class ScreenLoopShould : IDisposable
         (console.Coloured.Count + console.TitledOnly).ShouldBe(1, "the tab is labelled once, at start");
     }
 
-    private ScreenLoop Loop(ScriptedConsoleScreen screen, UpdateCheck? updates = null, WhatsNewOnStart? whatsNew = null)
+    private ScreenLoop Loop(ScriptedConsoleScreen screen, UpdateCheck? updates = null, WhatsNewOnStart? whatsNew = null, PackagedNotes? packaged = null)
     {
         OwnTab ownTab = new(new InMemoryState(), registry, new FakeTimeProvider(Fixtures.Noon));
-        UpdateCheck checkTurnedOff = new(Running, UpdateChannel.Stable, () => false, new InMemoryState(), new FakePackageVersions([]), new PackagedNotes(Running, new FakePackagedReleaseNotes(), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new Announcements(), new FakeTimeProvider(Fixtures.Noon));
-        WhatsNewOnStart firstEverStart = new(Running, new InMemoryState(), new FakePackagedReleaseNotes(Changelog), log);
+        UpdateCheck checkTurnedOff = new(Running, UpdateChannel.Stable, () => false, new InMemoryState(), new FakePackageVersions([]), Packaged(Changelog), new Announcements(), new FakeTimeProvider(Fixtures.Noon));
+        PackagedNotes notes = packaged ?? Packaged(Changelog);
+        WhatsNewOnStart firstEverStart = new(Running, new InMemoryState(), notes);
 
-        return new ScreenLoop(screen, ownTab, console, new UpdateWatch(updates ?? checkTurnedOff, new FakeTimeProvider(Fixtures.Noon), log), whatsNew ?? firstEverStart, log);
+        return new ScreenLoop(screen, ownTab, console, new UpdateWatch(updates ?? checkTurnedOff, new FakeTimeProvider(Fixtures.Noon), log), whatsNew ?? firstEverStart, notes, announcements, log);
     }
+
+    private PackagedNotes Packaged(string changelog) => new(Running, new FakePackagedReleaseNotes(changelog), log);
 
     public void Dispose()
     {
         terminal.Dispose();
+    }
+
+    /// <summary>A last-run record whose read waits until the test releases it, to show the screen never waits for it.</summary>
+    private sealed class BlockedLastRun : ILastRunVersion
+    {
+        private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release()
+        {
+            released.SetResult();
+        }
+
+        public async Task<LastRun> ReadLastRunAsync()
+        {
+            await released.Task;
+
+            return new LastRun.Ran(ReleaseVersions.Version("0.8.0"));
+        }
+
+        public Task WriteLastRunAsync(ReleaseVersion version)
+        {
+            return Task.CompletedTask;
+        }
     }
 
     /// <summary>A last-run record that cannot be read, as when the state folder is locked.</summary>

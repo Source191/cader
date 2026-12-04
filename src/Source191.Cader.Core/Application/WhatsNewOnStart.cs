@@ -1,45 +1,40 @@
-using Source191.Cader.Application.Diagnostics;
+using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 
 namespace Source191.Cader.Application;
 
 /// <summary>
-/// Whether the first start of a new version says what changed: only a released (never a prerelease) version higher
-/// than the released version that last ran, from the notes inside the installed tool. The running version is recorded
-/// whenever it differs from the one recorded, so the dialog shows once, a first ever start shows nothing, and notes
-/// that cannot be read show nothing and are logged without their text. A development build neither reads nor records.
+/// Whether the first start of a new version says it was updated: only a released (never a prerelease) version higher than
+/// the released version that last ran, and only when the notes inside the installed tool can be read, as the update key
+/// shows them. The running version is recorded whenever it differs from the one recorded, so it is said once and a first
+/// ever start says nothing; Update now records the version it updates to, so an update made with the key says nothing
+/// either. A development build neither reads nor records.
 /// </summary>
-public sealed class WhatsNewOnStart(ToolVersion running, ILastRunVersion lastRun, IPackagedReleaseNotes packaged, DiagnosticLog log)
+public sealed class WhatsNewOnStart(ToolVersion running, ILastRunVersion lastRun, PackagedNotes packaged)
 {
-    public async Task<WhatsNewAtStart> DecideAsync()
+    public async Task<StatusMessage> DecideAsync()
     {
         if (!ReleaseVersion.TryParse(running.Text, out ReleaseVersion? current) || current.IsPrerelease)
         {
-            return WhatsNewAtStart.Nothing;
+            return StatusMessage.None;
         }
 
         LastRun last = await lastRun.ReadLastRunAsync();
         if (last is LastRun.Ran same && same.Version == current)
         {
-            return WhatsNewAtStart.Nothing;
+            return StatusMessage.None;
         }
 
         await lastRun.WriteLastRunAsync(current);
 
-        return last is LastRun.Ran earlier && current.IsHigherThan(earlier.Version) ? await ChangesSinceAsync(earlier.Version, current) : WhatsNewAtStart.Nothing;
+        return last is LastRun.Ran earlier && current.IsHigherThan(earlier.Version) ? await UpdatedSinceAsync(earlier.Version, current) : StatusMessage.None;
     }
 
-    private async Task<WhatsNewAtStart> ChangesSinceAsync(ReleaseVersion earlier, ReleaseVersion current)
+    private async Task<StatusMessage> UpdatedSinceAsync(ReleaseVersion earlier, ReleaseVersion current)
     {
-        if (await packaged.ReadAsync() is not PackageNotes.Read read || !ReleaseNotes.TryParse(read.Text, out ReleaseNotes? notes))
-        {
-            log.Record(new PackagedNotesUnreadable(running));
-            return WhatsNewAtStart.Nothing;
-        }
+        ReleaseNotes notes = await packaged.LoadAsync();
 
-        IReadOnlyList<ReleaseSection> sections = notes.Between(earlier, current);
-
-        return sections.Count == 0 ? WhatsNewAtStart.Nothing : new WhatsNewAtStart.Show(current, sections);
+        return notes.Between(earlier, current).Count == 0 ? StatusMessage.None : new StatusMessage.UpdatedTo(current);
     }
 }

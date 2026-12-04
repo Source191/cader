@@ -84,7 +84,8 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         ScreenClipboard clipboard = new();
         using WingetPackageVersions packageVersions = new(version, new HttpClientHandler());
         Announcements announcements = new();
-        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, new PackagedNotes(version, new PackagedReleaseNotes(AppContext.BaseDirectory), log), announcements, clock);
+        PackagedNotes packagedNotes = new(version, new PackagedReleaseNotes(folders.Bin), log);
+        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, packagedNotes, announcements, clock);
 
         WindowsTerminal terminal = new(processes, fragment, programs.Locate("wt"), programs.Locate("pwsh"));
         Desktop desktop = new(processes, programs.Locate("pwsh"));
@@ -148,8 +149,8 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             progress);
         OwnTab ownTab = new(store, processRegistry, clock);
         TerminalConsole console = new(Console.Out, Wording.TabTitle);
-        WhatsNewOnStart whatsNew = new(version, store, new PackagedReleaseNotes(folders.Bin), log);
-        ScreenLoop loop = new(screen, ownTab, console, new UpdateWatch(updates, clock, log), whatsNew, log);
+        WhatsNewOnStart whatsNew = new(version, store, packagedNotes);
+        ScreenLoop loop = new(screen, ownTab, console, new UpdateWatch(updates, clock, log), whatsNew, packagedNotes, announcements, log);
 
         Task keysPlayed = PlayAsync(new KeyPlayer(folders, processes, executables), cancellationToken);
         Task closed = QuitWhenAskedAsync(cancellationToken);

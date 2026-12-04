@@ -89,8 +89,8 @@ internal static class ConsoleComposition
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
         TerminalConsole console = new(Console.Out, Wording.TabTitle);
-        WhatsNewOnStart whatsNew = new(parts.Version, parts.Store, packagedReleaseNotes, parts.Log);
-        ScreenLoop loop = new(consoleScreen, ownTab, console, new UpdateWatch(updates, TimeProvider.System, parts.Log), whatsNew, parts.Log);
+        WhatsNewOnStart whatsNew = new(parts.Version, parts.Store, packagedNotes);
+        ScreenLoop loop = new(consoleScreen, ownTab, console, new UpdateWatch(updates, TimeProvider.System, parts.Log), whatsNew, packagedNotes, announcements, parts.Log);
 
         return await loop.RunAsync(Environment.ProcessId, cancellationToken);
     }
