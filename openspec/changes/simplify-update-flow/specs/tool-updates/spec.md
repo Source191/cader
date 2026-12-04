@@ -31,7 +31,7 @@
 
 #### Scenario: No update known
 - **WHEN** the user presses `U` and no newer release is known once it has asked, or the check is off
-- **THEN** no dialog opens and the status line says that Cader is up to date or that the check is off
+- **THEN** no update is offered: the running version's notes open, and the status line says that Cader is up to date or that the check is off
 
 ### Requirement: Hand installs and local builds are not updated in place
 For a hand install the What's new dialogue SHALL say that Update now opens the release page, and Update now SHALL open the newest release's GitHub page in the browser, open no tab, keep the console running and say on the status line to download the release there. For a local build `U` SHALL offer no update and say to rerun `tools\install-local.ps1`. Cader SHALL NOT suggest switching how it is installed.
@@ -46,10 +46,10 @@ For a hand install the What's new dialogue SHALL say that Update now opens the r
 
 #### Scenario: A local build
 - **WHEN** the user presses `U` in a local build
-- **THEN** no dialogue opens and the status line says to rerun tools\install-local.ps1
+- **THEN** no update is offered: the running copy's notes open, and the status line says to rerun tools\install-local.ps1
 
 ### Requirement: The update key asks before it answers
-When the check is on, this copy follows releases and no newer release is known, `U` SHALL ask for the newest release unless it was asked in the last five minutes, without stopping the console from being used, and SHALL answer on the status line, never in a dialogue. It SHALL say there is nothing newer only with the running version and when the source was asked.
+When the check is on, this copy follows releases and no newer release is known, `U` SHALL ask for the newest release unless it was asked in the last five minutes, without stopping the console from being used, and SHALL answer on the status line, behind the running version's notes, never in a dialogue of its own. It SHALL say there is nothing newer only with the running version and when the source was asked.
 
 #### Scenario: Published since the last check
 - **WHEN** the last check, 20 hours ago, found the running 0.22.0-preview.73, 0.22.0 has been published since, and the user presses `U`

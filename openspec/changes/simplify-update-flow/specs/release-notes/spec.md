@@ -26,11 +26,11 @@ When an update is available, the update key SHALL open a What's new dialogue lis
 - **THEN** the dialogue says the notes could not be read, gives `https://github.com/Source191/cader/releases/tag/v0.21.0` as text, and still offers Update now and Later
 
 ### Requirement: Cader says what changed once after an update
-On the first start of a stable version higher than the stable version that last ran, Cader SHALL open the console at once and say on the status line that it was updated to the running version and that Enter on the Config tab's Cader row shows what changed. The message SHALL stay until it is closed or replaced. Cader SHALL then record the running version, and SHALL say nothing on a later start of the same version. No dialogue SHALL open before the console.
+On the first start of a stable version higher than the stable version that last ran, Cader SHALL open the console at once and say on the status line that it was updated to the running version and to press U to see what's new. The message SHALL stay until it is closed or replaced. Cader SHALL then record the running version, and SHALL say nothing on a later start of the same version. No dialogue SHALL open before the console.
 
 #### Scenario: First start after an update
 - **WHEN** 0.19.0 last ran and Cader 0.21.0 starts
-- **THEN** the console opens and lists the sessions, and the status line says Cader was updated to 0.21.0 and that Enter on Config's Cader row shows what changed
+- **THEN** the console opens and lists the sessions, and the status line says Cader was updated to 0.21.0 and to press U to see what's new
 
 #### Scenario: Updated with the update key
 - **WHEN** Cader 0.19.0 offered 0.21.0, the user chose Update now, and Cader 0.21.0 starts from the update tab
@@ -38,7 +38,7 @@ On the first start of a stable version higher than the stable version that last 
 
 #### Scenario: A newer release installed than the one offered
 - **WHEN** Cader 0.19.0 offered 0.21.0, the user chose Update now, the update installed 0.22.0 and Cader 0.22.0 starts
-- **THEN** the status line says Cader was updated to 0.22.0, and Enter on Config's Cader row lists 0.22.0 first
+- **THEN** the status line says Cader was updated to 0.22.0, and with nothing newer known U lists 0.22.0 first
 
 #### Scenario: The same version again
 - **WHEN** 0.21.0 last ran and Cader 0.21.0 starts
@@ -68,7 +68,7 @@ Cader SHALL treat notes read from GitHub or from the installed folder as text fr
 - **THEN** the line is drawn as text, and the release page opened is the GitHub release page built from the version
 
 ### Requirement: The whole of each change can be read
-The What's new dialogue and the release notes dialogue SHALL be at most 100 columns wide and no wider than the screen, and SHALL wrap each line to its width between words, a change's later lines starting under its text and not under its bullet; a resize SHALL wrap them again. While either is open Up, Down, PageUp, PageDown, Home and End SHALL scroll the text whichever button is focused, as the mouse wheel does, and a scroll bar SHALL show when there is more than fits.
+The What's new dialogue, before an update or with nothing to update, SHALL be at most 100 columns wide and no wider than the screen, and SHALL wrap each line to its width between words, a change's later lines starting under its text and not under its bullet; a resize SHALL wrap them again. While either is open Up, Down, PageUp, PageDown, Home and End SHALL scroll the text whichever button is focused, as the mouse wheel does, and a scroll bar SHALL show when there is more than fits.
 
 #### Scenario: A long change on a wide screen
 - **WHEN** a change is 400 characters long and the screen is 190 columns wide
@@ -92,17 +92,21 @@ The What's new dialogue and the release notes dialogue SHALL be at most 100 colu
 
 ## ADDED Requirements
 
-### Requirement: The installed release notes can be read at any time
-Enter on the Config tab's Cader setup row SHALL open a release notes dialogue titled with the running version, listing newest first every release in the notes inside the installed copy, with Close alone. On a prerelease or development build the entries that copy's notes hold under Unreleased, Internal ones left out, SHALL come first, headed with the running version and "(preview)". Notes that cannot be read SHALL open no dialogue and the status line SHALL say so.
+### Requirement: The update key shows what's new when there is nothing to update
+When no newer release is known, `U` SHALL open at once a What's new dialogue titled with the running version, listing newest first every release in the notes inside the installed copy up to the running version, with Close alone. On a prerelease or development build the entries its notes hold under Unreleased, Internal ones left out, SHALL come first, headed with the running version and "(preview)". Notes that cannot be read SHALL open no dialogue.
 
 #### Scenario: Reading the history
-- **WHEN** Cader 0.25.0 runs and the user presses Enter on Config's Cader row
-- **THEN** a dialogue titled Release notes, Cader 0.25.0 lists 0.25.0, then 0.24.3, and so on to the first release, and Close or Esc returns to the Config tab on the same row
+- **WHEN** Cader 0.25.0 runs, no newer release is known and the user presses U
+- **THEN** a dialogue titled What's new in 0.25.0 opens at once and lists 0.25.0, then 0.24.3, and so on to the first release, and Close or Esc returns to the same view and selection
+
+#### Scenario: The check answers behind the notes
+- **WHEN** the user presses U on 0.25.0, the check is due, and the source's newest release is 0.25.0
+- **THEN** the dialogue opens before the answer, and the status line says 0.25.0 is the newest release and that it was checked just now
 
 #### Scenario: A preview copy
 - **WHEN** Cader 0.26.0-preview.2 runs and its notes hold two Unreleased entries outside Internal
 - **THEN** the dialogue starts with a section headed 0.26.0-preview.2 (preview) holding those two entries, then 0.25.0
 
 #### Scenario: Notes that cannot be read
-- **WHEN** the notes beside the running program are missing and the user presses Enter on Config's Cader row
-- **THEN** no dialogue opens and the status line says this copy's release notes could not be read
+- **WHEN** the notes beside the running program are missing and the user presses U with no newer release known
+- **THEN** no dialogue opens and the status line gives the check's answer alone
