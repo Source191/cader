@@ -64,8 +64,8 @@ public static partial class Wording
 
     private static string[] Costs(RefreshChange change) => change switch
     {
-        RefreshChange.Faster => [Interval(change), $"{About(change)} instead of {Runs(change.From)}{Each(change.Tab)}", MostShow],
-        RefreshChange.TurnedOn => [Interval(change), $"{About(change)}{Each(change.Tab)}", MostShow],
+        RefreshChange.Faster => [Interval(change), $"{About(change)} instead of {Runs(change.From)}", Each(change.Tab), MostShow],
+        RefreshChange.TurnedOn => [Interval(change), About(change), Each(change.Tab), MostShow],
         RefreshChange.Slower => [Interval(change), $"{About(change)} instead of {Runs(change.From)}.", $"A change the folder watches miss shows up to {change.To.Seconds.ToString(CultureInfo.InvariantCulture)} seconds late.", MostShow],
         RefreshChange.TurnedOff => [Interval(change), .. WithoutATimer(change.Tab)],
     };
@@ -80,8 +80,8 @@ public static partial class Wording
 
     private static string Each(RefreshedTab tab) => tab switch
     {
-        RefreshedTab.Sessions => "\n(each about 2 seconds, and 190 MB while it runs).",
-        RefreshedTab.Worktrees => "\nwhile the tab is shown (each reads git's status in every worktree).",
+        RefreshedTab.Sessions => "(each about 2 seconds, and 190 MB while it runs).",
+        RefreshedTab.Worktrees => "while the tab is shown (each reads git's status in every worktree).",
     };
 
     private static string TabName(RefreshedTab tab) => tab switch
