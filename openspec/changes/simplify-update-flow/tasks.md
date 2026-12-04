@@ -20,7 +20,7 @@ Code a task leaves with no caller is removed in that task, with its tests.
 ## 3. Deciding the update
 
 - [x] 3.1 `SelfUpdateShould`: `Offer` turns `Available` and its notes into `UpdateDecision.Ask` with its `UpdateRoute` (`InTab` for winget and script, `ReleasePage` for a hand install); `Answer` turns an asked status into a status message, with newly available as `NewerReleaseFound`. `inFront`, `UpdateDecision.Announce` and `Decide` go. Verify: red, then the change; every former `Decide` scenario is covered by one of the two. `Offer` returns an `UpdateOffer` record, so `UpdateDecision` went whole; `DialogEffects` takes the install kind.
-- [ ] 3.2 `WordingOfReleaseNotesShould`: the dialogue's last line follows the route, unread notes give `https://github.com/Source191/cader/releases/tag/v0.21.0` as text with no Release page, and the running version's notes list `UpTo` led by `OwnUnreleased` on a prerelease; `ReleasePageButton` goes. Verify: red, then `WordingOfReleaseNotes`.
+- [x] 3.2 `WordingOfReleaseNotesShould`: the dialogue's last line follows the route, unread notes give `https://github.com/Source191/cader/releases/tag/v0.21.0` as text with no Release page, and the running version's notes list `UpTo` led by `OwnUnreleased` on a prerelease; `ReleasePageButton` goes. Verify: red, then `WordingOfReleaseNotes`. `WhatsNewIn` gives the running version's lines.
 
 ## 4. Handlers and the update tab
 
@@ -30,7 +30,7 @@ Code a task leaves with no caller is removed in that task, with its tests.
 
 ## 5. Screens and the start
 
-- [ ] 5.1 `WhatsNewDialogShould`: before an update the buttons are Update now and Later, Update now is the default and starts focused, Enter after PageDown updates, Esc does not; `ShowNotes` has Close alone. `ShowAfterUpdate` becomes `ShowNotes`. Verify: red, then `WhatsNewDialog`.
+- [x] 5.1 `WhatsNewDialogShould`: before an update the buttons are Update now and Later, Update now is the default and starts focused, Enter after PageDown updates, Esc does not; `ShowNotes` has Close alone. `ShowAfterUpdate` becomes `ShowNotes`. Verify: red, then `WhatsNewDialog`. Later is added first and Update now last, because `Dialog.AddButton` makes the last button added the default.
 - [ ] 5.2 `DialogEffectsShould`: with an update known `U` opens the update dialogue at once and makes no request; with none known it starts the check when it asks, opens `ShowNotes` at once from a `Read` snapshot, and puts the answer, including a found release, on the status line, never in a dialogue; with the notes `NotRead` or `Unreadable` it opens nothing and the status line gives the answer alone. `IEffectContext.InFront` and `TableBody.InFront` go. Verify: red, then `DialogEffects`.
 - [x] 5.3 `ScreenLoopShould`: the screen runs without waiting for the start-up decision, whose message is announced; `IConsoleScreen.Run` takes only the state, and `ScriptedConsoleScreen` with it; the dialogue block before the frame in `ConsoleScreen.Run` goes. Verify: red, then `ScreenLoop`, and `dotnet build -c Debug` passes. Done with 2.4, which needed it; the loop also loads the notes for U before deciding.
 - [ ] 5.4 `ConsoleComposition`, `Composition` and the README scene's wiring: one `Announcements` and one `PackagedNotes` shared, the desktop and last-run port given to `StartUpdateHandler`. Verify: `dotnet test -c Debug --no-build` and `dotnet format --verify-no-changes` pass.

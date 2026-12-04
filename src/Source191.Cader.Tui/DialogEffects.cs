@@ -203,7 +203,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     private static StatusMessage AskToUpdate(IEffectContext context, UpdateOffer offer)
     {
         string title = Wording.WhatsNewBeforeUpdateTitle(offer.Current, offer.Newest);
-        if (!WhatsNewDialog.AskBeforeUpdate(context.App, context.Diagnostics, title, Wording.WhatsNewBeforeUpdate(offer.Changes), () => context.Dispatch(new OpenReleasePage(offer.Newest))))
+        if (!WhatsNewDialog.AskBeforeUpdate(context.App, context.Diagnostics, title, Wording.WhatsNewBeforeUpdate(offer)))
         {
             return StatusMessage.None;
         }

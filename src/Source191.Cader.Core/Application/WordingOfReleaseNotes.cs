@@ -1,15 +1,14 @@
+using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 
 namespace Source191.Cader.Application;
 
-/// <summary>The words of the What's new dialog: its titles, buttons and lines, before an update and once after one.</summary>
+/// <summary>The words of the What's new dialog: its titles, buttons and lines, before an update and with nothing to update.</summary>
 public static partial class Wording
 {
     public const string Bullet = "•";
 
     public static string UpdateNowButton => "Update now";
-
-    public static string ReleasePageButton => "Release page";
 
     public static string LaterButton => "Later";
 
@@ -18,20 +17,28 @@ public static partial class Wording
     /// <summary>The dialog's title before an update: from the running version to the newest release.</summary>
     public static string WhatsNewBeforeUpdateTitle(ReleaseVersion current, ReleaseVersion newest) => $"Update Cader {current} to {newest}";
 
-    /// <summary>The dialog's title on the first start of a new version.</summary>
+    /// <summary>The dialog's title with nothing to update: what is new in the running version.</summary>
     public static string WhatsNewAfterUpdateTitle(ReleaseVersion running) => $"What's new in {running}";
 
-    /// <summary>The dialog's lines before an update: what changed, newest release first, then what Update now does.</summary>
-    public static IReadOnlyList<string> WhatsNewBeforeUpdate(ReleaseChanges changes) =>
-        [.. ChangeLines(changes), string.Empty, "Update now quits the console and updates it in a new tab; background sessions keep running."];
+    /// <summary>The dialog's lines before an update: what changed, newest release first, then what Update now does for this install.</summary>
+    public static IReadOnlyList<string> WhatsNewBeforeUpdate(UpdateOffer offer) => [.. ChangeLines(offer.Changes, offer.Newest), string.Empty, RouteLine(offer.Route)];
 
-    /// <summary>The dialog's lines on the first start of a new version: what changed, newest release first.</summary>
-    public static IReadOnlyList<string> WhatsNewAfterUpdate(IReadOnlyList<ReleaseSection> sections) => WhatsNewLines(sections);
+    /// <summary>
+    /// The dialog's lines with nothing to update: every release up to the running one, newest first, led on a prerelease or
+    /// development build by its own Unreleased entries; Internal entries are left out.
+    /// </summary>
+    public static IReadOnlyList<string> WhatsNewIn(ReleaseNotes notes, ReleaseVersion running) => WhatsNewLines([.. notes.OwnUnreleased(running), .. notes.UpTo(running)]);
 
-    /// <summary>Unread notes say so; notes read with nothing in the range say there is nothing to notice, never that they could not be read.</summary>
-    private static IReadOnlyList<string> ChangeLines(ReleaseChanges changes) => changes switch
+    private static string RouteLine(UpdateRoute route) => route switch
     {
-        ReleaseChanges.Unread => ["The notes for this release could not be read; Release page shows them on GitHub."],
+        UpdateRoute.InTab => "Update now quits the console and updates it in a new tab; background sessions keep running.",
+        UpdateRoute.ReleasePage => "This copy cannot update itself: Update now opens the release page on GitHub to download it.",
+    };
+
+    /// <summary>Unread notes say so and give the release page's address as text; notes read with nothing in the range say there is nothing to notice, never that they could not be read.</summary>
+    private static IReadOnlyList<string> ChangeLines(ReleaseChanges changes, ReleaseVersion newest) => changes switch
+    {
+        ReleaseChanges.Unread => ["The notes for this release could not be read; they are on GitHub at", ReleasePage.For(newest).ToString()],
         ReleaseChanges.Listed { Sections.Count: 0 } => ["The notes name no changes you would notice in this update."],
         ReleaseChanges.Listed listed => WhatsNewLines(listed.Sections),
         ReleaseChanges.ListedWithoutOwnNotes listed => ["This copy's own notes could not be read, so some of these changes may already be in it.", string.Empty, .. WhatsNewLines(listed.Sections)],

@@ -26,24 +26,24 @@ public sealed class WhatsNewDialogShould : IDisposable
             dialog.AddButton(button);
         }
 
-        WhatsNewDialog.Bind(dialog, notes, buttons[0]);
+        WhatsNewDialog.Bind(dialog, notes, buttons[^1]);
         dialog.BeginInit();
         dialog.EndInit();
         dialog.Layout();
     }
 
     [Fact]
-    public void OfferUpdateNowAndLater()
+    public void OfferLaterThenUpdateNow()
     {
-        buttons.Select(button => button.Text.Replace("_", string.Empty, StringComparison.Ordinal)).ShouldBe([Wording.UpdateNowButton, Wording.LaterButton]);
+        buttons.Select(button => button.Text.Replace("_", string.Empty, StringComparison.Ordinal)).ShouldBe([Wording.LaterButton, Wording.UpdateNowButton]);
     }
 
     [Fact]
     public void StartOnUpdateNowAsTheDefault()
     {
-        buttons[0].HasFocus.ShouldBeTrue();
-        buttons[0].IsDefault.ShouldBeTrue();
-        buttons[1].IsDefault.ShouldBeFalse();
+        buttons[1].HasFocus.ShouldBeTrue();
+        buttons[1].IsDefault.ShouldBeTrue();
+        buttons[0].IsDefault.ShouldBeFalse();
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class WhatsNewDialogShould : IDisposable
         dialog.NewKeyDownEvent(GuiKey.CursorDown).ShouldBeTrue();
 
         notes.View.Viewport.Y.ShouldBe(8);
-        buttons[0].HasFocus.ShouldBeTrue();
+        buttons[1].HasFocus.ShouldBeTrue();
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class WhatsNewDialogShould : IDisposable
     [Fact]
     public void CloseWithoutUpdatingOnLater()
     {
-        buttons[1].InvokeCommand(Terminal.Gui.Input.Command.Accept);
+        buttons[0].InvokeCommand(Terminal.Gui.Input.Command.Accept);
 
         updates.ShouldBe(0);
         closes.ShouldBe(1);
