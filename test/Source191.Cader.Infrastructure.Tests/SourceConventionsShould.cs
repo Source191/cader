@@ -290,6 +290,46 @@ public sealed class SourceConventionsShould
         _ => null,
     };
 
+    [Fact]
+    public void WriteMultiLineWordingAsOneRawLiteral()
+    {
+        List<string> offenders = [.. Find([ApplicationFolder], IsQuotedTextWithALineBreak)
+            .Where(found => Path.GetFileName(found.RelativePath).StartsWith("Wording", StringComparison.Ordinal))
+            .Select(Describe)];
+
+        offenders.ShouldBeEmpty($"{offenders.Count} quoted texts in Wording hold a line break; write them as one raw literal ending .ReplaceLineEndings(\"\\n\") (wording.md):{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    [Fact]
+    public void NormaliseEveryMultiLineRawLiteralToLineFeeds()
+    {
+        List<string> offenders = [.. Find(["src"], item => item.AsNode() is ExpressionSyntax expression && IsMultiLineRaw(expression) && !EndsWithLineFeeds(expression)).Select(Describe)];
+
+        offenders.ShouldBeEmpty($"{offenders.Count} multi-line raw literals keep the file's own line breaks, CRLF on Windows and LF on Linux:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    /// <summary>A quoted (not raw) literal, or the text of a quoted interpolated one, holding a line break among words; a bare separator such as "\n" is not text.</summary>
+    private static bool IsQuotedTextWithALineBreak(SyntaxNodeOrToken item)
+    {
+        bool quoted = item.IsToken && (item.IsKind(SyntaxKind.StringLiteralToken)
+            || (item.IsKind(SyntaxKind.InterpolatedStringTextToken) && item.Parent?.Parent is InterpolatedStringExpressionSyntax { StringStartToken.RawKind: (int)SyntaxKind.InterpolatedStringStartToken or (int)SyntaxKind.InterpolatedVerbatimStringStartToken }));
+        string text = item.AsToken().ValueText;
+
+        return quoted && text.Contains('\n', StringComparison.Ordinal) && text.Any(char.IsLetter);
+    }
+
+    private static bool IsMultiLineRaw(ExpressionSyntax expression) => expression switch
+    {
+        LiteralExpressionSyntax literal => literal.Token.IsKind(SyntaxKind.MultiLineRawStringLiteralToken),
+        InterpolatedStringExpressionSyntax interpolated => interpolated.StringStartToken.IsKind(SyntaxKind.InterpolatedMultiLineRawStringStartToken),
+        _ => false,
+    };
+
+    private static bool EndsWithLineFeeds(ExpressionSyntax expression) =>
+        expression.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ReplaceLineEndings" } access
+        && access.Expression == expression
+        && access.Parent is InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: LiteralExpressionSyntax { Token.ValueText: "\n" } }] };
+
     private static string Describe(Found found) => $"{found.RelativePath}({found.Line})";
 
     private static IEnumerable<Found> Find(string[] folders, Func<SyntaxNodeOrToken, bool> matches)
