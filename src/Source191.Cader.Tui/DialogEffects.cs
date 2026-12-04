@@ -15,7 +15,7 @@ namespace Source191.Cader.Tui;
 /// Every effect that needs a dialog, for every tab. Each flow asks its question, then hands the answer back through
 /// the reducer or dispatches the effect it settles on; the work itself is always a handler's.
 /// </summary>
-public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, InstallKind installed, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches, SettingsReset reset)
+public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, InstallKind installed, PackagedNotes packaged, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches, SettingsReset reset)
 {
     /// <summary>One flow per dialog effect, keyed by the effect's type; <see cref="Handles"/> lets <c>DialogEffectsShould</c> check the set is complete.</summary>
     private static readonly FrozenDictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>> Flows = new Dictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>>
@@ -175,9 +175,10 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     }
 
     /// <summary>
-    /// With a newer release recorded, offers it at once with what changed and makes no request; otherwise has the update check
-    /// ask for the newest release off the UI thread and says the answer on the status line. With the check off it says so at
-    /// once and makes no request.
+    /// With a newer release recorded, offers it at once with what changed and makes no request. Otherwise has the update check
+    /// ask for the newest release off the UI thread, its answer, a newly found release included, going to the status line
+    /// (with the check off it says so at once and makes no request), and opens the running version's notes at once, so the
+    /// answer arrives behind them; notes not read yet or unreadable open nothing.
     /// </summary>
     private void ConfirmUpdate(IEffectContext context)
     {
@@ -187,13 +188,19 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             return;
         }
 
-        if (!SelfUpdate.Asks(updates.Status))
+        if (SelfUpdate.Asks(updates.Status))
+        {
+            context.RunInBackground(new StatusMessage.Working(new SelfUpdate()), updates.AskAsync, answer => SelfUpdate.Answer(updates.Status, answer));
+        }
+        else
         {
             context.ShowMessage(SelfUpdate.Answer(updates.Status, new UpdateAnswer.Unreachable()));
-            return;
         }
 
-        context.RunInBackground(new StatusMessage.Working(new SelfUpdate()), updates.AskAsync, answer => SelfUpdate.Answer(updates.Status, answer));
+        if (packaged.Shown is RunningNotes.Read read)
+        {
+            WhatsNewDialog.ShowNotes(context.App, context.Diagnostics, Wording.WhatsNewAfterUpdateTitle(read.Running), Wording.WhatsNewIn(read.Notes, read.Running));
+        }
     }
 
     /// <summary>
