@@ -98,8 +98,8 @@ public static class SmokeScript
 
     /// <summary>
     /// The What's new dialog before an update, on a stable build that has recorded a newer release (a development build
-    /// never offers one, so CI's smoke cannot reach it): U opens it, Esc closes it, and the console quits. Run after
-    /// <see cref="WhatsNewOnStart"/> it also shows that a second start opens nothing first.
+    /// never offers one, so CI's smoke cannot reach it): U opens it at once with Update now focused, Esc closes it, and the
+    /// console quits.
     /// </summary>
     public static IReadOnlyList<SmokeStep> WhatsNewBeforeUpdate()
     {
@@ -115,17 +115,18 @@ public static class SmokeScript
     }
 
     /// <summary>
-    /// The What's new dialog on the first start of a stable build newer than the one <c>last-run.json</c> names: it opens
-    /// before the console, Esc closes it, the sessions view follows, and the console quits.
+    /// The first start of a stable build newer than the one <c>last-run.json</c> names: the console opens at once and the
+    /// status line says it was updated, U opens What's new for the running version, Esc closes it, and the console quits.
     /// </summary>
     public static IReadOnlyList<SmokeStep> WhatsNewOnStart()
     {
-        CaptureMarker sessionsView = new CaptureMarker.ScreenText(ColumnOnlyIn(Wording.SessionsColumns, Wording.WorktreesColumns));
+        IReadOnlyList<KeyHelp> sessions = Wording.SessionsKeys;
 
         return
         [
-            new SmokeStep(Opened(DialogName.WhatsNew), Sequence("esc"), Slow),
-            new SmokeStep(sessionsView, KeyFor(Wording.SessionsKeys, "Quit"), Slow),
+            new SmokeStep(new CaptureMarker.ScreenText(AfterVersion(Wording.Describe(new StatusMessage.UpdatedTo(Version)))), KeyFor(sessions, "Update"), Slow),
+            new SmokeStep(Opened(DialogName.WhatsNew), Sequence("esc"), Usual),
+            new SmokeStep(new CaptureMarker.Title(Wording.TabTitle), KeyFor(sessions, "Quit"), Usual),
         ];
     }
     /// <summary>What a terminal sends for the first key with this hint; the help's names esc and enter, and its arrows, become their sequences.</summary>
@@ -158,6 +159,12 @@ public static class SmokeScript
     };
 
     private static CaptureMarker.Title Opened(DialogName dialog) => new(Wording.TabTitleDuring(dialog));
+
+    /// <summary>A version that stands for the running one, whose words are left out of a marker.</summary>
+    private static readonly ReleaseVersion Version = ReleaseVersion.From("9.9.9");
+
+    /// <summary>A message's words after <see cref="Version"/>, so the marker matches whatever version runs.</summary>
+    private static string AfterVersion(string message) => message[(message.IndexOf(Version.ToString(), StringComparison.Ordinal) + Version.ToString().Length)..];
 
     /// <summary>The words a table title puts before the selected row's name (", selected: "), taken from Wording so a reworded title moves the marker with it.</summary>
     private static string SelectionMarker(string selected)
