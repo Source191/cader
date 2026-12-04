@@ -61,7 +61,7 @@ public sealed class ScreenLoopShould : IDisposable
         await loop.RunAsync(processId: 100, CancellationToken.None);
         await loop.StartTask;
 
-        packaged.Current.Sections.Single().Version.ShouldBe(ReleaseVersions.Version("0.9.0"));
+        packaged.Shown.ShouldBeOfType<RunningNotes.Read>().Notes.Sections.Single().Version.ShouldBe(ReleaseVersions.Version("0.9.0"));
     }
 
     [Fact]

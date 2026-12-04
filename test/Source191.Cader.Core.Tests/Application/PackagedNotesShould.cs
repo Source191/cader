@@ -17,7 +17,7 @@ public sealed class PackagedNotesShould
     {
         PackagedNotes notes = new(new ToolVersion("0.21.0"), new FakePackagedReleaseNotes(Changelog), log);
 
-        notes.Current.ShouldBe(ReleaseNotes.None);
+        notes.Shown.ShouldBe(new RunningNotes.NotRead());
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public sealed class PackagedNotesShould
         ReleaseNotes read = await notes.LoadAsync();
 
         read.Sections.Single().Version.ShouldBe(ReleaseVersions.Version("0.21.0"));
-        notes.Current.ShouldBe(read);
+        notes.Shown.ShouldBe(new RunningNotes.Read(ReleaseVersions.Version("0.21.0"), read));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class PackagedNotesShould
         (await notes.LoadAsync()).ShouldBe(ReleaseNotes.None);
         await notes.LoadAsync();
 
-        notes.Current.ShouldBe(ReleaseNotes.None);
+        notes.Shown.ShouldBe(new RunningNotes.Unreadable());
         log.Snapshot().Select(timed => timed.Event).ShouldBe([new PackagedNotesUnreadable(new ToolVersion("0.21.0"))]);
     }
 
@@ -61,5 +61,28 @@ public sealed class PackagedNotesShould
         PackagedNotes notes = new(new ToolVersion("0.21.0"), new FakePackagedReleaseNotes("Release notes: https://github.com/Source191/cader/releases"), log);
 
         (await notes.LoadAsync()).ShouldBe(ReleaseNotes.None);
+        notes.Shown.ShouldBe(new RunningNotes.Unreadable());
+    }
+
+    [Theory]
+    [InlineData("0.21.0-local")]
+    [InlineData("0.21.0-preview.3")]
+    public async Task ShowAPrereleasesNotesUnderItsOwnVersion(string running)
+    {
+        PackagedNotes notes = new(new ToolVersion(running), new FakePackagedReleaseNotes(Changelog), log);
+
+        await notes.LoadAsync();
+
+        notes.Shown.ShouldBeOfType<RunningNotes.Read>().Running.ShouldBe(ReleaseVersions.Version(running));
+    }
+
+    [Fact]
+    public async Task ShowNoNotesForAVersionThatCannotBeRead()
+    {
+        PackagedNotes notes = new(new ToolVersion(string.Empty), new FakePackagedReleaseNotes(Changelog), log);
+
+        await notes.LoadAsync();
+
+        notes.Shown.ShouldBe(new RunningNotes.Unreadable());
     }
 }
