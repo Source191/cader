@@ -83,7 +83,8 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             counts.Refreshes);
         ScreenClipboard clipboard = new();
         using WingetPackageVersions packageVersions = new(version, new HttpClientHandler());
-        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, new PackagedReleaseNotes(AppContext.BaseDirectory), clock);
+        Announcements announcements = new();
+        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, new PackagedNotes(version, new PackagedReleaseNotes(AppContext.BaseDirectory), log), announcements, clock);
 
         WindowsTerminal terminal = new(processes, fragment, programs.Locate("wt"), programs.Locate("pwsh"));
         Desktop desktop = new(processes, programs.Locate("pwsh"));
@@ -106,7 +107,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
 
         ClaudeVersionWatch claudeWatch = new(Task.FromResult(claudeVersion));
         HeaderSettingsRow header = new(version, claudeWatch, updates, processRegistry, Environment.ProcessId);
-        ScreenContext context = new(Wording.TabTitle, header.Rows, () => claudeWatch.Current, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
+        ScreenContext context = new(Wording.TabTitle, header.Rows, () => claudeWatch.Current, () => false, announcements.Take, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
         FolderLabels folderLabels = new(settings, home);
         SessionRowEnricher enricher = new(gitCli, fileFolders, store, store, processRegistry, clock, transcripts, pullRequests, accounts);
         StaleRepositories stale = new();

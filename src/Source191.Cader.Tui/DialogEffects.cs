@@ -201,8 +201,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             case UpdateDecision.Ask ask:
                 return AskToUpdate(context, ask);
             case UpdateDecision.Announce announce:
-                updates.Announce(announce.Newest);
-                return StatusMessage.None;
+                return new StatusMessage.NewerReleaseFound(announce.Newest);
             case UpdateDecision.Refuse refuse:
                 return refuse.Message;
             default:

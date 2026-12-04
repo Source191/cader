@@ -66,13 +66,15 @@ internal static class ConsoleComposition
         };
         string updateCheckOptOut = Environment.GetEnvironmentVariable(UpdateCheckOptOut.VariableName) ?? string.Empty;
         UpdateCheckSwitch updateSwitch = new(settings, updateCheckOptOut);
-        PackagedReleaseNotes packagedNotes = new(parts.OwnFolder);
-        UpdateCheck updates = new(parts.Version, channel, updateSwitch.IsOn, parts.Store, packageVersions, packagedNotes, TimeProvider.System);
+        PackagedReleaseNotes packagedReleaseNotes = new(parts.OwnFolder);
+        PackagedNotes packagedNotes = new(parts.Version, packagedReleaseNotes, parts.Log);
+        Announcements announcements = new();
+        UpdateCheck updates = new(parts.Version, channel, updateSwitch.IsOn, parts.Store, packageVersions, packagedNotes, announcements, TimeProvider.System);
         OwnProcess own = new(Environment.ProcessId, home, installed, channel, program, parts.Programs.Locate("winget"), parts.Programs.Locate("pwsh"));
         EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, own, transcripts, folders, clipboard);
 
         DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, start, home);
-        ScreenContext context = Context(parts, claudeVersion, updates, clipboard);
+        ScreenContext context = Context(parts, claudeVersion, updates, announcements, clipboard);
         FolderLabels folderLabels = new(settings, home);
         RefreshSchedule sessionsRefresh = new(() => settings.Value.SessionsRefresh, TimeProvider.System, launch.Hold);
         RefreshSchedule worktreesRefresh = new(() => settings.Value.WorktreesRefresh, TimeProvider.System, launch.Hold);
@@ -87,7 +89,7 @@ internal static class ConsoleComposition
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
         TerminalConsole console = new(Console.Out, Wording.TabTitle);
-        WhatsNewOnStart whatsNew = new(parts.Version, parts.Store, packagedNotes, parts.Log);
+        WhatsNewOnStart whatsNew = new(parts.Version, parts.Store, packagedReleaseNotes, parts.Log);
         ScreenLoop loop = new(consoleScreen, ownTab, console, new UpdateWatch(updates, TimeProvider.System, parts.Log), whatsNew, parts.Log);
 
         return await loop.RunAsync(Environment.ProcessId, cancellationToken);
@@ -138,13 +140,13 @@ internal static class ConsoleComposition
             repositories, parts.Store, folders, settings, solutions, updates, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
     }
 
-    private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, ScreenClipboard clipboard)
+    private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, Announcements announcements, ScreenClipboard clipboard)
     {
         HeaderSettingsRow header = new(parts.Version, claudeVersion, updates, parts.ProcessRegistry, Environment.ProcessId);
 
         Heartbeat heartbeat = new(TimeProvider.System, GC.GetTotalPauseDuration, parts.Counts.Stalls, parts.Log);
 
-        return new ScreenContext(Wording.TabTitle, header.Rows, () => claudeVersion.Current, () => updates.Status is UpdateStatus.Available, updates.TakeAnnouncement, clipboard, parts.Log, heartbeat, parts.Counts.Draws, new RunningEffects());
+        return new ScreenContext(Wording.TabTitle, header.Rows, () => claudeVersion.Current, () => updates.Status is UpdateStatus.Available, announcements.Take, clipboard, parts.Log, heartbeat, parts.Counts.Draws, new RunningEffects());
     }
 
     private static ConsoleLoads Loads(
