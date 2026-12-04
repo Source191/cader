@@ -20,7 +20,7 @@ namespace Source191.Cader.Tui;
 internal static class LaunchWizardDialog
 {
     /// <summary>The effect the wizard ended on: <see cref="WizardEffect.Launch"/> with the plan, or <see cref="WizardEffect.Close"/>.</summary>
-    public static WizardEffect Show(IApplication app, DiagnosticLog log, TimeProvider clock, RepositoryCatalogue catalogue, IRecentRepositories recentRepositories, TrustRecords trustRecords, TrustTab trustTab, IFolders folders, Settings settings, WizardOrigin origin, BaseFetches fetches, WizardFit.Fits fit)
+    public static WizardEffect Show(IApplication app, DiagnosticLog log, TimeProvider clock, RepositoryCatalogue catalogue, IRecentRepositories recentRepositories, TrustRecords trustRecords, Action<FolderPath> openTrustTab, IFolders folders, Settings settings, WizardOrigin origin, BaseFetches fetches, WizardFit.Fits fit)
     {
         // Read once, on a pool thread: Terminal.Gui installs a synchronisation context while it runs, so awaiting
         // on the UI thread and then blocking for the result would deadlock (it did, after every attach-and-return).
@@ -65,7 +65,7 @@ internal static class LaunchWizardDialog
 
             if (update.Effect is WizardEffect.OpenTrustTab trusting)
             {
-                _ = Task.Run(() => trustTab.OpenAsync(trusting.Folder));
+                openTrustTab(trusting.Folder);
                 ReadTrustAgain();
             }
 
