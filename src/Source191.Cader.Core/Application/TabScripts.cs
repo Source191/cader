@@ -35,39 +35,40 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
             "if ($LASTEXITCODE -eq 0) { exit }"));
 
     /// <summary>
-    /// The update tab: waits for the console that opened it to exit (a running cader.exe locks its files), upgrades the
-    /// winget package from the winget source alone (the one the check followed), then, only when the upgrade succeeded, opens
-    /// the console in a fresh tab and closes; otherwise winget's output stays on screen with a hint.
+    /// The update tab: clears the profile's output, says which version it updates to which, waits for the console that opened
+    /// it to exit (a running cader.exe locks its files), upgrades the winget package from the winget source alone (the one
+    /// the check followed), then, only when the upgrade succeeded, opens the console in a fresh tab and closes; otherwise
+    /// winget's output stays on screen with a hint.
     /// </summary>
-    public TabLaunch Update(int ownProcessId, FolderPath startingDirectory, string winget, IWindowsTerminal terminal) => new(
+    public TabLaunch Update(int ownProcessId, ReleaseVersion current, ReleaseVersion newest, FolderPath startingDirectory, string winget, IWindowsTerminal terminal) => new(
         Wording.UpdateTabTitle,
         ShellColour,
         startingDirectory,
-        string.Join('\n',
-            WaitFor(ownProcessId),
+        string.Join('\n', [
+            .. Waiting(ownProcessId, current, newest),
             PowerShellScript.Invoke(winget, ["upgrade", .. WingetPackage]),
-            $"if ($LASTEXITCODE -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.WingetUpdateFailedHint)} -ForegroundColor Yellow }}"));
+            $"if ($LASTEXITCODE -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.WingetUpdateFailedHint)} -ForegroundColor Yellow }}"]));
 
     /// <summary>
-    /// A script install's update tab: waits for the console that opened it to exit, copies the <c>install.ps1</c> installed
-    /// beside the program to a new temporary file (the install replaces the folder it sits in), runs the copy with PowerShell 7
-    /// by its full path, skipping the prerequisites a running Cader already had and, on the preview channel, keeping to
-    /// previews, removes the copy, then, only when the script succeeded, opens the console in a fresh tab and closes;
-    /// otherwise the script's sentence stays on screen with a hint. The script's text is never read here, and every path is
-    /// a quoted value.
+    /// A script install's update tab: clears the profile's output, says which version it updates to which, waits for the
+    /// console that opened it to exit, copies the <c>install.ps1</c> installed beside the program to a new temporary file (the
+    /// install replaces the folder it sits in), runs the copy with PowerShell 7 by its full path, skipping the prerequisites a
+    /// running Cader already had and, on the preview channel, keeping to previews, removes the copy, then, only when the
+    /// script succeeded, opens the console in a fresh tab and closes; otherwise the script's sentence stays on screen with a
+    /// hint. The script's text is never read here, and every path is a quoted value.
     /// </summary>
-    public TabLaunch ScriptUpdate(int ownProcessId, FolderPath startingDirectory, string powerShell, string installScript, bool prerelease, IWindowsTerminal terminal) => new(
+    public TabLaunch ScriptUpdate(int ownProcessId, ReleaseVersion current, ReleaseVersion newest, FolderPath startingDirectory, string powerShell, string installScript, bool prerelease, IWindowsTerminal terminal) => new(
         Wording.UpdateTabTitle,
         ShellColour,
         startingDirectory,
-        string.Join('\n',
-            WaitFor(ownProcessId),
+        string.Join('\n', [
+            .. Waiting(ownProcessId, current, newest),
             "$installer = Join-Path ([IO.Path]::GetTempPath()) ('cader-install-' + [Guid]::NewGuid().ToString('N') + '.ps1')",
             $"Copy-Item -LiteralPath {PowerShellScript.Quote(installScript)} -Destination $installer",
             $"{PowerShellScript.Invoke(powerShell, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])} $installer {string.Join(' ', ScriptFlags(prerelease).Select(PowerShellScript.Quote))}",
             "$installed = $LASTEXITCODE",
             "Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue",
-            $"if ($installed -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.ScriptUpdateFailedHint)} -ForegroundColor Yellow }}"));
+            $"if ($installed -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.ScriptUpdateFailedHint)} -ForegroundColor Yellow }}"]));
 
     /// <summary>
     /// A plain Claude Code tab in a folder it does not trust yet, so its trust prompt can be accepted. It starts no session;
@@ -97,6 +98,11 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
 
     private static string[] ScriptFlags(bool prerelease) => prerelease ? ["-SkipPrerequisites", "-Prerelease"] : ["-SkipPrerequisites"];
 
-    private static string WaitFor(int processId) =>
-        $"Wait-Process -Id {PowerShellScript.Quote(processId.ToString(System.Globalization.CultureInfo.InvariantCulture))} -ErrorAction SilentlyContinue";
+    /// <summary>The profile's output cleared, which version the tab updates to which as a quoted value, then the wait for the console to exit.</summary>
+    private static string[] Waiting(int processId, ReleaseVersion current, ReleaseVersion newest) =>
+    [
+        "Clear-Host",
+        $"Write-Host {PowerShellScript.Quote(Wording.UpdateTabWaiting(current, newest))} -ForegroundColor Cyan",
+        $"Wait-Process -Id {PowerShellScript.Quote(processId.ToString(System.Globalization.CultureInfo.InvariantCulture))} -ErrorAction SilentlyContinue",
+    ];
 }

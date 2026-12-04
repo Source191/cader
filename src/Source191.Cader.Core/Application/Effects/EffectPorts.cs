@@ -12,6 +12,7 @@ public sealed record EffectPorts(
     IWindowsTerminal Terminal,
     ITabRegistry Tabs,
     ISessionDescriptions Descriptions,
+    ILastRunVersion LastRun,
     TimeProvider Clock,
     IClipboard Clipboard,
     IDesktop Desktop,

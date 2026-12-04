@@ -70,7 +70,7 @@ public sealed class StartUpdateHandlerShould
 
         terminal.Opened.ShouldBeEmpty();
         state.LastRunWrites.ShouldBe(0);
-        outcome.ShouldBe(new WingetMissingOutcome("0.21.0"));
+        outcome.ShouldBe(new WingetMissingOutcome(ReleaseVersions.Version("0.21.0")));
     }
 
     [Fact]

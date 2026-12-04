@@ -208,7 +208,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             return StatusMessage.None;
         }
 
-        StartUpdate start = new(offer.Newest);
+        StartUpdate start = new(offer.Current, offer.Newest);
         context.Dispatch(start, outcome =>
         {
             if (outcome is UpdateStartedOutcome)

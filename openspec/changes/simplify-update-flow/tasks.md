@@ -24,9 +24,9 @@ Code a task leaves with no caller is removed in that task, with its tests.
 
 ## 4. Handlers and the update tab
 
-- [ ] 4.1 `TabScriptsShould`: both update scripts start with `Clear-Host` and a `Write-Host` of `Wording.UpdateTabWaiting(0.24.3, 0.25.0)` as a quoted value, before `Wait-Process`. Verify: red, then `TabScripts.Update` and `ScriptUpdate` taking both versions.
-- [ ] 4.2 `StartUpdateHandlerShould`: `StartUpdate` carries `Current` and `Newest`; for a winget or script install the handler writes a stable `Newest` as the last run once the tab opened, and writes nothing for a prerelease or when the tab did not open. Verify: red, then the handler with `ILastRunVersion`.
-- [ ] 4.3 `StartUpdateHandlerShould`: a hand install opens `ReleasePage.For(newest)` through the `TestDoubles` desktop and answers `UpdateByHandOutcome.Opened`, or `NotOpened` with the reason; a local build opens nothing and names `tools\install-local.ps1`. `OpenReleasePage`, `OpenReleasePageHandler`, `OpenReleasePageOutcome`, their registration, wording, tones and `OpenReleasePageHandlerShould` go. Verify: red, then the change, and `WordingOfOutcomesShould` and `StatusTonesShould` pass.
+- [x] 4.1 `TabScriptsShould`: both update scripts start with `Clear-Host` and a `Write-Host` of `Wording.UpdateTabWaiting(0.24.3, 0.25.0)` as a quoted value, before `Wait-Process`. Verify: red, then `TabScripts.Update` and `ScriptUpdate` taking both versions.
+- [x] 4.2 `StartUpdateHandlerShould`: `StartUpdate` carries `Current` and `Newest`; for a winget or script install the handler writes a stable `Newest` as the last run once the tab opened, and writes nothing for a prerelease or when the tab did not open. Verify: red, then the handler with `ILastRunVersion`. `EffectPorts` gained the last-run port.
+- [x] 4.3 `StartUpdateHandlerShould`: a hand install opens `ReleasePage.For(newest)` through the `TestDoubles` desktop and answers `UpdateByHandOutcome.Opened`, or `NotOpened` with the reason; a local build opens nothing and names `tools\install-local.ps1`. `OpenReleasePage`, `OpenReleasePageHandler`, `OpenReleasePageOutcome`, their registration, wording, tones and `OpenReleasePageHandlerShould` go. Verify: red, then the change, and `WordingOfOutcomesShould` and `StatusTonesShould` pass. A script install missing its script or pwsh opens the page too; `UpdateByHandOutcome` is `Opened`, `NotOpened` or `LocalBuild`, and `WingetMissingOutcome` gives the page's address as text.
 
 ## 5. Screens and the start
 

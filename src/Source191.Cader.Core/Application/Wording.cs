@@ -78,6 +78,9 @@ public static partial class Wording
 
     public static string UpdateTabTitle => "Update Cader";
 
+    /// <summary>The update tab's first words, before it waits for the console to close.</summary>
+    public static string UpdateTabWaiting(ReleaseVersion current, ReleaseVersion newest) => $"Updating Cader {current} to {newest}: waiting for Cader to close.";
+
     public static string NotTheSame(string typed) => $"Not the same: you typed {typed}.";
 
     public static string CopiedToClipboard(string expected) => $"Copied {expected} to the clipboard; Ctrl+V pastes it into the box.";
@@ -346,7 +349,6 @@ public static partial class Wording
             ShowMemory show => $"Measuring {Name(show.Session.Name)}...",
             OpenSolution solution => $"Opening {Path.GetFileName(solution.File)}...",
             OpenPullRequest open => $"Opening {PullRequestNumber(open.PullRequest.Host, open.PullRequest.Number)}...",
-            OpenReleasePage page => $"Opening the {page.Version} release page...",
             DescribeSession => "Saving the description...",
             SaveSettings => "Saving settings...",
             ResetSettings => "Resetting...",

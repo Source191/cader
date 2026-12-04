@@ -32,8 +32,6 @@ public static partial class Wording
             OpenSolutionOutcome.Opened solution => $"Opened {solution.FileName}.",
             OpenSolutionOutcome.NoApplication none => $"No application opens {none.Extension} files; install one, or choose one in Windows' Default apps.",
             OpenPullRequestOutcome opened => $"Opened {PullRequestNumber(opened.Host, opened.Number)} in the browser.",
-            OpenReleasePageOutcome.Opened page => $"Opened the {page.Version} release page in the browser.",
-            OpenReleasePageOutcome.NotOpened failed => $"The {failed.Version} release page did not open: {failed.Reason}",
             OpenInEditorOutcome editor => Describe(editor),
             OpenTabOutcome tab => Describe(tab),
             StartSessionOutcome start => Describe(start),
@@ -49,8 +47,10 @@ public static partial class Wording
             ProblemReportOutcome.NotOpened notOpened => $"Could not open the browser: {notOpened.Reason} Press ! and choose Copy text instead.",
             ProblemReportOutcome.Copied => "Copied the problem report to the clipboard.",
             UpdateStartedOutcome update => $"Updating to {update.Newest} in a new tab; it starts again there when it is done.",
-            WingetMissingOutcome missing => $"winget was not found on the PATH, so Cader cannot install {missing.Newest} itself: press U and choose Release page to download it.",
-            UpdateByHandOutcome hand => $"This copy of Cader cannot update itself: press U and choose Release page to download {hand.Newest}.",
+            WingetMissingOutcome missing => $"winget was not found on the PATH, so Cader cannot install {missing.Newest} itself; download it from {ReleasePage.For(missing.Newest)}",
+            UpdateByHandOutcome.Opened hand => $"This copy of Cader cannot update itself: download {hand.Newest} from the release page now open in the browser.",
+            UpdateByHandOutcome.NotOpened failed => $"The {failed.Newest} release page did not open: {failed.Reason}",
+            UpdateByHandOutcome.LocalBuild => @"This is a local build: rerun tools\install-local.ps1 to update it.",
             _ => outcome.ToString(),
         };
     }
@@ -78,8 +78,6 @@ public static partial class Wording
             OpenSolutionOutcome.Opened => StatusTone.Success,
             OpenSolutionOutcome.NoApplication => StatusTone.Failure,
             OpenPullRequestOutcome => StatusTone.Success,
-            OpenReleasePageOutcome.Opened => StatusTone.Success,
-            OpenReleasePageOutcome.NotOpened => StatusTone.Failure,
             OpenInEditorOutcome editor => ToneOf(editor),
             OpenTabOutcome tab => ToneOf(tab),
             StartSessionOutcome start => ToneOf(start),
@@ -96,7 +94,8 @@ public static partial class Wording
             ProblemReportOutcome.Copied => StatusTone.Success,
             UpdateStartedOutcome => StatusTone.Success,
             WingetMissingOutcome => StatusTone.Failure,
-            UpdateByHandOutcome => StatusTone.Failure,
+            UpdateByHandOutcome.Opened or UpdateByHandOutcome.LocalBuild => StatusTone.Notice,
+            UpdateByHandOutcome.NotOpened => StatusTone.Failure,
             _ => StatusTone.Notice,
         };
     }

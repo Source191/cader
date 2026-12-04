@@ -50,7 +50,7 @@ public sealed class WordingOfOutcomesShould
     [Fact]
     public void SayWingetIsMissingAndWhereToGetTheRelease()
     {
-        Wording.Describe(new WingetMissingOutcome("0.21.0")).ShouldBe("winget was not found on the PATH, so Cader cannot install 0.21.0 itself; download it from https://github.com/Source191/cader/releases/tag/v0.21.0");
+        Wording.Describe(new WingetMissingOutcome(ReleaseVersions.Version("0.21.0"))).ShouldBe("winget was not found on the PATH, so Cader cannot install 0.21.0 itself; download it from https://github.com/Source191/cader/releases/tag/v0.21.0");
     }
 
     [Fact]
