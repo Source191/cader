@@ -41,7 +41,7 @@ Code a task leaves with no caller is removed in that task, with its tests.
 - [x] 6.2 Rules and facts: `updating.md` (U from the record, U's notes with nothing to update, the hand install's page, the last run at Update now, the tab's words), `checks.md` and `docs\verified-facts\checks.md` (the two smokes), `terminal-gui-dialogs.md` (the first-runnable dialogue no longer used by Cader). Verify: `Assert-ClaudeContextBudget.ps1` passes. Also `console-screen.md`, its facts and `CONTRIBUTING.md`'s changelog paragraph; the default-button fact is new in `terminal-gui-dialogs.md`.
 - [x] 6.3 The user guide (Upgrading, `U` showing what's new with nothing to update, the privacy line on `U`'s request) and the README's line on `U`. Verify: the README image and link checks pass. The workflows hold no separate README link check; no link or image changed.
 - [ ] 6.4 Raise `Version` in `src\Source191.Cader\Source191.Cader.csproj` and add the Changed and Removed `CHANGELOG.md` entries ending with the pull request's number. Verify: the changelog check passes.
-- [ ] 6.5 Owner checks: `smoke-update` and `smoke-whats-new` on a stable build with seeded state, and one real update with `U` that ends with no repeated notes. Verify: the owner ticks them in the pull request.
+- [ ] 6.5 Owner checks: `smoke-update` and `smoke-whats-new` on a stable build with seeded state, and one real update with `U` that ends with no repeated notes. Verify: the owner ticks them in the pull request. (owed: listed in the pull request)
 
 ## Workflow follow-up
 
