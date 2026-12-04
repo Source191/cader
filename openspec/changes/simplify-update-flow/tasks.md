@@ -11,7 +11,7 @@ Code a task leaves with no caller is removed in that task, with its tests.
 
 ## 2. Shared reads and announcements
 
-- [ ] 2.1 `AnnouncementsShould`: `Take` answers what was last announced once, then `StatusMessage.None`. Verify: red, then `Application\Announcements`.
+- [x] 2.1 `AnnouncementsShould`: `Take` answers what was last announced once, then `StatusMessage.None`. Verify: red, then `Application\Announcements`.
 - [ ] 2.2 `PackagedNotesShould`: before the read the state is `NotRead`; one read of the `TestDoubles` fake gives `Read` or `Unreadable` (logged once as `PackagedNotesUnreadable`), and a second `LoadAsync` reads nothing more. Verify: red, then `Application\PackagedNotes`.
 - [ ] 2.3 `UpdateCheckShould`: a newly found release is announced through `Announcements`, and a preview's `OwnNotes` comes from `PackagedNotes`; `UpdateCheck` no longer takes `IPackagedReleaseNotes`, and `Announce(ReleaseVersion)` and `TakeAnnouncement` go. Verify: red, then the change, and the existing announcement and own-notes tests still pass.
 - [ ] 2.4 `WhatsNewOnStartShould`: the first start of a higher stable version answers `StatusMessage.UpdatedTo(version)`, and every case that showed nothing answers `None`, with the last run recorded as before; it reads the notes through `PackagedNotes`. `WhatsNewAtStart` goes. Verify: red, then the change.
