@@ -199,7 +199,8 @@ public sealed class ReleaseNotesShould
 
         IReadOnlyList<ReleaseSection> own = notes.OwnUnreleased(ReleaseVersions.Version("0.22.0-preview.2"));
 
-        own.Single().ShouldBe(new ReleaseSection(ReleaseVersions.Version("0.22.0-preview.2"), [new ReleaseEntry(ChangeKind.Added, "A key that is not released yet (#175)")]));
+        own.Single().Version.ShouldBe(ReleaseVersions.Version("0.22.0-preview.2"));
+        own.Single().Entries.ShouldBe([new ReleaseEntry(ChangeKind.Added, "A key that is not released yet (#175)")]);
     }
 
     [Fact]

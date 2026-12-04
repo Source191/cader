@@ -6,8 +6,8 @@ Code a task leaves with no caller is removed in that task, with its tests.
 
 ## 1. Release notes in the domain
 
-- [ ] 1.1 `ReleaseNotesShould`: `UpTo(0.25.0)` lists every stable section at or below 0.25.0 newest first, and none above it. Verify: red, then `ReleaseNotes.UpTo`.
-- [ ] 1.2 `ReleaseNotesShould`: `OwnUnreleased(0.26.0-preview.2)` is one section headed `0.26.0-preview.2 (preview)` holding the Unreleased entries outside Internal, and no section when there are none. Verify: red, then `ReleaseNotes.OwnUnreleased`.
+- [x] 1.1 `ReleaseNotesShould`: `UpTo(0.25.0)` lists every stable section at or below 0.25.0 newest first, and none above it. Verify: red, then `ReleaseNotes.UpTo`.
+- [x] 1.2 `ReleaseNotesShould`: `OwnUnreleased(0.26.0-preview.2)` is one section headed `0.26.0-preview.2 (preview)` holding the Unreleased entries outside Internal, and no section when there are none. Verify: red, then `ReleaseNotes.OwnUnreleased`.
 
 ## 2. Shared reads and announcements
 
