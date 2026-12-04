@@ -177,6 +177,48 @@ public sealed class ReleaseNotesShould
     }
 
     [Fact]
+    public void ListEveryStableSectionUpToTheRunningVersionNewestFirst()
+    {
+        ReleaseNotes notes = Parsed(Changelog);
+
+        notes.UpTo(ReleaseVersions.Version("0.20.0")).Select(section => section.Version.ToString()).ShouldBe(["0.20.0", "0.19.0"]);
+    }
+
+    [Fact]
+    public void LeaveOutInternalEntriesUpToTheRunningVersion()
+    {
+        ReleaseNotes notes = Parsed(Changelog);
+
+        notes.UpTo(ReleaseVersions.Version("0.21.0"))[0].Entries.Select(entry => entry.Kind).ShouldNotContain(ChangeKind.Internal);
+    }
+
+    [Fact]
+    public void HoldTheRunningPreviewsOwnUnreleasedEntries()
+    {
+        ReleaseNotes notes = Parsed(Changelog);
+
+        IReadOnlyList<ReleaseSection> own = notes.OwnUnreleased(ReleaseVersions.Version("0.22.0-preview.2"));
+
+        own.Single().ShouldBe(new ReleaseSection(ReleaseVersions.Version("0.22.0-preview.2"), [new ReleaseEntry(ChangeKind.Added, "A key that is not released yet (#175)")]));
+    }
+
+    [Fact]
+    public void HoldNoOwnSectionWhenTheUnreleasedEntriesAreAllInternal()
+    {
+        ReleaseNotes notes = Parsed("## Unreleased\n### Internal\n- A refactor (#1)\n## 0.21.0\n### Fixed\n- A fix (#2)");
+
+        notes.OwnUnreleased(ReleaseVersions.Version("0.22.0-preview.2")).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void HoldNoOwnSectionForAReleasedVersion()
+    {
+        ReleaseNotes notes = Parsed(Changelog);
+
+        notes.OwnUnreleased(ReleaseVersions.Version("0.21.0")).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void PutTheNewestSectionFirstWhateverTheOrderInTheFile()
     {
         ReleaseNotes notes = Parsed("## 0.20.0\n### Fixed\n- Older (#1)\n## 0.21.0\n### Fixed\n- Newer (#2)");
