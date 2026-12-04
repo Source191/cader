@@ -4,6 +4,12 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ## Unreleased
 
+## 0.25.1 - 2026-12-04
+
+### Changed
+
+- When Claude Code does not trust the repository yet, a Not trusted yet dialog now says so, giving the repository's full path and the steps to trust it, and its Open a tab there opens a Claude Code tab in the repository for the trust prompt; the status line names the repository rather than a new worktree's folder, and both say to come back to Cader and press n (#446)
+
 ## 0.25.0 - 2026-12-03
 
 ### Removed
