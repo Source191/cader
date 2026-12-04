@@ -111,4 +111,26 @@ public sealed class TabScriptsShould
 
         tab.Script.ShouldContain(@"'C:\Users\O''Brien\AppData\Local\Microsoft\WinGet\Links\cader.exe'; exit }");
     }
+
+    [Fact]
+    public void BuildTheTrustScript()
+    {
+        TabLaunch tab = scripts.Trust(Repository);
+
+        tab.Title.ShouldBe("Trust Northwind.Orders");
+        tab.StartingDirectory.ShouldBe(Repository);
+        tab.Colour.ShouldBe(TabPalette.Green);
+        tab.Script.Split('\n').ShouldBe([
+            "Write-Host 'Cader: accept Claude Code''s trust prompt for Northwind.Orders, then exit Claude Code and press n in Cader.' -ForegroundColor Cyan",
+            $"& '{Claude}'",
+        ]);
+    }
+
+    [Fact]
+    public void QuoteTheFolderNameInTheTrustScript()
+    {
+        TabLaunch tab = scripts.Trust(FolderPath.From(@"C:\repos\Bob's tools; Remove-Item"));
+
+        tab.Script.Split('\n')[0].ShouldBe("Write-Host 'Cader: accept Claude Code''s trust prompt for Bob''s tools; Remove-Item, then exit Claude Code and press n in Cader.' -ForegroundColor Cyan");
+    }
 }

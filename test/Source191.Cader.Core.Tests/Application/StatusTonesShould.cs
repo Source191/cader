@@ -75,6 +75,7 @@ public sealed class StatusTonesShould
         [typeof(RemoveWorktreeOutcome.InUse)] = StatusTone.Notice,
         [typeof(PruneRepositoryOutcome)] = StatusTone.Success,
         [typeof(OpenShellOutcome)] = StatusTone.Success,
+        [typeof(OpenTrustTabOutcome)] = StatusTone.Success,
         [typeof(FolderPathCopied)] = StatusTone.Success,
         [typeof(ClipboardBusy)] = StatusTone.Notice,
         [typeof(OpenSolutionOutcome.Opened)] = StatusTone.Success,

@@ -26,6 +26,7 @@ public static partial class Wording
             RemoveWorktreeOutcome removal => Describe(removal),
             PruneRepositoryOutcome prune => $"Pruned {Registrations(prune.Pruned)} from {prune.RepositoryName}.",
             OpenShellOutcome shell => $"Opened a shell in {shell.FolderName}.",
+            OpenTrustTabOutcome trust => $"Opened a tab in {trust.FolderName}: accept Claude Code's trust prompt there, exit Claude Code, then press n in Cader.",
             FolderPathCopied copied => $"Copied {copied.Path} to the clipboard.",
             ClipboardBusy => "The clipboard is in use by another program; try again.",
             OpenSolutionOutcome.Opened solution => $"Opened {solution.FileName}.",
@@ -71,6 +72,7 @@ public static partial class Wording
             RemoveWorktreeOutcome removal => ToneOf(removal),
             PruneRepositoryOutcome => StatusTone.Success,
             OpenShellOutcome => StatusTone.Success,
+            OpenTrustTabOutcome => StatusTone.Success,
             FolderPathCopied => StatusTone.Success,
             ClipboardBusy => StatusTone.Notice,
             OpenSolutionOutcome.Opened => StatusTone.Success,
@@ -350,7 +352,7 @@ public static partial class Wording
         {
             StartSessionOutcome.StartedAndOpened opened => $"{Started(opened.Name, opened.JobId.Value)} {Describe(opened.Tab)}{Updated(opened.Update)}",
             StartSessionOutcome.NotTrusted untrusted =>
-                $"Could not start: {untrusted.Directory.Name} is not trusted yet. Open a tab there, run claude and accept the trust prompt, then press n.",
+                $"Could not start: {untrusted.Repository.Name} is not trusted yet. Run claude in it and accept the trust prompt, then press n in Cader.",
             StartSessionOutcome.Failed failed => $"Could not start: {failed.Message}",
             _ => outcome.ToString(),
         };

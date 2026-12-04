@@ -581,6 +581,7 @@ public sealed class WordingShould
         Wording.Working(new RemoveWorktree(Worktree, Forced: false)).ShouldBe("Removing Northwind.Orders-fix-123...");
         Wording.Working(new PruneRepository(FolderPath.From(Worktrees.Repository))).ShouldBe("Pruning...");
         Wording.Working(new OpenShellTab(Worktree)).ShouldBe("Opening a shell in Northwind.Orders-fix-123...");
+        Wording.Working(new OpenTrustTab(FolderPath.From(@"C:\repos\Northwind.Orders"))).ShouldBe("Opening a tab in Northwind.Orders for Claude Code's trust prompt...");
     }
 
     [Fact]
@@ -1320,6 +1321,23 @@ public sealed class WordingShould
         Wording.CopyNameButton.ShouldBe("Cop_y name (F2)");
         Wording.StartButton.ShouldBe("_Start (F5)");
         Wording.SaveButton.ShouldBe("_Save (F5)");
+    }
+
+    [Fact]
+    public void SayWhereToTrustTheRepositoryAndHowToComeBack()
+    {
+        StartSessionOutcome.NotTrusted untrusted = new("fix-tests", FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders"));
+
+        Wording.UntrustedStartTitle.ShouldBe("Not trusted yet");
+        Wording.UntrustedStartMessage(untrusted).Split('\n').ShouldBe([
+            "Claude Code does not trust Northwind.Orders yet, so fix-tests did not start.",
+            @"Folder: C:\Users\me\source\repos\Northwind.Orders",
+            "",
+            "1. Open a tab in that folder and run claude: Open a tab there does both.",
+            "2. Accept the trust prompt, then exit Claude Code.",
+            "3. Come back to Cader and press n to start fix-tests again.",
+        ]);
+        Wording.UntrustedStartButtons.ShouldBe(["Open a tab there", "Close"]);
     }
 
     [Fact]
