@@ -262,6 +262,7 @@ public sealed class StatusTonesShould
         [typeof(StatusMessage.UpToDate)] = StatusTone.Success,
         [typeof(StatusMessage.ReleasesNotReached)] = StatusTone.Notice,
         [typeof(StatusMessage.NewerReleaseFound)] = StatusTone.Notice,
+        [typeof(StatusMessage.UpdatedTo)] = StatusTone.Hint,
         [typeof(StatusMessage.UpdateCheckOff)] = StatusTone.Notice,
         [typeof(StatusMessage.LocalBuild)] = StatusTone.Notice,
         [typeof(StatusMessage.NoDialogFor)] = StatusTone.Failure,

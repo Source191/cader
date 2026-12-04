@@ -336,6 +336,12 @@ public sealed class WordingShould
     }
 
     [Fact]
+    public void SayCaderWasUpdatedAndThatTheKeyShowsWhatIsNew()
+    {
+        Wording.Describe(new StatusMessage.UpdatedTo(ReleaseVersions.Version("0.25.0"))).ShouldBe("Cader was updated to 0.25.0: press U to see what's new.");
+    }
+
+    [Fact]
     public void SayTheUpdateCheckIsOff()
     {
         Wording.Describe(new StatusMessage.UpdateCheckOff()).ShouldBe("The update check is off, or this is a development build; nothing to update to.");
