@@ -16,11 +16,12 @@ public sealed class OpenTrustTabHandlerShould
         FakeWindowsTerminal terminal = new();
         OpenTrustTabHandler handler = new(terminal, new TabScripts(@"C:\Users\me\.local\bin\claude.exe", @"C:\Users\me\.dotnet\tools\cader.exe"));
 
-        Outcome outcome = await handler.HandleAsync(new OpenTrustTab(FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders")), CancellationToken.None);
+        Outcome outcome = await handler.HandleAsync(new OpenTrustTab(FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders"), TrustReturn.Wizard), CancellationToken.None);
 
         TabLaunch tab = terminal.Opened.ShouldHaveSingleItem();
         tab.Title.ShouldBe("Trust Northwind.Orders");
         tab.StartingDirectory.ShouldBe(FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders"));
-        outcome.ShouldBe(new OpenTrustTabOutcome("Northwind.Orders"));
+        outcome.ShouldBe(new OpenTrustTabOutcome("Northwind.Orders", TrustReturn.Wizard));
+        tab.Script.ShouldContain("press F5 in Cader''s wizard");
     }
 }

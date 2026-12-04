@@ -9,8 +9,8 @@ public sealed class OpenTrustTabHandler(IWindowsTerminal terminal, TabScripts sc
 {
     public async Task<Outcome> HandleAsync(OpenTrustTab effect, CancellationToken cancellationToken)
     {
-        await terminal.OpenTabAsync(scripts.Trust(effect.Folder), cancellationToken);
+        await terminal.OpenTabAsync(scripts.Trust(effect.Folder, effect.Return), cancellationToken);
 
-        return new OpenTrustTabOutcome(effect.Folder.Name);
+        return new OpenTrustTabOutcome(effect.Folder.Name, effect.Return);
     }
 }

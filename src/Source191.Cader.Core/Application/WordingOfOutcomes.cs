@@ -26,7 +26,7 @@ public static partial class Wording
             RemoveWorktreeOutcome removal => Describe(removal),
             PruneRepositoryOutcome prune => $"Pruned {Registrations(prune.Pruned)} from {prune.RepositoryName}.",
             OpenShellOutcome shell => $"Opened a shell in {shell.FolderName}.",
-            OpenTrustTabOutcome trust => $"Opened a tab in {trust.FolderName}: accept Claude Code's trust prompt there, exit Claude Code, then press n in Cader.",
+            OpenTrustTabOutcome trust => $"Opened a tab in {trust.FolderName}: accept Claude Code's trust prompt there, exit Claude Code, then {ComeBack(trust.Return)}.",
             FolderPathCopied copied => $"Copied {copied.Path} to the clipboard.",
             ClipboardBusy => "The clipboard is in use by another program; try again.",
             OpenSolutionOutcome.Opened solution => $"Opened {solution.FileName}.",
