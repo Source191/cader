@@ -69,7 +69,7 @@ The wizard opened from the overview SHALL start on the default place setting, a 
 
 #### Scenario: Fixed folder dialog is compact
 - **WHEN** the wizard opens from a worktree row
-- **THEN** the dialog shows the directory, the name, the preview and the prompt from its left edge, with no empty repository column, and its hint line says Enter or F5 starts and opens in a tab
+- **THEN** the dialog shows the directory, the name and description, and the preview from its left edge, with no empty repository column and no opening prompt, and its hint line says Enter or F5 starts and opens in a tab
 
 ### Requirement: A new worktree goes under the worktree root
 When the user chooses a worktree, Cader SHALL create it at `<worktree root>\<repository>-<slug>` on a new branch named `<slug>`, creating the worktree root when it does not exist, where the slug is the name lower-cased with every run of characters other than a-z and 0-9 replaced by one hyphen and leading and trailing hyphens removed.
@@ -127,21 +127,6 @@ Before attaching, `cader here` SHALL print one line saying that Ctrl+Z detaches 
 - **WHEN** cader here has started a session and the attach command cannot be started, for example because the Claude executable was removed between the start and the attach
 - **THEN** the "Ctrl+Z detaches" line is gone from the terminal, and the cursor is shown and focus reporting is off when the shell prompt returns
 
-### Requirement: Untrusted workspaces are handled
-When starting the session fails because the directory's workspace is not trusted, Cader SHALL open a Claude Code tab in that directory so the trust prompt can be accepted, and the status line and the tab SHALL say what happens next. When the launch's draft could not be saved, the tab SHALL only run Claude Code and say to retry from the console.
-
-#### Scenario: Workspace not trusted
-- **WHEN** the user starts fix-tests with an opening prompt and a description in Northwind.Orders, which Claude Code does not trust yet
-- **THEN** a Claude Code tab opens in the launch's directory, the status line reads `Northwind.Orders is not a trusted workspace yet. Accept the trust prompt in the new fix-tests tab, and the session starts there with your prompt and description.`, and the draft is kept
-
-#### Scenario: Folder name with an apostrophe
-- **WHEN** the untrusted folder is named with a straight or curly apostrophe, such as `Bob's tools`
-- **THEN** the trust tab shows its message with the folder name exactly as it is and starts Claude Code there
-
-#### Scenario: The draft could not be saved
-- **WHEN** the workspace is not trusted and the state folder refused the launch's draft
-- **THEN** a Claude Code tab titled `Trust Northwind.Orders` opens in green, says to accept the trust prompt and then press n in Cader to retry, and the status line reads `Northwind.Orders is not a trusted workspace yet. A Claude tab was opened there: accept the trust prompt, then retry.`
-
 ### Requirement: Cader records what it created
 Cader SHALL record each worktree and branch it created and each launched repository in its own state folder, and SHALL keep every record when two Cader processes write at the same time. A new worktree SHALL be recorded as soon as git has created it, before its include files are copied, so a worktree that exists is never one Cader does not know it made. A list of created worktrees saved by an earlier version SHALL be read once, kept as records and removed.
 
@@ -177,21 +162,6 @@ Cader SHALL record each worktree and branch it created and each launched reposit
 - **WHEN** the state folder holds a `descriptions` folder, a `sessions.json` or a `created.json` written by an earlier version
 - **THEN** Cader neither reads nor deletes them
 
-### Requirement: The session starts under the supervisor
-Cader SHALL start the session as a named background session in the chosen directory, passing the opening prompt when one was given and starting an idle session when none was. An opening prompt that starts with a dash SHALL be refused before anything starts, in the wizard and by `cader here`, with a sentence saying the CLI would read it as options and to start it with a word.
-
-#### Scenario: No opening prompt
-- **WHEN** the user leaves the opening prompt blank
-- **THEN** the session starts idle and waits for input under the given name
-
-#### Scenario: Prompt that starts with a dash
-- **WHEN** the user types the opening prompt "- fix the tests" or "--dangerously-skip-permissions" and starts
-- **THEN** nothing starts and the wizard says an opening prompt cannot start with a dash because Claude Code would read it as options
-
-#### Scenario: Prompt with a dash inside it
-- **WHEN** the user types the opening prompt "Fix the tests - all of them"
-- **THEN** the session starts with that prompt
-
 ### Requirement: A session started from the wizard opens in its own tab
 A session started from the wizard SHALL be opened in its own Windows Terminal tab as soon as Claude Code reports the new session's job, whether or not the supervisor lists it yet, and the wizard SHALL have no way to start one without a tab; `cader here` attaches in its own tab instead.
 
@@ -221,56 +191,6 @@ The `.worktreeinclude` copy SHALL only read files inside the repository and only
 #### Scenario: Rooted and network paths in git's listing
 - **WHEN** git's ignored-file listing names C:/Users/me/secrets.local.json and //server/share/secrets.local.json
 - **THEN** neither is copied, and only the in-repository matches reach the worktree
-
-### Requirement: The wizard's keys move through the form in order
-Tab and Enter SHALL move focus through the wizard in its reading order: from the repository list to the name, from the name to the description, from the description to Where when it is shown and otherwise to the prompt, from Where to the base, and from the base to the prompt. Enter SHALL never close the wizard or start a session, except in a fixed folder's name field, and only F5 and the Start button SHALL start one.
-
-#### Scenario: Tab from the list
-- **WHEN** the user presses Tab on the repository list
-- **THEN** focus moves to the name field, as it does on Enter
-
-#### Scenario: Enter on Where
-- **WHEN** the user presses Enter on the Where selector
-- **THEN** focus moves to the worktree base and the wizard stays open
-
-#### Scenario: Enter on the base
-- **WHEN** the user presses Enter on the worktree base selector
-- **THEN** focus moves to the opening prompt and the wizard stays open
-
-#### Scenario: Enter in the prompt
-- **WHEN** the user presses Enter in the opening prompt
-- **THEN** the prompt gains a new line and the wizard stays open
-
-#### Scenario: The hint names F5
-- **WHEN** the user opens the wizard with n
-- **THEN** the hint line names F5 as starting the session and opening it in a tab, and does not name F6
-
-#### Scenario: Enter in the name
-- **WHEN** the user presses Enter in the name of the wizard opened with n
-- **THEN** focus moves to the description and the wizard stays open
-
-### Requirement: The wizard reads as one form
-The wizard opened from the overview SHALL lay its controls out in one column in reading order: the repository filter with its list beneath, the session name with the description beside it, Where, the worktree base, the preview, the opening prompt, the problem line, the hint, and the buttons Start (F5) and Cancel. The dialog SHALL fit a 120 by 36 terminal with at least four repository rows visible, and Enter SHALL never start a session in it.
-
-#### Scenario: Reading order
-- **WHEN** the user opens the wizard with n
-- **THEN** the filter is above the repository list, which is above the name and, on the same row, the description, then Where, the base, the preview and the prompt, in one column
-
-#### Scenario: Fits the laptop screen
-- **WHEN** the wizard opens on a 120 by 36 terminal with twelve repositories under the roots
-- **THEN** every control and the buttons are on screen and at least four repositories are listed
-
-#### Scenario: One start button
-- **WHEN** the user opens the wizard with n
-- **THEN** the buttons are Start (F5) and Cancel, and no button starts a session without opening its tab
-
-#### Scenario: Enter in the prompt
-- **WHEN** the user presses Enter in the opening prompt
-- **THEN** the prompt gains a new line and nothing starts
-
-#### Scenario: The compact form is unchanged
-- **WHEN** the user presses n on a worktree row
-- **THEN** the compact fixed-folder dialog opens as before, and Enter in its name starts the session and opens its tab
 
 ### Requirement: A damaged record is skipped
 A record of a created worktree or a recent repository that leaves out one of its values, holds `null` for one, or names the same key twice SHALL be skipped as a corrupt record is, and every other record SHALL still be read. A record that also holds a key Cader does not know SHALL still be read.
@@ -376,7 +296,7 @@ When the fetch fails or times out, or the fast-forward is refused, Cader SHALL s
 - **THEN** main is left as it was, the session starts from origin's main, and the status line says main is checked out in that worktree and was not fast-forwarded
 
 ### Requirement: The wizard chooses what happens before branching
-The wizard opened with `n` SHALL offer Before branching, with the choices Fetch origin, Pull default branch and Nothing, under Worktree base and before the opening prompt in Tab order, starting on the saved setting. A choice made there SHALL apply to that launch only and SHALL NOT change `config.json`. The wizard opened on a fixed folder SHALL NOT show it.
+The wizard opened with `n` SHALL offer Before branching, with the choices Fetch origin, Pull default branch and Nothing, under Worktree base and last in Tab order, starting on the saved setting. A choice made there SHALL apply to that launch only and SHALL NOT change `config.json`. The wizard opened on a fixed folder SHALL NOT show it.
 
 #### Scenario: Starts on the setting
 - **WHEN** Before branching is saved as Pull default branch and the user opens the wizard with `n`
@@ -587,7 +507,7 @@ The new-session wizard SHALL fit the terminal it opens in, its repository list t
 
 #### Scenario: The fixed-folder wizard on a narrow pane
 - **WHEN** the user presses n on a worktree row on a 70 by 24 terminal
-- **THEN** no dialog opens and the status line says the window needs at least 84 x 23 and this terminal is 70 x 24
+- **THEN** no dialog opens and the status line says the window needs at least 84 x 17 and this terminal is 70 x 24
 
 ### Requirement: A launch carries on while a dialog is open
 A session being started SHALL carry on through every step whatever dialog the user opens meanwhile, and its tab SHALL open without waiting for that dialog to close; the status line SHALL show the launch's latest step once the dialog closes.
@@ -615,12 +535,84 @@ Until a listing names a session started from the wizard, its tab SHALL be found 
 - **WHEN** the first listing after the start names fix-123 before its tab has claimed its registration
 - **THEN** fix-123's row shows the tab's colour all the same
 
-### Requirement: A session can be started from the shell in the current folder, with a description
-`cader here [name] [-p prompt] [-d description]` SHALL start a supervised session in the current folder on its current branch, named after the folder unless a name is given, with the opening prompt and the description when given, record the recent repository and the description, attach in the same tab, and exit 0 after a detach, 1 when the start failed or the command line could not be parsed, and 2 when the name, the opening prompt or the description is refused.
+### Requirement: An untrusted workspace is reported, not opened
+When starting the session fails because the directory's workspace is not trusted, Cader SHALL open no tab and start nothing, and the status line SHALL say the folder is not trusted yet and how to trust it: open a tab there, run `claude` and accept the trust prompt, then press `n` to start again.
 
-#### Scenario: Start here with a prompt
-- **WHEN** the user runs cader here fix-tests -p "Fix the tests" in a trusted repository
-- **THEN** a background session named fix-tests starts there with that opening prompt and the shell is attached to it until Ctrl+Z
+#### Scenario: Workspace not trusted
+- **WHEN** the user starts fix-tests with a description in Northwind.Orders, which Claude Code does not trust yet
+- **THEN** no tab opens, no session starts, and the status line reads `Could not start: Northwind.Orders is not trusted yet. Open a tab there, run claude and accept the trust prompt, then press n.` in red
+
+#### Scenario: A new worktree made before the refusal
+- **WHEN** the untrusted start was for a new worktree fix-tests, which git had already created
+- **THEN** the worktree stays, and once the repository is trusted the next start of fix-tests from the wizard reuses it
+
+### Requirement: The session starts under the supervisor with no prompt
+Cader SHALL start the session as a named background session in the chosen directory with no opening prompt, so the session waits at its own prompt until it is attached and given one.
+
+#### Scenario: A new session waits for its first prompt
+- **WHEN** the user starts fix-tests from the wizard
+- **THEN** the session starts idle and waits for input under the given name
+
+#### Scenario: Nothing typed reaches Claude Code but the name
+- **WHEN** the user starts fix-tests with the description "Flaky orders suite"
+- **THEN** Claude Code is given the name fix-tests and no prompt, and the description is kept by Cader alone
+
+### Requirement: The wizard's keys move through the form to its last field
+Tab and Enter SHALL move focus through the wizard in its reading order: from the repository list to the name, from the name to the description, from the description to Where when it is shown, from Where to the base, and from the base to Before branching. Enter in the last field SHALL keep focus there. Enter SHALL never close the wizard or start a session, except in a fixed folder's name field, and only F5 and the Start button SHALL start one.
+
+#### Scenario: Tab from the list
+- **WHEN** the user presses Tab on the repository list
+- **THEN** focus moves to the name field, as it does on Enter
+
+#### Scenario: Enter on Where
+- **WHEN** the user presses Enter on the Where selector
+- **THEN** focus moves to the worktree base and the wizard stays open
+
+#### Scenario: Enter on the base
+- **WHEN** the user presses Enter on the worktree base selector
+- **THEN** focus moves to Before branching and the wizard stays open
+
+#### Scenario: Enter on the last field
+- **WHEN** the user presses Enter on Before branching
+- **THEN** focus stays there, nothing starts and the wizard stays open
+
+#### Scenario: The hint names F5
+- **WHEN** the user opens the wizard with n
+- **THEN** the hint line names F5 as starting the session and opening it in a tab, and does not name F6
+
+#### Scenario: Enter in the name
+- **WHEN** the user presses Enter in the name of the wizard opened with n
+- **THEN** focus moves to the description and the wizard stays open
+
+### Requirement: The wizard reads as one form with no prompt
+The wizard opened from the overview SHALL lay its controls out in one column in reading order: the repository filter with its list beneath, the session name with the description beside it, Where, the worktree base, Before branching, the preview, the problem line, the hint, and the buttons Start (F5) and Cancel. The dialog SHALL fit a 120 by 36 terminal with at least four repository rows visible, and Enter SHALL never start a session in it.
+
+#### Scenario: Reading order
+- **WHEN** the user opens the wizard with n
+- **THEN** the filter is above the repository list, which is above the name and, on the same row, the description, then Where, the base, Before branching and the preview, in one column, with no opening prompt
+
+#### Scenario: Fits the laptop screen
+- **WHEN** the wizard opens on a 120 by 36 terminal with twelve repositories under the roots
+- **THEN** every control and the buttons are on screen and at least four repositories are listed
+
+#### Scenario: One start button
+- **WHEN** the user opens the wizard with n
+- **THEN** the buttons are Start (F5) and Cancel, and no button starts a session without opening its tab
+
+#### Scenario: Enter in the last field
+- **WHEN** the user presses Enter on Before branching
+- **THEN** nothing starts
+
+#### Scenario: The compact form is unchanged
+- **WHEN** the user presses n on a worktree row
+- **THEN** the compact fixed-folder dialog opens as before, and Enter in its name starts the session and opens its tab
+
+### Requirement: A session can be started from the shell in the current folder
+`cader here [name] [-d description]` SHALL start a supervised session in the current folder on its current branch, named after the folder unless a name is given, with the description when given, record the recent repository and the description, attach in the same tab, and exit 0 after a detach, 1 when the start failed or the command line could not be parsed, and 2 when the name or the description is refused.
+
+#### Scenario: Start here
+- **WHEN** the user runs cader here fix-tests in a trusted repository
+- **THEN** a background session named fix-tests starts there waiting at its own prompt, and the shell is attached to it until Ctrl+Z
 
 #### Scenario: Start here with a description
 - **WHEN** the user runs cader here fix-tests -d "Flaky orders suite" in a trusted repository
@@ -630,33 +622,10 @@ Until a listing names a session started from the wizard, its tab SHALL be found 
 - **WHEN** the user runs cader here "a;b"
 - **THEN** it exits 2 with the sentence for the refused name, and starts nothing
 
-#### Scenario: A refused prompt
-- **WHEN** the user runs cader here fix-tests -p "-fix the tests" in a trusted repository
-- **THEN** it exits 2 with the sentence that an opening prompt cannot start with a dash, and starts nothing
+#### Scenario: No prompt option
+- **WHEN** the user runs cader here fix-tests -p "Fix the tests"
+- **THEN** it is a parse error naming -p, no session starts, and the exit code is 1
 
 #### Scenario: A refused description
 - **WHEN** the user runs cader here fix-tests -d with a description the wizard would refuse
 - **THEN** it exits 2 with the wizard's sentence for that description, and starts nothing
-
-### Requirement: The trust tab starts the session from its draft
-When the untrusted launch's draft was saved, the trust tab SHALL open with the session's name as its title and the colour a new session tab would get, and Claude Code SHALL leave by itself once the trust prompt is answered, with no step by hand; the tab SHALL then start the session from the draft in the same tab with the draft's name, opening prompt and description, attach to it, and forget the draft once it has started. Only the draft's id SHALL be on the tab's command line.
-
-#### Scenario: Trust accepted
-- **WHEN** the user accepts the trust prompt in that tab
-- **THEN** Claude Code exits by itself, fix-tests starts as a background session in that directory with the opening prompt and description from the draft, the tab attaches to it, and the draft is forgotten
-
-#### Scenario: The tab is the session's from the start
-- **WHEN** the trust tab opens for fix-tests while the only live tab Cader opened is Red
-- **THEN** the tab is titled `fix-tests` and coloured Blue, the next palette colour, and keeps that title and colour once the session is attached
-
-#### Scenario: Trust declined or the start fails again
-- **WHEN** the user declines the trust prompt in that tab
-- **THEN** the tab says the workspace is not trusted, no session starts, and the draft is still offered by n
-
-#### Scenario: The draft is gone
-- **WHEN** the tab's draft was used or discarded before the trust prompt is answered there
-- **THEN** the tab says the draft is gone and to start the session from Cader's wizard, and no session starts
-
-#### Scenario: A long prompt
-- **WHEN** the opening prompt is 20,000 characters long
-- **THEN** the trust tab opens and the session starts with the whole prompt

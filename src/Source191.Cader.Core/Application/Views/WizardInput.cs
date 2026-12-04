@@ -24,8 +24,6 @@ public abstract record WizardInput
 
     public sealed record BeforeBranchingChanged(BeforeBranching Choice) : WizardInput;
 
-    public sealed record PromptChanged(string Text) : WizardInput;
-
     /// <summary>A field took focus, by Tab, a click or the dialog itself.</summary>
     public sealed record FieldFocused(WizardField Field) : WizardInput;
 
@@ -40,10 +38,4 @@ public abstract record WizardInput
 
     /// <summary>Esc or the Cancel button.</summary>
     public sealed record Cancel : WizardInput;
-
-    /// <summary>F6 or the Next draft button: show the next launch draft.</summary>
-    public sealed record NextDraft : WizardInput;
-
-    /// <summary>F8 or the Discard draft button: forget the launch draft shown.</summary>
-    public sealed record DiscardDraft : WizardInput;
 }

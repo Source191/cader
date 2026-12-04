@@ -34,7 +34,7 @@ public sealed class StartSessionHandlerShould
 
     private static LaunchPlan Plan => new(
         FolderPath.From(Repository), SessionName.From("Fix flaky tests"), new LaunchPlace.CurrentBranch(),
-        WorktreeBase.RemoteDefault, new OpeningPrompt.None(), new RepositoryChoice("Northwind.Orders", FolderPath.From(Repository), IsRepository: true), BeforeBranching.Fetch);
+        WorktreeBase.RemoteDefault, new RepositoryChoice("Northwind.Orders", FolderPath.From(Repository), IsRepository: true), BeforeBranching.Fetch);
 
     private StartSessionHandler Handler
     {
@@ -46,7 +46,7 @@ public sealed class StartSessionHandlerShould
             LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, progress, log);
             OpenTabHandler tabs = new(store, registry, terminal, clock, new TabScripts(Claude, OwnExecutable));
 
-            return new StartSessionHandler(service, new LaunchDrafts(store, clock, log), tabs, terminal, new TabScripts(Claude, OwnExecutable), progress, hold);
+            return new StartSessionHandler(service, tabs, progress, hold);
         }
     }
 
@@ -142,89 +142,26 @@ public sealed class StartSessionHandlerShould
     }
 
     [Fact]
-    public async Task OpenTheSessionsOwnTabToAcceptTrustWhenTheWorkspaceIsNotTrusted()
+    public async Task OpenNoTabWhenTheWorkspaceIsNotTrusted()
     {
-        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "Workspace not trusted. Run `claude` once and accept the trust prompt, then retry."));
-        await store.WriteTabAsync(TabRegistration.Pending(new TabOwner.ForJob(JobId.From("0a1b2c3d")), TabPalette.Red, Fixtures.Noon));
-
-        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
-
-        LaunchDraft kept = (await store.ReadDraftsAsync()).ShouldHaveSingleItem();
-        outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository), "Fix flaky tests", new SavedDraft.Saved(kept.Id)));
-        TabLaunch tab = terminal.Opened.Single();
-        tab.Title.ShouldBe("Fix flaky tests");
-        tab.Colour.ShouldBe(TabPalette.Blue);
-        tab.StartingDirectory.Value.ShouldBe(Repository);
-        tab.Script.ShouldContain($"& '{Claude}' '/exit'");
-        tab.Script.ShouldContain($"& '{OwnExecutable}' 'start-draft' '{kept.Id.Value}'");
-        (await store.ReadTabsAsync()).Count.ShouldBe(1, customMessage: "the trust tab is not registered");
-    }
-
-    [Fact]
-    public async Task OpenThePlainTrustTabWhenTheDraftCannotBeSaved()
-    {
-        store.FailNextDraftWrite(new IOException("the state folder refused"));
         processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "Workspace not trusted. Run `claude` once and accept the trust prompt, then retry."));
 
         Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
-        outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository), "Fix flaky tests", new SavedDraft.NotSaved()));
-        TabLaunch tab = terminal.Opened.Single();
-        tab.Title.ShouldBe("Trust Northwind.Orders");
-        tab.Colour.ShouldBe(TabPalette.Green);
-        tab.Script.ShouldNotContain("start-draft");
-    }
-
-    [Fact]
-    public async Task SayWhyAStartFailedAndKeepTheDraft()
-    {
-        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "supervisor not running"));
-
-        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan with { OpeningPrompt = new OpeningPrompt.Text("Fix the flaky tests") }), CancellationToken.None);
-
-        LaunchDraft kept = (await store.ReadDraftsAsync()).ShouldHaveSingleItem();
-        kept.Prompt.ShouldBe("Fix the flaky tests");
-        outcome.ShouldBe(new StartSessionOutcome.Failed("supervisor not running", new SavedDraft.Saved(kept.Id)));
+        outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository)));
         terminal.Opened.ShouldBeEmpty();
+        (await store.ReadTabsAsync()).ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task SaveTheDraftBeforeClaudeCodeIsAsked()
+    public async Task SayWhyAStartFailed()
     {
-        int draftsWhenAsked = -1;
-        processes.Answer(request => request.Arguments.Contains("--bg") && Counted(out draftsWhenAsked), new ProcessResult(0, Started, string.Empty));
-
-        await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
-
-        draftsWhenAsked.ShouldBe(1);
-    }
-
-    [Fact]
-    public async Task ForgetTheDraftOnceTheSessionHasStarted()
-    {
-        await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
-
-        (await store.ReadDraftsAsync()).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task ForgetTheDraftThePlanReplaces()
-    {
-        LaunchDraft shown = Plan.Draft(DraftId.New(), Fixtures.Noon) with { Folder = FolderPath.From(@"C:\repos\Northwind.Billing") };
-        await store.WriteDraftAsync(shown);
         processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "supervisor not running"));
 
-        await Handler.HandleAsync(new StartSession(Plan with { ReplacesDraft = new PriorDraft.Shown(shown.Id) }), CancellationToken.None);
+        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
 
-        (await store.ReadDraftsAsync()).ShouldHaveSingleItem().Id.ShouldNotBe(shown.Id);
-    }
-
-    private bool Counted(out int drafts)
-    {
-#pragma warning disable RS0030 // The fake process runner asks this synchronously; the in-memory store answers at once.
-        drafts = store.ReadDraftsAsync().GetAwaiter().GetResult().Count;
-#pragma warning restore RS0030
-        return true;
+        outcome.ShouldBe(new StartSessionOutcome.Failed("supervisor not running"));
+        terminal.Opened.ShouldBeEmpty();
     }
 
     [Fact]
@@ -237,17 +174,6 @@ public sealed class StartSessionHandlerShould
         processes.CapturedRequests.Single(request => request.Arguments.Contains("--bg")).WorkingDirectory.ShouldBe(new WorkingFolder.At(Worktree));
         processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("worktree"));
         outcome.ShouldBeOfType<StartSessionOutcome.StartedAndOpened>().Name.ShouldBe("Fix flaky tests");
-    }
-
-    [Fact]
-    public async Task PropagateARefusedTrustTab()
-    {
-        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "Workspace not trusted. Run `claude` once and accept the trust prompt, then retry."));
-        terminal.FailTheOpenWith = new TerminalException("wt refused");
-
-        await Should.ThrowAsync<TerminalException>(() => Handler.HandleAsync(new StartSession(Plan), CancellationToken.None));
-
-        processes.CapturedRequests.ShouldContain(request => request.Arguments.Contains("--bg"));
     }
 
     [Fact]

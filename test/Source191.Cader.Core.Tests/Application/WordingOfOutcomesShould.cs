@@ -598,30 +598,16 @@ public sealed class WordingOfOutcomesShould
     }
 
     [Fact]
-    public void ExplainTheTrustTabThatStartsTheDraft()
+    public void SayHowToTrustAFolderBeforeStartingInIt()
     {
-        Wording.Describe(new StartSessionOutcome.NotTrusted(FolderPath.From(@"C:\repos\Northwind.Orders"), "fix-tests", new SavedDraft.Saved(DraftId.From("0f8fad5bd9cb469fa16570867728950e"))))
-            .ShouldBe("Northwind.Orders is not a trusted workspace yet. Accept the trust prompt in the new fix-tests tab, and the session starts there with your prompt and description.");
-    }
-
-    [Fact]
-    public void ExplainTheTrustTabWhenNoDraftWasSaved()
-    {
-        Wording.Describe(new StartSessionOutcome.NotTrusted(FolderPath.From(@"C:\repos\Northwind.Orders"), "fix-tests", new SavedDraft.NotSaved()))
-            .ShouldBe("Northwind.Orders is not a trusted workspace yet. A Claude tab was opened there: accept the trust prompt, then retry.");
-    }
-
-    [Fact]
-    public void SayWhyAStartFailedAndThatTheDraftIsKept()
-    {
-        Wording.Describe(new StartSessionOutcome.Failed("supervisor not running", new SavedDraft.Saved(DraftId.From("0f8fad5bd9cb469fa16570867728950e"))))
-            .ShouldBe("Could not start: supervisor not running Your draft is kept: press n to try again.");
+        Wording.Describe(new StartSessionOutcome.NotTrusted(FolderPath.From(@"C:\repos\Northwind.Orders")))
+            .ShouldBe("Could not start: Northwind.Orders is not trusted yet. Open a tab there, run claude and accept the trust prompt, then press n.");
     }
 
     [Fact]
     public void SayWhyAStartFailed()
     {
-        Wording.Describe(new StartSessionOutcome.Failed("supervisor not running", new SavedDraft.NotSaved())).ShouldBe("Could not start: supervisor not running");
+        Wording.Describe(new StartSessionOutcome.Failed("supervisor not running")).ShouldBe("Could not start: supervisor not running");
     }
 
     // cader here.

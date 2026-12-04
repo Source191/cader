@@ -95,7 +95,7 @@ public sealed class SceneProcessRunnerShould
     {
         FolderPath folder = FolderPath.From(@"C:\ReadmeDemo\me\source\worktrees\Northwind.Inventory-add-stock-alerts");
 
-        StartResult started = await claude.StartBackgroundAsync(folder, SessionName.From("add-stock-alerts"), new OpeningPrompt.Text("Email the buyer when stock runs low"), TestContext.Current.CancellationToken);
+        StartResult started = await claude.StartBackgroundAsync(folder, SessionName.From("add-stock-alerts"), TestContext.Current.CancellationToken);
         SessionListing first = await claude.ListSessionsAsync(TestContext.Current.CancellationToken);
         SessionListing second = await claude.ListSessionsAsync(TestContext.Current.CancellationToken);
 

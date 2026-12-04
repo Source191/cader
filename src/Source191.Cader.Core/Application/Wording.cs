@@ -23,7 +23,7 @@ public static partial class Wording
     /// <summary>The console and cader here print one of the next three and exit 1 when a program they need cannot be run.</summary>
     public static string ClaudeNotFound => "Claude Code was not found. Install it with irm https://claude.ai/install.ps1 | iex, or put claude.exe on the PATH.";
 
-    public static string ClaudeIsABatchFile(string path) => $"Claude Code was found only as the batch file {path}, which Cader does not run: cmd.exe would read session names and prompts as commands. Install the native build with irm https://claude.ai/install.ps1 | iex.";
+    public static string ClaudeIsABatchFile(string path) => $"Claude Code was found only as the batch file {path}, which Cader does not run: cmd.exe would read session names as commands. Install the native build with irm https://claude.ai/install.ps1 | iex.";
 
     public static string GitNotFound => "git was not found on the PATH. Install Git for Windows (winget install --id Git.Git --exact --source winget) and open a new terminal.";
 
@@ -75,17 +75,6 @@ public static partial class Wording
     public static string PreviewBeforeAName(string repositoryName, FolderPath worktreeRoot) => $"The name becomes the worktree folder {repositoryName}-<name> under {worktreeRoot} and its branch.";
 
     public static string PreviewWorktree(string folderName, FolderPath worktreeRoot, BranchName branch) => $"Worktree {folderName} under {worktreeRoot}, on branch {branch}.";
-
-    /// <summary>The title of the tab that lets a person accept Claude Code's trust prompt for a folder.</summary>
-    public static string TrustTabTitle(string folderName) => $"Trust {folderName}";
-
-    public static string TrustTabMessage(string folderName) => $"Cader: accept the trust prompt for {folderName}, then press n in Cader to retry.";
-
-    /// <summary>The trust tab's message when it starts the session from its draft once the trust prompt is answered.</summary>
-    public static string TrustTabStartsTheDraft(string folderName, string sessionName) => $"Cader: accept the trust prompt for {folderName}, and {sessionName} starts here with your prompt and description.";
-
-    /// <summary>What the trust tab says when its draft was started, discarded or forgotten before Claude exited.</summary>
-    public const string DraftGone = "That launch draft is gone: it was started or discarded. Start the session from Cader's wizard.";
 
     public static string UpdateTabTitle => "Update Cader";
 
@@ -152,11 +141,6 @@ public static partial class Wording
     public static string CopyNameButton => "Cop_y name (F2)";
 
     public static string StartButton => "_Start (F5)";
-
-    /// <summary>No hot letter: a letter typed beside a selector must never discard or switch a draft.</summary>
-    public static string NextDraftButton => "Next draft (F6)";
-
-    public static string DiscardDraftButton => "Discard draft (F8)";
 
     public static string SaveButton => "_Save (F5)";
 
@@ -251,7 +235,6 @@ public static partial class Wording
             LaunchProblem.InvalidName invalid => Describe(invalid.Problem),
             LaunchProblem.InvalidDescription invalid => Describe(invalid.Problem),
             LaunchProblem.WorktreeNeedsLetters => "A worktree needs a name with some letters or digits in it.",
-            LaunchProblem.PromptLooksLikeAnOption => "A prompt cannot start with a dash: Claude Code would read it as options. Start with a word.",
             _ => problem.ToString(),
         };
     }
@@ -381,27 +364,11 @@ public static partial class Wording
     /// <summary>What a script install's update tab says when the install script fails, under the script's own sentence.</summary>
     public static string ScriptUpdateFailedHint => "Cader: the update failed. If it says Cader is running, quit every Cader that is still open, then press U in Cader again, or run the install command from the README.";
 
-    /// <summary>The wizard's title: where the session starts, and the draft shown and when it was saved, in local time.</summary>
-    public static string WizardTitle(WizardState wizard, DateTimeOffset now, TimeZoneInfo zone) => wizard.Drafts.Current switch
+    public static string WizardTitle(WizardState wizard) => wizard.Origin switch
     {
-        DraftLookup.Found found => DraftTitle(wizard, found.Draft, When(found.Draft.SavedAt, now, zone)),
-        DraftLookup.Gone => wizard.Origin switch
-        {
-            WizardOrigin.Anywhere => "New session",
-            WizardOrigin.Fixed pinned => $"New session in {pinned.Choice.Name}",
-        },
+        WizardOrigin.Anywhere => "New session",
+        WizardOrigin.Fixed pinned => $"New session in {pinned.Choice.Name}",
     };
-
-    private static string DraftTitle(WizardState wizard, LaunchDraft draft, string saved)
-    {
-        string which = wizard.Drafts.Offered.Count == 1 ? "draft" : $"draft {wizard.Drafts.Shown + 1} of {wizard.Drafts.Offered.Count}";
-
-        return wizard.Origin switch
-        {
-            WizardOrigin.Anywhere => $"New session: {which} for {draft.Folder.Name}, saved {saved}",
-            WizardOrigin.Fixed pinned => $"New session in {pinned.Choice.Name}: {which} saved {saved}",
-        };
-    }
 
     public static string WizardChosenCaption(WizardState wizard) => wizard.ShowsChooser ? "Repository" : "Directory";
 

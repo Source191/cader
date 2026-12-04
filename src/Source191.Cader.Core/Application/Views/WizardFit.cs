@@ -9,7 +9,7 @@ public closed record WizardFit
     private const int OverviewWidth = 80;
 
     /// <summary>The form's rows, the caption and the filter, and a dialog's border, button area and shadow row (measured, terminal-gui.md).</summary>
-    private const int RowsBesideTheList = 21 + 2 + 6;
+    private const int RowsBesideTheList = 17 + 2 + 6;
 
     private const int OverviewMinimumRows = RowsBesideTheList + 1;
 
@@ -17,7 +17,7 @@ public closed record WizardFit
 
     private const int FixedFolderWidth = 84;
 
-    private const int FixedFolderHeight = 23;
+    private const int FixedFolderHeight = 17;
 
     /// <summary>
     /// The overview's wizard is as tall as the screen allows less a margin of up to two rows, the list taking what the rest

@@ -66,5 +66,5 @@ public sealed class LaunchProgressShould
 
     private static LaunchPlan Plan(string name) => new(
         Repository.Path, SessionName.From(name), new LaunchPlace.CurrentBranch(),
-        WorktreeBase.RemoteDefault, new OpeningPrompt.None(), Repository, BeforeBranching.Fetch);
+        WorktreeBase.RemoteDefault, Repository, BeforeBranching.Fetch);
 }

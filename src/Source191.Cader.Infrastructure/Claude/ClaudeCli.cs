@@ -54,13 +54,9 @@ public sealed class ClaudeCli(IProcessRunner processes, string executable) : ICl
         }
     }
 
-    public async Task<StartResult> StartBackgroundAsync(FolderPath directory, SessionName name, OpeningPrompt openingPrompt, CancellationToken cancellationToken)
+    public async Task<StartResult> StartBackgroundAsync(FolderPath directory, SessionName name, CancellationToken cancellationToken)
     {
-        List<string> arguments = ["--bg", "-n", name.Value, .. TitleSettings];
-        if (openingPrompt is OpeningPrompt.Text text)
-        {
-            arguments.Add(text.Words);
-        }
+        string[] arguments = ["--bg", "-n", name.Value, .. TitleSettings];
 
         ProcessResult result = await processes.RunAsync(Request(arguments, new WorkingFolder.At(directory.Value)), cancellationToken);
 

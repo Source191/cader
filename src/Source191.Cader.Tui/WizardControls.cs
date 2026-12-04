@@ -11,8 +11,8 @@ namespace Source191.Cader.Tui;
 /// <summary>
 /// The new-session wizard's controls and where they sit, in one column read top to bottom, which Tab visits in order:
 /// the repository filter with the list under it, taking the rows the form leaves, then the form anchored to the bottom
-/// (the name and the description, Where, the base, Before branching, the preview, the prompt, the problem and the hint). A fixed folder has no chooser, so its
-/// form (the directory, the name and the description, the preview and the prompt) starts at the top and closes up. <see cref="LaunchWizardDialog"/>
+/// (the name and the description, Where, the base, Before branching, the preview, the problem and the hint). A fixed folder has no chooser, so its
+/// form (the directory, the name and the description, and the preview) starts at the top and closes up. <see cref="LaunchWizardDialog"/>
 /// binds them to the reducer.
 /// </summary>
 internal sealed class WizardControls
@@ -26,7 +26,7 @@ internal sealed class WizardControls
     private const int DescriptionWidth = ColumnWidth - NameWidth - 2;
 
     /// <summary>The rows the one-column form takes under the repository list, counted up from the dialog's bottom.</summary>
-    private const int FormRows = 21;
+    private const int FormRows = 17;
 
     public WizardControls(WizardState state)
     {
@@ -43,21 +43,8 @@ internal sealed class WizardControls
             [WizardField.Mode] = Mode,
             [WizardField.Base] = BaseRef,
             [WizardField.BeforeBranching] = Before,
-            [WizardField.Prompt] = Prompt,
         };
         All = state.ShowsChooser ? OneColumn() : FixedFolder(state);
-    }
-
-    /// <summary>The texts and choices a launch draft fills in, from the state; the dialog calls it under its binding guard.</summary>
-    public void Fill(WizardState state)
-    {
-        Filter.Text = state.Filter;
-        Name.Text = state.Name;
-        Description.Text = state.Description;
-        Prompt.Text = state.Prompt;
-        Mode.Value = OptionSelectors.Index(state.Mode);
-        BaseRef.Value = OptionSelectors.Index(state.Base);
-        Before.Value = OptionSelectors.Index(state.BeforeBranching);
     }
 
     public TextField Filter { get; } = new() { X = LeftColumn, Y = 1, Width = ColumnWidth };
@@ -79,11 +66,6 @@ internal sealed class WizardControls
 
     public Label Preview { get; } = Text(LeftColumn, 6, Palette.Cyan, Dim.Fill(1));
 
-    // TextView is marked obsolete in favour of the separate tui-cs Editor package; a wrapping prompt box does not justify another dependency.
-#pragma warning disable CS0618
-    public TextView Prompt { get; } = new() { X = LeftColumn, Y = 9, Width = Dim.Fill(2), Height = 5, WordWrap = true, TabKeyAddsTab = false };
-#pragma warning restore CS0618
-
     public Label Problem { get; } = Text(LeftColumn, Pos.AnchorEnd(3), Palette.Red, Dim.Fill(1));
 
     public Label Hint { get; } = Text(LeftColumn, Pos.AnchorEnd(2), Palette.Blue, Dim.Fill(1));
@@ -94,23 +76,19 @@ internal sealed class WizardControls
     /// <summary>Every control in the order Tab visits them, the chooser hidden for a fixed directory.</summary>
     public View[] All { get; }
 
-    private const string PromptCaption = "Opening prompt (wraps; blank leaves the session waiting at its prompt)";
-
     /// <summary>
     /// The full wizard, top to bottom: the repository caption, the filter and the list, then the form anchored to the
     /// bottom so the list takes what is left. The chosen repository is the list's selection, so it has no label of its own.
     /// </summary>
     private View[] OneColumn()
     {
-        Name.Y = Pos.AnchorEnd(20);
-        Description.Y = Pos.AnchorEnd(20);
-        Mode.Y = Pos.AnchorEnd(18);
-        BaseRef.Y = Pos.AnchorEnd(15);
-        Before.Y = Pos.AnchorEnd(12);
-        Preview.Y = Pos.AnchorEnd(9);
+        Name.Y = Pos.AnchorEnd(16);
+        Description.Y = Pos.AnchorEnd(16);
+        Mode.Y = Pos.AnchorEnd(14);
+        BaseRef.Y = Pos.AnchorEnd(11);
+        Before.Y = Pos.AnchorEnd(8);
+        Preview.Y = Pos.AnchorEnd(5);
         Preview.Height = 2;
-        Prompt.Y = Pos.AnchorEnd(6);
-        Prompt.Height = 3;
 
         return
         [
@@ -121,21 +99,19 @@ internal sealed class WizardControls
             Caption(DescriptionColumn, Pos.AnchorEnd(FormRows), Wording.DescriptionCaption),
             Name,
             Description,
-            Caption(LeftColumn, Pos.AnchorEnd(19), "Where (↑↓ to change)"),
+            Caption(LeftColumn, Pos.AnchorEnd(15), "Where (↑↓ to change)"),
             Mode,
-            Caption(LeftColumn, Pos.AnchorEnd(16), "Worktree base (↑↓ to change)"),
+            Caption(LeftColumn, Pos.AnchorEnd(12), "Worktree base (↑↓ to change)"),
             BaseRef,
-            Caption(LeftColumn, Pos.AnchorEnd(13), Wording.WizardBeforeBranchingCaption),
+            Caption(LeftColumn, Pos.AnchorEnd(9), Wording.WizardBeforeBranchingCaption),
             Before,
             Preview,
-            Caption(LeftColumn, Pos.AnchorEnd(7), PromptCaption),
-            Prompt,
             Problem,
             Hint,
         ];
     }
 
-    /// <summary>A fixed folder: the directory, the name, a two-line preview and the prompt from the top, with no chooser or Where.</summary>
+    /// <summary>A fixed folder: the directory, the name and description, and a two-line preview from the top, with no chooser or Where.</summary>
     private View[] FixedFolder(WizardState state) =>
     [
         Caption(LeftColumn, 0, Wording.WizardChosenCaption(state)),
@@ -145,8 +121,6 @@ internal sealed class WizardControls
         Name,
         Description,
         Preview,
-        Caption(LeftColumn, 8, PromptCaption),
-        Prompt,
         Problem,
         Hint,
     ];

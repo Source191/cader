@@ -17,8 +17,8 @@ Every diagnostic record, in memory, in the log file and in the crash file, SHALL
 - **THEN** the counts hold git `worktree remove` exit 128, the log records that the remove effect failed with a `GitException`, and no part of git's message, the folder or the repository's name appears in either
 
 #### Scenario: Text typed in a dialog
-- **WHEN** the user types a session name and an opening prompt in the new session wizard and starts the session
-- **THEN** the log records that the wizard opened and that a start effect ran with its outcome kind, and neither the name nor the prompt appears in it
+- **WHEN** the user types a session name and a description in the new session wizard and starts the session
+- **THEN** the log records that the wizard opened and that a start effect ran with its outcome kind, and neither the name nor the description appears in it
 
 #### Scenario: Terminal.Gui reports input it could not parse
 - **WHEN** Terminal.Gui logs a warning that quotes an unrecognised input sequence "Northwind.Orders"

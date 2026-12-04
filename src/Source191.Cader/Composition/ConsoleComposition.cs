@@ -119,7 +119,7 @@ internal static class ConsoleComposition
             TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
         TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable);
 
-        return HandlerComposition.Handlers(ports, launch.Launches, launch.Drafts, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
+        return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
     }
 
     private static DialogEffects Dialogs(
@@ -135,7 +135,7 @@ internal static class ConsoleComposition
         EditorPresets presets = new(new EditorLocator(folders, parts.Processes, EditorFolders.ForCurrentUser()));
 
         return new DialogEffects(
-            repositories, parts.Store, folders, settings, solutions, updates, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, launch.Drafts, new SettingsReset(home));
+            repositories, parts.Store, folders, settings, solutions, updates, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
     }
 
     private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, ScreenClipboard clipboard)

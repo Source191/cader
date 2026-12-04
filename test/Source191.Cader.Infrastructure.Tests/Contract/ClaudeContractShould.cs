@@ -121,7 +121,7 @@ public sealed class ClaudeContractShould
     {
         ClaudeCli cli = new(runner, ClaudeContract.Executable());
 
-        StartResult started = await cli.StartBackgroundAsync(FolderPath.From(RepositoryFolder.Root()), UniqueName("encoding"), new OpeningPrompt.None(), Cancellation);
+        StartResult started = await cli.StartBackgroundAsync(FolderPath.From(RepositoryFolder.Root()), UniqueName("encoding"), Cancellation);
         try
         {
             StartResult.Started running = started.ShouldBeOfType<StartResult.Started>(started.Message);
@@ -266,7 +266,7 @@ public sealed class ClaudeContractShould
 
     private static async Task<string> StartAsync(ClaudeCli cli, SessionName name)
     {
-        StartResult started = await cli.StartBackgroundAsync(FolderPath.From(RepositoryFolder.Root()), name, new OpeningPrompt.None(), Cancellation);
+        StartResult started = await cli.StartBackgroundAsync(FolderPath.From(RepositoryFolder.Root()), name, Cancellation);
         return started.ShouldBeOfType<StartResult.Started>(started.Message).JobId.Value;
     }
 

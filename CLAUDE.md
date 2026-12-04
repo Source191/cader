@@ -50,7 +50,7 @@ Analysers and architecture tests hold most of the style, and their failure says 
 The detail is in `security.md`; these hold everywhere:
 
 - **Programs** are found once by `ProgramLocator` on the PATH's full-path folders, as an `.exe`, and run by full path.
-- **No batch file** is given text from a person, a repository or a listing (`BatchFileArgument.IsSafe` for `az.cmd`). An opening prompt that starts with `-` is refused.
+- **No batch file** is given text from a person, a repository or a listing (`BatchFileArgument.IsSafe` for `az.cmd`).
 - **PowerShell:** user text is never interpolated into source; a tab's script is built by `TabScripts`, every value through `PowerShellScript.Quote`, and reaches `wt.exe` Base64-encoded with every semicolon escaped.
 - **Processes** are ended only as a `ConfirmedProcess`, made only by its three doors; **folders** are deleted only through `IFolderDeleter`, which only `WorktreeRemover` holds, strictly inside a root, never one whose `.git` file points at a live checkout.
 - **Nothing personal is recorded:** a diagnostic fact is a `DiagnosticEvent` of numbers, durations, versions, enums, `CodeName`, `ExceptionSummary` or `ChildCommand`; a command line never leaves `ProcessRegistry.UsageOf`. Never log an effect's `ToString()`, an exception's message, program output or anything typed.

@@ -40,19 +40,6 @@ public sealed class OpenTabHandlerShould
     }
 
     [Fact]
-    public async Task AnswerTheColourANewTabWouldGetWithoutRegisteringOne()
-    {
-        TabRegistration live = TabRegistration.Pending(new TabOwner.ForJob(JobId.From("81cdb0f9")), TabPalette.Red, Fixtures.Noon);
-        await store.WriteTabAsync(live);
-
-        TabColour colour = await Handler.ColourForNewTabAsync();
-
-        colour.ShouldBe(TabPalette.Blue);
-        (await store.ReadTabsAsync()).ShouldBe([live]);
-        terminal.Opened.ShouldBeEmpty();
-    }
-
-    [Fact]
     public async Task OpenATabForASessionAnotherActionReopens()
     {
         OpenTabOutcome outcome = await Handler.OpenAsync(Job(), CancellationToken.None);

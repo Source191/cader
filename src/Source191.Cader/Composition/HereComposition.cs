@@ -7,25 +7,10 @@ using Source191.Cader.Domain;
 
 namespace Source191.Cader.Composition;
 
-/// <summary><c>cader here</c> and <c>start-draft</c>: start a session in a folder and attach this terminal to it.</summary>
+/// <summary><c>cader here</c>: starts a session in the current folder and attaches this terminal to it.</summary>
 internal static class HereComposition
 {
-    public static async Task<int> RunAsync(SharedParts parts, LaunchParts launch, HereName name, string prompt, string description, CancellationToken cancellationToken)
-    {
-        HereCommandRunner runner = await RunnerAsync(parts, launch);
-
-        return await runner.RunAsync(Directory.GetCurrentDirectory(), name, prompt, description, cancellationToken);
-    }
-
-    /// <summary>Run by the trust tab once Claude Code exits there, with the id of the draft the console saved.</summary>
-    public static async Task<int> RunDraftAsync(SharedParts parts, LaunchParts launch, string draft, CancellationToken cancellationToken)
-    {
-        HereCommandRunner runner = await RunnerAsync(parts, launch);
-
-        return await runner.RunDraftAsync(draft, cancellationToken);
-    }
-
-    private static async Task<HereCommandRunner> RunnerAsync(SharedParts parts, LaunchParts launch)
+    public static async Task<int> RunAsync(SharedParts parts, LaunchParts launch, HereName name, string description, CancellationToken cancellationToken)
     {
         ClaudeCli claude = launch.Claude;
         // The settings are read once, so the Diagnostic log setting decides whether this run is written to the log file; a change made in a console
@@ -35,7 +20,8 @@ internal static class HereComposition
         // here does not ask Claude Code for its version, so as not to slow the attach down.
         parts.StartFacts().Record(new ClaudeVersionReport.NotRead());
         TerminalConsole hereConsole = new(Console.Out, Wording.TabTitle);
+        HereCommandRunner runner = new(launch.Launches, new TerminalEffects(claude, hereConsole), hereConsole, Console.Out, Console.Error);
 
-        return new HereCommandRunner(launch.Launches, launch.Drafts, new TerminalEffects(claude, hereConsole), hereConsole, Console.Out, Console.Error);
+        return await runner.RunAsync(Directory.GetCurrentDirectory(), name, description, cancellationToken);
     }
 }

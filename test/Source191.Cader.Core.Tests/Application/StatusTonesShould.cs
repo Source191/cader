@@ -161,7 +161,7 @@ public sealed class StatusTonesShould
     {
         Wording.ToneOf(new StartSessionOutcome.StartedAndOpened("fix-123", JobId.From("81cdb0f9"), new OpenTabOutcome.Opened(Listed.As("fix-123"), "Purple", ColourReused: false), update)).ShouldBe(StatusTone.Notice);
         Wording.ToneOf(new StartSessionOutcome.StartedAndOpened("fix-123", JobId.From("81cdb0f9"), new OpenTabOutcome.SwitchedTo(Listed.As("fix-123")), update)).ShouldBe(StatusTone.Notice);
-        Wording.ToneOf(new StartSessionOutcome.Failed("supervisor not running", new SavedDraft.NotSaved())).ShouldBe(StatusTone.Failure);
+        Wording.ToneOf(new StartSessionOutcome.Failed("supervisor not running")).ShouldBe(StatusTone.Failure);
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public sealed class StatusTonesShould
     public void MarkAReportWithItsOutcomesTone()
     {
         Wording.ToneOf(new StatusMessage.Reported(new ClipboardBusy())).ShouldBe(StatusTone.Notice);
-        Wording.ToneOf(new StatusMessage.Reported(new StartSessionOutcome.Failed("no claude", new SavedDraft.NotSaved()))).ShouldBe(StatusTone.Failure);
+        Wording.ToneOf(new StatusMessage.Reported(new StartSessionOutcome.Failed("no claude"))).ShouldBe(StatusTone.Failure);
     }
 
     [Fact]

@@ -4,6 +4,18 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ## Unreleased
 
+## 0.25.0 - 2026-12-03
+
+### Removed
+
+- The new-session wizard has no opening prompt, and cader here no longer takes -p or --prompt: a session starts waiting at its own prompt, so type your first message in its tab. Launch drafts, F6 and F8 in the wizard, and the trust tab are gone with it; a launch-drafts folder an earlier version left in %LOCALAPPDATA%\Cader is no longer read and can be deleted (#440)
+
+### Changed
+
+- When Claude Code does not trust the repository yet, Cader starts nothing and opens no tab; the status line says to open a tab there, run claude and accept the trust prompt, then press n again. A new worktree it already made is kept and used by that next start (#440)
+- The new-session wizard is four rows shorter, so its repository list shows more rows, and it opens on a terminal 26 rows tall (17 for a fixed folder) (#440)
+- What's new for a release that changed only Cader's internals says it brought tests, build and code quality improvements and that Cader works as before, rather than "No changes you would notice" (#439)
+
 ## 0.24.3 - 2026-12-03
 
 ### Internal
