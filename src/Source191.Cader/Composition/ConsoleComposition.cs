@@ -73,7 +73,7 @@ internal static class ConsoleComposition
         OwnProcess own = new(Environment.ProcessId, home, installed, channel, program, parts.Programs.Locate("winget"), parts.Programs.Locate("pwsh"));
         EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, own, transcripts, folders, clipboard);
 
-        DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, start, home);
+        DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, own, start, home);
         ScreenContext context = Context(parts, claudeVersion, updates, announcements, clipboard);
         FolderLabels folderLabels = new(settings, home);
         RefreshSchedule sessionsRefresh = new(() => settings.Value.SessionsRefresh, TimeProvider.System, launch.Hold);
@@ -125,7 +125,7 @@ internal static class ConsoleComposition
     }
 
     private static DialogEffects Dialogs(
-        SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, StartFacts start, FolderPath home)
+        SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, OwnProcess own, StartFacts start, FolderPath home)
     {
         ProblemReports reports = new(parts.Log, parts.Counts.Processes, parts.CrashFile, () => start.Current, settings, TimeProvider.System);
         SessionTabs sessionTabs = new(parts.Store, parts.ProcessRegistry);
@@ -137,7 +137,7 @@ internal static class ConsoleComposition
         EditorPresets presets = new(new EditorLocator(folders, parts.Processes, EditorFolders.ForCurrentUser()));
 
         return new DialogEffects(
-            repositories, parts.Store, folders, settings, solutions, updates, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
+            repositories, parts.Store, folders, settings, solutions, updates, own.Kind, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
     }
 
     private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, Announcements announcements, ScreenClipboard clipboard)

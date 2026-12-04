@@ -15,7 +15,7 @@ namespace Source191.Cader.Tui;
 /// Every effect that needs a dialog, for every tab. Each flow asks its question, then hands the answer back through
 /// the reducer or dispatches the effect it settles on; the work itself is always a handler's.
 /// </summary>
-public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches, SettingsReset reset)
+public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, InstallKind installed, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches, SettingsReset reset)
 {
     /// <summary>One flow per dialog effect, keyed by the effect's type; <see cref="Handles"/> lets <c>DialogEffectsShould</c> check the set is complete.</summary>
     private static readonly FrozenDictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>> Flows = new Dictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>>
@@ -175,50 +175,40 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
     }
 
     /// <summary>
-    /// Has the update check ask for the newest release off the UI thread, then shows what changed since the running version,
-    /// or says why there is nothing to update to; with the check off it says so at once and makes no request.
+    /// With a newer release recorded, offers it at once with what changed and makes no request; otherwise has the update check
+    /// ask for the newest release off the UI thread and says the answer on the status line. With the check off it says so at
+    /// once and makes no request.
     /// </summary>
     private void ConfirmUpdate(IEffectContext context)
     {
-        if (!SelfUpdate.Asks(updates.Status))
+        if (updates.Status is UpdateStatus.Available available)
         {
-            context.ShowMessage(Answered(context, new UpdateAnswer.Unreachable()));
+            context.ShowMessage(AskToUpdate(context, SelfUpdate.Offer(available, installed, updates.Notes, updates.OwnNotes)));
             return;
         }
 
-        context.RunInBackground(new StatusMessage.Working(new SelfUpdate()), updates.AskAsync, answer => Answered(context, answer));
+        if (!SelfUpdate.Asks(updates.Status))
+        {
+            context.ShowMessage(SelfUpdate.Answer(updates.Status, new UpdateAnswer.Unreachable()));
+            return;
+        }
+
+        context.RunInBackground(new StatusMessage.Working(new SelfUpdate()), updates.AskAsync, answer => SelfUpdate.Answer(updates.Status, answer));
     }
 
     /// <summary>
-    /// On Update now the handler opens the update tab, then the screen leaves with Quit so this process releases its files. A
-    /// failure to open the tab keeps the console open and says why. Release page opens the newest release's GitHub page and
-    /// leaves the dialog open.
+    /// Asks before the update, then dispatches it; only a tab that opened makes the screen quit, so this process releases its
+    /// files, and a missing winget leaves the console running with the reason on the status line.
     /// </summary>
-    private StatusMessage Answered(IEffectContext context, UpdateAnswer answer)
+    private static StatusMessage AskToUpdate(IEffectContext context, UpdateOffer offer)
     {
-        switch (SelfUpdate.Decide(updates.Status, answer, context.InFront, updates.Notes, updates.OwnNotes))
-        {
-            case UpdateDecision.Ask ask:
-                return AskToUpdate(context, ask);
-            case UpdateDecision.Announce announce:
-                return new StatusMessage.NewerReleaseFound(announce.Newest);
-            case UpdateDecision.Refuse refuse:
-                return refuse.Message;
-            default:
-                throw new UnreachableException();
-        }
-    }
-
-    /// <summary>Asks before the update, then opens its tab; only a tab that opened makes the screen quit, so a missing winget leaves the console running with the reason on the status line.</summary>
-    private static StatusMessage AskToUpdate(IEffectContext context, UpdateDecision.Ask ask)
-    {
-        string title = Wording.WhatsNewBeforeUpdateTitle(ask.Current, ask.Newest);
-        if (!WhatsNewDialog.AskBeforeUpdate(context.App, context.Diagnostics, title, Wording.WhatsNewBeforeUpdate(ask.Changes), () => context.Dispatch(new OpenReleasePage(ask.Newest))))
+        string title = Wording.WhatsNewBeforeUpdateTitle(offer.Current, offer.Newest);
+        if (!WhatsNewDialog.AskBeforeUpdate(context.App, context.Diagnostics, title, Wording.WhatsNewBeforeUpdate(offer.Changes), () => context.Dispatch(new OpenReleasePage(offer.Newest))))
         {
             return StatusMessage.None;
         }
 
-        StartUpdate start = new(ask.Newest);
+        StartUpdate start = new(offer.Newest);
         context.Dispatch(start, outcome =>
         {
             if (outcome is UpdateStartedOutcome)

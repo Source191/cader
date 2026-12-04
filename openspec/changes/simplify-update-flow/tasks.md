@@ -19,7 +19,7 @@ Code a task leaves with no caller is removed in that task, with its tests.
 
 ## 3. Deciding the update
 
-- [ ] 3.1 `SelfUpdateShould`: `Offer` turns `Available` and its notes into `UpdateDecision.Ask` with its `UpdateRoute` (`InTab` for winget and script, `ReleasePage` for a hand install); `Answer` turns an asked status into a status message, with newly available as `NewerReleaseFound`. `inFront`, `UpdateDecision.Announce` and `Decide` go. Verify: red, then the change; every former `Decide` scenario is covered by one of the two.
+- [x] 3.1 `SelfUpdateShould`: `Offer` turns `Available` and its notes into `UpdateDecision.Ask` with its `UpdateRoute` (`InTab` for winget and script, `ReleasePage` for a hand install); `Answer` turns an asked status into a status message, with newly available as `NewerReleaseFound`. `inFront`, `UpdateDecision.Announce` and `Decide` go. Verify: red, then the change; every former `Decide` scenario is covered by one of the two. `Offer` returns an `UpdateOffer` record, so `UpdateDecision` went whole; `DialogEffects` takes the install kind.
 - [ ] 3.2 `WordingOfReleaseNotesShould`: the dialogue's last line follows the route, unread notes give `https://github.com/Source191/cader/releases/tag/v0.21.0` as text with no Release page, and the running version's notes list `UpTo` led by `OwnUnreleased` on a prerelease; `ReleasePageButton` goes. Verify: red, then `WordingOfReleaseNotes`.
 
 ## 4. Handlers and the update tab

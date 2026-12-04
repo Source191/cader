@@ -103,7 +103,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         DeleteSessionHandler deleteSession = new(claude, gitCli, store, store, sessionTabs, fileFolders, remover);
         RemoveWorktreeHandler removeWorktree = new(store, fileFolders, remover);
         DialogEffects dialogs = new(
-            new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, deleteSession, removeWorktree, reports, processRegistry,
+            new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, InstallKind.Script, deleteSession, removeWorktree, reports, processRegistry,
             new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches, new SettingsReset(home));
 
         ClaudeVersionWatch claudeWatch = new(Task.FromResult(claudeVersion));
