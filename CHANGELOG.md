@@ -4,6 +4,19 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-04
+
+### Changed
+
+- U opens What's new at once with Update now as the default, so Enter updates; with no newer release known it shows what's new in the version you run while it asks GitHub, and the answer goes on the status line (#448)
+- After an update made outside Cader, such as running the install command again or winget, the sessions load straight away and the status line says Cader was updated and to press U to see what's new, rather than What's new opening first; an update made with U says nothing more on its first start (#448)
+- The update tab clears the shell's start-up text and says which version it updates to which while it waits for Cader to close (#448)
+- On a copy installed by hand, Update now opens the release page to download the new version (#448)
+
+### Removed
+
+- The Release page button in What's new: a copy that cannot update itself opens the page from Update now, and notes that could not be read give the page's address (#448)
+
 ## 0.25.1 - 2026-12-04
 
 ### Changed
