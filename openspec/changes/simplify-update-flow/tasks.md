@@ -14,8 +14,8 @@ Code a task leaves with no caller is removed in that task, with its tests.
 - [x] 2.1 `AnnouncementsShould`: `Take` answers what was last announced once, then `StatusMessage.None`. Verify: red, then `Application\Announcements`.
 - [x] 2.2 `PackagedNotesShould`: before the read the state is `NotRead`; one read of the `TestDoubles` fake gives `Read` or `Unreadable` (logged once as `PackagedNotesUnreadable`), and a second `LoadAsync` reads nothing more. Verify: red, then `Application\PackagedNotes`. Done with one value instead of three states: the notes, or `ReleaseNotes.None` until read or when unreadable.
 - [x] 2.3 `UpdateCheckShould`: a newly found release is announced through `Announcements`, and a preview's `OwnNotes` comes from `PackagedNotes`; `UpdateCheck` no longer takes `IPackagedReleaseNotes`, and `Announce(ReleaseVersion)` and `TakeAnnouncement` go. Verify: red, then the change, and the existing announcement and own-notes tests still pass.
-- [ ] 2.4 `WhatsNewOnStartShould`: the first start of a higher stable version answers `StatusMessage.UpdatedTo(version)`, and every case that showed nothing answers `None`, with the last run recorded as before; it reads the notes through `PackagedNotes`. `WhatsNewAtStart` goes. Verify: red, then the change.
-- [ ] 2.5 `StatusTonesShould` and the wording tests: `UpdatedTo` is a `Hint` saying Cader was updated to the version and to press U to see what's new. Verify: red, then `Wording`.
+- [x] 2.4 `WhatsNewOnStartShould`: the first start of a higher stable version answers `StatusMessage.UpdatedTo(version)`, and every case that showed nothing answers `None`, with the last run recorded as before; it reads the notes through `PackagedNotes`. `WhatsNewAtStart` goes. Verify: red, then the change.
+- [x] 2.5 `StatusTonesShould` and the wording tests: `UpdatedTo` is a `Hint` saying Cader was updated to the version and to press U to see what's new. Verify: red, then `Wording`.
 
 ## 3. Deciding the update
 
@@ -32,7 +32,7 @@ Code a task leaves with no caller is removed in that task, with its tests.
 
 - [ ] 5.1 `WhatsNewDialogShould`: before an update the buttons are Update now and Later, Update now is the default and starts focused, Enter after PageDown updates, Esc does not; `ShowNotes` has Close alone. `ShowAfterUpdate` becomes `ShowNotes`. Verify: red, then `WhatsNewDialog`.
 - [ ] 5.2 `DialogEffectsShould`: with an update known `U` opens the update dialogue at once and makes no request; with none known it starts the check when it asks, opens `ShowNotes` at once from a `Read` snapshot, and puts the answer, including a found release, on the status line, never in a dialogue; with the notes `NotRead` or `Unreadable` it opens nothing and the status line gives the answer alone. `IEffectContext.InFront` and `TableBody.InFront` go. Verify: red, then `DialogEffects`.
-- [ ] 5.3 `ScreenLoopShould`: the screen runs without waiting for the start-up decision, whose message is announced; `IConsoleScreen.Run` takes only the state, and `ScriptedConsoleScreen` with it; the dialogue block before the frame in `ConsoleScreen.Run` goes. Verify: red, then `ScreenLoop`, and `dotnet build -c Debug` passes.
+- [x] 5.3 `ScreenLoopShould`: the screen runs without waiting for the start-up decision, whose message is announced; `IConsoleScreen.Run` takes only the state, and `ScriptedConsoleScreen` with it; the dialogue block before the frame in `ConsoleScreen.Run` goes. Verify: red, then `ScreenLoop`, and `dotnet build -c Debug` passes. Done with 2.4, which needed it; the loop also loads the notes for U before deciding.
 - [ ] 5.4 `ConsoleComposition`, `Composition` and the README scene's wiring: one `Announcements` and one `PackagedNotes` shared, the desktop and last-run port given to `StartUpdateHandler`. Verify: `dotnet test -c Debug --no-build` and `dotnet format --verify-no-changes` pass.
 
 ## 6. Docs, checks and release

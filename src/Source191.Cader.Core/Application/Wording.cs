@@ -630,6 +630,7 @@ public static partial class Wording
             StatusMessage.UpToDate newest => $"{newest.Current} is the newest release ({Checked(newest.AskedAgo)}).",
             StatusMessage.ReleasesNotReached => "GitHub could not be asked for a newer release; check the connection and press U again.",
             StatusMessage.NewerReleaseFound found => $"Version {found.Version} is available: press U to see what changed.",
+            StatusMessage.UpdatedTo updated => $"Cader was updated to {updated.Version}: press U to see what's new.",
             StatusMessage.UpdateCheckOff => "The update check is off, or this is a development build; nothing to update to.",
             StatusMessage.LocalBuild => @"This is a local build: rerun tools\install-local.ps1 to update it.",
             StatusMessage.Kept => "Kept.",

@@ -31,6 +31,7 @@ public static partial class Wording
         {
             StatusMessage.Blank or StatusMessage.SetupAdvice or StatusMessage.NoLogToClear or StatusMessage.LogFilesNotRead or StatusMessage.ClearsOnlyTheLog or StatusMessage.ResetsOnlySettings or StatusMessage.AlreadyDefault => StatusTone.Hint,
             StatusMessage.RenameCancelled or StatusMessage.ForceCancelled or StatusMessage.Kept or StatusMessage.NothingToResume or StatusMessage.NoSessionNeedsInput => StatusTone.Hint,
+            StatusMessage.UpdatedTo => StatusTone.Hint,
             StatusMessage.UpToDate => StatusTone.Success,
             StatusMessage.ReleasesNotReached => StatusTone.Notice,
             StatusMessage.NoPullRequest { Gap: PullRequestGap.Failed } => StatusTone.Failure,
