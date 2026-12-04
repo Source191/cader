@@ -55,7 +55,7 @@ Then skip the check:
 & ([scriptblock]::Create((irm https://github.com/Source191/cader/releases/latest/download/install.ps1))) -SkipPrerequisites
 ```
 
-Restart Windows Terminal, run `claude` once to sign in, then open Cader from Windows Terminal's new-tab menu. It tells you when a newer release is out, and `U` updates it; running the install command again does the same. The [user guide](https://github.com/Source191/cader/blob/main/docs/user-guide.md#installing) covers the rest.
+Restart Windows Terminal, run `claude` once to sign in, then open Cader from Windows Terminal's new-tab menu. It tells you when a newer release is out, and `U` shows what changed and updates it; running the install command again does the same. The [user guide](https://github.com/Source191/cader/blob/main/docs/user-guide.md#installing) covers the rest.
 
 ## Uninstall
 
@@ -87,6 +87,6 @@ Got your first session running? Buy me a slice of a Claude Max plan:
 - **User guide:** [docs/user-guide.md](https://github.com/Source191/cader/blob/main/docs/user-guide.md), every key, column, setting and command.
 - **In the tool:** `?` on any tab, and a tooltip on every column header and key; `cader --help` for the commands.
 - **What changed:** [CHANGELOG.md](https://github.com/Source191/cader/blob/main/CHANGELOG.md).
-- **Privacy:** it sends nothing but a daily, anonymous request (and one when you press `U`) to GitHub for Cader's newest release and that release's changelog (turn it off on the Config tab), and the problem reports you choose to submit. It stores no credential and records nothing personal.
+- **Privacy:** it sends nothing but a daily, anonymous request (and one when you press `U` with no newer release known) to GitHub for Cader's newest release and that release's changelog (turn it off on the Config tab), and the problem reports you choose to submit. It stores no credential and records nothing personal.
 - **Security:** to report a vulnerability, see [SECURITY.md](https://github.com/Source191/cader/blob/main/SECURITY.md).
 - **Contributing:** [CONTRIBUTING.md](https://github.com/Source191/cader/blob/main/CONTRIBUTING.md).
