@@ -42,25 +42,6 @@ public sealed class WordingOfOutcomesShould
     }
 
     [Fact]
-    public void SayTheReleasePageOpened()
-    {
-        Wording.Describe(new OpenReleasePageOutcome.Opened("0.21.0")).ShouldBe("Opened the 0.21.0 release page in the browser.");
-    }
-
-    [Fact]
-    public void SayWhyTheReleasePageDidNotOpen()
-    {
-        Wording.Describe(new OpenReleasePageOutcome.NotOpened("0.21.0", "PowerShell 7 (pwsh.exe) was not found on the PATH, so nothing can be opened."))
-            .ShouldBe("The 0.21.0 release page did not open: PowerShell 7 (pwsh.exe) was not found on the PATH, so nothing can be opened.");
-    }
-
-    [Fact]
-    public void SayTheReleasePageIsOpening()
-    {
-        Wording.Working(new Source191.Cader.Application.Views.OpenReleasePage(ReleaseVersions.Version("0.21.0"))).ShouldBe("Opening the 0.21.0 release page...");
-    }
-
-    [Fact]
     public void SayTheUpdateStarted()
     {
         Wording.Describe(new UpdateStartedOutcome("0.10.0")).ShouldBe("Updating to 0.10.0 in a new tab; it starts again there when it is done.");
@@ -69,13 +50,26 @@ public sealed class WordingOfOutcomesShould
     [Fact]
     public void SayWingetIsMissingAndWhereToGetTheRelease()
     {
-        Wording.Describe(new WingetMissingOutcome("0.21.0")).ShouldBe("winget was not found on the PATH, so Cader cannot install 0.21.0 itself: press U and choose Release page to download it.");
+        Wording.Describe(new WingetMissingOutcome("0.21.0")).ShouldBe("winget was not found on the PATH, so Cader cannot install 0.21.0 itself; download it from https://github.com/Source191/cader/releases/tag/v0.21.0");
     }
 
     [Fact]
-    public void PointACopyThatCannotUpdateItselfAtTheReleasePage()
+    public void SayTheReleasePageOpenedForACopyThatCannotUpdateItself()
     {
-        Wording.Describe(new UpdateByHandOutcome("0.22.0")).ShouldBe("This copy of Cader cannot update itself: press U and choose Release page to download 0.22.0.");
+        Wording.Describe(new UpdateByHandOutcome.Opened("0.22.0")).ShouldBe("This copy of Cader cannot update itself: download 0.22.0 from the release page now open in the browser.");
+    }
+
+    [Fact]
+    public void SayWhyTheReleasePageDidNotOpen()
+    {
+        Wording.Describe(new UpdateByHandOutcome.NotOpened("0.22.0", "PowerShell 7 (pwsh.exe) was not found on the PATH, so nothing can be opened."))
+            .ShouldBe("The 0.22.0 release page did not open: PowerShell 7 (pwsh.exe) was not found on the PATH, so nothing can be opened.");
+    }
+
+    [Fact]
+    public void SendALocalBuildBackToInstallLocal()
+    {
+        Wording.Describe(new UpdateByHandOutcome.LocalBuild()).ShouldBe(@"This is a local build: rerun tools\install-local.ps1 to update it.");
     }
 
     [Fact]

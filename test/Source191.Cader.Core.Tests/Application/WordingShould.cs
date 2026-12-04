@@ -356,7 +356,7 @@ public sealed class WordingShould
     [Fact]
     public void SayTheUpdateTabIsOpening()
     {
-        Wording.Working(new StartUpdate(ReleaseVersions.Version("0.10.0"))).ShouldBe("Opening a tab to update to 0.10.0...");
+        Wording.Working(new StartUpdate(ReleaseVersions.Version("0.9.0"), ReleaseVersions.Version("0.10.0"))).ShouldBe("Opening a tab to update to 0.10.0...");
     }
 
     [Fact]

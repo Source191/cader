@@ -109,10 +109,9 @@ public sealed class StatusTonesShould
         [typeof(ProblemReportOutcome.Copied)] = StatusTone.Success,
         [typeof(UpdateStartedOutcome)] = StatusTone.Success,
         [typeof(WingetMissingOutcome)] = StatusTone.Failure,
-        [typeof(UpdateByHandOutcome)] = StatusTone.Failure,
-
-        [typeof(OpenReleasePageOutcome.Opened)] = StatusTone.Success,
-        [typeof(OpenReleasePageOutcome.NotOpened)] = StatusTone.Failure,
+        [typeof(UpdateByHandOutcome.Opened)] = StatusTone.Notice,
+        [typeof(UpdateByHandOutcome.NotOpened)] = StatusTone.Failure,
+        [typeof(UpdateByHandOutcome.LocalBuild)] = StatusTone.Notice,
     };
 
     public static TheoryData<Type> OutcomeCases =>
