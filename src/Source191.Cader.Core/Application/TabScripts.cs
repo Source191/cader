@@ -12,6 +12,9 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
     /// <summary>The last palette colour, so a plain shell never looks like a session.</summary>
     private static readonly TabColour ShellColour = TabPalette.Last;
 
+    /// <summary>Green, so a trust tab is told apart from the session it makes room for.</summary>
+    private static readonly TabColour TrustColour = TabPalette.Green;
+
     /// <summary>The winget package, exactly, from the winget source alone: the package the check followed.</summary>
     private static readonly string[] WingetPackage = ["--id", UpdateCheck.PackageId, "--exact", "--source", UpdateCheck.Source];
 
@@ -65,6 +68,18 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
             "$installed = $LASTEXITCODE",
             "Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue",
             $"if ($installed -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.ScriptUpdateFailedHint)} -ForegroundColor Yellow }}"));
+
+    /// <summary>
+    /// A plain Claude Code tab in a folder it does not trust yet, so its trust prompt can be accepted. It starts no session;
+    /// the folder's name is the only outside text, quoted whole.
+    /// </summary>
+    public TabLaunch Trust(FolderPath folder) => new(
+        Wording.TrustTabTitle(folder.Name),
+        TrustColour,
+        folder,
+        string.Join('\n',
+            $"Write-Host {PowerShellScript.Quote(Wording.TrustTabMessage(folder.Name))} -ForegroundColor Cyan",
+            PowerShellScript.Invoke(claudeExecutable, [])));
 
     /// <summary>A plain PowerShell tab in a worktree.</summary>
     public static TabLaunch Shell(FolderPath worktree) => new(worktree.Name, ShellColour, worktree, "Clear-Host");

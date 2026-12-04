@@ -600,8 +600,15 @@ public sealed class WordingOfOutcomesShould
     [Fact]
     public void SayHowToTrustAFolderBeforeStartingInIt()
     {
-        Wording.Describe(new StartSessionOutcome.NotTrusted(FolderPath.From(@"C:\repos\Northwind.Orders")))
-            .ShouldBe("Could not start: Northwind.Orders is not trusted yet. Open a tab there, run claude and accept the trust prompt, then press n.");
+        Wording.Describe(new StartSessionOutcome.NotTrusted("fix-tests", FolderPath.From(@"C:\repos\Northwind.Orders")))
+            .ShouldBe("Could not start: Northwind.Orders is not trusted yet. Run claude in it and accept the trust prompt, then press n in Cader.");
+    }
+
+    [Fact]
+    public void SayHowToComeBackOnceATrustTabIsOpen()
+    {
+        Wording.Describe(new OpenTrustTabOutcome("Northwind.Orders"))
+            .ShouldBe("Opened a tab in Northwind.Orders: accept Claude Code's trust prompt there, exit Claude Code, then press n in Cader.");
     }
 
     [Fact]

@@ -54,6 +54,23 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
         context.ShowMessage(new StatusMessage.NoDialogFor(effect.GetType().Name));
     }
 
+    /// <summary>
+    /// Back on the UI thread after a start Claude Code refused as untrusted: while the console is in front, say where the repository is
+    /// and how to come back, and open a tab there on the first button. The red line stays unless that tab is opened.
+    /// </summary>
+    private static StatusMessage AskToTrust(IEffectContext context, StartSessionOutcome.NotTrusted untrusted)
+    {
+        if (!context.InFront || !Confirm.Ask(context.App, context.Diagnostics, DialogName.UntrustedStart, Wording.UntrustedStartTitle, Wording.UntrustedStartMessage(untrusted), [.. Wording.UntrustedStartButtons]))
+        {
+            return new StatusMessage.Reported(untrusted);
+        }
+
+        OpenTrustTab trust = new(untrusted.Repository);
+        context.Dispatch(trust);
+
+        return new StatusMessage.Working(trust);
+    }
+
     /// <summary>Back on the UI thread after a removal: ask about the branch it left, and delete it on a yes.</summary>
     private static StatusMessage AskAboutBranch(IEffectContext context, Outcome removal, BranchToConfirm branch, bool createdHere)
     {
@@ -238,7 +255,9 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
         switch (LaunchWizardDialog.Show(context.App, context.Diagnostics, clock, catalogue, recent, folders, settings.Value, origin, fetches, fits))
         {
             case WizardEffect.Launch launch:
-                context.Dispatch(new StartSession(launch.Plan));
+                context.Dispatch(
+                    new StartSession(launch.Plan),
+                    outcome => outcome is StartSessionOutcome.NotTrusted untrusted ? AskToTrust(context, untrusted) : new StatusMessage.Reported(outcome));
                 break;
             case WizardEffect.Close:
                 break;

@@ -27,6 +27,7 @@ public static class Composition
             .Register(new DeleteBranchHandler(ports.Git))
             .Register(new PruneRepositoryHandler(ports.Git))
             .Register(new OpenShellHandler(ports.Terminal))
+            .Register(new OpenTrustTabHandler(ports.Terminal, scripts))
             .Register(new StartSessionHandler(launches, tabs, progress, hold))
             .Register(new CopyFolderPathHandler(ports.Clipboard))
             .Register(new OpenProblemReportHandler(ports.Desktop, ports.CrashFile))

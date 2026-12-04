@@ -6,7 +6,7 @@ namespace Source191.Cader.Application.Actions;
 
 /// <summary>
 /// Starts the session the launch wizard planned, from either view, and opens the new session's tab; when the workspace
-/// is not trusted it opens nothing and says how to trust it. The console's timed and heard refreshes are held for the
+/// is not trusted it opens nothing and names the repository to trust. The console's timed and heard refreshes are held for the
 /// whole of it, released however it ends, so the launch never competes with Cader's own scans.
 /// </summary>
 public sealed class StartSessionHandler(LaunchService service, OpenTabHandler tabs, IProgress<LaunchStep> progress, LaunchHold hold)
@@ -22,7 +22,7 @@ public sealed class StartSessionHandler(LaunchService service, OpenTabHandler ta
         return outcome switch
         {
             LaunchOutcome.Started started => new StartSessionOutcome.StartedAndOpened(effect.Plan.Name.Value, started.JobId, await OpenTabAsync(effect.Plan, started, cancellationToken), started.Update),
-            LaunchOutcome.WorkspaceNotTrusted => new StartSessionOutcome.NotTrusted(effect.Plan.Directory),
+            LaunchOutcome.WorkspaceNotTrusted => new StartSessionOutcome.NotTrusted(effect.Plan.Name.Value, effect.Plan.Repository.Path),
             LaunchOutcome.Failed failed => new StartSessionOutcome.Failed(failed.Message),
         };
     }

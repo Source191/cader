@@ -36,6 +36,7 @@ public sealed class WordingOfScreensShould
     [InlineData(DialogName.RefreshChange, "Cader (Refresh)")]
     [InlineData(DialogName.ResetSettings, "Cader (Reset)")]
     [InlineData(DialogName.Quit, "Cader (Quit)")]
+    [InlineData(DialogName.UntrustedStart, "Cader (Not trusted)")]
     public void NameEachDialogInTheTabTitle(DialogName dialog, string title)
     {
         Wording.TabTitleDuring(dialog).ShouldBe(title);
@@ -101,7 +102,7 @@ public sealed class WordingOfScreensShould
     [Fact]
     public void HaveATabTitleForEveryDialog()
     {
-        Enum.GetValues<DialogName>().Length.ShouldBe(21, "a new dialog needs its own NameEachDialogInTheTabTitle case");
+        Enum.GetValues<DialogName>().Length.ShouldBe(22, "a new dialog needs its own NameEachDialogInTheTabTitle case");
     }
 
     [Theory]

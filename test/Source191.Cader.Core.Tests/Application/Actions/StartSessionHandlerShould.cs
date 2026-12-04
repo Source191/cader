@@ -142,13 +142,13 @@ public sealed class StartSessionHandlerShould
     }
 
     [Fact]
-    public async Task OpenNoTabWhenTheWorkspaceIsNotTrusted()
+    public async Task OpenNoTabAndNameTheRepositoryNotTheWorktreeWhenTheWorkspaceIsNotTrusted()
     {
         processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "Workspace not trusted. Run `claude` once and accept the trust prompt, then retry."));
 
-        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
+        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan with { Directory = FolderPath.From(Worktree) }), CancellationToken.None);
 
-        outcome.ShouldBe(new StartSessionOutcome.NotTrusted(FolderPath.From(Repository)));
+        outcome.ShouldBe(new StartSessionOutcome.NotTrusted("Fix flaky tests", FolderPath.From(Repository)));
         terminal.Opened.ShouldBeEmpty();
         (await store.ReadTabsAsync()).ShouldBeEmpty();
     }
