@@ -120,7 +120,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         FakePackageVersions packages = new(["0.9.0", "0.10.0"]);
         packages.Notes["0.10.0"] = changelog;
         InMemoryState state = new();
-        UpdateCheck updates = new(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => true, state, packages, new FakePackagedReleaseNotes(), clock);
+        UpdateCheck updates = new(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => true, state, packages, new PackagedNotes(new ToolVersion("0.9.0"), new FakePackagedReleaseNotes(), new DiagnosticLog(clock, [])), new Announcements(), clock);
         await updates.RunAsync(CancellationToken.None);
         await state.WriteLastRunAsync(ReleaseVersion("0.9.0"));
         WhatsNewAtStart shown = await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new FakePackagedReleaseNotes(changelog), log).DecideAsync();
