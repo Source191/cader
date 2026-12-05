@@ -9,6 +9,10 @@ What changes in each release of Cader, written for the people who use it. The fo
 - The new-session wizard marks a repository or folder Claude Code does not trust yet with (not trusted yet), and with it selected the hint line says how to trust it, so you know before typing a name. Cader only reads Claude Code's own trust records and never changes them; F5 still tries, as Claude Code has the last word (#441)
 - F7 (Trust in Claude Code) in the new-session wizard opens a Claude Code tab in a marked repository for its trust prompt, while the wizard stays open with what you typed; once the prompt is accepted the mark goes within a few seconds (#442)
 
+### Fixed
+
+- The install script no longer stops when a copy of Claude Code it finds will not start, such as a winget copy Windows refuses to run: it checks the copy Cader runs, the one Claude Code's own installer puts in your profile first, and lists one that will not start as missing, with its path, and offers Claude Code's installer (#451)
+
 ### Internal
 
 - Every multi-line text Cader shows is written as it reads, in one raw string literal normalised to line feeds, and two facts keep it so; no text changes (#447)
