@@ -2,11 +2,14 @@ namespace Source191.Cader.Domain;
 
 public sealed class Sessions(IReadOnlyList<Session> items)
 {
-    public IReadOnlyList<Session> OrderedByAttention()
+    public IReadOnlyList<Session> OrderedByAttention() => [.. ByAttention(items, session => session)];
+
+    /// <summary>Any items in their sessions' attention order, so a row is ordered by its own session even when two share an id.</summary>
+    public static IEnumerable<T> ByAttention<T>(IEnumerable<T> items, Func<T, Session> sessionOf)
     {
-        return [.. items
-            .OrderBy(session => AttentionRank(session.State.Kind))
-            .ThenByDescending(session => session.StartedAt)];
+        return items
+            .OrderBy(item => AttentionRank(sessionOf(item).State.Kind))
+            .ThenByDescending(item => sessionOf(item).StartedAt);
     }
 
     private static int AttentionRank(DisplayStateKind kind)

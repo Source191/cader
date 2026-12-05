@@ -29,6 +29,23 @@ public sealed class ClaudeAgentsListingShould
         Sessions.Count.ShouldBe(4);
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("7")]
+    [InlineData("""{"pid":51432,"cwd":"C:\\Users\\me\\source\\repos","kind":"interactive","startedAt":"yesterday","sessionId":"92db48ec-63de-49db-9831-b8147075dc3a","name":"text-start","status":"idle"}""")]
+    [InlineData("""{"pid":51433,"cwd":["C:\\Users\\me"],"kind":"interactive","startedAt":1792591583841,"sessionId":"a2db48ec-63de-49db-9831-b8147075dc3a","name":"list-cwd","status":"idle"}""")]
+    public void SkipANullOrWronglyTypedRowRatherThanFailTheListing(string odd)
+    {
+        string json = $$"""
+            [
+              {{odd}},
+              {"pid":51434,"cwd":"C:\\Users\\me\\source\\repos\\Northwind.Orders","kind":"interactive","startedAt":1792591583841,"sessionId":"b2db48ec-63de-49db-9831-b8147075dc3a","name":"full-cwd","status":"idle"}
+            ]
+            """;
+
+        ClaudeAgentsListing.Parse(json).Sessions.Select(session => session.SessionId.Value).ShouldBe(["b2db48ec-63de-49db-9831-b8147075dc3a"]);
+    }
+
     [Fact]
     public void SkipARowWithoutASessionIdOrAFullWorkingDirectoryRatherThanFailTheListing()
     {

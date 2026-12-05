@@ -15,7 +15,7 @@ public sealed class SessionActivity(TimeProvider clock)
 
     public void Observe(IReadOnlyList<SessionRow> previous, IReadOnlyList<SessionRow> current)
     {
-        Dictionary<SessionId, DisplayStateKind> before = previous.ToDictionary(row => row.Session.SessionId, row => row.Session.State.Kind);
+        ILookup<SessionId, DisplayStateKind> before = previous.ToLookup(row => row.Session.SessionId, row => row.Session.State.Kind);
         DateTimeOffset now = clock.GetUtcNow();
         foreach (SessionRow row in current.Where(row => row.Session is Session.Background { State.Kind: DisplayStateKind.Working } && WasWaiting(before, row.Session.SessionId)))
         {
@@ -25,6 +25,7 @@ public sealed class SessionActivity(TimeProvider clock)
 
     public LastPrompt LastPromptedAt(SessionId session) => prompted.TryGetValue(session, out DateTimeOffset at) ? new LastPrompt.Seen(at) : new LastPrompt.NotSeen();
 
-    private static bool WasWaiting(Dictionary<SessionId, DisplayStateKind> before, SessionId session) =>
-        before.TryGetValue(session, out DisplayStateKind was) && was is DisplayStateKind.NeedsInput or DisplayStateKind.Idle;
+    /// <summary>Any earlier row with the id waiting will do: two rows can share one (a job adopted while its terminal session still runs).</summary>
+    private static bool WasWaiting(ILookup<SessionId, DisplayStateKind> before, SessionId session) =>
+        before[session].Any(was => was is DisplayStateKind.NeedsInput or DisplayStateKind.Idle);
 }

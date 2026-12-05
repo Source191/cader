@@ -24,7 +24,7 @@ The full test quality review of 5 December 2026 (main at acef6c4b; report in `C:
 - [x] **Step 3:** `keep-settings-through-a-save`. PR #456. Opus 5.5, high. 0.27.0-preview.5. Three rows: a save that changes what it did not touch.
 - [ ] **Checkpoint A:** the owner merges steps 1 to 3 and tries removing a worktree with a second session in it, and Config with a hand-edited `config.json` (agents never press a saving key against the real file).
 - [x] **Step 4:** `end-only-the-confirmed-process`. PR #457. Opus 5.5, high. 0.27.0-preview.6. Five rows: the wrong process, secrets copied, settings dropped from a child.
-- [ ] **Step 5:** `survive-untidy-listings`. Opus 5.5, medium. 0.27.0-preview.7. Nine rows: crashes from duplicates, cycles and bad rows.
+- [x] **Step 5:** `survive-untidy-listings`. PR #458. Opus 5.5, medium. 0.27.0-preview.7. Nine rows: crashes from duplicates, cycles and bad rows.
 - [ ] **Step 6:** `handle-every-failure-a-port-throws`. Sonnet 5.5, high. 0.27.0-preview.8. Six rows: time-outs and start failures escaping.
 - [ ] **Step 7:** `say-what-was-done`. Opus 5.5, medium. 0.27.0-preview.9. Five rows: work done, then a last step's failure reported as the whole.
 - [ ] **Checkpoint B:** the owner merges steps 4 to 7 and runs a day with the preview.

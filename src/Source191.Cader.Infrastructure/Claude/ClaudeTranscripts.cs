@@ -64,9 +64,17 @@ public sealed class ClaudeTranscripts(string claudeHome) : ITranscripts
             return [];
         }
 
-        return Directory.EnumerateDirectories(projects)
-            .Select(project => Path.Combine(project, $"{sessionId.Value}.jsonl"))
-            .Where(File.Exists);
+        try
+        {
+            // Listed now, so a folder Windows refuses to list is caught here rather than where the answer is read.
+            return [.. Directory.EnumerateDirectories(projects)
+                .Select(project => Path.Combine(project, $"{sessionId.Value}.jsonl"))
+                .Where(File.Exists)];
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     /// <summary>A transcript that exists but cannot be read keeps the answer its existence gave before lines were read.</summary>

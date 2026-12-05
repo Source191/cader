@@ -140,6 +140,22 @@ public sealed class AzureDevOpsPullRequestsShould
     }
 
     [Theory]
+    [InlineData("\"pullRequestId\":\"4521\"")]
+    [InlineData("\"pullRequestId\":4521,\"sourceRefName\":7")]
+    [InlineData("\"pullRequestId\":4521,\"status\":{\"name\":\"active\"}")]
+    public async Task SkipARowWithAPropertyOfTheWrongType(string odd)
+    {
+        processes.AnswerAll(new ProcessResult(0, $$"""
+            [{"creationDate":"2026-10-20T09:12:00+00:00","isDraft":false,"sourceRefName":"refs/heads/fix-123","status":"active",{{odd}}},
+             {"creationDate":"2026-10-12T08:01:44+00:00","isDraft":false,"pullRequestId":4460,"sourceRefName":"refs/heads/fix-123","status":"completed"}]
+            """, string.Empty));
+
+        PullRequestListing listing = await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None);
+
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Select(row => row.PullRequest.Number).ShouldBe([4460]);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData(",\"lastMergeSourceCommit\":null")]
     [InlineData(",\"lastMergeSourceCommit\":{}")]

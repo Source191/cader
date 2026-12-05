@@ -6,8 +6,8 @@ using System.Text.Json;
 namespace Source191.Cader.Adapters.PullRequests;
 
 /// <summary>
-/// Walks a host's JSON array of pull requests, one row at a time. A row the adapter leaves out (null) or that lacks a
-/// property it reads is skipped, as a link that is not https is; text that is not the expected JSON fails the listing.
+/// Walks a host's JSON array of pull requests, one row at a time. A row the adapter leaves out (null), or that lacks a
+/// property it reads or holds one of the wrong type, is skipped, as a link that is not https is; text that is not the expected JSON fails the listing.
 /// </summary>
 internal static class PullRequestListingJson
 {
@@ -57,8 +57,9 @@ internal static class PullRequestListingJson
         {
             return row(item);
         }
-        catch (KeyNotFoundException)
+        catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException or FormatException)
         {
+            // A property missing, or of the wrong type, leaves out this row alone.
             return null;
         }
     }

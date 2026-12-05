@@ -23,6 +23,19 @@ public sealed class SessionActivityShould
         activity.LastPromptedAt(row.Session.SessionId).ShouldBe(new LastPrompt.Seen(Fixtures.Noon.AddMinutes(3)));
     }
 
+    [Fact]
+    public void TolerateTwoRowsWithOneSessionId()
+    {
+        SessionActivity activity = new(clock);
+        SessionRow row = Row(DisplayState.Idle);
+        SessionRow stopped = WithState(row, DisplayState.Stopped);
+
+        clock.Advance(TimeSpan.FromMinutes(3));
+        activity.Observe([row, stopped], [WithState(row, DisplayState.Working), stopped]);
+
+        activity.LastPromptedAt(row.Session.SessionId).ShouldBe(new LastPrompt.Seen(Fixtures.Noon.AddMinutes(3)));
+    }
+
     public static TheoryData<DisplayState> Prompted => new(DisplayState.NeedsInput, DisplayState.Idle);
 
     [Fact]
