@@ -18,4 +18,30 @@ public sealed class NameDialogShould
         labels.ShouldAllBe(label => label.Frame.Bottom <= dialog.Viewport.Height);
         labels[1].Frame.Y.ShouldBeGreaterThanOrEqualTo(labels[0].Frame.Bottom);
     }
+
+    [Fact]
+    public void AnswerWhatWasTypedOnEnter()
+    {
+        List<TypedAnswer> answers = [];
+        using Dialog dialog = NameDialog.Compose("Rename session", "Rename fix-123.", "New name, then Enter:", "Esc keeps the name.", "fix-123", (_, given) => answers.Add(given));
+        ConfirmShould.LayOut(dialog);
+        TextField input = dialog.SubViews.OfType<TextField>().Single();
+
+        input.Text = "fix-123-orders";
+        input.NewKeyDownEvent(Terminal.Gui.Input.Key.Enter);
+
+        answers.ShouldBe([new TypedAnswer.Typed("fix-123-orders")]);
+    }
+
+    [Fact]
+    public void AnswerCancelledOnCancel()
+    {
+        List<TypedAnswer> answers = [];
+        using Dialog dialog = NameDialog.Compose("Rename session", "Rename fix-123.", "New name, then Enter:", "Esc keeps the name.", "fix-123", (_, given) => answers.Add(given));
+        ConfirmShould.LayOut(dialog);
+
+        dialog.Buttons.Single().InvokeCommand(Terminal.Gui.Input.Command.Accept);
+
+        answers.ShouldBe([new TypedAnswer.Cancelled()]);
+    }
 }
