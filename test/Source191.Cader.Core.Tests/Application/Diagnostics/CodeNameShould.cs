@@ -2,8 +2,8 @@ using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Application.Views;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 
 namespace Source191.Cader.Core.Tests.Application.Diagnostics;
 
