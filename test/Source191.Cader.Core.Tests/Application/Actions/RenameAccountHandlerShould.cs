@@ -47,4 +47,15 @@ public sealed class RenameAccountHandlerShould : IDisposable
     }
 
     public void Dispose() => accounts.Dispose();
+
+    [Fact]
+    public async Task SayUnchangedForAnAccountNoLongerRemembered()
+    {
+        await accounts.LoadAsync();
+
+        Outcome outcome = await new RenameAccountHandler(accounts).HandleAsync(new RenameAccount(First, AccountLabel.From("work")), CancellationToken.None);
+
+        outcome.ShouldBe(new RenameAccountOutcome.Unchanged(AccountLabel.From("1")));
+        (await state.ReadAccountsAsync()).ShouldBeEmpty();
+    }
 }
