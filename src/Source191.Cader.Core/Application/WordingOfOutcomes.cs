@@ -115,6 +115,7 @@ public static partial class Wording
         return outcome switch
         {
             RenameSessionOutcome.Renamed => StatusTone.Success,
+            RenameSessionOutcome.RenamedWithoutItsTab => StatusTone.Notice,
             RenameSessionOutcome.Restored or RenameSessionOutcome.Unsupervised or RenameSessionOutcome.NotRemoved => StatusTone.Failure,
             _ => StatusTone.Notice,
         };
@@ -177,6 +178,7 @@ public static partial class Wording
         {
             StartSessionOutcome.StartedAndOpened { Update: BaseUpdate.Current } opened => ToneOf(opened.Tab),
             StartSessionOutcome.NotTrusted or StartSessionOutcome.Failed => StatusTone.Failure,
+            StartSessionOutcome.StartedWithoutATab => StatusTone.Notice,
             _ => StatusTone.Notice,
         };
     }
@@ -246,6 +248,8 @@ public static partial class Wording
             RenameSessionOutcome.NoMessages empty => $"{Name(empty.Name)} has no messages yet, so it cannot be renamed; send it something first.",
             RenameSessionOutcome.Renamed { TabMoved: true } renamed => $"Renamed {Name(renamed.OldName)} to {renamed.NewName.Value} and moved its tab; it restarts idle and keeps its conversation.",
             RenameSessionOutcome.Renamed renamed => $"Renamed {Name(renamed.OldName)} to {renamed.NewName.Value}; it restarts idle and keeps its conversation.",
+            RenameSessionOutcome.RenamedWithoutItsTab renamed =>
+                $"Renamed {Name(renamed.OldName)} to {renamed.NewName.Value}; it restarts idle and keeps its conversation, but Windows Terminal would not reopen its tab: Enter opens a new one.",
             RenameSessionOutcome.Restored { TabClosed: true } restored => $"Could not rename {Name(restored.OldName)}: {restored.Failure}; it is back under its old name and its tab is closed: Enter opens a new one.",
             RenameSessionOutcome.Restored restored => $"Could not rename {Name(restored.OldName)}: {restored.Failure}; it is back under its old name.",
             RenameSessionOutcome.NotRemoved kept => $"Could not rename {Name(kept.OldName)}: {kept.Failure}; it is still listed under its old name.",
@@ -350,6 +354,8 @@ public static partial class Wording
         return outcome switch
         {
             StartSessionOutcome.StartedAndOpened opened => $"{Started(opened.Name, opened.JobId.Value)} {Describe(opened.Tab)}{Updated(opened.Update)}",
+            StartSessionOutcome.StartedWithoutATab tabless =>
+                $"{Started(tabless.Name, tabless.JobId.Value)} Windows Terminal would not open its tab: Enter on its row opens one.{Updated(tabless.Update)}",
             StartSessionOutcome.NotTrusted untrusted =>
                 $"Could not start: {untrusted.Repository.Name} is not trusted yet. Run claude in it and accept the trust prompt, then press n in Cader.",
             StartSessionOutcome.Failed failed => $"Could not start: {failed.Message}",

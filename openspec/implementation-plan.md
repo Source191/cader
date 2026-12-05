@@ -26,7 +26,7 @@ The full test quality review of 5 December 2026 (main at acef6c4b; report in `C:
 - [x] **Step 4:** `end-only-the-confirmed-process`. PR #457. Opus 5.5, high. 0.27.0-preview.6. Five rows: the wrong process, secrets copied, settings dropped from a child.
 - [x] **Step 5:** `survive-untidy-listings`. PR #458. Opus 5.5, medium. 0.27.0-preview.7. Nine rows: crashes from duplicates, cycles and bad rows.
 - [x] **Step 6:** `handle-every-failure-a-port-throws`. PR #459. Sonnet 5.5, high. 0.27.0-preview.8. Six rows: time-outs and start failures escaping.
-- [ ] **Step 7:** `say-what-was-done`. Opus 5.5, medium. 0.27.0-preview.9. Five rows: work done, then a last step's failure reported as the whole.
+- [x] **Step 7:** `say-what-was-done`. PR #460. Opus 5.5, medium. 0.27.0-preview.9. Five rows: work done, then a last step's failure reported as the whole.
 - [ ] **Checkpoint B:** the owner merges steps 4 to 7 and runs a day with the preview.
 - [ ] **Step 8:** `right-pull-request-and-login-rows`. Opus 5.5, medium. 0.27.0-preview.10. Four rows: a wrong pull request or login on a row.
 - [ ] **Step 9:** `right-state-after-races-and-clocks`. Opus 5.5, high. 0.27.0-preview.11. Five rows: lost announcements, double scans, clocks, rankings.
