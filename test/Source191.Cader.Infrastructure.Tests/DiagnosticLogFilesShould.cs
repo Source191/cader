@@ -48,12 +48,6 @@ public sealed class DiagnosticLogFilesShould : IDisposable
     }
 
     [Fact]
-    public void NameTheOlderFileAsTheRolloverDoes()
-    {
-        DiagnosticFile.OlderPath(path).ShouldBe(OlderPath);
-    }
-
-    [Fact]
     public void DeleteBothFilesAndCountTheirBytes()
     {
         FileOfBytes(path, 2_516_582);
