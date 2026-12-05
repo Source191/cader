@@ -11,11 +11,11 @@
 - [x] 2.1 In `.claude\skills\review-test-quality\SKILL.md`, sharpen Q1 to Q7's "Report it when" with the review's examples and add Q8 "Can fail".
 - [x] 2.2 Add the case families, with the class where each found a possible bug, to section 3; ask that a possible bug be followed to the user and ranked first.
 - [x] 2.3 Replace section 1's refusal of the whole suite with the nine-pass procedure and the merged report.
-- [ ] 2.4 Run `/review-test-quality` on one file the first review reported a Q8-shaped test in (`test\Source191.Cader.Core.Tests\Tui\WhatsNewDialogShould.cs`) and check the report uses Q8, lists possible bugs first and edits nothing.
+- [x] 2.4 Run `/review-test-quality` on one file the first review reported a Q8-shaped test in (`test\Source191.Cader.Core.Tests\Tui\WhatsNewDialogShould.cs`) and check the report uses Q8, lists possible bugs first and edits nothing. Done: it reported `GiveUpdateNowNoHotKeySoASecondUNeverUpdates` as Q8, with a control assertion as the fix; no possible bugs, no file changed. The Skill tool served the copy loaded at session start, so the check followed the edited SKILL.md on disk.
 
 ## 3. Checks
 
-- [ ] 3.1 Run `openspec validate refine-test-quality-review` and the budget script; both pass.
+- [x] 3.1 Run `openspec validate refine-test-quality-review` and the budget script; both pass. Done: both pass.
 
 ## Workflow follow-up
 
