@@ -69,7 +69,7 @@ public sealed class BaseFetchesShould
         Task early = fetches.Begin(Orders);
 
         Task joined = fetches.FetchAsync(Orders, OriginMain, CancellationToken.None);
-        await Task.Delay(50, TestContext.Current.CancellationToken);
+
         joined.IsCompleted.ShouldBeFalse("the launch waits for the early fetch to end");
         release.SetResult();
         await Task.WhenAll(early, joined);

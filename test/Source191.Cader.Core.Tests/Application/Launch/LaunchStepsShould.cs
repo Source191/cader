@@ -52,7 +52,7 @@ public sealed class LaunchStepsShould
     }
 
     [Fact]
-    public void HaveNoFindingStep()
+    public void NumberOpeningTheTabRightAfterStartingClaude()
     {
         LaunchSteps[] launches =
         [
