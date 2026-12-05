@@ -19,6 +19,14 @@ public sealed class HereCommandShould
     }
 
     [Fact]
+    public void NameASessionStartedAtADriveRoot()
+    {
+        LaunchPlan plan = HereCommand.Plan(@"D:\", new HereName.FolderName(), description: string.Empty).ShouldBeOfType<LaunchPlanResult.Planned>().Plan;
+
+        plan.Name.Value.ShouldBe("D drive");
+    }
+
+    [Fact]
     public void NeverPlanAFetchOrAPull()
     {
         HereCommand.Plan(Directory, new HereName.Typed("fix-tests"), description: string.Empty).ShouldBeOfType<LaunchPlanResult.Planned>().Plan.BeforeBranching.ShouldBe(BeforeBranching.None);

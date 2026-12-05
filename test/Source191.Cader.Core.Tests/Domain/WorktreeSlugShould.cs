@@ -16,6 +16,26 @@ public sealed class WorktreeSlugShould
     }
 
     [Theory]
+    [InlineData("Refund retry policy for partially shipped orders in the Northwind inventory", "refund-retry-policy-for-partially")]
+    [InlineData("Supercalifragilisticexpialidociousnorthwindinventoryrefunds", "supercalifragilisticexpialidociousnorthw")]
+    public void LimitTheSlugsLength(string text, string expected)
+    {
+        WorktreeSlug.From(text).Value.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("con")]
+    [InlineData("AUX")]
+    [InlineData("Nul")]
+    [InlineData("prn")]
+    [InlineData("COM1")]
+    [InlineData("lpt9")]
+    public void NeverGiveAWindowsDeviceNameAsTheBranch(string text)
+    {
+        WorktreeSlug.From(text).Value.ShouldBe($"{text.ToLowerInvariant()}-session");
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("!!!")]
