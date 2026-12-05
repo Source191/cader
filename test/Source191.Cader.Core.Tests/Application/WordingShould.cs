@@ -885,7 +885,7 @@ public sealed class WordingShould
     [Fact]
     public void SaySettingsAreBeingSaved()
     {
-        Wording.Working(new SaveSettings(TestSettings.For(@"C:\Users\me\source\repos"))).ShouldBe("Saving settings...");
+        Wording.Working(new SaveSettings(TestSettings.For(@"C:\Users\me\source\repos"), new SettingsScope.Roots())).ShouldBe("Saving settings...");
     }
 
     [Fact]
