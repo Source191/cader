@@ -24,6 +24,20 @@ public sealed class ProblemReportShould
     }
 
     [Fact]
+    public async Task StayWithinTheAddressLimitWhenTheCrashLineAloneIsTooLong()
+    {
+        string frames = string.Concat(Enumerable.Repeat(" < ScreenLoop.RunAsync (ScreenLoop.cs:42)", 400));
+        crashFile.Write(CrashLine.At(new DateTimeOffset(2026, 10, 28, 9, 0, 1, TimeSpan.Zero)) + frames + "\n");
+
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(@"C:\Users\me\source\repos"), clock).BuildAsync();
+
+        string fitted = report.FitWithin(Title, ProblemReport.AddressLimit);
+        ProblemReportAddress.Length(Title, fitted).ShouldBeLessThanOrEqualTo(ProblemReport.AddressLimit);
+        fitted.ShouldStartWith("Environment\n");
+        fitted.ShouldEndWith("…\n(cut to fit the page address)");
+    }
+
+    [Fact]
     public async Task FitWithinTheAddressLimit()
     {
         crashFile.Write(string.Join('\n', Enumerable.Range(0, 300).Select(index => $"2026-10-28T09:00:00.000Z view Sessions {index}")) + "\n2026-10-28T09:00:01.000Z failed Crash: InvalidOperationException at ScreenLoop.RunAsync (ScreenLoop.cs:42)\n");
