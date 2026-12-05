@@ -42,4 +42,13 @@ public sealed class RefreshIntervalShould
 
         interval.ShouldBe(RefreshInterval.From(30));
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(3600, true)]
+    [InlineData(3601, false)]
+    public void ReadAFileValueAtEitherLimit(int seconds, bool read)
+    {
+        RefreshInterval.TryFrom(seconds, out RefreshInterval? _).ShouldBe(read);
+    }
 }

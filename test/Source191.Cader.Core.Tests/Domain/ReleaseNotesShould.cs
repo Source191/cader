@@ -276,4 +276,14 @@ public sealed class ReleaseNotesShould
 
         return notes;
     }
+
+    [Fact]
+    public void IncludeTheReleaseAPreviewLeadsTo()
+    {
+        ReleaseNotes notes = Parsed(Changelog);
+
+        IReadOnlyList<ReleaseSection> between = notes.Between(ReleaseVersions.Version("0.21.0-preview.2"), ReleaseVersions.Version("0.21.0"));
+
+        between.Select(section => section.Version.ToString()).ShouldBe(["0.21.0"]);
+    }
 }

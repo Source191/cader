@@ -100,4 +100,16 @@ public sealed class TerminalTabShould
         TerminalTab.ShellAbove(TestProcesses.Confirmed(processes, 4008), processes).ShouldBe(new TabShell.None());
         TerminalTab.TerminalOf(TestProcesses.Confirmed(processes, 4008), processes).ShouldBeNull();
     }
+
+    [Fact]
+    public void StopAtAWindowsTerminalYoungerThanTheShell()
+    {
+        FakeProcessRegistry reused = new FakeProcessRegistry()
+            .InTree(1, "WindowsTerminal", 0, Fixtures.Noon.AddMinutes(10))
+            .InTree(4000, "pwsh", 1, Fixtures.Noon.AddMinutes(5))
+            .InTree(4242, "claude", 4000, Fixtures.Noon.AddMinutes(6));
+
+        TerminalTab.ShellAbove(TestProcesses.Confirmed(reused, 4242), reused).ShouldBe(new TabShell.None());
+        TerminalTab.TerminalOf(TestProcesses.Confirmed(reused, 4242), reused).ShouldBeNull();
+    }
 }

@@ -162,4 +162,30 @@ public sealed class RemovalDecisionShould
     }
 
     private static bool CanBeForced(WorktreeRemovalFacts facts) => RemovalDecision.For(facts, forced: false) is RemovalDecision.Refused { CanBeForced: true };
+
+    [Theory]
+    [InlineData(WorktreeRemovalFacts.LeftoverFileLimit - 1, false)]
+    [InlineData(WorktreeRemovalFacts.LeftoverFileLimit + 1, true)]
+    public void SayAtLeastOnlyFromTheLimit(int count, bool atLeast)
+    {
+        RemovalDecision decision = RemovalDecision.For(Clean with { Health = WorktreeHealthKind.Orphan, LeftoverFileCount = count }, forced: false);
+
+        decision.ShouldBe(new RemovalDecision.Refused(new RemovalReason.LeftoverFilesWouldBeLost(count, atLeast), CanBeForced: true));
+    }
+
+    [Fact]
+    public void NameTheLiveSessionBeforeTheLock()
+    {
+        RemovalDecision decision = RemovalDecision.For(Clean with { Health = WorktreeHealthKind.Locked, Session = new WorktreeSession.Running(SessionId.From("sess-3"), Listed.As("fix-123")) }, forced: false);
+
+        decision.ShouldBe(new RemovalDecision.Refused(new RemovalReason.LiveSession(Listed.As("fix-123")), CanBeForced: false));
+    }
+
+    [Fact]
+    public void NameTheChangesBeforeTheUnpushedCommits()
+    {
+        RemovalDecision decision = RemovalDecision.For(Clean with { DirtyFileCount = 2, UnpushedCommitCount = 3 }, forced: false);
+
+        decision.ShouldBe(new RemovalDecision.Refused(new RemovalReason.ChangesWouldBeLost(2), CanBeForced: true));
+    }
 }
