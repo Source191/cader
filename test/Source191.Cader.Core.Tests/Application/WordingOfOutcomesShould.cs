@@ -165,6 +165,13 @@ public sealed class WordingOfOutcomesShould
     }
 
     [Fact]
+    public void SayASessionWasRenamedButItsTabWasNotReopened()
+    {
+        Wording.Describe(new RenameSessionOutcome.RenamedWithoutItsTab(Listed.As("fix-123"), SessionName.From("fix-124")))
+            .ShouldBe("Renamed fix-123 to fix-124; it restarts idle and keeps its conversation, but Windows Terminal would not reopen its tab: Enter opens a new one.");
+    }
+
+    [Fact]
     public void SayAFailedRenameWasPutBack()
     {
         Wording.Describe(new RenameSessionOutcome.Restored(Listed.As("fix-123"), "boom", TabClosed: false)).ShouldBe("Could not rename fix-123: boom; it is back under its old name.");
@@ -553,6 +560,13 @@ public sealed class WordingOfOutcomesShould
     {
         Wording.Describe(new StartSessionOutcome.StartedAndOpened("Fix flaky tests", JobId.From("81cdb0f9"), new OpenTabOutcome.Opened(Listed.As("Fix flaky tests"), "Red", ColourReused: false), new BaseUpdate.Current()))
             .ShouldBe("Started Fix flaky tests (81cdb0f9). Opened Fix flaky tests in a red tab.");
+    }
+
+    [Fact]
+    public void SayASessionStartedWhenItsTabWasRefused()
+    {
+        Wording.Describe(new StartSessionOutcome.StartedWithoutATab("Fix flaky tests", JobId.From("81cdb0f9"), new BaseUpdate.Current()))
+            .ShouldBe("Started Fix flaky tests (81cdb0f9). Windows Terminal would not open its tab: Enter on its row opens one.");
     }
 
     [Fact]

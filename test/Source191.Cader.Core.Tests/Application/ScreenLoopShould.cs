@@ -110,7 +110,7 @@ public sealed class ScreenLoopShould : IDisposable
     [Fact]
     public async Task LogAFailedUpdateCheckAndKeepRunning()
     {
-        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, new UnwritableRecords(Fixtures.Noon.AddDays(-1)), new FakePackageVersions(["0.9.0"]), new PackagedNotes(Running, new FakePackagedReleaseNotes(), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new Announcements(), new FakeTimeProvider(Fixtures.Noon));
+        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, new RefusedRecords(), new FakePackageVersions(["0.9.0"]), new PackagedNotes(Running, new FakePackagedReleaseNotes(), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new Announcements(), new FakeTimeProvider(Fixtures.Noon));
         ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())), updates);
 
         int exitCode = await loop.RunAsync(processId: 100, CancellationToken.None);
@@ -126,7 +126,7 @@ public sealed class ScreenLoopShould : IDisposable
     [Fact]
     public async Task LogNothingWhenTheUpdateCheckIsCancelled()
     {
-        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, new UnwritableRecords(Fixtures.Noon.AddDays(-1)), new FakePackageVersions(["0.9.0"]), new PackagedNotes(Running, new FakePackagedReleaseNotes(), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new Announcements(), new FakeTimeProvider(Fixtures.Noon));
+        UpdateCheck updates = new(Running, UpdateChannel.Stable, () => true, new RefusedRecords(), new FakePackageVersions(["0.9.0"]), new PackagedNotes(Running, new FakePackagedReleaseNotes(), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), new Announcements(), new FakeTimeProvider(Fixtures.Noon));
         ScreenLoop loop = Loop(new ScriptedConsoleScreen(state => new ConsoleExit(state, new Quit())), updates);
 
         await loop.RunAsync(processId: 100, new CancellationToken(canceled: true));
@@ -236,12 +236,12 @@ public sealed class ScreenLoopShould : IDisposable
             return Task.CompletedTask;
         }
     }
-    /// <summary>An update-check record that reads but cannot be written, as when the state folder is read-only.</summary>
-    private sealed class UnwritableRecords(DateTimeOffset checkedAt) : IUpdateCheckRecords
+    /// <summary>An update-check record that can be neither read nor written, as when the state folder refuses this user; the check fails as a whole.</summary>
+    private sealed class RefusedRecords : IUpdateCheckRecords
     {
         public Task<UpdateCheckRecord> ReadUpdateCheckAsync()
         {
-            return Task.FromResult<UpdateCheckRecord>(new UpdateCheckRecord.Checked(checkedAt, new NewestRelease.Found(ReleaseVersions.Version("0.9.0"))));
+            throw new UnauthorizedAccessException(@"Access to C:\Users\me\AppData\Local\Cader\update-check.json is denied.");
         }
 
         public Task WriteUpdateCheckAsync(UpdateCheckRecord.Checked record)

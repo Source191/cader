@@ -36,13 +36,7 @@ public sealed class RenameSessionHandler(IClaudeCli claude, ITranscripts transcr
         ResumeResult renamed = await claude.ResumeBackgroundAsync(session.SessionId, session.WorkingDirectory, new ListedName.Named(newName), cancellationToken);
         if (renamed is ResumeResult.Continued)
         {
-            if (tabClosed)
-            {
-                Session.Background renamedSession = session with { Name = new ListedName.Named(newName) };
-                await (earlier is null ? openTab.OpenAsync(renamedSession, cancellationToken) : openTab.OpenAsync(renamedSession, earlier.Colour, cancellationToken));
-            }
-
-            return new RenameSessionOutcome.Renamed(session.Name, newName, TabMoved: tabClosed);
+            return tabClosed ? await ReopenTabAsync(session, newName, earlier, cancellationToken) : new RenameSessionOutcome.Renamed(session.Name, newName, TabMoved: false);
         }
 
         ResumeResult restored = await claude.ResumeBackgroundAsync(session.SessionId, session.WorkingDirectory, session.Name, cancellationToken);
@@ -50,5 +44,21 @@ public sealed class RenameSessionHandler(IClaudeCli claude, ITranscripts transcr
         return restored is ResumeResult.Continued
             ? new RenameSessionOutcome.Restored(session.Name, renamed.Message, tabClosed)
             : new RenameSessionOutcome.Unsupervised(session.Name, renamed.Message, session.SessionId, restored.Message);
+    }
+
+    /// <summary>The rename is done before the tab reopens, so a refused tab is reported with it rather than as a failed rename.</summary>
+    private async Task<RenameSessionOutcome> ReopenTabAsync(Session.Background session, SessionName newName, TabRegistration? earlier, CancellationToken cancellationToken)
+    {
+        Session.Background renamedSession = session with { Name = new ListedName.Named(newName) };
+        try
+        {
+            await (earlier is null ? openTab.OpenAsync(renamedSession, cancellationToken) : openTab.OpenAsync(renamedSession, earlier.Colour, cancellationToken));
+
+            return new RenameSessionOutcome.Renamed(session.Name, newName, TabMoved: true);
+        }
+        catch (TerminalException)
+        {
+            return new RenameSessionOutcome.RenamedWithoutItsTab(session.Name, newName);
+        }
     }
 }
