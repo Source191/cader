@@ -223,6 +223,20 @@ public sealed class OpenTabHandlerShould
     }
 
     [Fact]
+    public async Task OpenATabAgainAfterTheTerminalRefusedTheLastOne()
+    {
+        terminal.FailTheOpenWith = new TerminalException("Windows Terminal could not open the tab: 0x80070005");
+        terminal.FocusFinds = false;
+        await Should.ThrowAsync<TerminalException>(() => Handler.HandleAsync(new OpenTabForSession(Job(), new LiveTab.None()), CancellationToken.None));
+        terminal.FailTheOpenWith = null;
+
+        Outcome outcome = await Handler.HandleAsync(new OpenTabForSession(Job(), new LiveTab.None()), CancellationToken.None);
+
+        outcome.ShouldBe(new OpenTabOutcome.Opened(Listed.As("Refund retry policy"), "Red", ColourReused: false));
+        terminal.Opened.ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task LeaveThePendingRegistrationWhenTheTerminalRefusesTheTab()
     {
         terminal.FailTheOpenWith = new TerminalException("wt refused");
