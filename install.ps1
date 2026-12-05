@@ -437,19 +437,24 @@ function Test-CaderPowerShell7 {
 
 function Test-CaderGit { [bool](Find-CaderProgram 'git.exe') }
 
-# The Claude Code version claude --version prints, from the PATH or the native installer's folder; nothing when there is none.
+function Get-CaderUserHome { $HOME }
+
+function Invoke-CaderClaudeVersion {
+    param([string] $Path)
+    & $Path --version 2>$null | Out-String
+}
+
+# The Claude Code version claude --version prints, from the native installer's folder or else the PATH; nothing when
+# there is none.
 function Get-CaderClaudeCodeVersion {
-    $claude = Find-CaderProgram 'claude.exe'
-    if (-not $claude) {
-        $native = Join-Path $HOME '.local\bin\claude.exe'
-        if (Test-Path -LiteralPath $native) {
-            $claude = $native
-        }
+    $claude = Join-Path (Get-CaderUserHome) '.local\bin\claude.exe'
+    if (-not (Test-Path -LiteralPath $claude)) {
+        $claude = Find-CaderProgram 'claude.exe'
     }
     if (-not $claude) {
         return $null
     }
-    $printed = (& $claude --version 2>$null | Out-String)
+    $printed = Invoke-CaderClaudeVersion -Path $claude
     if ($printed -match '(\d+\.\d+\.\d+)') {
         $Matches[1]
     }
