@@ -313,6 +313,24 @@ public sealed class ClaudeCliShould
     }
 
     [Fact]
+    public async Task AnswerLoggedOutWhenAuthStatusExitsOneSayingSo()
+    {
+        processes.AnswerAll(new ProcessResult(1, """{"loggedIn":false,"authMethod":"none","apiProvider":"firstParty"}""", string.Empty));
+
+        (await Cli.LoginAsync(CancellationToken.None)).ShouldBe(new ClaudeLogin.LoggedOut());
+    }
+
+    [Theory]
+    [InlineData("""{"loggedIn":true,"email":"me@northwind.example","orgId":"6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"}""")]
+    [InlineData("error: unknown command 'auth'")]
+    public async Task AnswerNotReadWhenAuthStatusExitsOneWithoutSayingLoggedOut(string output)
+    {
+        processes.AnswerAll(new ProcessResult(1, output, string.Empty));
+
+        (await Cli.LoginAsync(CancellationToken.None)).ShouldBe(new ClaudeLogin.NotRead());
+    }
+
+    [Fact]
     public async Task KeepALoginWithNoOrganisationName()
     {
         processes.AnswerAll(new ProcessResult(0, """{"loggedIn":true,"email":"me@northwind.example","orgId":"6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"}""", string.Empty));
