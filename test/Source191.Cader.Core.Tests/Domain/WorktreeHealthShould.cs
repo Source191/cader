@@ -39,6 +39,17 @@ public sealed class WorktreeHealthShould
         health.Kind.ShouldBe(WorktreeHealthKind.Locked);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void StayLockedWhenALockedWorktreesFolderIsGone(bool folderExists, bool prunable)
+    {
+        WorktreeHealth health = WorktreeHealth.From(new WorktreeObservation.Registered(folderExists, new WorktreeLock.Locked("on the travel drive"), prunable));
+
+        health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Locked, new HealthReason.Locked("on the travel drive")));
+    }
+
     [Fact]
     public void BeBrokenWhenARegisteredWorktreeFolderIsGone()
     {
