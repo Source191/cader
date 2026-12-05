@@ -206,9 +206,9 @@ public sealed class StartSessionHandlerShould
     [Fact]
     public async Task ReleaseTheHoldWhenTheLaunchThrows()
     {
-        processes.Throw(request => request.Arguments.Contains("--bg"), new ProcessTimedOutException("claude.exe", TimeSpan.FromSeconds(60)));
+        processes.Throw(request => request.Arguments.Contains("--bg"), new InvalidOperationException("No process is associated with this object."));
 
-        await Should.ThrowAsync<ProcessTimedOutException>(() => Handler.HandleAsync(new StartSession(Plan), CancellationToken.None));
+        await Should.ThrowAsync<InvalidOperationException>(() => Handler.HandleAsync(new StartSession(Plan), CancellationToken.None));
 
         hold.IsHeld.ShouldBeFalse();
     }

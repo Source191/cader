@@ -1,5 +1,6 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
+using System.ComponentModel;
 
 namespace Source191.Cader.Adapters.Processes;
 
@@ -63,7 +64,17 @@ public sealed class EditorLocator(IFolders folders, IProcessRunner processes, Ed
             return null;
         }
 
-        ProcessResult result = await processes.RunAsync(new ProcessRequest(vswhere, ["-latest", "-property", "productPath"], WorkingFolder.Inherit), cancellationToken);
+        ProcessResult result;
+        try
+        {
+            result = await processes.RunAsync(new ProcessRequest(vswhere, ["-latest", "-property", "productPath"], WorkingFolder.Inherit), cancellationToken);
+        }
+        catch (Exception exception) when (exception is ProcessTimedOutException or Win32Exception)
+        {
+            // A vswhere that will not start or never answers names no Visual Studio, as one that exits with an error does.
+            return null;
+        }
+
         string? productPath = result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
 
         return result.ExitCode == 0 && productPath is not null && folders.FileExists(productPath) ? productPath : null;
