@@ -19,7 +19,7 @@ public sealed class ConfirmShould
 
         Label text = dialog.SubViews.OfType<Label>().Single();
         text.Frame.Height.ShouldBe(message.Split('\n').Length);
-        text.Frame.Bottom.ShouldBeLessThanOrEqualTo(dialog.Viewport.Height);
+        ShouldShowEveryCharacter(dialog, text, message);
     }
 
     [Fact]
@@ -65,11 +65,13 @@ public sealed class ConfirmShould
     [Fact]
     public void ShowTheWholeNameDialogAboveItsButton()
     {
-        using Dialog dialog = NameDialog.Compose("Rename session", "Rename fix_123.\nThe session restarts under the new name and keeps its conversation.", "New name, then Enter:", "Esc keeps the name.", "fix_123", (_, _) => { });
+        const string prompt = "Rename refund-retry-policy-for-partially-shipped-orders.\nThe session restarts under the new name and keeps its conversation.";
+        using Dialog dialog = NameDialog.Compose("Rename session", prompt, "New name, then Enter:", "Esc keeps the name.", "refund-retry-policy-for-partially-shipped-orders", (_, _) => { });
         LayOut(dialog);
 
         Label[] labels = [.. dialog.SubViews.OfType<Label>()];
         labels.ShouldAllBe(label => label.Frame.Bottom <= dialog.Viewport.Height);
+        ShouldShowEveryCharacter(dialog, labels[0], prompt);
         labels[0].HotKey.ShouldBe(GuiKey.Empty);
     }
 
