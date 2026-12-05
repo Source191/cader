@@ -6,7 +6,7 @@
 
 - [x] 1.1 Red: in `test\Scripts\Install.Tests.ps1`, a new `Describe 'The Claude Code check'` with `It 'reads the native copy before the PATH'`: `Get-CaderUserHome` mocked to a `TestDrive` folder holding `.local\bin\claude.exe`, `Find-CaderProgram` answering `C:\Program Files (x86)\WinGet\Links\claude.exe`, and `Invoke-CaderClaudeVersion` answering `2.1.337 (Claude Code)` for the native path and throwing for the other. Verify: it fails because the PATH copy is read first. Commit. (it failed first as `Get-CaderUserHome` did not exist yet, the seam this cycle adds.)
 - [x] 1.2 Green: add `Get-CaderUserHome` (answers `$HOME`) and `Invoke-CaderClaudeVersion -Path` (runs `& $Path --version 2>$null | Out-String`), and make `Get-CaderClaudeCodeVersion` take the native copy first, then `Find-CaderProgram 'claude.exe'`. Verify: `Invoke-Pester test\Scripts` passes. Commit. (222 passed.)
-- [ ] 1.3 Red: `It 'falls back to the PATH when there is no native copy'` and `It 'answers nothing when there is no copy'`. Verify: whichever fails does so for the right reason; if both already pass after 1.2, note it and move on. Commit.
+- [x] 1.3 Red: `It 'falls back to the PATH when there is no native copy'` and `It 'answers nothing when there is no copy'`. Verify: whichever fails does so for the right reason; if both already pass after 1.2, note it and move on. Commit. (both passed after 1.2, so they guard the fallback rather than drive it.)
 
 ## 2. A copy that will not start
 

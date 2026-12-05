@@ -497,6 +497,20 @@ Describe 'The Claude Code check' {
         Get-CaderClaudeCodeVersion | Should -Be '2.1.337'
         Should -Invoke Invoke-CaderClaudeVersion -Times 0 -Exactly -ParameterFilter { $Path -eq $script:OnPath }
     }
+
+    It 'falls back to the PATH when there is no native copy' {
+        Mock Invoke-CaderClaudeVersion { '2.1.320 (Claude Code)' } -ParameterFilter { $Path -eq $script:OnPath }
+
+        Get-CaderClaudeCodeVersion | Should -Be '2.1.320'
+    }
+
+    It 'answers nothing when there is no copy' {
+        Mock Find-CaderProgram { $null } -ParameterFilter { $Name -eq 'claude.exe' }
+        Mock Invoke-CaderClaudeVersion { '2.1.320 (Claude Code)' }
+
+        Get-CaderClaudeCodeVersion | Should -BeNullOrEmpty
+        Should -Invoke Invoke-CaderClaudeVersion -Times 0 -Exactly
+    }
 }
 
 Describe 'The optional pull request tools' {
