@@ -23,6 +23,37 @@ public sealed class ConfirmShould
     }
 
     [Fact]
+    public void MakeTheFirstButtonTheDefault()
+    {
+        using Dialog dialog = Confirm.Compose("Delete branch", "Branch fix-123 in Northwind.Inventory is not merged. Delete it anyway?", ["Delete branch", "Keep"], (_, _) => { });
+        LayOut(dialog);
+
+        dialog.Buttons.Select(button => button.IsDefault).ShouldBe([true, false]);
+    }
+
+    [Fact]
+    public void ShowEveryCharacterOfALongLine()
+    {
+        string message = "Branch feature/refund-retry-policy-for-partially-shipped-orders in Northwind.Inventory.Reporting.Service is not merged into origin/main. Delete it anyway?";
+        using Dialog dialog = Confirm.Compose("Delete branch", message, ["Delete branch", "Keep"], (_, _) => { });
+        LayOut(dialog);
+
+        ShouldShowEveryWord(dialog, dialog.SubViews.OfType<Label>().Single(), message);
+    }
+
+    [Fact]
+    public void ShowTheWholeForceWarningForALongRepositoryAndBranch()
+    {
+        string warning = "A worktree of Northwind.Inventory.Reporting.Service, on branch feature/refund-retry-policy-for-partially-shipped-orders.\nThis deletes the folder below and everything in it that is not committed and pushed.\nTo confirm, give its name:";
+        using Dialog dialog = TypedConfirmationDialog.Compose("Force remove", warning, "Enter removes once the text matches exactly. Esc keeps the worktree.", "Northwind.Inventory.Reporting.Service-refund-retry", _ => true, (_, _) => { });
+        LayOut(dialog);
+
+        ShouldShowEveryWord(dialog, dialog.SubViews.OfType<Label>().First(), warning);
+        dialog.SubViews.Where(view => view is Label or TextField).ShouldAllBe(view => view.Frame.Bottom <= dialog.Viewport.Height);
+        dialog.SubViews.OfType<TextField>().First().Frame.Y.ShouldBeGreaterThanOrEqualTo(dialog.SubViews.OfType<Label>().First().Frame.Bottom);
+    }
+
+    [Fact]
     public void KeepAnUnderscoreInTheQuestion()
     {
         using Dialog dialog = Confirm.Compose("Delete branch", "Branch fix_123 in Northwind.Inventory is not merged. Delete it anyway?", ["Delete branch", "Keep"], (_, _) => { });
@@ -80,7 +111,17 @@ public sealed class ConfirmShould
         answer.ShouldBe(new TypedAnswer.Typed("Northwind.Inventory-fix-123"));
     }
 
-    private static void LayOut(View dialog)
+    /// <summary>Every word of the message is in the label, in order, and every line the label holds fits inside it and the dialog.</summary>
+    internal static void ShouldShowEveryWord(View dialog, Label label, string message)
+    {
+        string[] lines = label.Text.Split('\n');
+        label.Text.Split([' ', '\n'], StringSplitOptions.RemoveEmptyEntries).ShouldBe(message.Split([' ', '\n'], StringSplitOptions.RemoveEmptyEntries));
+        lines.ShouldAllBe(line => line.Length <= label.Frame.Width);
+        label.Frame.Height.ShouldBeGreaterThanOrEqualTo(lines.Length);
+        label.Frame.Bottom.ShouldBeLessThanOrEqualTo(dialog.Viewport.Height);
+    }
+
+    internal static void LayOut(View dialog)
     {
         dialog.BeginInit();
         dialog.EndInit();
