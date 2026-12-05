@@ -58,6 +58,16 @@ public sealed class EditorChoiceShould
         EditorChoice.FromFile(EditorPreset.Custom, "subl", ["{folder}"]).ShouldBe(EditorChoice.VsCode);
     }
 
+    /// <summary>Windows drops trailing dots and spaces from a file name, so each of these runs the batch file through cmd.exe, which would parse the folder's path (checked 5 December 2026).</summary>
+    [Theory]
+    [InlineData(@"C:\Tools\edit.cmd.")]
+    [InlineData(@"C:\Tools\edit.cmd .")]
+    [InlineData(@"C:\Tools\edit.BAT..")]
+    public void RefuseABatchFileWithATrailingDot(string executable)
+    {
+        EditorChoice.Validate(executable, ["{folder}"], _ => true).ShouldBe(new EditorChoiceValidation.Refused(new SettingsProblem.BatchFileExecutable()));
+    }
+
     [Fact]
     public void ReadACustomBatchFileEditorAsVsCode()
     {
