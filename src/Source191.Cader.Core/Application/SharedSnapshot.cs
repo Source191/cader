@@ -18,4 +18,7 @@ public sealed class SharedSnapshot<T>(T initial)
     public T Value => value;
 
     public void Replace(T next) => value = next;
+
+    /// <summary>Replaces the value and answers the one it replaced, in one step, so nothing replaced in between is lost.</summary>
+    public T Exchange(T next) => Interlocked.Exchange(ref value, next);
 }

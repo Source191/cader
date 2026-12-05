@@ -279,8 +279,15 @@ public sealed class GitCli(IProcessRunner processes, string executable, TimeProv
 
         string root = ToWindowsPath(top);
 
-        return new GitLocationRead.Located(new GitLocation(root, Path.GetDirectoryName(ToWindowsPath(common)) ?? root));
+        return new GitLocationRead.Located(new GitLocation(root, MainCheckoutOf(root, ToWindowsPath(common))));
     }
+
+    /// <summary>
+    /// The folder holding the common <c>.git</c> folder; a common folder with another name (a submodule's is
+    /// <c>.git\modules\&lt;name&gt;</c> in its superproject) has no checkout around it, so the top level is its own main checkout.
+    /// </summary>
+    private static string MainCheckoutOf(string root, string common) =>
+        string.Equals(Path.GetFileName(common.TrimEnd('\\')), ".git", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(common.TrimEnd('\\')) ?? root : root;
 
     public async Task<string?> OriginUrlAsync(string repository, CancellationToken cancellationToken)
     {
