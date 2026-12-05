@@ -11,6 +11,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Fixed
 
+- A logged-out Claude Code now reads as logged out rather than unknown, a fork's pull request no longer shows on a branch of the same name, an Azure DevOps branch with an unusual name and no pull request says so, and a branch whose own pull request lookup failed is tried again after three minutes rather than fifteen (#461)
 - A session whose tab Windows Terminal refuses is now reported as started or renamed, so a retry no longer starts a second session; Enter opens its tab at once instead of saying it cannot be found for a minute, a release found is offered when its record cannot be written, and a resume that fails silently names claude's exit code (#460)
 - A git or claude that runs out of time or will not start now fails a launch with its reason instead of a crash in `cader here` or a generic failure in the wizard; the early fetch, the hourly prune of origin's branches and finding Visual Studio no longer let a time-out or a start failure escape (#459)
 - Untidy data no longer crashes Cader or empties a listing: two sessions under one session id, a loop of parent process ids, a `null` or wrongly typed row from `claude agents`, a wrongly typed pull request row, a projects folder Windows will not list and a repository root that cannot be read (#458)
