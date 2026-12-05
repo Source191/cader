@@ -6,7 +6,7 @@ The first full run of `/review-test-quality` (5 December 2026: 334 test files, 1
 
 ## What Changes
 
-- **The rule names the case families that found bugs:** its unhappy-paths bullet lists them, so they are written when a test is written.
+- **The rule names the case families that found bugs:** its unhappy-paths bullet names them and points at the skill for the detail, so they are written when a test is written.
 - **The rule's checks are sharper:** substring and non-blank assertions count as presence; restated constants and expectations computed by the production code count as wiring; a name must have its condition arranged; a loop of cases in one fact is a Theory; every collaborator gets the fake clock; a test must be able to fail; a fake answers as its port does.
 - **The skill gains Q8, "Can fail":** a test that would pass with the behaviour removed (an empty list checked element by element, a harness that never reaches the path).
 - **The skill's Q1 to Q7 rows take the patterns the review found,** with Cader examples.
@@ -27,6 +27,6 @@ None.
 
 - **Implement with:** Opus at medium effort; documentation and a skill only, and `Assert-ClaudeContextBudget.ps1` guards the rule's size.
 - **Files:** `.claude\rules\test-quality.md` and `.claude\skills\review-test-quality\SKILL.md`.
-- **Context budget:** the rule grows from about 3.7 kB to under 5 kB; a Contract test, the heaviest reader, stays under the 28.7 kB limit.
+- **Context budget:** `TabScriptsShould.cs` already loads all but 2 bytes of the 28.7 kB limit, so the rule keeps its size (about 3.65 kB) and the detail goes in the skill, which is not measured.
 - **Release:** nothing under `src\` changes, so no version or changelog line.
 - **Out of scope:** fixing the 66 possible bugs and 137 findings the review reported (later changes, one stage each); a test or analyser for any check; reviewing the Pester tests; multiple Claude accounts.

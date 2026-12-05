@@ -4,7 +4,7 @@
 
 ## 1. The rule
 
-- [ ] 1.1 In `.claude\rules\test-quality.md`, sharpen the presence, wiring, name, Theory and determinism bullets with the patterns the review found, add "able to fail" and a fake's fidelity, and list the case families in the unhappy-paths bullet; verify `.github\scripts\Assert-ClaudeContextBudget.ps1 -Root .` passes.
+- [x] 1.1 In `.claude\rules\test-quality.md`, sharpen the presence, wiring, name, Theory and determinism bullets with the patterns the review found, add "able to fail" and a fake's fidelity, and list the case families in the unhappy-paths bullet; verify `.github\scripts\Assert-ClaudeContextBudget.ps1 -Root .` passes. Done: the rule was reworded to stay at its size (3,649 bytes), since `TabScriptsShould.cs` had 2 bytes of budget left; the families are named in one clause and explained in the skill.
 
 ## 2. The skill
 
