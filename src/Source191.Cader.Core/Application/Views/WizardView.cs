@@ -40,6 +40,8 @@ public static class WizardView
             WizardInput.NextField => Changed(state with { Focus = Next(state), RepositoryConfirmed = state.RepositoryConfirmed || state.Focus is WizardField.RepositoryList }),
             WizardInput.Start => Started(state),
             WizardInput.Cancel => new WizardUpdate(state, new WizardEffect.Close()),
+            WizardInput.Trust when state.Untrusted is RepositoryPick.Picked untrusted => new WizardUpdate(state, new WizardEffect.OpenTrustTab(untrusted.Choice.Path)),
+            WizardInput.TrustRead read => Changed(state with { Trust = read.Records }),
             _ => Changed(state),
         };
     }

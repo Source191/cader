@@ -411,6 +411,8 @@ public static partial class Wording
         ChoiceGroup.Repositories => "Repositories",
     };
 
+    public const string TrustButton = "_Trust in Claude Code (F7)";
+
     public static string WizardChosen(WizardState wizard) => wizard.Chosen switch
     {
         RepositoryPick.Picked picked => picked.Choice.Name,
@@ -423,7 +425,7 @@ public static partial class Wording
 
         return (wizard.ShowsChooser, wizard.Untrusted) switch
         {
-            (true, RepositoryPick.Picked untrusted) => $"{untrusted.Choice.Name} is not trusted yet: open a tab there, run claude and accept the trust prompt, then F5.   Esc cancel",
+            (true, RepositoryPick.Picked untrusted) => $"{untrusted.Choice.Name} is not trusted yet: F7 opens a tab there for Claude Code's trust prompt, then F5.   Esc cancel",
             (true, _) => $"Type to filter, ↑↓ to choose, Enter confirms the repository   {Fields}",
             (false, _) => "Enter or F5 starts and opens in tab   Esc cancel",
         };

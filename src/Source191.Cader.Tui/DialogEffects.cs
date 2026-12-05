@@ -65,7 +65,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             return new StatusMessage.Reported(untrusted);
         }
 
-        OpenTrustTab trust = new(untrusted.Repository);
+        OpenTrustTab trust = new(untrusted.Repository, TrustReturn.NewSession);
         context.Dispatch(trust);
 
         return new StatusMessage.Working(trust);
@@ -248,7 +248,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
             return;
         }
 
-        switch (LaunchWizardDialog.Show(context.App, context.Diagnostics, clock, catalogue, recent, trust, folders, settings.Value, origin, fetches, fits))
+        switch (LaunchWizardDialog.Show(context.App, context.Diagnostics, clock, catalogue, recent, trust, folder => context.Dispatch(new OpenTrustTab(folder, TrustReturn.Wizard)), folders, settings.Value, origin, fetches, fits))
         {
             case WizardEffect.Launch launch:
                 context.Dispatch(

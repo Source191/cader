@@ -1,3 +1,4 @@
+using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 
@@ -74,12 +75,12 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
     /// A plain Claude Code tab in a folder it does not trust yet, so its trust prompt can be accepted. It starts no session;
     /// the folder's name is the only outside text, quoted whole.
     /// </summary>
-    public TabLaunch Trust(FolderPath folder) => new(
+    public TabLaunch Trust(FolderPath folder, TrustReturn back) => new(
         Wording.TrustTabTitle(folder.Name),
         TrustColour,
         folder,
         string.Join('\n',
-            $"Write-Host {PowerShellScript.Quote(Wording.TrustTabMessage(folder.Name))} -ForegroundColor Cyan",
+            $"Write-Host {PowerShellScript.Quote(Wording.TrustTabMessage(folder.Name, back))} -ForegroundColor Cyan",
             PowerShellScript.Invoke(claudeExecutable, [])));
 
     /// <summary>A plain PowerShell tab in a worktree.</summary>

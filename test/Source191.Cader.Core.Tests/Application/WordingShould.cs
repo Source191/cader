@@ -587,7 +587,7 @@ public sealed class WordingShould
         Wording.Working(new RemoveWorktree(Worktree, Forced: false)).ShouldBe("Removing Northwind.Orders-fix-123...");
         Wording.Working(new PruneRepository(FolderPath.From(Worktrees.Repository))).ShouldBe("Pruning...");
         Wording.Working(new OpenShellTab(Worktree)).ShouldBe("Opening a shell in Northwind.Orders-fix-123...");
-        Wording.Working(new OpenTrustTab(FolderPath.From(@"C:\repos\Northwind.Orders"))).ShouldBe("Opening a tab in Northwind.Orders for Claude Code's trust prompt...");
+        Wording.Working(new OpenTrustTab(FolderPath.From(@"C:\repos\Northwind.Orders"), TrustReturn.Wizard)).ShouldBe("Opening a tab in Northwind.Orders for Claude Code's trust prompt...");
     }
 
     [Fact]
@@ -1332,6 +1332,7 @@ public sealed class WordingShould
         Wording.CancelWithEscButton.ShouldBe("_Cancel (Esc)");
         Wording.CopyNameButton.ShouldBe("Cop_y name (F2)");
         Wording.StartButton.ShouldBe("_Start (F5)");
+        Wording.TrustButton.ShouldBe("_Trust in Claude Code (F7)");
         Wording.SaveButton.ShouldBe("_Save (F5)");
     }
 

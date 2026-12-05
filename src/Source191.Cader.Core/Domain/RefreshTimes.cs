@@ -18,6 +18,9 @@ public static class RefreshTimes
     /// <summary>The least time between refreshes for changes, so a folder that changes steadily never refreshes without pause.</summary>
     public static readonly TimeSpan ChangeSpacing = TimeSpan.FromSeconds(1);
 
+    /// <summary>How often the wizard reads Claude Code's trust records again after F7 opened a trust tab, so the mark goes soon after the prompt is accepted.</summary>
+    public static readonly TimeSpan TrustAgain = TimeSpan.FromSeconds(2);
+
     /// <summary>How long the selection rests on a row before its detail is read, so rows it only passes are never read.</summary>
     public static readonly TimeSpan DetailRest = TimeSpan.FromMilliseconds(150);
 

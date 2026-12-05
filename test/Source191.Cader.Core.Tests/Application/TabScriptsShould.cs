@@ -1,4 +1,5 @@
 using Source191.Cader.Application;
+using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
@@ -121,7 +122,7 @@ public sealed class TabScriptsShould
     [Fact]
     public void BuildTheTrustScript()
     {
-        TabLaunch tab = scripts.Trust(Repository);
+        TabLaunch tab = scripts.Trust(Repository, TrustReturn.NewSession);
 
         tab.Title.ShouldBe("Trust Northwind.Orders");
         tab.StartingDirectory.ShouldBe(Repository);
@@ -133,9 +134,17 @@ public sealed class TabScriptsShould
     }
 
     [Fact]
+    public void SendTheTrustTabBackToTheWizardWhenF7OpenedIt()
+    {
+        TabLaunch tab = scripts.Trust(Repository, TrustReturn.Wizard);
+
+        tab.Script.Split('\n')[0].ShouldBe("Write-Host 'Cader: accept Claude Code''s trust prompt for Northwind.Orders, then exit Claude Code and press F5 in Cader''s wizard.' -ForegroundColor Cyan");
+    }
+
+    [Fact]
     public void QuoteTheFolderNameInTheTrustScript()
     {
-        TabLaunch tab = scripts.Trust(FolderPath.From(@"C:\repos\Bob's tools; Remove-Item"));
+        TabLaunch tab = scripts.Trust(FolderPath.From(@"C:\repos\Bob's tools; Remove-Item"), TrustReturn.NewSession);
 
         tab.Script.Split('\n')[0].ShouldBe("Write-Host 'Cader: accept Claude Code''s trust prompt for Bob''s tools; Remove-Item, then exit Claude Code and press n in Cader.' -ForegroundColor Cyan");
     }

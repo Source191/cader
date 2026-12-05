@@ -2,6 +2,7 @@ using Source191.Cader.Application;
 using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Effects;
 using Source191.Cader.Application.Launch;
+using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.TestDoubles;
 
@@ -601,8 +602,10 @@ public sealed class WordingOfOutcomesShould
     [Fact]
     public void SayHowToComeBackOnceATrustTabIsOpen()
     {
-        Wording.Describe(new OpenTrustTabOutcome("Northwind.Orders"))
+        Wording.Describe(new OpenTrustTabOutcome("Northwind.Orders", TrustReturn.NewSession))
             .ShouldBe("Opened a tab in Northwind.Orders: accept Claude Code's trust prompt there, exit Claude Code, then press n in Cader.");
+        Wording.Describe(new OpenTrustTabOutcome("Northwind.Orders", TrustReturn.Wizard))
+            .ShouldBe("Opened a tab in Northwind.Orders: accept Claude Code's trust prompt there, exit Claude Code, then press F5 in Cader's wizard.");
     }
 
     [Fact]

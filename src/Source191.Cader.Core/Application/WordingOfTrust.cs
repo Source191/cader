@@ -1,4 +1,5 @@
 using Source191.Cader.Application.Actions;
+using Source191.Cader.Application.Views;
 
 namespace Source191.Cader.Application;
 
@@ -21,5 +22,12 @@ public static partial class Wording
 
     public static string TrustTabTitle(string folderName) => $"Trust {folderName}";
 
-    public static string TrustTabMessage(string folderName) => $"Cader: accept Claude Code's trust prompt for {folderName}, then exit Claude Code and press n in Cader.";
+    public static string TrustTabMessage(string folderName, TrustReturn back) => $"Cader: accept Claude Code's trust prompt for {folderName}, then exit Claude Code and {ComeBack(back)}.";
+
+    /// <summary>The last step a trust tab and its status line give: n from the console, F5 in the wizard F7 left open.</summary>
+    public static string ComeBack(TrustReturn back) => back switch
+    {
+        TrustReturn.NewSession => "press n in Cader",
+        TrustReturn.Wizard => "press F5 in Cader's wizard",
+    };
 }

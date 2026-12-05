@@ -57,7 +57,7 @@ The detail behind the security and privacy invariants in `CLAUDE.md`. Diagnostic
 - **No `KillOnParentExit`:** its job would end, with the console, the programs Cader starts to outlive it (`windows-processes.md`, 14 November 2026).
 - **Command lines carry secrets,** so `ProcessRegistry.UsageOf` reduces one with `ProgramLabel` to a package or executable name and answers only that `ProcessUsage.Label`; the command line never leaves the method.
 - **Session ids:** a `SessionId` is ASCII letters, digits and hyphens with a letter or digit first, so no listed id can be read as an option or hold a path separator. `TerminalTab` walks up only through parents `TryConfirmParent` accepts, so a reused parent id never names another tab's shell.
-- **The trust tab** (`TabScripts.Trust`) runs plain `claude` in the repository and starts no session; its script holds only the folder's name, quoted.
+- **The trust tab** (`TabScripts.Trust`, from the untrusted-start dialog or F7) runs plain `claude` there and starts no session; its script holds the folder's name alone, quoted, nothing typed.
 
 ## Claude Code's files
 
