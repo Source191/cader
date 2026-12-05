@@ -325,36 +325,21 @@ public sealed class LaunchServiceShould
         processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("--bg"));
     }
 
-    [Fact]
-    public async Task ReportEachStepItRunsForAFetchedNewWorktree()
+    public static TheoryData<LaunchPlan, LaunchSteps, LaunchStage[]> PlansAndTheirSteps => new()
     {
-        IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree);
+        { NewWorktree, LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Fetch), [LaunchStage.Fetching, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude] },
+        { NewWorktree with { BeforeBranching = BeforeBranching.Pull }, LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Pull), [LaunchStage.Pulling, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude] },
+        { NewWorktree with { BeforeBranching = BeforeBranching.None }, LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.None), [LaunchStage.CreatingWorktree, LaunchStage.StartingClaude] },
+        { CurrentBranch, LaunchSteps.WithoutANewWorktree(CurrentBranch.Name), [LaunchStage.StartingClaude] },
+    };
 
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Fetch), LaunchStage.Fetching, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
-    }
-
-    [Fact]
-    public async Task ReportEachStepItRunsForAPulledNewWorktree()
+    [Theory]
+    [MemberData(nameof(PlansAndTheirSteps))]
+    public async Task ReportEachStepItRuns(LaunchPlan plan, LaunchSteps steps, LaunchStage[] stages)
     {
-        IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree with { BeforeBranching = BeforeBranching.Pull });
+        IReadOnlyList<LaunchStep> reported = await ReportedAsync(plan);
 
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.Pull), LaunchStage.Pulling, LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
-    }
-
-    [Fact]
-    public async Task ReportEachStepItRunsForANewWorktreeWithNothingToUpdate()
-    {
-        IReadOnlyList<LaunchStep> reported = await ReportedAsync(NewWorktree with { BeforeBranching = BeforeBranching.None });
-
-        reported.ShouldBe(Steps(LaunchSteps.ForNewWorktree(NewWorktree.Name, RemoteBranch.From("origin/main"), BeforeBranching.None), LaunchStage.CreatingWorktree, LaunchStage.StartingClaude));
-    }
-
-    [Fact]
-    public async Task ReportEachStepItRunsWithoutANewWorktree()
-    {
-        IReadOnlyList<LaunchStep> reported = await ReportedAsync(CurrentBranch);
-
-        reported.ShouldBe(Steps(LaunchSteps.WithoutANewWorktree(CurrentBranch.Name), LaunchStage.StartingClaude));
+        reported.ShouldBe(Steps(steps, stages));
     }
 
     [Fact]
