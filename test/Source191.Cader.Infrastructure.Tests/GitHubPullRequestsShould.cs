@@ -55,6 +55,21 @@ public sealed class GitHubPullRequestsShould
     }
 
     [Fact]
+    public async Task LeaveOutAPullRequestFromAFork()
+    {
+        processes.AnswerAll(new ProcessResult(0, """
+            [
+              {"createdAt":"2026-10-20T09:12:00Z","headRefName":"fix-123","isCrossRepository":true,"isDraft":false,"number":130,"state":"OPEN","url":"https://github.com/northwind/Northwind.Orders/pull/130"},
+              {"createdAt":"2026-10-12T08:01:44Z","headRefName":"fix-123","isCrossRepository":false,"isDraft":false,"number":123,"state":"OPEN","url":"https://github.com/northwind/Northwind.Orders/pull/123"}
+            ]
+            """, string.Empty));
+
+        PullRequestListing listing = await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None);
+
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldBe([Row("fix-123", 123, PullRequestState.Open, "2026-10-12T08:01:44Z")]);
+    }
+
+    [Fact]
     public async Task ListARepositorysLatestHundred()
     {
         await Hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None);
