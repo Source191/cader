@@ -16,7 +16,7 @@
 
 ## 3. Release and checks
 
-- [ ] 3.1 `CHANGELOG.md`: a Fixed line under Unreleased saying the install script no longer stops when a copy of Claude Code on the PATH will not start, and checks the copy Cader runs, ending with the pull request number. Verify: `.github\scripts\Assert-ChangelogUpdated.ps1 -Base origin/main -Head HEAD` passes.
+- [x] 3.1 `CHANGELOG.md`: a Fixed line under Unreleased saying the install script no longer stops when a copy of Claude Code on the PATH will not start, and checks the copy Cader runs, ending with the pull request number. Verify: `.github\scripts\Assert-ChangelogUpdated.ps1 -Base origin/main -Head HEAD` passes. (pull request #451.)
 - [ ] 3.2 Run `Invoke-Pester test\Scripts`, `dotnet build -c Debug`, `dotnet format --verify-no-changes`, `.github\scripts\Assert-ClaudeContextBudget.ps1 -Root .` and `openspec validate installer-skips-unrunnable-claude --strict`. Verify: all pass.
 - [ ] 3.3 Owner check: on the machine with the broken WinGet copy, run the changed `install.ps1` from the branch (`& .\install.ps1 -Prerelease`, Cader closed). Verify: no Claude Code prerequisite is listed and Cader installs; the owner ticks it in the pull request.
 
