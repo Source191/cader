@@ -322,6 +322,18 @@ public sealed class WizardViewShould
     }
 
     [Fact]
+    public void RefuseANameWithNoLettersForANewWorktree()
+    {
+        WizardState symbols = Reduce(Reduce(InAgents, new WizardInput.FieldFocused(WizardField.BeforeBranching)), new WizardInput.NameChanged("!!!"));
+
+        WizardUpdate update = WizardView.Reduce(symbols, new WizardInput.Start());
+
+        update.Effect.ShouldBe(new WizardEffect.None());
+        update.State.Problem.ShouldBe(new WizardProblem.Refused(new LaunchProblem.WorktreeNeedsLetters()));
+        update.State.Focus.ShouldBe(WizardField.Name);
+    }
+
+    [Fact]
     public void StartWithTheDescriptionTyped()
     {
         WizardState described = Reduce(Fill(InAgents), new WizardInput.DescriptionChanged("Chase the stock import"));

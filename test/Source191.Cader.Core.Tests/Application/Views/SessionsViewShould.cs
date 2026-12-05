@@ -360,6 +360,18 @@ public sealed class SessionsViewShould
     }
 
     [Fact]
+    public void SayARunningSessionWithNoMessagesCannotBeRenamed()
+    {
+        SessionRow fresh = Row(WaitingJob with { Process = new JobProcess.Running(5151) }) with { HasTranscript = false };
+        SessionsViewState state = Reduce(SessionsViewState.Empty, new RowsLoaded([fresh]));
+
+        ViewUpdate<SessionsViewState> update = SessionsView.Reduce(state, new KeyPressed(Key.Of('r')));
+
+        update.Effects.ShouldBeEmpty();
+        update.State.Message.ShouldBe(new StatusMessage.NoMessagesToRename(Listed.As("change-feed")));
+    }
+
+    [Fact]
     public void RefuseToOpenAStoppedSessionThatWasNeverSentAMessageBecauseNothingCanResume()
     {
         Session.Background stubJob = Job("repos-f6", DisplayState.Failed, "repos", "5a4a7350");
