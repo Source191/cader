@@ -21,7 +21,7 @@ public sealed partial class ProcessRegistry : IProcessRegistry
 
     public void Terminate(ConfirmedProcess process)
     {
-        WithProcess(process.Id, running =>
+        WithProcess(process, running =>
         {
             running.Kill(entireProcessTree: true);
             running.WaitForExit(TimeSpan.FromSeconds(5));
@@ -32,7 +32,7 @@ public sealed partial class ProcessRegistry : IProcessRegistry
 
     public void EndCleanly(ConfirmedProcess process)
     {
-        WithProcess(process.Id, running =>
+        WithProcess(process, running =>
         {
             if (TerminateProcess(running.Handle, 0))
             {
@@ -183,10 +183,14 @@ public sealed partial class ProcessRegistry : IProcessRegistry
         }
     }
 
-    /// <summary>Acts on a live process; a process that has gone, or refuses the action, is left alone.</summary>
-    private static void WithProcess(int processId, Action<Process> action)
+    /// <summary>
+    /// Acts on a live process only while it is the confirmed one: its start time is read through the handle the action
+    /// uses, and while that handle is open Windows cannot give the id to another process. A process that has gone,
+    /// started at another time, or refuses the action, is left alone.
+    /// </summary>
+    private static void WithProcess(ConfirmedProcess confirmed, Action<Process> action)
     {
-        if (!Process.TryGetProcessById(processId, out Process? process))
+        if (!Process.TryGetProcessById(confirmed.Id, out Process? process))
         {
             return;
         }
@@ -195,7 +199,10 @@ public sealed partial class ProcessRegistry : IProcessRegistry
         {
             using (process)
             {
-                action(process);
+                if (StartOf(process.SafeHandle) == confirmed.StartedAt)
+                {
+                    action(process);
+                }
             }
         }
         catch (AggregateException)

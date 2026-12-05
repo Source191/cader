@@ -95,9 +95,12 @@ public sealed record EditorChoice
     /// <summary>The existence check for a command the console already holds: a file's editor and <see cref="Custom"/> are never refused for a missing executable.</summary>
     private static bool AnyFileExists(string executable) => true;
 
+    /// <summary>Windows drops a name's trailing dots and spaces when it opens the file, so <c>edit.cmd.</c> is still run through cmd.exe.</summary>
     private static bool IsBatchFile(string executable)
     {
-        return executable.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
-            || executable.EndsWith(".bat", StringComparison.OrdinalIgnoreCase);
+        string opened = executable.TrimEnd('.', ' ');
+
+        return opened.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
+            || opened.EndsWith(".bat", StringComparison.OrdinalIgnoreCase);
     }
 }
