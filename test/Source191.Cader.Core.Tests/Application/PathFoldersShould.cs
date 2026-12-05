@@ -19,4 +19,12 @@ public sealed class PathFoldersShould
     {
         PathFolders.From(null).ShouldBeEmpty();
     }
+
+    [Theory]
+    [InlineData(@"\tools")]
+    [InlineData(@"C:tools")]
+    public void KeepNoRootOrDriveRelativeEntry(string entry)
+    {
+        PathFolders.From($@"{entry};C:\Program Files\Git\cmd").ShouldBe([@"C:\Program Files\Git\cmd"]);
+    }
 }

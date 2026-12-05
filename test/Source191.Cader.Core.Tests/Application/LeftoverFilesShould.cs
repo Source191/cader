@@ -39,4 +39,18 @@ public sealed class LeftoverFilesShould
 
         LeftoverFiles.Count(folders, Folder).ShouldBe(WorktreeRemovalFacts.LeftoverFileLimit);
     }
+
+    [Theory]
+    [InlineData(WorktreeRemovalFacts.LeftoverFileLimit - 1)]
+    [InlineData(WorktreeRemovalFacts.LeftoverFileLimit)]
+    public void CountEveryFileUpToTheLimit(int files)
+    {
+        FakeFolders folders = new();
+        foreach (int number in Enumerable.Range(1, files))
+        {
+            folders.WithFile($@"{Leftover}\file-{number}.txt");
+        }
+
+        LeftoverFiles.Count(folders, Folder).ShouldBe(files);
+    }
 }
