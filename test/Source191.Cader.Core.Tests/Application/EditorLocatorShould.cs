@@ -126,6 +126,20 @@ public sealed class EditorLocatorShould
     }
 
     [Fact]
+    public async Task ChooseTheNewestRiderByVersionWhateverItsInstallPlace()
+    {
+        FakeFolders folders = new FakeFolders()
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe")
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\build.txt", "RD-261.22158.277")
+            .WithFile(@"C:\Users\me\AppData\Local\JetBrains\Toolbox\apps\Rider\ch-0\252.23892.524\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\JetBrains\Toolbox\apps\Rider\ch-0\252.23892.524\build.txt", "RD-252.23892.524")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt", "RD-253.29346.144");
+
+        (await Locate(folders, EditorPreset.Rider)).ShouldBe(new ProgramLocation.Found(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe"));
+    }
+
+    [Fact]
     public async Task RankRiderBuildsByNumberNotByText()
     {
         FakeFolders folders = new FakeFolders()
