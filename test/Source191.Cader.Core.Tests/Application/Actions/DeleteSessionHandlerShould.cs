@@ -297,6 +297,18 @@ public sealed class DeleteSessionHandlerShould
     }
 
     [Fact]
+    public async Task KeepTheDescriptionWhenClaudeRefusesTheDelete()
+    {
+        DescribedSession described = new(JobId.From("81cdb0f9"), SessionDescription.From("Chase the flaky stock import"), Fixtures.Noon);
+        await store.WriteDescriptionAsync(described);
+        processes.Answer(request => request.Arguments.Contains("rm"), new ProcessResult(1, string.Empty, "Session 81cdb0f9 not found"));
+
+        await Handler.DeleteAsync(Job(Worktree), forced: false, CancellationToken.None);
+
+        (await store.ReadDescriptionsAsync()).ShouldBe([described]);
+    }
+
+    [Fact]
     public async Task ReportADeleteClaudeRefusedAndTouchNothing()
     {
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
