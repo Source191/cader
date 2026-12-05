@@ -480,6 +480,25 @@ Describe 'Prerequisites' {
     }
 }
 
+Describe 'The Claude Code check' {
+    BeforeEach {
+        $script:UserHome = New-FixtureFolder $TestDrive
+        $script:Native = Join-Path $script:UserHome '.local\bin\claude.exe'
+        $script:OnPath = 'C:\Program Files (x86)\WinGet\Links\claude.exe'
+        Mock Get-CaderUserHome { $script:UserHome }
+        Mock Find-CaderProgram { $script:OnPath } -ParameterFilter { $Name -eq 'claude.exe' }
+    }
+
+    It 'reads the native copy before the PATH' {
+        New-Item -ItemType File -Path $script:Native -Force | Out-Null
+        Mock Invoke-CaderClaudeVersion { '2.1.337 (Claude Code)' } -ParameterFilter { $Path -eq $script:Native }
+        Mock Invoke-CaderClaudeVersion { throw 'Access is denied.' } -ParameterFilter { $Path -eq $script:OnPath }
+
+        Get-CaderClaudeCodeVersion | Should -Be '2.1.337'
+        Should -Invoke Invoke-CaderClaudeVersion -Times 0 -Exactly -ParameterFilter { $Path -eq $script:OnPath }
+    }
+}
+
 Describe 'The optional pull request tools' {
     BeforeEach {
         $script:Winget = 'C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe'
