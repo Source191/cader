@@ -80,8 +80,11 @@ public sealed class WhatsNewDialogShould : IDisposable
     {
         dialog.NewKeyDownEvent(GuiKey.U);
         dialog.NewKeyDownEvent(GuiKey.U.WithShift);
+        dialog.NewKeyDownEvent(GuiKey.L);
 
         updates.ShouldBe(0);
+        closes.ShouldBe(1, "the Later hotkey reaches its button here, so U had the chance to");
+        buttons[1].HotKey.ShouldBe(GuiKey.Empty);
     }
 
     public void Dispose()

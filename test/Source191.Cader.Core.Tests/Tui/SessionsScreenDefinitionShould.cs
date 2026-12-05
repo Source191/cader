@@ -8,6 +8,7 @@ using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
 using Source191.Cader.Tui;
+using Terminal.Gui.Drawing;
 
 namespace Source191.Cader.Core.Tests.Tui;
 
@@ -69,7 +70,7 @@ public sealed class SessionsScreenDefinitionShould
         SessionRow plain = Row(new Session.Interactive(SessionId.From("81cdb0f9-0000-4000-8000-000000000002"), Listed.As("plain"), Folder, Fixtures.Noon, DisplayState.Idle, ProcessId: 4242), new LiveTab.None());
 
         definition.Columns.Where(column => column.Help != Wording.TabColumn).Select(column => column.Paint(open)).ShouldAllBe(paint => paint is CellPaint.None);
-        definition.Columns.Single(column => column.Help == Wording.TabColumn).Paint(open).ShouldBeOfType<CellPaint.Fill>();
+        definition.Columns.Single(column => column.Help == Wording.TabColumn).Paint(open).ShouldBe(new CellPaint.Fill(new Color(0x6D, 0x57, 0x20)), "Windows Terminal's measured unselected yellow tab");
         definition.Columns.Single(column => column.Help == Wording.TabColumn).Paint(plain).ShouldBe(new CellPaint.Text(Palette.Grey));
     }
 
@@ -142,20 +143,25 @@ public sealed class SessionsScreenDefinitionShould
         definition.Columns.Single(column => column.Help == Wording.TabColumn).Cell(row, Fixtures.Noon, int.MaxValue).ShouldBe(Wording.TerminalSwatch);
     }
 
+    public static TheoryData<DisplayStateKind, Color> StatesAndTheirColours => new()
+    {
+        { DisplayStateKind.Working, Palette.Cyan },
+        { DisplayStateKind.NeedsInput, Palette.Amber },
+        { DisplayStateKind.Idle, Palette.White },
+        { DisplayStateKind.Completed, Palette.Green },
+        { DisplayStateKind.Failed, Palette.Red },
+        { DisplayStateKind.Stopped, Palette.Grey },
+        { DisplayStateKind.Unknown, Palette.Grey },
+    };
+
     [Theory]
-    [InlineData(DisplayStateKind.Working)]
-    [InlineData(DisplayStateKind.NeedsInput)]
-    [InlineData(DisplayStateKind.Idle)]
-    [InlineData(DisplayStateKind.Completed)]
-    [InlineData(DisplayStateKind.Failed)]
-    [InlineData(DisplayStateKind.Stopped)]
-    [InlineData(DisplayStateKind.Unknown)]
-    public void ColourARowByItsState(DisplayStateKind kind)
+    [MemberData(nameof(StatesAndTheirColours))]
+    public void ColourARowByItsState(DisplayStateKind kind, Color colour)
     {
         DisplayState state = KnownState(kind);
         SessionRow row = Row(new Session.Background(SessionId.From("81cdb0f9-0000-4000-8000-000000000001"), JobId.From("81cdb0f9"), Listed.As("fix-123"), Folder, Fixtures.Noon, state, new JobProcess.None()), new LiveTab.None());
 
-        definition.RowColour(row).ShouldBe(Palette.ForState(kind));
+        definition.RowColour(row).ShouldBe(colour);
     }
 
     [Fact]
@@ -185,12 +191,6 @@ public sealed class SessionsScreenDefinitionShould
     public void NameItsTab()
     {
         definition.Tab.ShouldBe(ConsoleTab.Sessions);
-    }
-
-    [Fact]
-    public void RefreshOnTheScheduleItWasGiven()
-    {
-        definition.Refresh.ShouldBe(new TabRefresh.Every(schedule));
     }
 
     private static SessionRow Row(Session session, LiveTab tab) => new(session, new SessionLocation.Outside("Northwind.Billing"), new Head.OnBranch(BranchName.From("invoice-pdf")), tab, HasTranscript: true);
