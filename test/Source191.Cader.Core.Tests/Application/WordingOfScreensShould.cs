@@ -100,9 +100,12 @@ public sealed class WordingOfScreensShould
     }
 
     [Fact]
-    public void HaveATabTitleForEveryDialog()
+    public void HaveATabTitleOfItsOwnForEveryDialog()
     {
-        Enum.GetValues<DialogName>().Length.ShouldBe(22, "a new dialog needs its own NameEachDialogInTheTabTitle case");
+        string[] titles = [.. Enum.GetValues<DialogName>().Select(Wording.TabTitleDuring)];
+
+        titles.ShouldAllBe(title => title.StartsWith("Cader (", StringComparison.Ordinal) && title.EndsWith(')') && title.Length > "Cader ()".Length);
+        titles.ShouldBeUnique();
     }
 
     [Theory]

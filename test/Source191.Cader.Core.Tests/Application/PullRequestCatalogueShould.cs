@@ -35,7 +35,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
     {
         log = new DiagnosticLog(clock, []);
         refreshes = new RefreshCounts(clock, log);
-        catalogue = new PullRequestCatalogue(new GitCli(processes, "git", TimeProvider.System), hosts, clock, refreshes);
+        catalogue = new PullRequestCatalogue(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), hosts, clock, refreshes);
     }
 
     [Fact]

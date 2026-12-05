@@ -16,7 +16,7 @@ public sealed class RemoveWorktreeHandlerShould
     private readonly InMemoryState store = new();
     private readonly FakeTimeProvider clock = new(Fixtures.Noon);
 
-    private RemoveWorktreeHandler Handler => new(store, folders, new WorktreeRemover(new GitCli(processes, "git", TimeProvider.System), store, folders, TestSettings.Current(Root), clock));
+    private RemoveWorktreeHandler Handler => new(store, folders, new WorktreeRemover(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), store, folders, TestSettings.Current(Root), clock));
 
     [Fact]
     public async Task WaitForAFolderThatIsLetGoAndRemoveTheWorktreeAsUsual()
@@ -416,7 +416,7 @@ public sealed class RemoveWorktreeHandlerShould
     {
         folders.WithFile(Path.Combine(Worktree, "Program.cs"));
         FoldersThatCountWalks counting = new(folders);
-        RemoveWorktreeHandler handler = new(store, counting, new WorktreeRemover(new GitCli(processes, "git", TimeProvider.System), store, folders, TestSettings.Current(Root), clock));
+        RemoveWorktreeHandler handler = new(store, counting, new WorktreeRemover(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), store, folders, TestSettings.Current(Root), clock));
 
         await handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None);
 

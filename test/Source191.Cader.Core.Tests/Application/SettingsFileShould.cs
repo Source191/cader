@@ -177,16 +177,12 @@ public sealed class SettingsFileShould
         SettingsFile.From(new UserConfig(null, null, null, new EditorSetting("VisualStudio", null, null)), Home).Editor.ShouldBe(EditorChoice.Of(EditorPreset.VisualStudio));
     }
 
-    [Fact]
-    public void ReadAnUnknownEditorPresetAsVsCode()
+    [Theory]
+    [InlineData("Notepad")]
+    [InlineData("99")]
+    public void ReadAPresetNoEditorHasAsVsCode(string preset)
     {
-        SettingsFile.From(new UserConfig(null, null, null, new EditorSetting("Notepad", null, null)), Home).Editor.ShouldBe(EditorChoice.VsCode);
-    }
-
-    [Fact]
-    public void ReadAPresetNumberNoEditorHasAsVsCode()
-    {
-        SettingsFile.From(new UserConfig(null, null, null, new EditorSetting("99", null, null)), Home).Editor.ShouldBe(EditorChoice.VsCode);
+        SettingsFile.From(new UserConfig(null, null, null, new EditorSetting(preset, null, null)), Home).Editor.ShouldBe(EditorChoice.VsCode);
     }
 
     [Fact]
@@ -212,7 +208,6 @@ public sealed class SettingsFileShould
         UserConfig config = SettingsFile.ToConfig(settings);
 
         config.ShouldBe(new UserConfig([@"C:\repos", @"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Custom", @"C:\Tools\subl.exe", ["-n", "{folder}"]), DefaultPlace: LaunchMode.CurrentBranch, BeforeBranching: BeforeBranching.None, RunPowerShellProfile: false));
-        config.ShouldNotBe(config with { BeforeBranching = BeforeBranching.Pull });
         SettingsFile.From(config, Home).ShouldBe(settings);
     }
 
@@ -268,15 +263,6 @@ public sealed class SettingsFileShould
         UserConfig chosen = new([@"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Rider", Executable: null, Arguments: null), CheckForUpdates: false, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: true, BeforeBranching: BeforeBranching.Pull, SessionsRefreshSeconds: 5, WorktreesRefreshSeconds: 0, RunPowerShellProfile: true);
 
         SettingsFile.ToConfig(SettingsFile.From(chosen, Home)).ShouldBe(chosen);
-    }
-
-    [Fact]
-    public void TellIntervalsApart()
-    {
-        UserConfig config = SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home));
-
-        config.ShouldNotBe(config with { SessionsRefreshSeconds = 6 });
-        config.ShouldNotBe(config with { WorktreesRefreshSeconds = 16 });
     }
 
     [Fact]

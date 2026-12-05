@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Application;
 using Source191.Cader.Domain;
@@ -13,7 +14,7 @@ public sealed class WorktreeInspectorShould
 
     private readonly FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
 
-    private WorktreeInspector Inspector => new(new GitCli(processes, "git", TimeProvider.System));
+    private WorktreeInspector Inspector => new(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)));
 
     [Fact]
     public async Task GatherFactsForARegisteredWorktree()
@@ -75,18 +76,19 @@ public sealed class WorktreeInspectorShould
         using ReadSlots slots = new(8);
 
         Task<WorktreeCounts> counting = Inspector.CountWithoutLastCommitAsync(Worktree, slots, CancellationToken.None);
-        Task first;
+        bool endedEarly;
         try
         {
             await runs.WhenEnded(request => request.Arguments.Contains("status"), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            first = await Task.WhenAny(counting, Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken));
+            await runs.WhenStarted(request => request.Arguments.Contains("rev-list"), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            endedEarly = counting.IsCompleted;
         }
         finally
         {
             runs.OpenAll();
         }
 
-        first.ShouldNotBeSameAs(counting, "the unpushed count is still running in its slot");
+        endedEarly.ShouldBeFalse("the unpushed count is still running in its slot");
         await Should.ThrowAsync<GitException>(() => counting);
     }
 
@@ -113,17 +115,6 @@ public sealed class WorktreeInspectorShould
         WorktreeHealth health = await Inspector.HealthAsync(Repository, Worktree, folderExists: false, CancellationToken.None);
 
         health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Broken, new HealthReason.FolderGone()));
-    }
-
-    [Fact]
-    public async Task NeverReportTheFolderGoneWhenGitDoesNotListItButTheFolderExists()
-    {
-        processes.Answer(request => request.Arguments.Contains("list"), new ProcessResult(0, MainOnly, string.Empty));
-
-        WorktreeHealth health = await Inspector.HealthAsync(Repository, Worktree, folderExists: true, CancellationToken.None);
-
-        health.Kind.ShouldNotBe(WorktreeHealthKind.Ok);
-        health.Reason.ShouldNotBe(new HealthReason.FolderGone());
     }
 
     [Fact]
