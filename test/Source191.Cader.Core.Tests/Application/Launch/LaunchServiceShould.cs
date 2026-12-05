@@ -310,6 +310,41 @@ public sealed class LaunchServiceShould
         outcome.ShouldBe(new LaunchOutcome.Failed("Couldn't start the background service"));
     }
 
+    [Fact]
+    public async Task RecordNoRecentRepositoryWhenTheStartFails()
+    {
+        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "Couldn't start the background service"));
+
+        await Service.LaunchAsync(CurrentBranch, CancellationToken.None);
+
+        (await store.ReadRecentRepositoriesAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task KeepTheNewWorktreeRecordedWhenTheStartFails()
+    {
+        processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "Couldn't start the background service"));
+
+        LaunchOutcome outcome = await Service.LaunchAsync(NewWorktree, CancellationToken.None);
+
+        outcome.ShouldBe(new LaunchOutcome.Failed("Couldn't start the background service"));
+        (await store.ReadCreatedWorktreesAsync()).ShouldHaveSingleItem().Repository.ShouldBe(FolderPath.From(@"C:\repos\Northwind.Orders"));
+    }
+
+    [Fact]
+    public async Task CarryAPullThatWasNotFastForwardedOnTheStart()
+    {
+        processes
+            .Answer(request => request.Arguments is ["worktree", "list", ..], new ProcessResult(0, "worktree C:/repos/Northwind.Orders\nHEAD 0f3c2a1\nbranch refs/heads/main\n\n", string.Empty))
+            .Answer(request => request.Arguments.Contains("merge"), new ProcessResult(1, string.Empty, "fatal: Not possible to fast-forward, aborting.\n"));
+
+        LaunchOutcome outcome = await Service.LaunchAsync(NewWorktree with { BeforeBranching = BeforeBranching.Pull }, CancellationToken.None);
+
+        BaseUpdate.NotFastForwarded refused = outcome.ShouldBeOfType<LaunchOutcome.Started>().Update.ShouldBeOfType<BaseUpdate.NotFastForwarded>();
+        refused.Branch.ShouldBe(BranchName.From("main"));
+        refused.Refusal.ShouldBeOfType<FastForwardRefusal.Refused>().Reason.ShouldContain("Not possible to fast-forward");
+    }
+
     private static bool IsFetchFromOrigin(ProcessRequest request) => request.Arguments is ["fetch", "origin", ..];
 
     private static int Index(IReadOnlyList<ProcessRequest> requests, Func<ProcessRequest, bool> matches) => requests.Select((request, index) => matches(request) ? index : -1).FirstOrDefault(index => index >= 0, -1);

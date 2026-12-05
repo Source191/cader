@@ -78,6 +78,23 @@ public sealed class BaseFetchesShould
     }
 
     [Fact]
+    public async Task StopWaitingOnCancelAndLeaveTheRunningFetchGoing()
+    {
+        TaskCompletionSource release = HoldTheFetchOpen();
+        Task early = fetches.Begin(Orders);
+        using CancellationTokenSource cancel = new();
+
+        Task joined = fetches.FetchAsync(Orders, OriginMain, cancel.Token);
+        await cancel.CancelAsync();
+
+        await Should.ThrowAsync<OperationCanceledException>(() => joined);
+        early.IsCompleted.ShouldBeFalse("the shared fetch runs on");
+        release.SetResult();
+        await early;
+        processes.CapturedRequests.Count(IsFetch).ShouldBe(1);
+    }
+
+    [Fact]
     public async Task JoinAFetchThatSucceededWithinAMinute()
     {
         await fetches.Begin(Orders);

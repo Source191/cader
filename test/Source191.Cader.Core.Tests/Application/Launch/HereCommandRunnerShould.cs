@@ -3,6 +3,7 @@ using Source191.Cader.Adapters.Claude;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Launch;
+using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
 
@@ -100,6 +101,16 @@ public sealed class HereCommandRunnerShould : IDisposable
         exitCode.ShouldBe(2);
         error.ToString().ShouldBe("A session name is required." + Environment.NewLine);
         processes.CapturedRequests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ExitTwoForARefusedDescription()
+    {
+        int exitCode = await Runner.RunAsync(Directory, new HereName.Typed("fix-tests"), new string('d', SessionDescription.MostCharacters + 1), CancellationToken.None);
+
+        exitCode.ShouldBe(2);
+        processes.CapturedRequests.ShouldBeEmpty();
+        (await state.ReadDescriptionsAsync()).ShouldBeEmpty();
     }
 
     [Fact]
