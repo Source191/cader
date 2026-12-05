@@ -62,4 +62,12 @@ public sealed class FakeFoldersShould
         folders.Lines(@"C:\repos\empty.txt").ShouldBeEmpty("as File.ReadLines reads an empty file");
         folders.Lines(@"C:\repos\two.txt").ShouldBe(["first", "second"]);
     }
+
+    [Fact]
+    public void RefuseToListTheFilesOfARefusedFolder()
+    {
+        FakeFolders folders = new FakeFolders().WithFile(@"C:\repos\Northwind.Orders\Northwind.Orders.slnx").Refusing(@"C:\repos\Northwind.Orders");
+
+        Should.Throw<UnauthorizedAccessException>(() => folders.FilesIn(@"C:\repos\Northwind.Orders").ToList());
+    }
 }

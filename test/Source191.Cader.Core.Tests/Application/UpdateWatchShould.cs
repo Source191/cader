@@ -128,4 +128,18 @@ public sealed class UpdateWatchShould : IDisposable
 
         done().ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task EndQuietlyWhenTheConsoleClosesDuringAnHourlyCheck()
+    {
+        Task watching = Watch(Check(enabled: true));
+        await Until(() => packages.Calls >= 1);
+        packages.BeforeAnswer = new TaskCompletionSource().Task;
+
+        clock.Advance(TimeSpan.FromHours(25));
+        await Until(() => packages.Calls >= 2);
+        await CloseAsync(watching);
+
+        log.Snapshot().Select(timed => timed.Event).OfType<Failed>().ShouldBeEmpty();
+    }
 }
