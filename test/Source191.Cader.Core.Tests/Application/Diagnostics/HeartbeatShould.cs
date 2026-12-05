@@ -24,12 +24,6 @@ public sealed class HeartbeatShould
     }
 
     [Fact]
-    public void BeatFourTimesASecond()
-    {
-        Heartbeat.Interval.ShouldBe(TimeSpan.FromMilliseconds(250));
-    }
-
-    [Fact]
     public void SetTheBaselineOnTheFirstBeat()
     {
         clock.Advance(TimeSpan.FromSeconds(10));

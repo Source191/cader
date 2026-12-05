@@ -68,6 +68,7 @@ public sealed class CrashRecorderShould
         InvalidOperationException thrown = await Should.ThrowAsync<InvalidOperationException>(() => recorder.GuardAsync(() => throw crash));
 
         thrown.ShouldBeSameAs(crash);
+        log.Snapshot().Single().Event.ShouldBeOfType<Failed>().Site.ShouldBe(FailureSite.Crash);
     }
 
     [Fact]
