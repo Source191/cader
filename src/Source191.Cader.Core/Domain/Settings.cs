@@ -65,12 +65,12 @@ public sealed record Settings
     public const BeforeBranching BeforeBranchingWhenUnset = BeforeBranching.Fetch;
 
     /// <summary>
-    /// Fills in what is missing: no roots means <c>&lt;home&gt;\source\repos</c>; <see cref="WorktreeRootChoice.BesideFirstRoot"/> means <c>worktrees</c>
+    /// Fills in what is missing and reads a root listed twice once, in its first place: no roots means <c>&lt;home&gt;\source\repos</c>; <see cref="WorktreeRootChoice.BesideFirstRoot"/> means <c>worktrees</c>
     /// beside the first root (inside it when it has no parent, such as <c>D:\</c>). A file's missing base, update setting, place, log and before-branching setting are <see cref="BaseWhenUnset"/>, <see cref="ChecksForUpdatesWhenUnset"/>, <see cref="PlaceWhenUnset"/>, <see cref="DiagnosticLogWhenUnset"/> and <see cref="BeforeBranchingWhenUnset"/>.
     /// </summary>
     public static Settings Resolve(IReadOnlyList<FolderPath> roots, WorktreeRootChoice worktreeRoot, EditorChoice editor, WorktreeBase defaultBase, FolderPath home, bool checkForUpdates, LaunchMode defaultPlace, bool diagnosticLog, BeforeBranching beforeBranching, RefreshInterval sessionsRefresh, RefreshInterval worktreesRefresh)
     {
-        IReadOnlyList<FolderPath> resolvedRoots = roots is { Count: > 0 } ? roots : [home.Combine(Path.Combine("source", "repos"))];
+        IReadOnlyList<FolderPath> resolvedRoots = roots is { Count: > 0 } ? [.. roots.Distinct()] : [home.Combine(Path.Combine("source", "repos"))];
         FolderPath first = resolvedRoots[0];
         FolderPath resolvedWorktreeRoot = worktreeRoot switch
         {
