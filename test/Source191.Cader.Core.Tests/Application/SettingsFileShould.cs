@@ -244,4 +244,16 @@ public sealed class SettingsFileShould
     {
         SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home)).Editor.ShouldBe(new EditorSetting("VsCode", Executable: null, Arguments: null));
     }
+
+    [Fact]
+    public void ReadAnEmptyRootsListAsTheDefault()
+    {
+        SettingsFile.From(new UserConfig(RepositoryRoots: []), Home).RepositoryRoots.ShouldBe([FolderPath.From(@"C:\Users\me\source\repos")]);
+    }
+
+    [Fact]
+    public void ReadARootListedTwiceOnce()
+    {
+        SettingsFile.From(new UserConfig(RepositoryRoots: [@"D:\work", @"D:\work"]), Home).RepositoryRoots.ShouldBe([FolderPath.From(@"D:\work")]);
+    }
 }

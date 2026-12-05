@@ -118,6 +118,16 @@ public sealed class WorktreeInspectorShould
     }
 
     [Fact]
+    public async Task ReportAListedWorktreeOk()
+    {
+        processes.Answer(request => request.Arguments.Contains("list"), new ProcessResult(0, WithFix, string.Empty));
+
+        WorktreeHealth health = await Inspector.HealthAsync(Repository, Worktree, folderExists: true, CancellationToken.None);
+
+        health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Ok, new HealthReason.None()));
+    }
+
+    [Fact]
     public async Task ReportAnExistingFolderGitDoesNotListAsNotRegistered()
     {
         processes.Answer(request => request.Arguments.Contains("list"), new ProcessResult(0, MainOnly, string.Empty));

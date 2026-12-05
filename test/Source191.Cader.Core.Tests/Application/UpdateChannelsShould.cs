@@ -49,4 +49,10 @@ public sealed class UpdateChannelsShould
     }
 
     private static UpdateChannel Of(InstallKind kind, FakeFolders folders) => UpdateChannels.Of(kind, FolderPath.From(Program), folders);
+
+    [Fact]
+    public void FollowStableReleasesWhenTheMarkerCannotBeRead()
+    {
+        Of(InstallKind.Script, new FakeFolders().WithFile(Marker, "preview").Refusing(Marker)).ShouldBe(UpdateChannel.Stable);
+    }
 }

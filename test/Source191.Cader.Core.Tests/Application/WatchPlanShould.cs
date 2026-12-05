@@ -63,4 +63,12 @@ public sealed class WatchPlanShould
     {
         return FolderPath.From(path);
     }
+
+    [Fact]
+    public void WatchARootListedTwiceOnce()
+    {
+        IReadOnlyList<PlannedWatch> plan = WatchPlan.For(TestSettings.For(Repos, Repos), TestSettings.DefaultClaudeFolder, []);
+
+        plan.Count(watch => watch.Kind == WatchKind.Root).ShouldBe(1);
+    }
 }
