@@ -1,3 +1,4 @@
+using Source191.Cader.Domain;
 namespace Source191.Cader.Application.Detail;
 
 /// <summary>
@@ -47,7 +48,7 @@ public static class DetailLayout
     private static TextPart[] Cell(DetailLine line, int labelWidth, int width)
     {
         int room = Math.Max(width - labelWidth, 0);
-        string text = line.Text.Length <= room ? line.Text : line.Text[..Math.Max(room - 1, 0)] + "…";
+        string text = TextFit.CutEnd(line.Text, room);
 
         return labelWidth == 0
             ? [new TextPart(text.PadRight(room), line.Tone)]
