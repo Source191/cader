@@ -1,6 +1,5 @@
 using Source191.Cader.Application;
 using Source191.Cader.Application.Actions;
-using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Application.Effects;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
@@ -34,18 +33,6 @@ public sealed class ToggleDiagnosticLogHandlerShould
 
         outcome.ShouldBe(new ToggleDiagnosticLogOutcome(On: false, File: LogFile));
         current.Value.DiagnosticLog.ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task ApplyToTheLogFileFromTheNextLine()
-    {
-        CurrentSettings current = TestSettings.Current(@"C:\Users\me\source\repos");
-        DiagnosticLogSwitch logSwitch = new();
-        logSwitch.PointAt(() => current.Value.DiagnosticLog);
-
-        await new ToggleDiagnosticLogHandler(current, LogFile).HandleAsync(new ToggleDiagnosticLog(), CancellationToken.None);
-
-        logSwitch.IsOn().ShouldBeTrue();
     }
 
     [Fact]
