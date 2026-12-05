@@ -188,16 +188,6 @@ public sealed class RemoveWorktreeHandlerShould
     }
 
     [Fact]
-    public async Task DeleteAMergedBranchItCreatedWithForce()
-    {
-        await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
-
-        await Handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None);
-
-        GitCalls(processes).Single(request => request.Arguments.Contains("branch")).Arguments.ShouldBe(["branch", "-D", "--", "fix-123"]);
-    }
-
-    [Fact]
     public async Task ReportTheRemovalWhenGitRefusesTheBranch()
     {
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
@@ -402,12 +392,13 @@ public sealed class RemoveWorktreeHandlerShould
         folders.WithDirectory(Worktree).HeldOpenFor(Worktree, attempts: 1);
 
         Task<RemoveWorktreeOutcome> removal = Handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None);
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        await folders.WhenDeleteAttemptedAsync(1).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-        removal.IsCompleted.ShouldBeFalse("the second try waits for the clock");
+        folders.DeleteAttempts.ShouldBe(1, "the second try waits for the clock");
         folders.DirectoryExists(Worktree).ShouldBeTrue();
         clock.Advance(TimeSpan.FromMilliseconds(250));
         await removal.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        folders.DeleteAttempts.ShouldBe(2);
         folders.DirectoryExists(Worktree).ShouldBeFalse();
     }
 

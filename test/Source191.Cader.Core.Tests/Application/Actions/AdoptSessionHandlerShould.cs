@@ -113,7 +113,8 @@ public sealed class AdoptSessionHandlerShould
         Outcome message = await Handler.HandleAsync(new AdoptSession(SessionTestData.Terminal("repos-31", 4242)), CancellationToken.None);
 
         processTable.EndedCleanly.ShouldBeEmpty();
-        message.ShouldBeOfType<AdoptSessionOutcome.Failed>();
+        processTable.Terminated.ShouldBe([4242]);
+        message.ShouldBe(new AdoptSessionOutcome.Failed(Listed.As("repos-31"), "source session not found"));
     }
 
     [Fact]

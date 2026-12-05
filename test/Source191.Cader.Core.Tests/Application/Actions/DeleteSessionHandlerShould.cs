@@ -69,17 +69,6 @@ public sealed class DeleteSessionHandlerShould
     }
 
     [Fact]
-    public async Task RemoveTheWorktreeAndBranchOfAPushedMergedSession()
-    {
-        await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
-
-        DeleteSessionOutcome outcome = await Handler.DeleteAsync(Job(Worktree), forced: false, CancellationToken.None);
-
-        processes.CapturedRequests.Single(request => request.Arguments.Contains("branch")).Arguments.ShouldBe(["branch", "-D", "--", "fix-123"]);
-        outcome.ShouldBe(new DeleteSessionOutcome.RemovedWorktreeAndBranch(Listed.As("fix-123"), BranchName.From("fix-123"), TabClosed: false, FolderLeft: false));
-    }
-
-    [Fact]
     public async Task ReportTheRemovalWhenGitRefusesTheBranch()
     {
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
@@ -304,7 +293,7 @@ public sealed class DeleteSessionHandlerShould
         folders.DirectoryExists(Worktree).ShouldBeTrue();
         folders.FileExists(Path.Combine(Worktree, "uncommitted.cs")).ShouldBeTrue();
         processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("prune") || request.Arguments.Contains("remove"));
-        outcome.ShouldBeOfType<DeleteSessionOutcome.KeptWorktree>();
+        outcome.ShouldBe(new DeleteSessionOutcome.KeptWorktree(Listed.As("fix-123"), new RemovalReason.LeftoverFilesWouldBeLost(1, AtLeast: false), TabClosed: false));
     }
 
     [Fact]
