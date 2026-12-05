@@ -10,7 +10,7 @@ Facts that matter only in part of the code are path-scoped rules in `.claude\rul
 - **The console:** `console-screen`, `detail-pane`, `console-dialogs`, `worktree-rows`, `config-tab`, `console-refreshing`, `worktree-scanning`, `launch-progress`.
 - **Safety:** `security`, `diagnostics`, `removing-worktrees`.
 - **Verified facts:** `claude-code`, `claude-accounts`, `claude-files`, `terminal-gui`, `terminal-gui-dialogs`, `terminal-gui-drawing`, `windows`, `terminal-settings`, `shell-execute`, `windows-processes`, `winget`.
-- **Building and installing:** `installing`, `updating`, `checks` (workflows, hand-off, smoke and contract checks), `mutation-testing`.
+- **Building and installing:** `installing`, `updating`, `checks` (workflows, hand-off, smoke and contract checks), `mutation-testing`, `test-quality` (with `/review-test-quality`).
 
 ## Build, test, release
 
@@ -23,7 +23,7 @@ Facts that matter only in part of the code are path-scoped rules in `.claude\rul
 
 - **OpenSpec:** every piece of work, refactors and tooling included, starts as an OpenSpec change (`/opsx:propose`); one with no behaviour change declares `skip_specs: true`. Archive it in the pull request that completes it.
 - **The archive is history:** search `openspec\changes\archive` only when asked or when checking why something was decided, never to orient yourself, and never read an archived design as the current code.
-- **TDD:** red, green, refactor, a commit per step; no untested code except the tool project's wiring (`Program.cs` and `Composition`). Sociable tests; fakes only at boundaries (`TestDoubles`, one hand-written fake per port), never a mocking library.
+- **TDD:** red, green, refactor, a commit per step; no untested code except the tool project's wiring (`Program.cs` and `Composition`). Sociable tests; doubles only at boundaries: a hand-written fake from `TestDoubles` (one per port) by default, NSubstitute where a fake would be worse.
 - **Fixtures:** made-up Northwind.* repositories and `C:\Users\me` paths, never real ones. Never read or write the real `%LOCALAPPDATA%\Cader\config.json`, Terminal's Fragments folder, `settings.json` or `state.json`, or `~\.claude\settings.json` from a test or a session: use `InMemoryState`, `TestSettings` and a temporary root. Tests never reach GitHub (`FakePackageVersions` or a stub `HttpMessageHandler`).
 - **Project files:** a `.csproj` carries no comments; what is worth recording goes in the project's `README.md`.
 - **New facts:** a newly verified fact is one bullet with its date and version in its rule; its evidence goes in `docs\verified-facts`. `Assert-ClaudeContextBudget.ps1` limits each rule, its lines, and what reading one file loads.
