@@ -34,7 +34,10 @@ public static partial class Wording
 
     private const string SetupTerminalSyntax = "cader setup-terminal [--sound <wav>] [--session-sound <wav>] [--yes] [--remove]";
 
-    public static string ForceRemoveWarning => "This deletes the folder below and everything in it that is not committed and pushed.\nTo confirm, give its name:";
+    public static string ForceRemoveWarning => """
+        This deletes the folder below and everything in it that is not committed and pushed.
+        To confirm, give its name:
+        """.ReplaceLineEndings("\n");
 
     /// <summary>The typed confirmation's title: a row with a folder is removed, a branch row's local branch is deleted.</summary>
     public static string ForceTitle(Placement placement) => placement switch
@@ -46,8 +49,15 @@ public static partial class Wording
     /// <summary>The typed confirmation's warning: what the row is and where, then what is lost.</summary>
     public static string ForceWarning(WorktreeRow row) => row.Placement switch
     {
-        Placement.Folder => $"A worktree of {row.Repository.Name}{OnBranch(row.Head)}.\n{ForceRemoveWarning}",
-        Placement.NoFolder => $"A local branch of {row.Repository.Name}.\nThis deletes the local branch below and every commit on it that is on no remote branch.\nTo confirm, give its name:",
+        Placement.Folder => $"""
+            A worktree of {row.Repository.Name}{OnBranch(row.Head)}.
+            {ForceRemoveWarning}
+            """.ReplaceLineEndings("\n"),
+        Placement.NoFolder => $"""
+            A local branch of {row.Repository.Name}.
+            This deletes the local branch below and every commit on it that is on no remote branch.
+            To confirm, give its name:
+            """.ReplaceLineEndings("\n"),
     };
 
     /// <summary>The typed confirmation's last line: what Enter does, and what Esc keeps.</summary>
@@ -60,7 +70,10 @@ public static partial class Wording
     private static string OnBranch(Head head) => head is Head.OnBranch on ? $", on branch {on.Branch.Value}" : string.Empty;
 
     /// <summary>d on a branch row with nothing at risk: the reducer has already found every commit on a remote branch or inside the merged head.</summary>
-    public static string DeleteBranchRowQuestion(BranchToConfirm branch) => $"Delete the local branch {branch.Branch.Value} in {branch.Repository.Name}?\nEvery commit on it is on a remote branch or inside its merged pull request.";
+    public static string DeleteBranchRowQuestion(BranchToConfirm branch) => $"""
+        Delete the local branch {branch.Branch.Value} in {branch.Repository.Name}?
+        Every commit on it is on a remote branch or inside its merged pull request.
+        """.ReplaceLineEndings("\n");
 
     /// <summary>The typed-confirmation dialog's line when Enter is pressed on an empty box: the worktree's folder name, or a branch row's branch.</summary>
     public static string NothingTypedYet(string expected) => $"Nothing typed yet; the name to type is {expected}.";
@@ -133,7 +146,12 @@ public static partial class Wording
         LogFileOnDisc[] both = [files.Current, files.Older];
         IEnumerable<string> written = both.OfType<LogFileOnDisc.Written>().Select(file => $"{Path.GetFileName(file.Path)} ({FileSize(file.Bytes)})");
 
-        return $"Delete {string.Join(" and ", written)}?\nThe events kept for a problem report stay. While Diagnostic log is on, a new cader.log starts with its next event.";
+        string named = string.Join(" and ", written);
+
+        return $"""
+            Delete {named}?
+            The events kept for a problem report stay. While Diagnostic log is on, a new cader.log starts with its next event.
+            """.ReplaceLineEndings("\n");
     }
 
     /// <summary>A dialog's Cancel button with its hotkey marked; Esc is not named because the dialog has no key bar.</summary>
@@ -429,16 +447,25 @@ public static partial class Wording
         ListedName.Unnamed => string.Empty,
     };
 
-    public static string RenamePrompt(ListedName name) => $"Rename {Name(name)}.\nThe session restarts under the new name and keeps its conversation.";
+    public static string RenamePrompt(ListedName name) => $"""
+        Rename {Name(name)}.
+        The session restarts under the new name and keeps its conversation.
+        """.ReplaceLineEndings("\n");
 
-    public static string DeleteSessionQuestion(ListedName name) => $"Delete {Name(name)}?\nIts worktree is removed only when nothing in it would be lost.";
+    public static string DeleteSessionQuestion(ListedName name) => $"""
+        Delete {Name(name)}?
+        Its worktree is removed only when nothing in it would be lost.
+        """.ReplaceLineEndings("\n");
 
     public static string CloseEmptyQuestion(IReadOnlyList<ListedName> names)
     {
         string listed = string.Join(", ", names.Select(Name));
         string what = names.Count == 1 ? $"Close the tab of {listed}?" : $"Close {names.Count} tabs: {listed}?";
 
-        return $"{what}\nNone of them has been sent a message, so nothing is lost.";
+        return $"""
+            {what}
+            None of them has been sent a message, so nothing is lost.
+            """.ReplaceLineEndings("\n");
     }
 
     /// <summary>The branch a removal left: which branch in which repository, why it was kept, and what deleting it loses.</summary>
@@ -448,7 +475,10 @@ public static partial class Wording
             ? $"Branch {branch.Branch.Value} in {branch.Repository.Name} is not merged."
             : $"Cader did not create branch {branch.Branch.Value} in {branch.Repository.Name}.";
 
-        return $"{kept}\nDelete it anyway? Its commits that are on no remote branch are lost.";
+        return $"""
+            {kept}
+            Delete it anyway? Its commits that are on no remote branch are lost.
+            """.ReplaceLineEndings("\n");
     }
 
     // cader setup-terminal.

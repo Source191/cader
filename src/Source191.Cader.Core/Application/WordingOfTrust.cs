@@ -10,13 +10,14 @@ public static partial class Wording
     public static IReadOnlyList<string> UntrustedStartButtons { get; } = ["Open a tab there", "Close"];
 
     /// <summary>The repository by name and full path, since a worktree made for the session is not the folder to trust, and the way back to Cader.</summary>
-    public static string UntrustedStartMessage(StartSessionOutcome.NotTrusted untrusted) => string.Join('\n',
-        $"Claude Code does not trust {untrusted.Repository.Name} yet, so {untrusted.Name} did not start.",
-        $"Folder: {untrusted.Repository.Value}",
-        string.Empty,
-        $"1. Open a tab in that folder and run claude: {UntrustedStartButtons[0]} does both.",
-        "2. Accept the trust prompt, then exit Claude Code.",
-        $"3. Come back to Cader and press n to start {untrusted.Name} again.");
+    public static string UntrustedStartMessage(StartSessionOutcome.NotTrusted untrusted) => $"""
+        Claude Code does not trust {untrusted.Repository.Name} yet, so {untrusted.Name} did not start.
+        Folder: {untrusted.Repository.Value}
+
+        1. Open a tab in that folder and run claude: {UntrustedStartButtons[0]} does both.
+        2. Accept the trust prompt, then exit Claude Code.
+        3. Come back to Cader and press n to start {untrusted.Name} again.
+        """.ReplaceLineEndings("\n");
 
     public static string TrustTabTitle(string folderName) => $"Trust {folderName}";
 

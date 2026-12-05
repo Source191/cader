@@ -291,11 +291,21 @@ public static partial class Wording
         WorktreeHealthKind.Origin => "origin",
     };
 
-    public static ColumnHelp NameColumn { get; } = new("NAME", $"the session name given at launch, or the folder name for an unnamed one, under a heading\nnaming its repository, or the folder's label outside a repository, after {FolderGoneWords}:\nwhen the folder no longer exists");
+    public static ColumnHelp NameColumn { get; } = new("NAME", $"""
+        the session name given at launch, or the folder name for an unnamed one, under a heading
+        naming its repository, or the folder's label outside a repository, after {FolderGoneWords}:
+        when the folder no longer exists
+        """.ReplaceLineEndings("\n"));
 
-    public static ColumnHelp TabColumn { get; } = new("TAB", $"a block in the tab's colour, faded as the tab looks from the console's own tab,\nwhile a tab opened here shows the session; {TerminalSwatch} grey for a plain claude in its own terminal");
+    public static ColumnHelp TabColumn { get; } = new("TAB", $"""
+        a block in the tab's colour, faded as the tab looks from the console's own tab,
+        while a tab opened here shows the session; {TerminalSwatch} grey for a plain claude in its own terminal
+        """.ReplaceLineEndings("\n"));
 
-    public static ColumnHelp StateColumn { get; } = new("STATE", "◐ needs input (amber), ● working (cyan), ○ idle (white),\n✓ completed (green), ✗ failed (red), ■ stopped (grey), ? unknown (grey)");
+    public static ColumnHelp StateColumn { get; } = new("STATE", """
+        ◐ needs input (amber), ● working (cyan), ○ idle (white),
+        ✓ completed (green), ✗ failed (red), ■ stopped (grey), ? unknown (grey)
+        """.ReplaceLineEndings("\n"));
 
     /// <summary>The heading of a session whose folder has gone: the mark first, so a narrow column elides the label and keeps it.</summary>
     public static string FolderGone(string label) => $"{FolderGoneWords}: {label}";
@@ -310,18 +320,33 @@ public static partial class Wording
         _ => string.Empty,
     };
 
-    public static ColumnHelp PullRequestColumn { get; } = new("PR", "its pull request: #123 on GitHub (open, draft, merged, closed),\n!123 on Azure DevOps (active, draft, completed, abandoned); blank if none or not yet known");
+    public static ColumnHelp PullRequestColumn { get; } = new("PR", """
+        its pull request: #123 on GitHub (open, draft, merged, closed),
+        !123 on Azure DevOps (active, draft, completed, abandoned); blank if none or not yet known
+        """.ReplaceLineEndings("\n"));
 
     public static ColumnHelp AccountColumn { get; } = new("ACCOUNT", "the account it belongs to: ● logged in now, ? not yet seen logged in; Config lists and renames them");
 
     public static ColumnHelp AgeColumn { get; } = new("AGE", "time since the session started");
 
-    public static ColumnHelp WorktreeColumn { get; } = new("WORKTREE", "the folder's slug, or its label when not named after its repository, or a branch row's branch,\nunder a heading naming the repository");
+    public static ColumnHelp WorktreeColumn { get; } = new("WORKTREE", """
+        the folder's slug, or its label when not named after its repository, or a branch row's branch,
+        under a heading naming the repository
+        """.ReplaceLineEndings("\n"));
 
-    public static ColumnHelp HealthColumn { get; } = new("HEALTH", "✓ ok, ◆ locked (by another tool), △ orphan (a folder git has forgotten),\n✗ broken (registration or owner gone), □ empty (a leftover folder),\n↗ elsewhere (a worktree of a repository outside the roots),\n⑂ branch (no worktree), ○ origin (only on origin); the pane gives the reason");
+    public static ColumnHelp HealthColumn { get; } = new("HEALTH", """
+        ✓ ok, ◆ locked (by another tool), △ orphan (a folder git has forgotten),
+        ✗ broken (registration or owner gone), □ empty (a leftover folder),
+        ↗ elsewhere (a worktree of a repository outside the roots),
+        ⑂ branch (no worktree), ○ origin (only on origin); the pane gives the reason
+        """.ReplaceLineEndings("\n"));
 
     // Beside HealthColumn, because WorktreesColumns below reads it as the type initialises, in this file's order.
-    public static ColumnHelp BranchColumn { get; } = new("BRANCH", "▲ left behind (commits after its pull request merged), ✗ gone (deleted on origin),\n✗ closed (its pull request closed unmerged), · no PR (none on its host);\nblank when none applies or not yet known; the pane gives the reason");
+    public static ColumnHelp BranchColumn { get; } = new("BRANCH", """
+        ▲ left behind (commits after its pull request merged), ✗ gone (deleted on origin),
+        ✗ closed (its pull request closed unmerged), · no PR (none on its host);
+        blank when none applies or not yet known; the pane gives the reason
+        """.ReplaceLineEndings("\n"));
 
     public static ColumnHelp LastCommitColumn { get; } = new("LAST COMMIT", "time since the last commit");
 
@@ -357,8 +382,16 @@ public static partial class Wording
     /// <summary>The worktrees pane's lines, for the help.</summary>
     public static IReadOnlyList<ColumnHelp> WorktreesPane { get; } =
     [
-        new("Health", "ok; locked (by another tool); orphan (a folder git has forgotten);\nbroken (registration or owner gone); empty (a leftover folder);\nelsewhere (a worktree of a repository outside the roots);\nbranch (checked out in no worktree); origin (only on origin); then the reason in full"),
-        new("Branch", "the branch and whether a worktree's is merged into origin's default branch,\nor, when BRANCH flags it, the flag's reason in full"),
+        new("Health", """
+            ok; locked (by another tool); orphan (a folder git has forgotten);
+            broken (registration or owner gone); empty (a leftover folder);
+            elsewhere (a worktree of a repository outside the roots);
+            branch (checked out in no worktree); origin (only on origin); then the reason in full
+            """.ReplaceLineEndings("\n")),
+        new("Branch", """
+            the branch and whether a worktree's is merged into origin's default branch,
+            or, when BRANCH flags it, the flag's reason in full
+            """.ReplaceLineEndings("\n")),
         new("PR", "its pull request, as the sessions table shows it, or none; p opens it"),
         new("Folder", "the worktree's folder"),
         new("Created", "when Cader created it, or not by Cader"),
@@ -368,7 +401,11 @@ public static partial class Wording
     ];
 
     /// <summary>The sessions view's help: its keys and columns, then the Claude Code executable the console drives.</summary>
-    public static string SessionsHelp(string claudeExecutable) => $"{Help(SessionsKeys, SessionsColumns, SessionsPane)}\n\nClaude Code: {claudeExecutable}";
+    public static string SessionsHelp(string claudeExecutable) => $"""
+        {Help(SessionsKeys, SessionsColumns, SessionsPane)}
+
+        Claude Code: {claudeExecutable}
+        """.ReplaceLineEndings("\n");
 
     public static string WorktreesHelp => Help(WorktreesKeys, WorktreesColumns, WorktreesPane);
 
