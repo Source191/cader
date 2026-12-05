@@ -22,9 +22,10 @@ public sealed record WorktreeHealth(WorktreeHealthKind Kind, HealthReason Reason
     {
         return observation switch
         {
+            // Git never prunes a locked registration, so a lock outlives its folder (a drive that is not plugged in).
+            { Lock: WorktreeLock.Locked locked } => new(WorktreeHealthKind.Locked, new HealthReason.Locked(locked.Reason)),
             { FolderExists: false } => new(WorktreeHealthKind.Broken, new HealthReason.FolderGone()),
             { Prunable: true } => new(WorktreeHealthKind.Broken, new HealthReason.GitFileGone()),
-            { Lock: WorktreeLock.Locked locked } => new(WorktreeHealthKind.Locked, new HealthReason.Locked(locked.Reason)),
             _ => new(WorktreeHealthKind.Ok, new HealthReason.None()),
         };
     }
