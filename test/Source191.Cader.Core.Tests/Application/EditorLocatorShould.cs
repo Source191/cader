@@ -51,14 +51,14 @@ public sealed class EditorLocatorShould
         (await Locate(folders, EditorPreset.VsCode)).ShouldBe(new ProgramLocation.Found(@"C:\Program Files\Microsoft VS Code\Code.exe"));
     }
 
-    [Fact]
-    public async Task AnswerMissingWhenNotInstalled()
+    [Theory]
+    [InlineData(EditorPreset.VsCode)]
+    [InlineData(EditorPreset.VisualStudio)]
+    [InlineData(EditorPreset.Rider)]
+    [InlineData(EditorPreset.Custom)]
+    public async Task AnswerMissingWhenNotInstalled(EditorPreset preset)
     {
-        EditorPreset[] presets = [EditorPreset.VsCode, EditorPreset.VisualStudio, EditorPreset.Rider, EditorPreset.Custom];
-        foreach (EditorPreset preset in presets)
-        {
-            (await Locate(new FakeFolders(), preset)).ShouldBe(new ProgramLocation.Missing(), preset.ToString());
-        }
+        (await Locate(new FakeFolders(), preset)).ShouldBe(new ProgramLocation.Missing());
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class EditorLocatorShould
     }
 
     [Fact]
-    public async Task FindTheNewestRiderFromEitherInstallPlace()
+    public async Task RankRidersWhoseBuildsCannotBeReadByTheirPaths()
     {
         FakeFolders folders = new FakeFolders()
             .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2024.3\bin\rider64.exe")
