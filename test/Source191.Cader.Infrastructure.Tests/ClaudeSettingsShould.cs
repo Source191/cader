@@ -34,6 +34,25 @@ public sealed class ClaudeSettingsShould : IDisposable
     }
 
     [Fact]
+    public async Task LeaveNoTemporaryFileWhenTheMoveIsRefused()
+    {
+        await GivenAsync("{\n  \"model\": \"opus\"\n}\n");
+        File.SetAttributes(SettingsFile, FileAttributes.ReadOnly);
+
+        try
+        {
+            await Should.ThrowAsync<UnauthorizedAccessException>(() => settings.EnableTerminalBellAsync(CancellationToken.None));
+        }
+        finally
+        {
+            File.SetAttributes(SettingsFile, FileAttributes.Normal);
+        }
+
+        Directory.GetFiles(home).Select(Path.GetFileName).ShouldBe(["settings.json"]);
+        (await ReadAsync()).ShouldBe("{\n  \"model\": \"opus\"\n}\n");
+    }
+
+    [Fact]
     public void KeepItsSettingsInTheFolderItWasGiven()
     {
         new ClaudeSettings(@"C:\Users\me\.claude-personal").Location.ShouldBe(@"C:\Users\me\.claude-personal\settings.json");
