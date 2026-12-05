@@ -289,6 +289,19 @@ public sealed class RemoveWorktreeHandlerShould
     }
 
     [Fact]
+    public async Task ReportTheDeletedFolderWhenThePruneFails()
+    {
+        string folder = Path.Combine(Root, "Northwind.Orders-stale");
+        folders.WithDirectory(folder);
+        processes.Answer(request => request.Arguments.Contains("prune"), new ProcessResult(128, string.Empty, "fatal: unable to read index\n"));
+
+        RemoveWorktreeOutcome outcome = await Handler.RemoveAsync(Row(WorktreeHealthKind.Broken, folder, head: new Head.Unknown()), forced: false, CancellationToken.None);
+
+        folders.DirectoryExists(folder).ShouldBeFalse();
+        outcome.ShouldBe(new RemoveWorktreeOutcome.DeletedFolder("Northwind.Orders-stale"));
+    }
+
+    [Fact]
     public async Task DeleteAnOrphanFolderWithoutTouchingGit()
     {
         string folder = Path.Combine(Root, "fix-service-tests");
