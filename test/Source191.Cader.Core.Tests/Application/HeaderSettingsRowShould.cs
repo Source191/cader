@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Application;
+using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
@@ -21,7 +22,7 @@ public sealed class HeaderSettingsRowShould
 
     public HeaderSettingsRowShould()
     {
-        updates = new UpdateCheck(Running, UpdateChannel.Stable, () => true, state, new FakePackageVersions(["0.20.0"]), new FakePackagedReleaseNotes(), clock);
+        updates = new UpdateCheck(Running, UpdateChannel.Stable, () => true, state, new FakePackageVersions(["0.20.0"]), new PackagedNotes(Running, new FakePackagedReleaseNotes(), new DiagnosticLog(clock, [])), new Announcements(), clock);
     }
 
     [Fact]

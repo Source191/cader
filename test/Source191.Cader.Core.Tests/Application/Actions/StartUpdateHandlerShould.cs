@@ -15,8 +15,11 @@ public sealed class StartUpdateHandlerShould
     private const string PowerShell = @"C:\Program Files\PowerShell\7\pwsh.exe";
     private const string ScriptFolder = @"C:\Users\me\AppData\Local\Programs\Cader";
     private static readonly FolderPath Home = FolderPath.From(@"C:\Users\me");
+    private static readonly ReleaseVersion Current = ReleaseVersions.Version("0.9.0");
 
     private readonly FakeWindowsTerminal terminal = new();
+    private readonly FakeDesktop desktop = new();
+    private readonly InMemoryState state = new();
     private readonly FakeFolders folders = new FakeFolders().WithFile(ScriptFolder + @"\install.ps1", "# install");
 
     [Fact]
@@ -24,15 +27,38 @@ public sealed class StartUpdateHandlerShould
     {
         StartUpdateHandler handler = Handler(Own(InstallKind.Winget, winget: new ProgramLocation.Found(Winget)));
 
-        Outcome outcome = await handler.HandleAsync(new StartUpdate(ReleaseVersions.Version("0.10.0")), CancellationToken.None);
+        Outcome outcome = await handler.HandleAsync(Update("0.10.0"), CancellationToken.None);
 
         TabLaunch tab = terminal.Opened.Single();
         tab.Title.ShouldBe("Update Cader");
         tab.StartingDirectory.ShouldBe(Home);
+        tab.Script.ShouldContain("Updating Cader 0.9.0 to 0.10.0: waiting for Cader to close.");
         tab.Script.ShouldContain("Wait-Process -Id '4242'");
         tab.Script.ShouldContain($"& '{Winget}' 'upgrade'");
         tab.Script.ShouldContain($"& '{FakeWindowsTerminal.Wt}' '-w' '0' 'new-tab' '--startingDirectory' 'C:\\Users\\me' '{OwnExecutable}'; exit");
         outcome.ShouldBe(new UpdateStartedOutcome("0.10.0"));
+    }
+
+    [Theory]
+    [InlineData(InstallKind.Winget)]
+    [InlineData(InstallKind.Script)]
+    public async Task RecordTheStableReleaseUpdatedToAsTheLastRunOnceTheTabOpened(InstallKind kind)
+    {
+        StartUpdateHandler handler = Handler(Own(kind, winget: new ProgramLocation.Found(Winget), powerShell: new ProgramLocation.Found(PowerShell)));
+
+        await handler.HandleAsync(Update("0.10.0"), CancellationToken.None);
+
+        (await state.ReadLastRunAsync()).ShouldBe(new LastRun.Ran(ReleaseVersions.Version("0.10.0")), "its notes were shown before the update, so its first start says nothing");
+    }
+
+    [Fact]
+    public async Task RecordNoLastRunForAPrerelease()
+    {
+        StartUpdateHandler handler = Handler(Own(InstallKind.Script, UpdateChannel.Preview, powerShell: new ProgramLocation.Found(PowerShell)));
+
+        await handler.HandleAsync(Update("0.23.0-preview.3"), CancellationToken.None);
+
+        state.LastRunWrites.ShouldBe(0);
     }
 
     [Fact]
@@ -40,10 +66,11 @@ public sealed class StartUpdateHandlerShould
     {
         StartUpdateHandler handler = Handler(Own(InstallKind.Winget));
 
-        Outcome outcome = await handler.HandleAsync(new StartUpdate(ReleaseVersions.Version("0.21.0")), CancellationToken.None);
+        Outcome outcome = await handler.HandleAsync(Update("0.21.0"), CancellationToken.None);
 
         terminal.Opened.ShouldBeEmpty();
-        outcome.ShouldBe(new WingetMissingOutcome("0.21.0"));
+        state.LastRunWrites.ShouldBe(0);
+        outcome.ShouldBe(new WingetMissingOutcome(ReleaseVersions.Version("0.21.0")));
     }
 
     [Fact]
@@ -51,7 +78,7 @@ public sealed class StartUpdateHandlerShould
     {
         StartUpdateHandler handler = Handler(Own(InstallKind.Script, powerShell: new ProgramLocation.Found(PowerShell)));
 
-        Outcome outcome = await handler.HandleAsync(new StartUpdate(ReleaseVersions.Version("0.22.0")), CancellationToken.None);
+        Outcome outcome = await handler.HandleAsync(Update("0.22.0"), CancellationToken.None);
 
         TabLaunch tab = terminal.Opened.Single();
         tab.Title.ShouldBe("Update Cader");
@@ -67,45 +94,71 @@ public sealed class StartUpdateHandlerShould
     {
         StartUpdateHandler handler = Handler(Own(InstallKind.Script, UpdateChannel.Preview, powerShell: new ProgramLocation.Found(PowerShell)));
 
-        await handler.HandleAsync(new StartUpdate(ReleaseVersions.Version("0.23.0-preview.3")), CancellationToken.None);
+        await handler.HandleAsync(Update("0.23.0-preview.3"), CancellationToken.None);
 
         terminal.Opened.Single().Script.ShouldContain("'-SkipPrerequisites' '-Prerelease'");
     }
 
     [Fact]
-    public async Task OpenNoTabForAScriptInstallWithoutPowerShell()
+    public async Task OpenTheReleasePageForAScriptInstallWithoutPowerShell()
     {
         StartUpdateHandler handler = Handler(Own(InstallKind.Script));
 
-        Outcome outcome = await handler.HandleAsync(new StartUpdate(ReleaseVersions.Version("0.22.0")), CancellationToken.None);
+        Outcome outcome = await handler.HandleAsync(Update("0.22.0"), CancellationToken.None);
 
         terminal.Opened.ShouldBeEmpty();
-        outcome.ShouldBe(new UpdateByHandOutcome("0.22.0"));
+        desktop.Opened.ShouldBe(["https://github.com/Source191/cader/releases/tag/v0.22.0"]);
+        outcome.ShouldBe(new UpdateByHandOutcome.Opened("0.22.0"));
     }
 
     [Fact]
-    public async Task OpenNoTabForAScriptInstallMissingItsScript()
+    public async Task OpenTheReleasePageForAScriptInstallMissingItsScript()
     {
-        StartUpdateHandler handler = new(terminal, new FakeFolders().WithDirectory(ScriptFolder), Scripts(), Own(InstallKind.Script, powerShell: new ProgramLocation.Found(PowerShell)));
+        StartUpdateHandler handler = new(terminal, desktop, new FakeFolders().WithDirectory(ScriptFolder), state, Scripts(), Own(InstallKind.Script, powerShell: new ProgramLocation.Found(PowerShell)));
 
-        Outcome outcome = await handler.HandleAsync(new StartUpdate(ReleaseVersions.Version("0.22.0")), CancellationToken.None);
+        Outcome outcome = await handler.HandleAsync(Update("0.22.0"), CancellationToken.None);
 
         terminal.Opened.ShouldBeEmpty();
-        outcome.ShouldBe(new UpdateByHandOutcome("0.22.0"));
+        outcome.ShouldBe(new UpdateByHandOutcome.Opened("0.22.0"));
     }
 
-    [Theory]
-    [InlineData(InstallKind.ByHand)]
-    [InlineData(InstallKind.LocalBuild)]
-    public async Task OpenNoTabForAHandInstallOrALocalBuild(InstallKind kind)
+    [Fact]
+    public async Task OpenTheReleasePageForAHandInstall()
     {
-        StartUpdateHandler handler = Handler(Own(kind, winget: new ProgramLocation.Found(Winget), powerShell: new ProgramLocation.Found(PowerShell)));
+        StartUpdateHandler handler = Handler(Own(InstallKind.ByHand, winget: new ProgramLocation.Found(Winget), powerShell: new ProgramLocation.Found(PowerShell)));
 
-        Outcome outcome = await handler.HandleAsync(new StartUpdate(ReleaseVersions.Version("0.22.0")), CancellationToken.None);
+        Outcome outcome = await handler.HandleAsync(Update("0.22.0"), CancellationToken.None);
 
         terminal.Opened.ShouldBeEmpty();
-        outcome.ShouldBe(new UpdateByHandOutcome("0.22.0"));
+        desktop.Opened.ShouldBe(["https://github.com/Source191/cader/releases/tag/v0.22.0"]);
+        state.LastRunWrites.ShouldBe(0);
+        outcome.ShouldBe(new UpdateByHandOutcome.Opened("0.22.0"));
     }
+
+    [Fact]
+    public async Task SayWhyTheReleasePageDidNotOpen()
+    {
+        desktop.OpenFailure = new ProgramNotStartedException("PowerShell 7 (pwsh.exe) was not found on the PATH, so nothing can be opened.");
+        StartUpdateHandler handler = Handler(Own(InstallKind.ByHand));
+
+        Outcome outcome = await handler.HandleAsync(Update("0.22.0"), CancellationToken.None);
+
+        outcome.ShouldBe(new UpdateByHandOutcome.NotOpened("0.22.0", "PowerShell 7 (pwsh.exe) was not found on the PATH, so nothing can be opened."));
+    }
+
+    [Fact]
+    public async Task OpenNothingForALocalBuild()
+    {
+        StartUpdateHandler handler = Handler(Own(InstallKind.LocalBuild, winget: new ProgramLocation.Found(Winget), powerShell: new ProgramLocation.Found(PowerShell)));
+
+        Outcome outcome = await handler.HandleAsync(Update("0.22.0"), CancellationToken.None);
+
+        terminal.Opened.ShouldBeEmpty();
+        desktop.Opened.ShouldBeEmpty();
+        outcome.ShouldBe(new UpdateByHandOutcome.LocalBuild());
+    }
+
+    private static StartUpdate Update(string newest) => new(Current, ReleaseVersions.Version(newest));
 
     private static TabScripts Scripts() => new(@"C:\Users\me\.local\bin\claude.exe", OwnExecutable);
 
@@ -116,6 +169,6 @@ public sealed class StartUpdateHandlerShould
 
     private StartUpdateHandler Handler(OwnProcess own)
     {
-        return new StartUpdateHandler(terminal, folders, Scripts(), own);
+        return new StartUpdateHandler(terminal, desktop, folders, state, Scripts(), own);
     }
 }

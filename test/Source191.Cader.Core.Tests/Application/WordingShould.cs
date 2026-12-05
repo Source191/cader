@@ -336,6 +336,12 @@ public sealed class WordingShould
     }
 
     [Fact]
+    public void SayCaderWasUpdatedAndThatTheKeyShowsWhatIsNew()
+    {
+        Wording.Describe(new StatusMessage.UpdatedTo(ReleaseVersions.Version("0.25.0"))).ShouldBe("Cader was updated to 0.25.0: press U to see what's new.");
+    }
+
+    [Fact]
     public void SayTheUpdateCheckIsOff()
     {
         Wording.Describe(new StatusMessage.UpdateCheckOff()).ShouldBe("The update check is off, or this is a development build; nothing to update to.");
@@ -350,7 +356,7 @@ public sealed class WordingShould
     [Fact]
     public void SayTheUpdateTabIsOpening()
     {
-        Wording.Working(new StartUpdate(ReleaseVersions.Version("0.10.0"))).ShouldBe("Opening a tab to update to 0.10.0...");
+        Wording.Working(new StartUpdate(ReleaseVersions.Version("0.9.0"), ReleaseVersions.Version("0.10.0"))).ShouldBe("Opening a tab to update to 0.10.0...");
     }
 
     [Fact]
@@ -1282,6 +1288,12 @@ public sealed class WordingShould
     public void TitleTheUpdateTab()
     {
         Wording.UpdateTabTitle.ShouldBe("Update Cader");
+    }
+
+    [Fact]
+    public void SayWhatTheUpdateTabIsWaitingFor()
+    {
+        Wording.UpdateTabWaiting(ReleaseVersions.Version("0.24.3"), ReleaseVersions.Version("0.25.0")).ShouldBe("Updating Cader 0.24.3 to 0.25.0: waiting for Cader to close.");
     }
 
     [Fact]

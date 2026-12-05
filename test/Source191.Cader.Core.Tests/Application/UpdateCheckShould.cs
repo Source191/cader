@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Application;
+using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
@@ -20,6 +21,8 @@ public sealed class UpdateCheckShould
     private readonly FakePackageVersions packages = new(["0.8.0", "0.9.0"]);
     private readonly FakePackagedReleaseNotes packaged = new(OwnNotes);
     private readonly FakeTimeProvider clock = new(Fixtures.Noon);
+    private readonly Announcements announcements = new();
+    private readonly DiagnosticLog log = new(new FakeTimeProvider(Fixtures.Noon), []);
 
     [Fact]
     public async Task OfferTheRecordedReleaseAtStart()
@@ -143,7 +146,7 @@ public sealed class UpdateCheckShould
     {
         packages.Answer = new VersionListing.Listed(["0.10.0"]);
         bool enabled = true;
-        UpdateCheck check = new(Running, UpdateChannel.Stable, () => enabled, state, packages, packaged, clock);
+        UpdateCheck check = new(Running, UpdateChannel.Stable, () => enabled, state, packages, new PackagedNotes(Running, packaged, log), announcements, clock);
         await check.RunAsync(TestContext.Current.CancellationToken);
 
         enabled = false;
@@ -238,8 +241,8 @@ public sealed class UpdateCheckShould
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.TakeAnnouncement().ShouldBe(new StatusMessage.NewerReleaseFound(Newer));
-        check.TakeAnnouncement().ShouldBe(StatusMessage.None);
+        announcements.Take().ShouldBe(new StatusMessage.NewerReleaseFound(Newer));
+        announcements.Take().ShouldBe(StatusMessage.None);
     }
 
     [Fact]
@@ -250,7 +253,7 @@ public sealed class UpdateCheckShould
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.TakeAnnouncement().ShouldBe(new StatusMessage.NewerReleaseFound(Newer));
+        announcements.Take().ShouldBe(new StatusMessage.NewerReleaseFound(Newer));
     }
 
     [Fact]
@@ -262,7 +265,7 @@ public sealed class UpdateCheckShould
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.TakeAnnouncement().ShouldBe(StatusMessage.None);
+        announcements.Take().ShouldBe(StatusMessage.None);
     }
 
     [Fact]
@@ -273,7 +276,7 @@ public sealed class UpdateCheckShould
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.TakeAnnouncement().ShouldBe(StatusMessage.None);
+        announcements.Take().ShouldBe(StatusMessage.None);
     }
 
     [Fact]
@@ -284,7 +287,7 @@ public sealed class UpdateCheckShould
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.TakeAnnouncement().ShouldBe(StatusMessage.None);
+        announcements.Take().ShouldBe(StatusMessage.None);
     }
 
     [Fact]
@@ -380,7 +383,7 @@ public sealed class UpdateCheckShould
     public async Task HaveNoOwnNotesWhenTheyCannotBeRead()
     {
         await state.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(Fixtures.Noon.AddHours(-1), NewestRelease.Recorded("0.22.0-preview.73"), Notes(PreviewNotes)));
-        UpdateCheck check = new(new ToolVersion("0.22.0-preview.72"), UpdateChannel.Preview, () => true, state, packages, new FakePackagedReleaseNotes(), clock);
+        UpdateCheck check = new(new ToolVersion("0.22.0-preview.72"), UpdateChannel.Preview, () => true, state, packages, new PackagedNotes(new ToolVersion("0.22.0-preview.72"), new FakePackagedReleaseNotes(), log), announcements, clock);
 
         await check.RunAsync(TestContext.Current.CancellationToken);
 
@@ -452,7 +455,7 @@ public sealed class UpdateCheckShould
     public async Task AskAfterACheckThatFaulted()
     {
         FakePackageVersions broken = new(["0.9.0", "0.10.0"]) { BeforeAnswer = Task.FromException(new InvalidOperationException("broken")) };
-        UpdateCheck check = new(Running, UpdateChannel.Stable, () => true, state, broken, packaged, clock);
+        UpdateCheck check = new(Running, UpdateChannel.Stable, () => true, state, broken, new PackagedNotes(Running, packaged, log), announcements, clock);
         await Should.ThrowAsync<InvalidOperationException>(() => check.RunAsync(TestContext.Current.CancellationToken));
         broken.BeforeAnswer = Task.CompletedTask;
 
@@ -460,7 +463,7 @@ public sealed class UpdateCheckShould
     }
 
     [Fact]
-    public async Task AnnounceNothingTheKeyFoundUntilToldTo()
+    public async Task AnnounceNothingTheKeyFound()
     {
         packages.Answer = new VersionListing.Listed(["0.10.0"]);
         UpdateCheck check = Check(Running);
@@ -468,12 +471,7 @@ public sealed class UpdateCheckShould
         await check.AskAsync(TestContext.Current.CancellationToken);
         await check.RunAsync(TestContext.Current.CancellationToken);
 
-        check.TakeAnnouncement().ShouldBe(StatusMessage.None);
-
-        check.Announce(Newer);
-
-        check.TakeAnnouncement().ShouldBe(new StatusMessage.NewerReleaseFound(Newer));
-        check.TakeAnnouncement().ShouldBe(StatusMessage.None);
+        announcements.Take().ShouldBe(StatusMessage.None);
     }
 
     [Fact]
@@ -484,5 +482,5 @@ public sealed class UpdateCheckShould
         packages.Calls.ShouldBe(0);
     }
 
-    private UpdateCheck Check(ToolVersion running, bool enabled = true, UpdateChannel channel = UpdateChannel.Stable) => new(running, channel, () => enabled, state, packages, packaged, clock);
+    private UpdateCheck Check(ToolVersion running, bool enabled = true, UpdateChannel channel = UpdateChannel.Stable) => new(running, channel, () => enabled, state, packages, new PackagedNotes(running, packaged, log), announcements, clock);
 }

@@ -40,7 +40,7 @@ public sealed class PowerShellQuotingShould
         FakeTerminalFragment fragment = fragmentInstalled ? new FakeTerminalFragment().Installed() : new FakeTerminalFragment();
         WindowsTerminal terminal = new(new FakeProcessRunner(), fragment, new ProgramLocation.Found(@"C:\Users\O'Neill\AppData\Local\Microsoft\WindowsApps\wt.exe"), new ProgramLocation.Found(@"C:\Program Files\PowerShell\7\pwsh.exe"));
         string update = new TabScripts(@"C:\Users\O'Neill\.local\bin\claude.exe", @"C:\Users\O'Neill;s\.dotnet\tools\cader.exe")
-            .Update(4242, Domain.FolderPath.From(@"C:\Users\O'Neill;s"), @"C:\Users\O'Neill\AppData\Local\Microsoft\WindowsApps\winget.exe", terminal).Script;
+            .Update(4242, Domain.ReleaseVersion.From("0.24.3"), Domain.ReleaseVersion.From("0.25.0"), Domain.FolderPath.From(@"C:\Users\O'Neill;s"), @"C:\Users\O'Neill\AppData\Local\Microsoft\WindowsApps\winget.exe", terminal).Script;
         string script = $"$errors = $null\n[void][System.Management.Automation.Language.Parser]::ParseInput({PowerShellScript.Quote(update)}, [ref]$null, [ref]$errors)\nWrite-Output $errors.Count";
         ProcessRequest request = new("pwsh.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", EncodedCommand.Encode(script)], WorkingFolder.Inherit);
 

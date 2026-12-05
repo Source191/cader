@@ -61,12 +61,20 @@ public sealed record ReleaseNotes
     }
 
     /// <summary>The released (never prerelease) sections after <paramref name="after"/> up to and including <paramref name="upTo"/>, newest first, without their Internal entries.</summary>
-    public IReadOnlyList<ReleaseSection> Between(ReleaseVersion after, ReleaseVersion upTo)
+    public IReadOnlyList<ReleaseSection> Between(ReleaseVersion after, ReleaseVersion upTo) => Stable(section => section.Version > after && section.Version <= upTo);
+
+    /// <summary>Every released section up to and including <paramref name="running"/>, newest first, without their Internal entries: the history of the running copy.</summary>
+    public IReadOnlyList<ReleaseSection> UpTo(ReleaseVersion running) => Stable(section => section.Version <= running);
+
+    /// <summary>
+    /// A prerelease's own Unreleased entries outside Internal as one section headed with <paramref name="running"/>; none for a
+    /// released version or when every entry is Internal.
+    /// </summary>
+    public IReadOnlyList<ReleaseSection> OwnUnreleased(ReleaseVersion running)
     {
-        return [.. Sections
-            .Where(section => !section.Version.IsPrerelease && section.Version > after && section.Version <= upTo)
-            .OrderByDescending(section => section.Version)
-            .Select(section => section with { Entries = [.. section.Entries.Where(entry => entry.Kind != ChangeKind.Internal)] })];
+        ReleaseSection own = PreviewSection(running, None);
+
+        return running.IsPrerelease && own.Entries.Count > 0 ? [own] : [];
     }
 
     /// <summary>
@@ -85,6 +93,13 @@ public sealed record ReleaseNotes
     public bool Equals(ReleaseNotes? other) => other is not null && string.Equals(Text, other.Text, StringComparison.Ordinal);
 
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Text);
+
+    /// <summary>The released sections <paramref name="chosen"/> keeps, newest first, without their Internal entries.</summary>
+    private ReleaseSection[] Stable(Func<ReleaseSection, bool> chosen) =>
+    [.. Sections
+        .Where(section => !section.Version.IsPrerelease && chosen(section))
+        .OrderByDescending(section => section.Version)
+        .Select(section => section with { Entries = [.. section.Entries.Where(entry => entry.Kind != ChangeKind.Internal)] })];
 
     /// <summary>The line without control characters (Unicode category Cc, which holds ESC, BEL and the carriage return).</summary>
     private static string Visible(string line) => string.Concat(line.Where(character => !char.IsControl(character)));

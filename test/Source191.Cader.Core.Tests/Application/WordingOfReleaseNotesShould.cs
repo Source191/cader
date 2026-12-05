@@ -1,4 +1,5 @@
 using Source191.Cader.Application;
+using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 
 namespace Source191.Cader.Core.Tests.Application;
@@ -23,7 +24,6 @@ public sealed class WordingOfReleaseNotesShould
     public void NameTheButtons()
     {
         Wording.UpdateNowButton.ShouldBe("Update now");
-        Wording.ReleasePageButton.ShouldBe("Release page");
         Wording.LaterButton.ShouldBe("Later");
         Wording.CloseButton.ShouldBe("Close");
     }
@@ -31,9 +31,7 @@ public sealed class WordingOfReleaseNotesShould
     [Fact]
     public void ListEachReleaseUnderItsVersionWithEntriesUnderTheirHeadings()
     {
-        IReadOnlyList<ReleaseSection> sections = Sections(ReleaseVersions.Version("0.19.0"), ReleaseVersions.Version("0.21.0"));
-
-        Wording.WhatsNewAfterUpdate(sections).ShouldBe(
+        Wording.WhatsNewIn(Notes(), ReleaseVersions.Version("0.21.0")).ShouldBe(
         [
             "0.21.0",
             "  Added",
@@ -55,7 +53,7 @@ public sealed class WordingOfReleaseNotesShould
     {
         IReadOnlyList<ReleaseSection> sections = Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0"));
 
-        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed(sections));
+        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(Offer(new ReleaseChanges.Listed(sections)));
 
         lines[0].ShouldBe("0.21.0");
         lines[^1].ShouldBe("Update now quits the console and updates it in a new tab; background sessions keep running.");
@@ -64,7 +62,7 @@ public sealed class WordingOfReleaseNotesShould
     [Fact]
     public void LeaveABlankLineBeforeWhatUpdateNowDoes()
     {
-        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed(Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0"))));
+        IReadOnlyList<string> lines = Wording.WhatsNewBeforeUpdate(Offer(new ReleaseChanges.Listed(Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0")))));
 
         lines[^2].ShouldBe(string.Empty);
     }
@@ -74,7 +72,7 @@ public sealed class WordingOfReleaseNotesShould
     {
         ReleaseSection section = new(ReleaseVersions.Version("0.21.0"), [.. Enum.GetValues<ChangeKind>().Select(kind => new ReleaseEntry(kind, $"A {kind} entry (#1)"))]);
 
-        Wording.WhatsNewAfterUpdate([section]).ShouldBe(
+        Wording.WhatsNewBeforeUpdate(Offer(new ReleaseChanges.Listed([section]))).SkipLast(2).ShouldBe(
         [
             "0.21.0",
             "  Added",
@@ -95,7 +93,7 @@ public sealed class WordingOfReleaseNotesShould
     [Fact]
     public void SayTheNotesCouldNotBeRead()
     {
-        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Unread())[0].ShouldBe("The notes for this release could not be read; Release page shows them on GitHub.");
+        Wording.WhatsNewBeforeUpdate(Offer(new ReleaseChanges.Unread())).Take(2).ShouldBe(["The notes for this release could not be read; they are on GitHub at", "https://github.com/Source191/cader/releases/tag/v0.21.0"]);
     }
 
     [Fact]
@@ -104,7 +102,7 @@ public sealed class WordingOfReleaseNotesShould
         ReleaseSection preview = new(ReleaseVersions.Version("0.22.0-preview.73"), [new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
         ReleaseSection stable = new(ReleaseVersions.Version("0.21.1"), [new ReleaseEntry(ChangeKind.Fixed, "Renaming an order keeps its history (#169)")]);
 
-        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed([preview, stable])).ShouldBe(
+        Wording.WhatsNewBeforeUpdate(Offer(new ReleaseChanges.Listed([preview, stable]))).ShouldBe(
         [
             "0.22.0-preview.73 (preview)",
             "  Added",
@@ -123,13 +121,13 @@ public sealed class WordingOfReleaseNotesShould
     {
         ReleaseSection preview = new(ReleaseVersions.Version("0.22.0-preview.73"), []);
 
-        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed([preview])).Take(2).ShouldBe(["0.22.0-preview.73 (preview)", "  Internal improvements only: tests, build and code quality; Cader works as before."]);
+        Wording.WhatsNewBeforeUpdate(Offer(new ReleaseChanges.Listed([preview]))).Take(2).ShouldBe(["0.22.0-preview.73 (preview)", "  Internal improvements only: tests, build and code quality; Cader works as before."]);
     }
 
     [Fact]
     public void SayNothingNoticeableForAnEmptyRange()
     {
-        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.Listed([]))[0].ShouldBe("The notes name no changes you would notice in this update.");
+        Wording.WhatsNewBeforeUpdate(Offer(new ReleaseChanges.Listed([])))[0].ShouldBe("The notes name no changes you would notice in this update.");
     }
 
     [Fact]
@@ -137,7 +135,7 @@ public sealed class WordingOfReleaseNotesShould
     {
         ReleaseSection preview = new(ReleaseVersions.Version("0.22.0-preview.73"), [new ReleaseEntry(ChangeKind.Added, "A filter for suppliers (#180)")]);
 
-        Wording.WhatsNewBeforeUpdate(new ReleaseChanges.ListedWithoutOwnNotes([preview])).Take(4).ShouldBe(
+        Wording.WhatsNewBeforeUpdate(Offer(new ReleaseChanges.ListedWithoutOwnNotes([preview]))).Take(4).ShouldBe(
         [
             "This copy's own notes could not be read, so some of these changes may already be in it.",
             string.Empty,
@@ -149,9 +147,42 @@ public sealed class WordingOfReleaseNotesShould
     [Fact]
     public void EndAnEntryLineWithItsPullRequestNumber()
     {
-        IReadOnlyList<string> lines = Wording.WhatsNewAfterUpdate(Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0")));
+        IReadOnlyList<string> lines = Wording.WhatsNewIn(Notes(), ReleaseVersions.Version("0.21.0"));
 
         lines.Where(line => line.TrimStart().StartsWith('•')).ShouldAllBe(line => line.EndsWith(')') && line.Contains("(#", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SayUpdateNowOpensTheReleasePageForACopyThatCannotUpdateItself()
+    {
+        UpdateOffer offer = new(ReleaseVersions.Version("0.19.0"), ReleaseVersions.Version("0.21.0"), new ReleaseChanges.Listed(Sections(ReleaseVersions.Version("0.20.0"), ReleaseVersions.Version("0.21.0"))), UpdateRoute.ReleasePage);
+
+        Wording.WhatsNewBeforeUpdate(offer)[^1].ShouldBe("This copy cannot update itself: Update now opens the release page on GitHub to download it.");
+    }
+
+    [Fact]
+    public void ListEveryReleaseUpToTheRunningOneWithoutInternalEntries()
+    {
+        IReadOnlyList<string> lines = Wording.WhatsNewIn(Notes(), ReleaseVersions.Version("0.20.0"));
+
+        lines.ShouldBe(["0.20.0", "  Changed", "    • The order list is sorted by date (#160)", string.Empty, "0.19.5", "  Internal improvements only: tests, build and code quality; Cader works as before."]);
+    }
+
+    [Fact]
+    public void LeadAPreviewsNotesWithItsOwnUnreleasedEntries()
+    {
+        ReleaseNotes.TryParse("## Unreleased\n### Added\n- A filter for suppliers (#180)\n### Internal\n- The supplier files are split (#181)\n" + Changelog, out ReleaseNotes? notes).ShouldBeTrue();
+
+        Wording.WhatsNewIn(notes, ReleaseVersions.Version("0.22.0-preview.2")).Take(4).ShouldBe(["0.22.0-preview.2 (preview)", "  Added", "    • A filter for suppliers (#180)", string.Empty]);
+    }
+
+    private static UpdateOffer Offer(ReleaseChanges changes) => new(ReleaseVersions.Version("0.19.0"), ReleaseVersions.Version("0.21.0"), changes, UpdateRoute.InTab);
+
+    private static ReleaseNotes Notes()
+    {
+        ReleaseNotes.TryParse(Changelog, out ReleaseNotes? notes).ShouldBeTrue();
+
+        return notes;
     }
 
     private static IReadOnlyList<ReleaseSection> Sections(ReleaseVersion after, ReleaseVersion upTo)

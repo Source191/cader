@@ -14,6 +14,8 @@ public sealed class TabScriptsShould
     private const string PowerShell = @"C:\Program Files\PowerShell\7\pwsh.exe";
 
     private static readonly FolderPath Repository = FolderPath.From(@"C:\repos\Northwind.Orders");
+    private static readonly ReleaseVersion Current = ReleaseVersions.Version("0.24.3");
+    private static readonly ReleaseVersion Newest = ReleaseVersions.Version("0.25.0");
 
     private readonly TabScripts scripts = new(Claude, OwnExecutable);
     private readonly FakeWindowsTerminal terminal = new();
@@ -50,17 +52,19 @@ public sealed class TabScriptsShould
     {
         FolderPath home = FolderPath.From(@"C:\Users\me");
 
-        TabLaunch tab = scripts.Update(4242, home, Winget, terminal);
+        TabLaunch tab = scripts.Update(4242, Current, Newest, home, Winget, terminal);
 
         tab.Title.ShouldBe("Update Cader");
         tab.StartingDirectory.ShouldBe(home);
         string[] lines = tab.Script.Split('\n');
-        lines[0].ShouldBe("Wait-Process -Id '4242' -ErrorAction SilentlyContinue");
-        lines[1].ShouldBe($"& '{Winget}' 'upgrade' '--id' 'Source191.Cader' '--exact' '--source' 'winget'", customMessage: "the upgrade must come from the source the check consulted, whatever other sources the machine has");
-        lines[2].ShouldBe(
+        lines[0].ShouldBe("Clear-Host", customMessage: "the profile's output must not be the first thing the tab shows");
+        lines[1].ShouldBe("Write-Host 'Updating Cader 0.24.3 to 0.25.0: waiting for Cader to close.' -ForegroundColor Cyan");
+        lines[2].ShouldBe("Wait-Process -Id '4242' -ErrorAction SilentlyContinue");
+        lines[3].ShouldBe($"& '{Winget}' 'upgrade' '--id' 'Source191.Cader' '--exact' '--source' 'winget'", customMessage: "the upgrade must come from the source the check consulted, whatever other sources the machine has");
+        lines[4].ShouldBe(
             $@"if ($LASTEXITCODE -eq 0) {{ & '{FakeWindowsTerminal.Wt}' '-w' '0' 'new-tab' '--startingDirectory' 'C:\Users\me' '{OwnExecutable}'; exit }} else {{ Write-Host {PowerShellScript.Quote(Wording.WingetUpdateFailedHint)} -ForegroundColor Yellow }}",
             customMessage: "the new Cader opens in a tab with no fixed title or colour, so it sets its own, and the update tab closes");
-        lines.Length.ShouldBe(3);
+        lines.Length.ShouldBe(5);
     }
 
     [Fact]
@@ -69,12 +73,14 @@ public sealed class TabScriptsShould
         FolderPath home = FolderPath.From(@"C:\Users\me");
         TabScripts installed = new(Claude, @"C:\Users\me\AppData\Local\Programs\Cader\cader.exe");
 
-        TabLaunch tab = installed.ScriptUpdate(4242, home, PowerShell, @"C:\Users\me\AppData\Local\Programs\Cader\install.ps1", prerelease: false, terminal);
+        TabLaunch tab = installed.ScriptUpdate(4242, Current, Newest, home, PowerShell, @"C:\Users\me\AppData\Local\Programs\Cader\install.ps1", prerelease: false, terminal);
 
         tab.Title.ShouldBe("Update Cader");
         tab.StartingDirectory.ShouldBe(home);
         tab.Colour.ShouldBe(TabPalette.Last);
         tab.Script.Split('\n').ShouldBe([
+            "Clear-Host",
+            "Write-Host 'Updating Cader 0.24.3 to 0.25.0: waiting for Cader to close.' -ForegroundColor Cyan",
             "Wait-Process -Id '4242' -ErrorAction SilentlyContinue",
             "$installer = Join-Path ([IO.Path]::GetTempPath()) ('cader-install-' + [Guid]::NewGuid().ToString('N') + '.ps1')",
             @"Copy-Item -LiteralPath 'C:\Users\me\AppData\Local\Programs\Cader\install.ps1' -Destination $installer",
@@ -88,16 +94,16 @@ public sealed class TabScriptsShould
     [Fact]
     public void KeepAPreviewInstallOnPreviews()
     {
-        TabLaunch tab = scripts.ScriptUpdate(4242, FolderPath.From(@"C:\Users\me"), PowerShell, @"C:\Users\me\AppData\Local\Programs\Cader\install.ps1", prerelease: true, terminal);
+        TabLaunch tab = scripts.ScriptUpdate(4242, Current, Newest, FolderPath.From(@"C:\Users\me"), PowerShell, @"C:\Users\me\AppData\Local\Programs\Cader\install.ps1", prerelease: true, terminal);
 
-        tab.Script.Split('\n')[3].ShouldBe($"& '{PowerShell}' '-NoProfile' '-ExecutionPolicy' 'Bypass' '-File' $installer '-SkipPrerequisites' '-Prerelease'");
+        tab.Script.Split('\n')[5].ShouldBe($"& '{PowerShell}' '-NoProfile' '-ExecutionPolicy' 'Bypass' '-File' $installer '-SkipPrerequisites' '-Prerelease'");
     }
 
     [Fact]
     public void QuoteEveryPathInTheScriptUpdate()
     {
         TabLaunch tab = new TabScripts(Claude, @"C:\Users\O'Brien’s\AppData\Local\Programs\Cader\cader.exe")
-            .ScriptUpdate(4242, FolderPath.From(@"C:\Users\O'Brien’s"), @"C:\Users\O'Brien’s\pwsh\pwsh.exe", @"C:\Users\O'Brien’s\AppData\Local\Programs\Cader\install.ps1", prerelease: false, terminal);
+            .ScriptUpdate(4242, Current, Newest, FolderPath.From(@"C:\Users\O'Brien’s"), @"C:\Users\O'Brien’s\pwsh\pwsh.exe", @"C:\Users\O'Brien’s\AppData\Local\Programs\Cader\install.ps1", prerelease: false, terminal);
 
         tab.Script.ShouldContain(@"Copy-Item -LiteralPath 'C:\Users\O''Brien’’s\AppData\Local\Programs\Cader\install.ps1'");
         tab.Script.ShouldContain(@"& 'C:\Users\O''Brien’’s\pwsh\pwsh.exe' '-NoProfile'");
@@ -107,7 +113,7 @@ public sealed class TabScriptsShould
     [Fact]
     public void QuoteTheOwnPathInTheUpdateTab()
     {
-        TabLaunch tab = new TabScripts(Claude, @"C:\Users\O'Brien\AppData\Local\Microsoft\WinGet\Links\cader.exe").Update(4242, FolderPath.From(@"C:\Users\O'Brien"), Winget, terminal);
+        TabLaunch tab = new TabScripts(Claude, @"C:\Users\O'Brien\AppData\Local\Microsoft\WinGet\Links\cader.exe").Update(4242, Current, Newest, FolderPath.From(@"C:\Users\O'Brien"), Winget, terminal);
 
         tab.Script.ShouldContain(@"'C:\Users\O''Brien\AppData\Local\Microsoft\WinGet\Links\cader.exe'; exit }");
     }

@@ -34,7 +34,6 @@ public static class Composition
             .Register(new CopyProblemReportHandler(ports.Clipboard))
             .Register(new OpenSolutionHandler(ports.Desktop))
             .Register(new OpenPullRequestHandler(ports.Desktop))
-            .Register(new OpenReleasePageHandler(ports.Desktop))
             .Register(new OpenInEditorHandler(editor, ports.Folders))
             .Register(new OpenFileInEditorHandler(editor, ports.Folders))
             .Register(new SaveSettingsHandler(settings))
@@ -43,6 +42,6 @@ public static class Composition
             .Register(new RenameAccountHandler(accounts))
             .Register(new ToggleDiagnosticLogHandler(settings, diagnosticLogFile))
             .Register(new ClearDiagnosticLogHandler(ports.LogFiles, log))
-            .Register(new StartUpdateHandler(ports.Terminal, ports.Folders, scripts, own));
+            .Register(new StartUpdateHandler(ports.Terminal, ports.Desktop, ports.Folders, ports.LastRun, scripts, own));
     }
 }

@@ -15,6 +15,7 @@ public sealed class UpdateWatchShould : IDisposable
     private readonly FakeTimeProvider clock = new(Fixtures.Noon);
     private readonly CancellationTokenSource closing = new();
     private readonly DiagnosticLog log;
+    private readonly Announcements announcements = new();
 
     public UpdateWatchShould()
     {
@@ -34,7 +35,7 @@ public sealed class UpdateWatchShould : IDisposable
         await CloseAsync(watching);
 
         packages.Calls.ShouldBe(2);
-        updates.TakeAnnouncement().ShouldBe(new StatusMessage.NewerReleaseFound(ReleaseVersions.Version("0.10.0")));
+        announcements.Take().ShouldBe(new StatusMessage.NewerReleaseFound(ReleaseVersions.Version("0.10.0")));
     }
 
     [Fact]
@@ -99,7 +100,7 @@ public sealed class UpdateWatchShould : IDisposable
 
     private UpdateCheck Check(bool enabled)
     {
-        return new UpdateCheck(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => enabled, state, packages, new FakePackagedReleaseNotes(), clock);
+        return new UpdateCheck(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => enabled, state, packages, new PackagedNotes(new ToolVersion("0.9.0"), new FakePackagedReleaseNotes(), log), announcements, clock);
     }
 
     private Task Watch(UpdateCheck updates)

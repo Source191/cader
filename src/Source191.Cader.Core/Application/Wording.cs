@@ -78,6 +78,9 @@ public static partial class Wording
 
     public static string UpdateTabTitle => "Update Cader";
 
+    /// <summary>The update tab's first words, before it waits for the console to close.</summary>
+    public static string UpdateTabWaiting(ReleaseVersion current, ReleaseVersion newest) => $"Updating Cader {current} to {newest}: waiting for Cader to close.";
+
     public static string NotTheSame(string typed) => $"Not the same: you typed {typed}.";
 
     public static string CopiedToClipboard(string expected) => $"Copied {expected} to the clipboard; Ctrl+V pastes it into the box.";
@@ -346,7 +349,6 @@ public static partial class Wording
             ShowMemory show => $"Measuring {Name(show.Session.Name)}...",
             OpenSolution solution => $"Opening {Path.GetFileName(solution.File)}...",
             OpenPullRequest open => $"Opening {PullRequestNumber(open.PullRequest.Host, open.PullRequest.Number)}...",
-            OpenReleasePage page => $"Opening the {page.Version} release page...",
             DescribeSession => "Saving the description...",
             SaveSettings => "Saving settings...",
             ResetSettings => "Resetting...",
@@ -630,6 +632,7 @@ public static partial class Wording
             StatusMessage.UpToDate newest => $"{newest.Current} is the newest release ({Checked(newest.AskedAgo)}).",
             StatusMessage.ReleasesNotReached => "GitHub could not be asked for a newer release; check the connection and press U again.",
             StatusMessage.NewerReleaseFound found => $"Version {found.Version} is available: press U to see what changed.",
+            StatusMessage.UpdatedTo updated => $"Cader was updated to {updated.Version}: press U to see what's new.",
             StatusMessage.UpdateCheckOff => "The update check is off, or this is a development build; nothing to update to.",
             StatusMessage.LocalBuild => @"This is a local build: rerun tools\install-local.ps1 to update it.",
             StatusMessage.Kept => "Kept.",

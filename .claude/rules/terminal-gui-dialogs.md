@@ -27,7 +27,7 @@ Dated and marked as `terminal-gui.md` says.
 - **The help** (`Tui\HelpDialog`) is a read-only `TextView` up to nine tenths of the screen, focused so it scrolls. A Dialog reserves its own button area, so the box is `Y = 0` with `Dim.Fill()`.
 - **The first focus** goes to the first view that can take it, not to the default button, whose arrows show either way (observed 30 November 2026, 2.6.0: a dialog whose text could not be focused started on its first button). Set it from `Initialized`, as `WhatsNewDialog.Bind` does.
 - **A `TextView` that cannot be focused** still draws and scrolls by the wheel and `ScrollTo`; `ViewportSettings |= HasVerticalScrollBar` shows the bar in the box's last column only when there is more (observed 30 November 2026, 2.6.0).
-- **A first runnable dialog** (What's new, before the main window) raises `IsModalChanged` with true like any dialog, so `DialogTabTitle` writes its title and the window run after it writes its own (observed 1 November 2026).
+- **The default button** (read 4 December 2026, 2.6.0): `Dialog.AddButton` clears every button's `IsDefault` and makes the last one added the default, so `WhatsNewDialog` adds Update now last. Cader no longer runs a dialog before the main window.
 
 ## Pickers
 

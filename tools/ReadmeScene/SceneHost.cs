@@ -83,13 +83,15 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             counts.Refreshes);
         ScreenClipboard clipboard = new();
         using WingetPackageVersions packageVersions = new(version, new HttpClientHandler());
-        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, new PackagedReleaseNotes(AppContext.BaseDirectory), clock);
+        Announcements announcements = new();
+        PackagedNotes packagedNotes = new(version, new PackagedReleaseNotes(folders.Bin), log);
+        UpdateCheck updates = new(version, UpdateChannel.Stable, () => false, store, packageVersions, packagedNotes, announcements, clock);
 
         WindowsTerminal terminal = new(processes, fragment, programs.Locate("wt"), programs.Locate("pwsh"));
         Desktop desktop = new(processes, programs.Locate("pwsh"));
         EditorLocator editors = new(fileFolders, processes, EditorFolders.ForCurrentUser());
         DiagnosticLogFiles logFiles = new(Path.Combine(folders.State, "cader.log"));
-        EffectPorts ports = new(claude, gitCli, processRegistry, transcripts, terminal, store, store, clock, clipboard, desktop, editors, fileFolders, crashFile, logFiles);
+        EffectPorts ports = new(claude, gitCli, processRegistry, transcripts, terminal, store, store, store, clock, clipboard, desktop, editors, fileFolders, crashFile, logFiles);
         TabScripts tabScripts = new(executables.Claude, ownPath);
         // The scene never checks or updates: a hand install with neither winget nor PowerShell to update with.
         OwnProcess own = new(Environment.ProcessId, home, InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(AppContext.BaseDirectory), new ProgramLocation.Missing(), new ProgramLocation.Missing());
@@ -101,12 +103,12 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         DeleteSessionHandler deleteSession = new(claude, gitCli, store, store, sessionTabs, fileFolders, remover);
         RemoveWorktreeHandler removeWorktree = new(store, fileFolders, remover);
         DialogEffects dialogs = new(
-            new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, deleteSession, removeWorktree, reports, processRegistry,
+            new RepositoryCatalogue(fileFolders, settings), store, fileFolders, settings, new SolutionFinder(fileFolders), updates, InstallKind.Script, packagedNotes, deleteSession, removeWorktree, reports, processRegistry,
             new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches, new SettingsReset(home));
 
         ClaudeVersionWatch claudeWatch = new(Task.FromResult(claudeVersion));
         HeaderSettingsRow header = new(version, claudeWatch, updates, processRegistry, Environment.ProcessId);
-        ScreenContext context = new(Wording.TabTitle, header.Rows, () => claudeWatch.Current, () => false, updates.TakeAnnouncement, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
+        ScreenContext context = new(Wording.TabTitle, header.Rows, () => claudeWatch.Current, () => false, announcements.Take, clipboard, log, new Heartbeat(clock, GC.GetTotalPauseDuration, counts.Stalls, log), counts.Draws, new RunningEffects());
         FolderLabels folderLabels = new(settings, home);
         SessionRowEnricher enricher = new(gitCli, fileFolders, store, store, processRegistry, clock, transcripts, pullRequests, accounts);
         StaleRepositories stale = new();
@@ -147,8 +149,8 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
             progress);
         OwnTab ownTab = new(store, processRegistry, clock);
         TerminalConsole console = new(Console.Out, Wording.TabTitle);
-        WhatsNewOnStart whatsNew = new(version, store, new PackagedReleaseNotes(folders.Bin), log);
-        ScreenLoop loop = new(screen, ownTab, console, new UpdateWatch(updates, clock, log), whatsNew, log);
+        WhatsNewOnStart whatsNew = new(version, store, packagedNotes);
+        ScreenLoop loop = new(screen, ownTab, console, new UpdateWatch(updates, clock, log), whatsNew, packagedNotes, announcements, log);
 
         Task keysPlayed = PlayAsync(new KeyPlayer(folders, processes, executables), cancellationToken);
         Task closed = QuitWhenAskedAsync(cancellationToken);

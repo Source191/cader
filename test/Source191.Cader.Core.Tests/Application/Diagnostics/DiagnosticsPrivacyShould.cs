@@ -120,19 +120,21 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
         FakePackageVersions packages = new(["0.9.0", "0.10.0"]);
         packages.Notes["0.10.0"] = changelog;
         InMemoryState state = new();
-        UpdateCheck updates = new(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => true, state, packages, new FakePackagedReleaseNotes(), clock);
+        UpdateCheck updates = new(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => true, state, packages, new PackagedNotes(new ToolVersion("0.9.0"), new FakePackagedReleaseNotes(), new DiagnosticLog(clock, [])), new Announcements(), clock);
         await updates.RunAsync(CancellationToken.None);
         await state.WriteLastRunAsync(ReleaseVersion("0.9.0"));
-        WhatsNewAtStart shown = await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new FakePackagedReleaseNotes(changelog), log).DecideAsync();
+        StatusMessage shown = await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new PackagedNotes(new ToolVersion("0.10.0"), new FakePackagedReleaseNotes(changelog), log)).DecideAsync();
         await state.WriteLastRunAsync(ReleaseVersion("0.9.0"));
-        await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new FakePackagedReleaseNotes($"{Name}: {Prompt}"), log).DecideAsync();
-        EffectDispatcher dispatcher = new EffectDispatcher(log, clock).Register(new OpenReleasePageHandler(new FakeDesktop()));
-        await dispatcher.DispatchAsync(new OpenReleasePage(ReleaseVersion("0.10.0")), CancellationToken.None);
+        await new WhatsNewOnStart(new ToolVersion("0.10.0"), state, new PackagedNotes(new ToolVersion("0.10.0"), new FakePackagedReleaseNotes($"{Name}: {Prompt}"), log)).DecideAsync();
+        OwnProcess byHand = new(4242, FolderPath.From(@"C:\Users\me"), InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(@"C:\Users\me\Downloads\Cader"), new ProgramLocation.Missing(), new ProgramLocation.Missing());
+        StartUpdateHandler update = new(new FakeWindowsTerminal(), new FakeDesktop(), new FakeFolders(), state, new TabScripts(@"C:\Users\me\.local\bin\claude.exe", @"C:\Users\me\Downloads\Cader\cader.exe"), byHand);
+        EffectDispatcher dispatcher = new EffectDispatcher(log, clock).Register(update);
+        await dispatcher.DispatchAsync(new StartUpdate(ReleaseVersion("0.9.0"), ReleaseVersion("0.10.0")), CancellationToken.None);
 
         updates.Notes.Sections.ShouldNotBeEmpty("the check read the Northwind notes");
-        shown.ShouldBeOfType<WhatsNewAtStart.Show>();
+        shown.ShouldBeOfType<StatusMessage.UpdatedTo>();
         sink.Lines.ShouldContain(line => line.Contains("no readable release notes in the package of 0.10.0", StringComparison.Ordinal));
-        sink.Lines.ShouldContain(line => line.Contains("effect OpenReleasePage -> OpenReleasePageOutcome.Opened", StringComparison.Ordinal));
+        sink.Lines.ShouldContain(line => line.Contains("effect StartUpdate -> UpdateByHandOutcome.Opened", StringComparison.Ordinal));
         string everything = string.Join('\n', sink.Lines);
         Seeded.Where(value => everything.Contains(value, StringComparison.OrdinalIgnoreCase)).ShouldBeEmpty();
     }
@@ -265,7 +267,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     {
         InMemoryState store = new();
         LaunchService launches = new(claude, git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, new LaunchProgress(), new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
-        EffectPorts ports = new(claude, git, new FakeProcessRegistry(), new FakeTranscripts(), new FakeWindowsTerminal(), store, store, clock, new FakeClipboard(), new FakeDesktop(), new FakeEditorLocator(), new FakeFolders(), new FakeCrashFile(), new FakeDiagnosticLogFiles());
+        EffectPorts ports = new(claude, git, new FakeProcessRegistry(), new FakeTranscripts(), new FakeWindowsTerminal(), store, store, store, clock, new FakeClipboard(), new FakeDesktop(), new FakeEditorLocator(), new FakeFolders(), new FakeCrashFile(), new FakeDiagnosticLogFiles());
 
         return Composition.Handlers(ports, launches, new LaunchProgress(), new LaunchHold(), new TabScripts(Claude, OwnExecutable), TestSettings.Current(), accounts, new OwnProcess(4242, FolderPath.From(@"C:\Users\me"), InstallKind.Winget, UpdateChannel.Stable, FolderPath.From(@"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Source191.Cader_winget"), new ProgramLocation.Missing(), new ProgramLocation.Missing()), log, DiagnosticLogFile);
     }

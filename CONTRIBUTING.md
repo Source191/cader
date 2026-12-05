@@ -209,7 +209,7 @@ Releasing and publishing are the owner's; see [MAINTAINING.md](MAINTAINING.md).
 
 ## The changelog
 
-`CHANGELOG.md` is the one source of release notes: the zip carries it beside the program, the update check reads a newer release's from the changelog at its tag, the What's new dialog shows it before an update and once after one, and a stable GitHub Release starts with its section. It is written for the people who use it, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)'s shape, which Cader reads line by line:
+`CHANGELOG.md` is the one source of release notes: the zip carries it beside the program, the update check reads a newer release's from the changelog at its tag, the What's new dialog shows it before an update and, with nothing to update, for the running version, and a stable GitHub Release starts with its section. It is written for the people who use it, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)'s shape, which Cader reads line by line:
 
 - **Where:** every pull request that changes the packaged tool adds one line under `## Unreleased`, below one of the headings `### Added`, `### Changed`, `### Fixed`, `### Removed`, `### Security` or `### Internal`, in that order. `Assert-ChangelogUpdated.ps1` fails the pull request otherwise; a change outside the tool needs no line.
 - **Its pull requests:** each entry ends with the numbers of the pull requests that made the change, as `(#409)` or `(#312, #313)`, and the check fails one that does not. Not a proposal's or an issue's number; a pull request gets its number once it is opened, so add it then.
