@@ -120,9 +120,12 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         return files.Keys.Where(file => string.Equals(Path.GetDirectoryName(file), parent, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>False for a folder that has gone or is refused, as <see cref="IFolders.IsEmpty"/> answers.</summary>
     public bool IsEmpty(string path)
     {
-        return !Files(path).Any() && !Directories(path).Any();
+        string full = Normalise(path);
+
+        return directories.Contains(full) && !refused.Contains(full) && !Files(path).Any() && !Directories(path).Any();
     }
 
     /// <summary>The file's lines split at each line feed; an empty file has none, as File.ReadLines reads it.</summary>
