@@ -226,10 +226,12 @@ public sealed class GitHubPullRequestsShould
         (await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None)).ShouldBe(new PullRequestListing.Unavailable(PullRequestGap.CliMissing));
     }
 
-    [Fact]
-    public async Task ReportNotSignedInOnExitCodeFour()
+    [Theory]
+    [InlineData(4)]
+    [InlineData(1)]
+    public async Task ReportNotSignedInOnTheLoginHintWhateverTheExitCode(int exitCode)
     {
-        processes.AnswerAll(new ProcessResult(4, string.Empty, "To get started with GitHub CLI, please run:  gh auth login"));
+        processes.AnswerAll(new ProcessResult(exitCode, string.Empty, "To get started with GitHub CLI, please run:  gh auth login"));
 
         (await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None)).ShouldBe(new PullRequestListing.Unavailable(PullRequestGap.NotSignedIn));
     }
