@@ -476,3 +476,10 @@ Before deleting a session's Cader-created worktree, delete SHALL list the sessio
 #### Scenario: Only a stopped session is left in the worktree
 - **WHEN** the user deletes a session in a clean Cader-created worktree in which only a stopped background session remains
 - **THEN** the worktree is removed as for any clean worktree
+
+### Requirement: A process is ended only while it is the one confirmed
+Cader SHALL end a process only after reading, through the handle it ends it with, that the process started at the time confirmed for it; a process with that id that started at another time SHALL be left running.
+
+#### Scenario: An id given to another process
+- **WHEN** a session's process has ended and Windows has given its id to another process before Cader ends it
+- **THEN** the other process keeps running
