@@ -196,7 +196,7 @@ public sealed class DeleteSessionHandlerShould
 
         DeleteSessionOutcome outcome = await DeleteWhileTheClockRuns(Job(Worktree));
 
-        processes.CapturedRequests.Single(request => request.FileName == Claude).Arguments.ShouldBe(["rm", "81cdb0f9"]);
+        processes.CapturedRequests.Where(request => request.FileName == Claude).Select(request => request.Arguments).ShouldBe([["rm", "81cdb0f9"], ["agents", "--json", "--all"]]);
         outcome.ShouldBe(new DeleteSessionOutcome.RemovedWorktreeAndBranch(Listed.As("fix-123"), BranchName.From("fix-123"), TabClosed: false, FolderLeft: true));
     }
 
@@ -249,7 +249,7 @@ public sealed class DeleteSessionHandlerShould
 
         DeleteSessionOutcome outcome = await Handler.DeleteAsync(Job(Worktree), forced: false, CancellationToken.None);
 
-        processes.CapturedRequests.Single(request => request.FileName == Claude).Arguments.ShouldBe(["rm", "81cdb0f9"]);
+        processes.CapturedRequests.Where(request => request.FileName == Claude).Select(request => request.Arguments).ShouldBe([["rm", "81cdb0f9"], ["agents", "--json", "--all"]]);
         folders.DirectoryExists(Worktree).ShouldBeTrue();
         processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("prune") || request.Arguments.Contains("remove"));
         outcome.ShouldBe(new DeleteSessionOutcome.KeptWorktree(Listed.As("fix-123"), new RemovalReason.LeftoverFilesWouldBeLost(12, AtLeast: false), TabClosed: false));

@@ -223,6 +223,7 @@ public static partial class Wording
             RemovalReason.RepositoryOutsideRoots => "its repository is not under the roots; add that root in settings or remove the worktree with git there",
             RemovalReason.RepositoryGone gone => $"its repository {gone.Repository} no longer exists; remove it from the Worktrees tab",
             RemovalReason.GitFailed failed => $"git could not inspect it: {failed.Message}; check it on the Worktrees tab",
+            RemovalReason.SessionsNotListed => "the sessions could not be listed to check that none is using it; remove it from the Worktrees tab",
             RemovalReason.OutsideTheRoots outside => $"{outside.Folder} is outside the repository roots and the worktree root, so it is not deleted",
             _ => reason.ToString(),
         };
