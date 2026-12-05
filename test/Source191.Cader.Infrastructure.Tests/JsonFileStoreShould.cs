@@ -334,6 +334,46 @@ public sealed class JsonFileStoreShould : IDisposable
         Directory.GetFiles(folder).Select(Path.GetFileName).ShouldBe(["config.json"]);
     }
 
+    [Theory]
+    [InlineData("""{ "repositoryRoots": ["C:\\Users\\me\\source\\repos" "D:\\work"] }""")]
+    [InlineData("""{ "repositoryRoots": ["D:\\work"], "defaultBase": 7 }""")]
+    [InlineData("""{ "repositoryRoots": ["D:\\work"], "repositoryRoots": ["E:\\other"] }""")]
+    public async Task RefuseToWriteOverAConfigItCannotRead(string json)
+    {
+        string file = Path.Combine(folder, "config.json");
+        await WriteRawAsync("config.json", json);
+
+        IOException refusal = await Should.ThrowAsync<IOException>(() => Store.WriteConfigAsync(SavedConfig with { CheckForUpdates = false }));
+
+        refusal.Message.ShouldBe($"Cader will not save over {file}: it could not be read. Fix or remove it, then save again.");
+        (await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken)).ShouldBe(json);
+        Directory.GetFiles(folder).Select(Path.GetFileName).ShouldBe(["config.json"]);
+    }
+
+    [Fact]
+    public async Task RefuseToWriteOverAConfigItIsNotAllowedToRead()
+    {
+        await Store.WriteConfigAsync(SavedConfig);
+        FileInfo file = new(Path.Combine(folder, "config.json"));
+        SecurityIdentifier user = WindowsIdentity.GetCurrent().User!;
+        FileSystemAccessRule deny = new(user, FileSystemRights.ReadData, AccessControlType.Deny);
+        FileSecurity security = file.GetAccessControl();
+        security.AddAccessRule(deny);
+        file.SetAccessControl(security);
+
+        try
+        {
+            await Should.ThrowAsync<IOException>(() => Store.WriteConfigAsync(SavedConfig with { CheckForUpdates = false }));
+        }
+        finally
+        {
+            security.RemoveAccessRule(deny);
+            file.SetAccessControl(security);
+        }
+
+        (await Store.ReadConfigAsync()).ShouldBe(SavedConfig);
+    }
+
     [Fact]
     public async Task ReadAFileItIsNotAllowedToOpenAsAbsent()
     {
@@ -1128,6 +1168,38 @@ public sealed class JsonFileStoreShould : IDisposable
             """);
 
         (await Store.ReadAccountsAsync()).ShouldBe([Work]);
+    }
+
+    [Theory]
+    [InlineData("""{"organisationId": "0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60", "email": "me@home.example", "label": "2"}""")]
+    [InlineData("""{"organisationId": "0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60", "email": null, "organisationName": "Personal", "label": "2"}""")]
+    [InlineData("null")]
+    [InlineData("7")]
+    public async Task KeepTheOtherAccountsWhenOneEntryLacksAMember(string entry)
+    {
+        await WriteRawAsync("accounts.json", $$"""
+            {"accounts": [
+              {{entry}},
+              {"organisationId": "6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91", "email": "me@northwind.example", "organisationName": "Northwind Traders", "label": "work"}
+            ]}
+            """);
+
+        (await Store.ReadAccountsAsync()).ShouldBe([Work]);
+    }
+
+    [Fact]
+    public async Task ForgetARecordWhoseFileIsReadOnlyWithoutThrowing()
+    {
+        CreatedWorktree first = new(FolderPath.From(@"C:\repos\A-fix"), BranchName.From("fix"), FolderPath.From(@"C:\repos\A"), Noon);
+        await Store.RecordCreatedWorktreeAsync(first);
+        foreach (string file in Directory.GetFiles(Path.Combine(folder, "created")))
+        {
+            File.SetAttributes(file, FileAttributes.ReadOnly);
+        }
+
+        await Store.ForgetCreatedWorktreeAsync(first.Path);
+
+        (await Store.ReadCreatedWorktreesAsync()).ShouldBeEmpty();
     }
 
     public void Dispose()
