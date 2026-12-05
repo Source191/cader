@@ -31,4 +31,4 @@ Each possible bug is confirmed red first; a row whose test passes against the cu
 
 - [x] 5.1 `Version` 0.27.0-preview.3 and a Fixed line in `CHANGELOG.md` ending with the pull request number. (0.27.0-preview.3, #454.)
 - [x] 5.2 `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts`, `Assert-ClaudeContextBudget.ps1`, `openspec validate --changes --strict`, `/review-test-quality` on the touched tests. (all passed; the review asked for a clearer name on 1.1 and two missed cases, `RemoveTheWorktreeWhenTheListingStillHoldsTheDeletedSession`, checked to fail without its filter, and `ForceTheConfirmedRowWhenTheScanNoLongerListsIt`, all added.)
-- [ ] 5.3 Archive the change and tick step 1 in `openspec\implementation-plan.md`.
+- [x] 5.3 Archive the change and tick step 1 in `openspec\implementation-plan.md`. (archived in #454.)
