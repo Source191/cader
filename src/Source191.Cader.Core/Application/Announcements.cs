@@ -13,11 +13,5 @@ public sealed class Announcements
     public void Announce(StatusMessage message) => announcement.Replace(message);
 
     /// <summary>The last announcement, once; <see cref="StatusMessage.None"/> after that.</summary>
-    public StatusMessage Take()
-    {
-        StatusMessage taken = announcement.Value;
-        announcement.Replace(StatusMessage.None);
-
-        return taken;
-    }
+    public StatusMessage Take() => announcement.Exchange(StatusMessage.None);
 }

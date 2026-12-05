@@ -140,6 +140,19 @@ public sealed class EditorLocatorShould
     }
 
     [Fact]
+    public async Task RankARiderWhoseBuildCannotBeReadBelowOneWhoseBuildCan()
+    {
+        FakeFolders folders = new FakeFolders()
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe")
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\build.txt", "RD-261.22158.277")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt", "RD-262.1.1")
+            .Refusing(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt");
+
+        (await Locate(folders, EditorPreset.Rider)).ShouldBe(new ProgramLocation.Found(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe"));
+    }
+
+    [Fact]
     public async Task RankRiderBuildsByNumberNotByText()
     {
         FakeFolders folders = new FakeFolders()
