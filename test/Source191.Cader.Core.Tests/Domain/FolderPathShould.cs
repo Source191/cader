@@ -101,4 +101,22 @@ public sealed class FolderPathShould
     {
         FolderPath.From(Repository).IsUnder(FolderPath.From(@"C:\")).ShouldBeTrue();
     }
+
+    [Fact]
+    public void ResolveParentSegmentsBeforeJudgingWhatIsUnderIt()
+    {
+        FolderPath outside = FolderPath.From(@"C:\Users\me\source\worktrees\..\repos");
+
+        outside.Value.ShouldBe(@"C:\Users\me\source\repos");
+        outside.IsUnder(FolderPath.From(@"C:\Users\me\source\worktrees")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void KnowWhatIsUnderANetworkShare()
+    {
+        FolderPath share = FolderPath.From(@"\\northwind\source\repos");
+
+        FolderPath.From(@"\\northwind\source\repos\Northwind.Orders").IsUnder(share).ShouldBeTrue();
+        FolderPath.From(@"\\northwind\source\repos-old").IsUnder(share).ShouldBeFalse();
+    }
 }

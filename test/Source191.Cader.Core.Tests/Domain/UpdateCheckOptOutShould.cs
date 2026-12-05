@@ -8,6 +8,8 @@ public sealed class UpdateCheckOptOutShould
     [InlineData("1")]
     [InlineData("true")]
     [InlineData(" yes ")]
+    [InlineData("0")]
+    [InlineData("false")]
     public void ApplyToAnyNonBlankValue(string value)
     {
         UpdateCheckOptOut.Applies(value).ShouldBeTrue();

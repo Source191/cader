@@ -81,6 +81,7 @@ public sealed class PullRequestsShould
     [Theory]
     [InlineData(PullRequestState.Open)]
     [InlineData(PullRequestState.Draft)]
+    [InlineData(PullRequestState.Active)]
     public void NeverLeaveOutAnOpenPullRequest(PullRequestState open)
     {
         PullRequest colleagues = GitHub(123, open, CreatedOnSunday.AddDays(-1), new HeadCommit.NotRecorded(), new RecordedTime.At(CreatedOnSunday.AddDays(-1)));

@@ -89,4 +89,16 @@ public sealed class BranchFlagsShould
 
     private static PullRequestLookup.Found Shown(PullRequestState state, HeadCommit head) =>
         new(new PullRequest(PullRequestHost.GitHub, 298, new Uri("https://github.com/northwind/Northwind.Orders/pull/298"), state, Fixtures.Noon, head, new RecordedTime.NotRecorded()));
+
+    [Fact]
+    public void SayGoneForAClosedPullRequestWhoseUpstreamIsGone()
+    {
+        BranchFlags.Of(Shown(PullRequestState.Closed, MergedHead), new Upstream.Gone(), commitsAfterMergedHead: null).ShouldBe(BranchFlagKind.Gone);
+    }
+
+    [Fact]
+    public void SayGoneForABranchWithNoPullRequestWhoseUpstreamIsGone()
+    {
+        BranchFlags.Of(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest), new Upstream.Gone(), commitsAfterMergedHead: null).ShouldBe(BranchFlagKind.Gone);
+    }
 }
