@@ -480,6 +480,56 @@ Describe 'Prerequisites' {
     }
 }
 
+Describe 'The Claude Code check' {
+    BeforeEach {
+        $script:UserHome = New-FixtureFolder $TestDrive
+        $script:Native = Join-Path $script:UserHome '.local\bin\claude.exe'
+        $script:OnPath = 'C:\Program Files (x86)\WinGet\Links\claude.exe'
+        Mock Get-CaderUserHome { $script:UserHome }
+        Mock Find-CaderProgram { $script:OnPath } -ParameterFilter { $Name -eq 'claude.exe' }
+    }
+
+    It 'reads the native copy before the PATH' {
+        New-Item -ItemType File -Path $script:Native -Force | Out-Null
+        Mock Invoke-CaderClaudeVersion { '2.1.337 (Claude Code)' } -ParameterFilter { $Path -eq $script:Native }
+        Mock Invoke-CaderClaudeVersion { throw 'Access is denied.' } -ParameterFilter { $Path -eq $script:OnPath }
+
+        Get-CaderClaudeCodeVersion | Should -Be '2.1.337'
+        Should -Invoke Invoke-CaderClaudeVersion -Times 0 -Exactly -ParameterFilter { $Path -eq $script:OnPath }
+    }
+
+    It 'falls back to the PATH when there is no native copy' {
+        Mock Invoke-CaderClaudeVersion { '2.1.320 (Claude Code)' } -ParameterFilter { $Path -eq $script:OnPath }
+
+        Get-CaderClaudeCodeVersion | Should -Be '2.1.320'
+    }
+
+    It 'answers nothing when there is no copy' {
+        Mock Find-CaderProgram { $null } -ParameterFilter { $Name -eq 'claude.exe' }
+        Mock Invoke-CaderClaudeVersion { '2.1.320 (Claude Code)' }
+
+        Get-CaderClaudeCodeVersion | Should -BeNullOrEmpty
+        Should -Invoke Invoke-CaderClaudeVersion -Times 0 -Exactly
+    }
+
+    It 'lists a copy that will not start without stopping' {
+        Mock Invoke-CaderClaudeVersion { throw 'Access is denied.' }
+        Mock Test-CaderWindowsTerminal { $true }
+        Mock Test-CaderPowerShell7 { $true }
+        Mock Test-CaderGit { $true }
+        Mock Find-CaderWinget { 'C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe' }
+        Mock Test-CaderInteractive { $true }
+        Mock Read-CaderAnswer { 'y' }
+        Mock Install-CaderClaudeCode { 0 }
+        Mock Update-CaderSessionPath { }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match ([regex]::Escape('Claude Code 2.1.309 or later (C:\Program Files (x86)\WinGet\Links\claude.exe found, but Windows would not start it)'))
+        Should -Invoke Install-CaderClaudeCode -Times 1 -Exactly
+    }
+}
+
 Describe 'The optional pull request tools' {
     BeforeEach {
         $script:Winget = 'C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe'
