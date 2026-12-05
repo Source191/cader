@@ -77,16 +77,13 @@ public sealed class RemovalDecisionShould
         RemovalDecision.BranchActionFor(createdHere: true, merged: true).ShouldBe(BranchAction.Delete);
     }
 
-    [Fact]
-    public void AskAboutTheBranchWhenItWasNotCreatedHere()
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void AskAboutTheBranchUnlessCreatedHereAndMerged(bool createdHere, bool merged)
     {
-        RemovalDecision.BranchActionFor(createdHere: false, merged: true).ShouldBe(BranchAction.Ask);
-    }
-
-    [Fact]
-    public void AskAboutTheBranchWhenItIsNotMerged()
-    {
-        RemovalDecision.BranchActionFor(createdHere: true, merged: false).ShouldBe(BranchAction.Ask);
+        RemovalDecision.BranchActionFor(createdHere, merged).ShouldBe(BranchAction.Ask);
     }
 
     [Theory]

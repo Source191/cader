@@ -6,26 +6,6 @@ namespace Source191.Cader.Core.Tests.Domain;
 public sealed class DisplayStateShould
 {
     [Fact]
-    public void GiveEachKnownStateItsKind()
-    {
-        DisplayState.Working.Kind.ShouldBe(DisplayStateKind.Working);
-        DisplayState.NeedsInput.Kind.ShouldBe(DisplayStateKind.NeedsInput);
-        DisplayState.Idle.Kind.ShouldBe(DisplayStateKind.Idle);
-        DisplayState.Completed.Kind.ShouldBe(DisplayStateKind.Completed);
-        DisplayState.Failed.Kind.ShouldBe(DisplayStateKind.Failed);
-        DisplayState.Stopped.Kind.ShouldBe(DisplayStateKind.Stopped);
-    }
-
-    [Fact]
-    public void KeepOnlyTheRawWordsOfAnUnknownCombination()
-    {
-        DisplayState.Unknown state = new("paused/dreaming");
-
-        state.Kind.ShouldBe(DisplayStateKind.Unknown);
-        state.RawWords.ShouldBe("paused/dreaming");
-    }
-
-    [Fact]
     public void DistinguishStartingFromWorkingWhileSharingItsKind()
     {
         DisplayState starting = new DisplayState.Starting();

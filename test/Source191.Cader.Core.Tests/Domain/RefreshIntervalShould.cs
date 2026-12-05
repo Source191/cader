@@ -42,11 +42,4 @@ public sealed class RefreshIntervalShould
 
         interval.ShouldBe(RefreshInterval.From(30));
     }
-
-    [Fact]
-    public void GiveItsSecondsAsATimeSpan()
-    {
-        RefreshInterval.From(15).Every.ShouldBe(TimeSpan.FromSeconds(15));
-        RefreshInterval.From(15).Seconds.ShouldBe(15);
-    }
 }

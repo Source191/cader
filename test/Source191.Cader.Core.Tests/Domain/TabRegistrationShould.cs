@@ -8,27 +8,24 @@ public sealed class TabRegistrationShould
     private static readonly DateTimeOffset Now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset ProcessStart = Now.AddMinutes(-5);
 
-    [Fact]
-    public void BeLiveWhilePendingWithinTheGracePeriod()
+    [Theory]
+    [InlineData(30)]
+    [InlineData(59)]
+    public void BeLiveWhilePendingWithinTheGracePeriod(int seconds)
     {
-        TabRegistration pending = Pending(createdAt: Now.AddSeconds(-30));
+        TabRegistration pending = Pending(createdAt: Now.AddSeconds(-seconds));
 
         pending.Claim.ShouldBe(new TabClaim.Pending());
         pending.IsLive(Now, new FakeProcessRegistry()).ShouldBeTrue();
     }
 
-    [Fact]
-    public void BeStaleWhenPendingForOverAMinute()
+    [Theory]
+    [InlineData(60)]
+    [InlineData(61)]
+    [InlineData(600)]
+    public void BeStaleOnceAMinuteHasPassedWhilePending(int seconds)
     {
-        TabRegistration pending = Pending(createdAt: Now.AddSeconds(-61));
-
-        pending.IsLive(Now, new FakeProcessRegistry()).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void BeStaleTheMomentTheGracePeriodEnds()
-    {
-        TabRegistration pending = Pending(createdAt: Now.AddSeconds(-60));
+        TabRegistration pending = Pending(createdAt: Now.AddSeconds(-seconds));
 
         pending.IsLive(Now, new FakeProcessRegistry()).ShouldBeFalse();
     }

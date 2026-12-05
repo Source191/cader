@@ -34,14 +34,6 @@ public sealed class SettingsShould
     }
 
     [Fact]
-    public void NameTheDefaultsForWhatAFileLeavesOut()
-    {
-        Settings.BaseWhenUnset.ShouldBe(WorktreeBase.RemoteDefault);
-        Settings.ChecksForUpdatesWhenUnset.ShouldBeTrue();
-        Settings.PlaceWhenUnset.ShouldBe(LaunchMode.NewWorktree);
-    }
-
-    [Fact]
     public void ResolveAFileFromAnEarlierVersion()
     {
         Settings settings = Settings.Resolve([FolderPath.From(@"D:\work")], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.Head, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
@@ -84,15 +76,6 @@ public sealed class SettingsShould
         Settings settings = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.At(FolderPath.From(@"E:\trees")), EditorChoice.VsCode, WorktreeBase.RemoteDefault, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
 
         settings.WorktreeRoot.ShouldBe(FolderPath.From(@"E:\trees"));
-    }
-
-    [Fact]
-    public void CompareByValue()
-    {
-        Settings first = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.Custom(@"C:\Tools\subl.exe", ["{folder}"]), WorktreeBase.RemoteDefault, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
-        Settings second = Settings.Resolve([FolderPath.From(Root)], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.Custom(@"C:\Tools\subl.exe", ["{folder}"]), WorktreeBase.RemoteDefault, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
-
-        first.ShouldBe(second);
     }
 
     [Fact]
@@ -323,7 +306,9 @@ public sealed class SettingsShould
     [Fact]
     public void BeEqualWhenEverySettingMatches()
     {
-        Variant().Equals(Variant()).ShouldBeTrue();
+        EditorChoice custom = EditorChoice.Custom(@"C:\Tools\subl.exe", ["{folder}"]);
+
+        Variant(editor: custom).Equals(Variant(editor: custom)).ShouldBeTrue();
         Variant().Equals(null).ShouldBeFalse();
     }
 

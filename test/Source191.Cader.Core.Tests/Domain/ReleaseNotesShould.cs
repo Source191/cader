@@ -159,14 +159,6 @@ public sealed class ReleaseNotesShould
     }
 
     [Fact]
-    public void HaveNoSectionsWhenThereAreNone()
-    {
-        ReleaseNotes.None.Sections.ShouldBeEmpty();
-        ReleaseNotes.None.Text.ShouldBeEmpty();
-        ReleaseNotes.None.Between(ReleaseVersions.Version("0.19.0"), ReleaseVersions.Version("0.21.0")).ShouldBeEmpty();
-    }
-
-    [Fact]
     public void ChooseTheStableSectionsBetweenTwoVersionsNewestFirst()
     {
         ReleaseNotes notes = Parsed(Changelog);

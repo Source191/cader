@@ -20,21 +20,16 @@ public sealed class SessionIdShould
         id.ShouldBeNull();
     }
 
-    [Fact]
-    public void KeepTheTextAndReadAsIt()
+    [Theory]
+    [InlineData("1a4d2d86-8e87-44fe-a9f7-61d47d481ae3")]
+    [InlineData("81cdb0f9-8c3f-4c9b-b478-ca0a5ebf85c6")]
+    public void KeepTheTextAndReadAsIt(string text)
     {
-        SessionId id = SessionId.From("1a4d2d86-8e87-44fe-a9f7-61d47d481ae3");
+        SessionId id = SessionId.From(text);
 
-        id.Value.ShouldBe("1a4d2d86-8e87-44fe-a9f7-61d47d481ae3");
-        $"{id}".ShouldBe("1a4d2d86-8e87-44fe-a9f7-61d47d481ae3");
-        SessionId.TryParse("1a4d2d86-8e87-44fe-a9f7-61d47d481ae3", out SessionId? parsed).ShouldBeTrue();
+        id.Value.ShouldBe(text);
+        $"{id}".ShouldBe(text);
+        SessionId.TryParse(text, out SessionId? parsed).ShouldBeTrue();
         parsed.ShouldBe(id);
-    }
-
-    [Fact]
-    public void AcceptTheCliShapeOfAnId()
-    {
-        SessionId.TryParse("81cdb0f9-8c3f-4c9b-b478-ca0a5ebf85c6", out SessionId? id).ShouldBeTrue();
-        id.ShouldBe(SessionId.From("81cdb0f9-8c3f-4c9b-b478-ca0a5ebf85c6"));
     }
 }
