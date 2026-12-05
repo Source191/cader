@@ -11,6 +11,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Fixed
 
+- A git or claude that runs out of time or will not start now fails a launch with its reason instead of a crash in `cader here` or a generic failure in the wizard; the early fetch, the hourly prune of origin's branches and finding Visual Studio no longer let a time-out or a start failure escape (#459)
 - Untidy data no longer crashes Cader or empties a listing: two sessions under one session id, a loop of parent process ids, a `null` or wrongly typed row from `claude agents`, a wrongly typed pull request row, a projects folder Windows will not list and a repository root that cannot be read (#458)
 - Cader ends a process only while it is the one it confirmed, never another given its id; `.worktreeinclude`'s `!` lines now keep files out of a new worktree, and nothing is copied through a link in it; a child keeps a `CLAUDE_CODE_*` or other variable the user set for their account; and a custom editor named with a trailing dot, such as `edit.cmd.`, is refused as the batch file Windows runs it as (#457)
 - Saving a setting no longer changes another: a custom editor's argument holding a double quote, or an empty one, is kept through any save; a toggle or reset still being written when a setting's dialog opened is no longer undone by its save; and a repository root listed twice in `config.json` is read once, so it no longer stops every setting's dialog saving (#456)

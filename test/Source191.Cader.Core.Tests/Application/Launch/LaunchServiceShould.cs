@@ -87,6 +87,24 @@ public sealed class LaunchServiceShould
         (await store.ReadCreatedWorktreesAsync()).Single().Path.ShouldBe(FlakyTests.Path);
     }
 
+    [Theory]
+    [MemberData(nameof(GitFailures))]
+    public async Task ReportAWorktreeAddThatRanOutOfTimeAsAFailure(Exception failure, string message)
+    {
+        processes.Throw(request => request.FileName == "git" && request.Arguments.Contains("worktree"), failure);
+
+        LaunchOutcome outcome = await ServiceWith(new FakeWorktreeIncludeCopier()).LaunchAsync(NewWorktree, CancellationToken.None);
+
+        outcome.ShouldBe(new LaunchOutcome.Failed(message));
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("--bg"));
+    }
+
+    public static TheoryData<Exception, string> GitFailures => new()
+    {
+        { new ProcessTimedOutException("git", TimeSpan.FromMinutes(1)), "git did not finish within 60 seconds and was ended" },
+        { new System.ComponentModel.Win32Exception(2, "The system cannot find the file specified"), "The system cannot find the file specified" },
+    };
+
     [Fact]
     public async Task ReportAFailedRecordAsAFailure()
     {

@@ -1,6 +1,7 @@
 using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace Source191.Cader.Application.Launch;
@@ -23,7 +24,7 @@ public sealed class LaunchService(IClaudeCli claude, IGit git, BaseUpdater updat
                 prepared = await CreateWorktreeAsync(plan, fresh.Worktree, cancellationToken);
             }
         }
-        catch (Exception failure) when (failure is GitException or IOException or UnauthorizedAccessException)
+        catch (Exception failure) when (failure is GitException or ProcessTimedOutException or Win32Exception or IOException or UnauthorizedAccessException)
         {
             return new LaunchOutcome.Failed(failure.Message);
         }
