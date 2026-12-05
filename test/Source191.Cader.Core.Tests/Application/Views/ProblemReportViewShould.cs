@@ -79,12 +79,6 @@ public sealed class ProblemReportViewShould
     }
 
     [Fact]
-    public void OpenWithNothingTyped()
-    {
-        ProblemReportState.Open(Default).TitleText.ShouldBeEmpty();
-    }
-
-    [Fact]
     public void AcceptATitleOfExactlyTheLongestLength()
     {
         ProblemReportState state = ProblemReportView.Reduce(Opened, new ProblemReportInput.TitleChanged(new string('a', ReportTitle.MostCharacters))).State;

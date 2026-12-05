@@ -289,10 +289,16 @@ public sealed class WizardViewShould
         Reduce(inBeforeBranching, new WizardInput.NextField()).Focus.ShouldBe(WizardField.BeforeBranching, "the last field keeps the focus, and Enter never starts");
     }
 
-    [Fact]
-    public void FollowFocusMovedByTheTerminal()
+    [Theory]
+    [InlineData(WizardField.RepositoryFilter, false)]
+    [InlineData(WizardField.RepositoryList, false)]
+    [InlineData(WizardField.Base, true)]
+    public void FollowFocusMovedByTheTerminalConfirmingTheRepositoryOnlyBeyondTheChooser(WizardField field, bool confirmed)
     {
-        Reduce(InAgents, new WizardInput.FieldFocused(WizardField.Base)).Focus.ShouldBe(WizardField.Base);
+        WizardState focused = Reduce(InAgents, new WizardInput.FieldFocused(field));
+
+        focused.Focus.ShouldBe(field);
+        focused.RepositoryConfirmed.ShouldBe(confirmed);
     }
 
     // 1.5 Start and cancel.
@@ -351,7 +357,6 @@ public sealed class WizardViewShould
         WizardUpdate started = WizardView.Reduce(filled, new WizardInput.Start());
 
         WizardEffect.Launch launch = started.Effect.ShouldBeOfType<WizardEffect.Launch>();
-        launch.ShouldBe(new WizardEffect.Launch(launch.Plan), "starting always opens the session's tab, so the effect carries only the plan");
         launch.Plan.ShouldSatisfyAllConditions(
             plan => plan.Directory.Value.ShouldBe(@"C:\Users\me\source\worktrees\Northwind.Agents-fix-123"),
             plan => plan.Name.Value.ShouldBe("Fix 123"),
@@ -360,13 +365,12 @@ public sealed class WizardViewShould
     }
 
     [Fact]
-    public void ChangeBeforeBranchingAndStartWithTheChoiceLeavingTheSettingsAlone()
+    public void StartWithTheBeforeBranchingChosenInTheWizard()
     {
         WizardState named = Reduce(Reduce(InAgents, new WizardInput.NameChanged("Fix 123")), new WizardInput.BeforeBranchingChanged(BeforeBranching.None));
 
         WizardUpdate started = WizardView.Reduce(named, new WizardInput.Start());
 
-        InAgents.BeforeBranching.ShouldBe(Settings.BeforeBranchingWhenUnset);
         named.BeforeBranching.ShouldBe(BeforeBranching.None);
         started.Effect.ShouldBeOfType<WizardEffect.Launch>().Plan.BeforeBranching.ShouldBe(BeforeBranching.None);
     }

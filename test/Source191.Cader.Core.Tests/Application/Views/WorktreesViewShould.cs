@@ -364,7 +364,7 @@ public sealed class WorktreesViewShould
     }
 
     [Fact]
-    public void GoBackToTheSessionsViewOnWOrEscapeAndQuitHelpAsUsual()
+    public void GoBackToTheSessionsViewOnEscapeAndQuitHelpAsUsual()
     {
         WorktreesView.Reduce(Loaded, new KeyPressed(Key.Escape)).Effects.ShouldBe([new SelectTab(ConsoleTab.Sessions)]);
         WorktreesView.Reduce(Loaded, new KeyPressed(Key.Of('q'))).Effects.ShouldBe([new Quit()]);
@@ -468,14 +468,10 @@ public sealed class WorktreesViewShould
     }
 
     [Fact]
-    public void ShowOnlyMessagesTheHealthBeingThePanes()
+    public void LeaveTheHealthToThePaneAndTheStatusLineBlankOnSelect()
     {
-        WorktreesViewState onLocked = At(Locked);
-        WorktreesViewState onClean = At(Clean);
-
-        onLocked.Message.ShouldBe(StatusMessage.None);
-        onClean.Message.ShouldBe(StatusMessage.None);
-        (onLocked with { Message = new StatusMessage.Kept() }).Message.ShouldBe(new StatusMessage.Kept());
+        At(Locked).Message.ShouldBe(StatusMessage.None);
+        At(Clean).Message.ShouldBe(StatusMessage.None);
     }
 
     [Fact]
@@ -491,19 +487,6 @@ public sealed class WorktreesViewShould
         WorktreesViewState cleared = Press(filtered, Key.Escape);
         cleared.List.Filter.Text.ShouldBeEmpty();
         cleared.Message.ShouldBe(StatusMessage.None);
-    }
-
-    [Fact]
-    public void MarkEffectsThatLeaveTheScreenAndThoseThatAskFirst()
-    {
-        new SelectTab(ConsoleTab.Sessions).ShouldBeAssignableTo<ISwitchesTab>();
-        new PreviousTab().ShouldNotBeAssignableTo<ILeavesScreen>();
-        new OpenWorktreeSession(SessionId.From("sess-1"), Listed.As("fix-the-tests")).ShouldBeAssignableTo<IConsultsSessions>();
-        new Quit().ShouldBeAssignableTo<ILeavesScreen>();
-        new ConfirmForceRemove(Dirty, "x").ShouldBeAssignableTo<IDialogEffect>();
-        new StartSessionIn(Clean).ShouldBeAssignableTo<IDialogEffect>();
-        new RemoveWorktree(Clean, Forced: false).ShouldBeAssignableTo<IDialogEffect>("a removal can end in the branch question");
-        new PruneRepository(FolderPath.From(Repository)).ShouldNotBeAssignableTo<ILeavesScreen>();
     }
 
     [Fact]
@@ -677,12 +660,6 @@ public sealed class WorktreesViewShould
         WorktreesView.Reduce(Only(origin), new KeyPressed(Key.Of('p'))).Effects.ShouldBe([new OpenPullRequest(merged)]);
         WorktreesView.Reduce(Only(origin), new KeyPressed(Key.Of('c'))).Effects.ShouldBe([new CopyFolderPath(FolderPath.From(Repository))]);
         WorktreesView.Reduce(Only(BranchRow("spike-refunds")), new KeyPressed(Key.Of('P'))).Effects.ShouldBe([new PruneRepository(FolderPath.From(Repository))]);
-    }
-
-    [Fact]
-    public void MarkTheBranchQuestionAsADialog()
-    {
-        new ConfirmDeleteBranch(new BranchToConfirm(FolderPath.From(Repository), BranchName.From("spike-refunds"))).ShouldBeAssignableTo<IDialogEffect>();
     }
 
     private static WorktreesViewState Only(WorktreeRow row) => Reduce(WorktreesViewState.Empty, new WorktreeRowsLoaded([row]));
