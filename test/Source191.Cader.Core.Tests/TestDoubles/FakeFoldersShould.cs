@@ -25,8 +25,25 @@ public sealed class FakeFoldersShould
 
         Should.Throw<DirectoryNotFoundException>(() => folders.Directories(@"C:\repos").ToList());
         Should.Throw<DirectoryNotFoundException>(() => folders.Files(@"C:\repos").ToList());
-        Should.Throw<DirectoryNotFoundException>(() => folders.IsEmpty(@"C:\repos"));
         folders.FilesIn(@"C:\repos").ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnswerNotEmptyForAMissingOrRefusedFolder(bool refused)
+    {
+        FakeFolders folders = refused ? new FakeFolders().WithDirectory(@"C:\repos\Northwind.Orders-fix-123").Refusing(@"C:\repos\Northwind.Orders-fix-123") : new FakeFolders().WithDirectory(@"C:\repos");
+
+        folders.IsEmpty(@"C:\repos\Northwind.Orders-fix-123").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnswerEmptyForADeclaredFolderThatHoldsNothing()
+    {
+        FakeFolders folders = new FakeFolders().WithDirectory(@"C:\repos\Northwind.Orders-fix-123");
+
+        folders.IsEmpty(@"C:\repos\Northwind.Orders-fix-123").ShouldBeTrue();
     }
 
     [Fact]
