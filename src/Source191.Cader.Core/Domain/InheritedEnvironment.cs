@@ -11,6 +11,8 @@ public static class InheritedEnvironment
 {
     private static readonly string[] Exact = ["NO_COLOR", "CLAUDECODE", "CLAUDE_PID", "GIT_TERMINAL_PROMPT"];
 
+    public static bool ShouldDrop(string name, string value, Func<string, string?> setForTheAccount) => ShouldDrop(name);
+
     public static bool ShouldDrop(string name)
     {
         return Exact.Contains(name, StringComparer.OrdinalIgnoreCase)
