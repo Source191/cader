@@ -26,6 +26,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private Exception? nextDescriptionFailure;
     private Exception? nextDescriptionReadFailure;
     private Exception? nextClaudeVersionFailure;
+    private Exception? nextUpdateCheckFailure;
     private Task nextAccountWrite = Task.CompletedTask;
     private Task nextConfigWrite = Task.CompletedTask;
     private Task nextCreatedRead = Task.CompletedTask;
@@ -246,8 +247,26 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         return Task.FromResult(updateCheck);
     }
 
+    /// <summary>The next update check record write throws this, as a refused or held file does; nothing is recorded.</summary>
+    public void FailNextUpdateCheckWrite(Exception exception)
+    {
+        lock (gate)
+        {
+            nextUpdateCheckFailure = exception;
+        }
+    }
+
     public Task WriteUpdateCheckAsync(UpdateCheckRecord.Checked record)
     {
+        lock (gate)
+        {
+            if (nextUpdateCheckFailure is Exception failure)
+            {
+                nextUpdateCheckFailure = null;
+                return Task.FromException(failure);
+            }
+        }
+
         updateCheck = record;
         return Task.CompletedTask;
     }

@@ -11,6 +11,9 @@ public closed record RenameSessionOutcome : Outcome
     /// <summary>Renamed; TabMoved when a session tab showing it was closed and one opened under the new name.</summary>
     public sealed record Renamed(ListedName OldName, SessionName NewName, bool TabMoved) : RenameSessionOutcome;
 
+    /// <summary>Renamed, but Windows Terminal refused the tab reopened under the new name; the old tab is closed.</summary>
+    public sealed record RenamedWithoutItsTab(ListedName OldName, SessionName NewName) : RenameSessionOutcome;
+
     /// <summary>Back under its old name; TabClosed when a session tab showing it was closed and none reopened.</summary>
     public sealed record Restored(ListedName OldName, string Failure, bool TabClosed) : RenameSessionOutcome;
 

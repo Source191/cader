@@ -37,6 +37,19 @@ public sealed class UpdateCheckShould
     }
 
     [Fact]
+    public async Task OfferAFoundReleaseWhenTheRecordCannotBeWritten()
+    {
+        packages.Answer = new VersionListing.Listed(["0.9.0", "0.10.0"]);
+        state.FailNextUpdateCheckWrite(new IOException("The process cannot access the file because it is being used by another process."));
+        UpdateCheck check = Check(Running);
+
+        await check.RunAsync(TestContext.Current.CancellationToken);
+
+        check.Status.ShouldBe(new UpdateStatus.Available(Current, Newer));
+        (await state.ReadUpdateCheckAsync()).ShouldBe(new UpdateCheckRecord.Never());
+    }
+
+    [Fact]
     public async Task RequestOnceAndRecordTheNewest()
     {
         packages.Answer = new VersionListing.Listed(["0.9.0", "0.10.0", "0.11.0-rc.1"]);
