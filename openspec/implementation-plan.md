@@ -39,7 +39,7 @@ The full test quality review of 5 December 2026 (main at acef6c4b; report in `C:
 
 Test-only, `skip_specs: true`, no version raise. Each step fixes its pass's Q rows and adds its non-bug missed cases from the report. A new test that fails is a bug nobody listed: do not commit it red or bend it green; add it under "Found later" below and carry on.
 
-- [ ] **Step 13:** `tidy-domain-tests`. Sonnet 5.5, medium. Domain: 35 Q rows (22 are read-backs to delete), 18 cases.
+- [x] **Step 13:** `tidy-domain-tests`. PR #466. Sonnet 5.5, medium. Domain: 35 Q rows (22 are read-backs to delete), 18 cases.
 - [ ] **Step 14:** `tidy-application-tests-a-to-r`. Sonnet 5.5, medium. 10 Q rows, 11 cases.
 - [ ] **Step 15:** `tidy-application-tests-r-to-z`. Sonnet 5.5, high. 15 Q rows, 22 cases; the fixed-time waits need real signals.
 - [ ] **Step 16:** `tidy-action-tests`. Sonnet 5.5, high. 8 Q rows, 8 cases; the removal handler's held-folder wait.
