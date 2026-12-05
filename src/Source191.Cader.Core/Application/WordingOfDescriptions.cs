@@ -14,7 +14,10 @@ public static partial class Wording
 
     public static string DescriptionTitle => "Describe session";
 
-    public static string DescriptionPrompt(ListedName name) => $"What {Name(name)} is for, kept on this machine only.\nBlank removes it.";
+    public static string DescriptionPrompt(ListedName name) => $"""
+        What {Name(name)} is for, kept on this machine only.
+        Blank removes it.
+        """.ReplaceLineEndings("\n");
 
     public static string DescriptionBoxCaption => "Description, then Enter:";
 
