@@ -58,9 +58,17 @@ public sealed class ClaudeCli(IProcessRunner processes, string executable) : ICl
     {
         string[] arguments = ["--bg", "-n", name.Value, .. TitleSettings];
 
-        ProcessResult result = await processes.RunAsync(Request(arguments, new WorkingFolder.At(directory.Value)), cancellationToken);
+        try
+        {
+            ProcessResult result = await processes.RunAsync(Request(arguments, new WorkingFolder.At(directory.Value)), cancellationToken);
 
-        return InterpretStart(result);
+            return InterpretStart(result);
+        }
+        catch (Exception exception) when (exception is ProcessTimedOutException or Win32Exception)
+        {
+            // The start answers a result whatever happens, as the port promises; the time limit's words say what it was.
+            return new StartResult.Failed(exception.Message);
+        }
     }
 
     public Task<int> AttachAsync(JobId jobId, CancellationToken cancellationToken) => processes.RunInteractiveAsync(Request(["attach", jobId.Value], WorkingFolder.Inherit), cancellationToken);
