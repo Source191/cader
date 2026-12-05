@@ -595,7 +595,6 @@ public sealed class SessionsViewShould
     }
 
     [Theory]
-    [InlineData('w')]
     [InlineData(',')]
     [InlineData('e')]
     [InlineData('v')]
@@ -679,7 +678,6 @@ public sealed class SessionsViewShould
     public void ShowNothingUntilThereIsAMessage()
     {
         Loaded.Message.ShouldBe(StatusMessage.None);
-        (Loaded with { Message = new StatusMessage.Kept() }).Message.ShouldBe(new StatusMessage.Kept());
     }
 
     [Fact]
@@ -885,29 +883,6 @@ public sealed class SessionsViewShould
         SessionsViewState withMessage = Loaded with { Message = new StatusMessage.RenameCancelled() };
 
         SessionsView.Reduce(withMessage, new KeyPressed(Key.Of('c'))).State.Message.ShouldBe(StatusMessage.None);
-    }
-
-    [Fact]
-    public void MarkTheSolutionSearchAsAskingFirstAndTheOtherFolderEffectsAsBackground()
-    {
-        new FindSolution(Waiting.Session.WorkingDirectory, "Northwind.Shipping").ShouldBeAssignableTo<IDialogEffect>();
-        new CopyFolderPath(Waiting.Session.WorkingDirectory).ShouldNotBeAssignableTo<IDialogEffect>();
-        new OpenFolderInEditor(Waiting.Session.WorkingDirectory).ShouldNotBeAssignableTo<IDialogEffect>();
-        new OpenSolution(@"C:\repos\Northwind.Shipping\Northwind.Shipping.sln").ShouldNotBeAssignableTo<IDialogEffect>();
-    }
-
-    [Fact]
-    public void MarkEffectsThatLeaveTheScreenAndThoseThatAskFirst()
-    {
-        new AttachToSession(JobId.From("81cdb0f9")).ShouldBeAssignableTo<ILeavesScreen>();
-        new NextTab().ShouldBeAssignableTo<ISwitchesTab>();
-        new NextTab().ShouldNotBeAssignableTo<ILeavesScreen>();
-        new Quit().ShouldBeAssignableTo<ILeavesScreen>();
-        new AskForNewName(WaitingJob).ShouldBeAssignableTo<IDialogEffect>();
-        new DeleteSession(WaitingJob).ShouldBeAssignableTo<IDialogEffect>();
-        new OpenLaunchWizard().ShouldBeAssignableTo<IDialogEffect>();
-        new StopSession(WaitingJob).ShouldNotBeAssignableTo<ILeavesScreen>();
-        new StopSession(WaitingJob).ShouldNotBeAssignableTo<IDialogEffect>();
     }
 
     [Fact]

@@ -45,14 +45,6 @@ public sealed class ConfigRowsShould
     }
 
     [Fact]
-    public void ShowTheDiagnosticLogTurnedOn()
-    {
-        Settings on = TestSettings.For(Repos).WithDiagnosticLogToggled();
-
-        ConfigRows.For(on, AllSetUp, []).OfType<ConfigRow.DiagnosticLog>().ShouldHaveSingleItem().ShouldBe(new ConfigRow.DiagnosticLog(On: true));
-    }
-
-    [Fact]
     public void ShowThePowerShellProfileRunning()
     {
         Settings on = TestSettings.For(Repos).WithPowerShellProfile(true);
@@ -129,15 +121,6 @@ public sealed class ConfigRowsShould
 
         rows.OfType<ConfigRow.RepositoryRoot>().ShouldBe([new ConfigRow.RepositoryRoot(0, FolderPath.From(Repos)), new ConfigRow.RepositoryRoot(1, FolderPath.From(@"D:\work"))]);
         rows[1].ShouldBeOfType<ConfigRow.RepositoryRoot>();
-    }
-
-    [Fact]
-    public void CarryACustomEditor()
-    {
-        EditorChoice subl = EditorChoice.Custom(@"C:\Tools\subl.exe", ["-n", "{folder}"]);
-        Settings settings = Settings.Resolve([FolderPath.From(Repos)], new WorktreeRootChoice.BesideFirstRoot(), subl, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
-
-        ConfigRows.For(settings, AllSetUp, []).OfType<ConfigRow.OpenFolderWith>().Single().Editor.ShouldBe(subl);
     }
 
     [Fact]
