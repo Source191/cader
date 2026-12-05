@@ -111,6 +111,18 @@ public sealed class TerminalSetupRunnerShould : IDisposable
     }
 
     [Fact]
+    public async Task ReturnOneWhenAccessToTheFragmentIsDenied()
+    {
+        fragment.Installed();
+        fragment.FailTheRemovalWith = new UnauthorizedAccessException("Access to the path is denied.");
+
+        int exitCode = await RunAsync(string.Empty, Defaults with { Remove = true });
+
+        exitCode.ShouldBe(1);
+        error.ToString().ShouldContain(Wording.TerminalSetupFailed(fragment.Location, "Access to the path is denied."));
+    }
+
+    [Fact]
     public async Task LeaveOutAMissingDefaultAndSaySo()
     {
         FakeFolders withoutDefault = new FakeFolders().WithFile(ProximityNotification);

@@ -30,7 +30,7 @@ public sealed class FakeTerminalFragment : ITerminalFragment
     public IOException? FailTheWriteWith { get; set; }
 
     /// <summary>When set, removing throws it.</summary>
-    public IOException? FailTheRemovalWith { get; set; }
+    public Exception? FailTheRemovalWith { get; set; }
 
     public FakeTerminalFragment Installed()
     {

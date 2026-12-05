@@ -205,6 +205,14 @@ public sealed class DiagnosticLineShould
     }
 
     [Fact]
+    public void RenderASlowRunWithItsExitCode()
+    {
+        ChildCommand agents = ChildCommand.For(new ProcessRequest(@"C:\Users\me\.local\bin\claude.exe", ["agents", "--json", "--all"], WorkingFolder.Inherit));
+
+        Body(new ProcessSlow(agents, 0, TimeSpan.FromMilliseconds(6200))).ShouldBe("slow claude agents --json --all exit 0 in 6200 ms");
+    }
+
+    [Fact]
     public void RenderAStallWithNoMarkedWork()
     {
         Body(new UiThreadStalled(TimeSpan.FromMilliseconds(700), TimeSpan.FromMilliseconds(550.4))).ShouldBe("stalled ui thread for 700 ms, no marked work, gc paused 550 ms");
