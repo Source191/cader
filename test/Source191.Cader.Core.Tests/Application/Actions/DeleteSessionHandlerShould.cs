@@ -122,6 +122,19 @@ public sealed class DeleteSessionHandlerShould
     }
 
     [Fact]
+    public async Task KeepTheWorktreeWhileAnotherSessionRunsInIt()
+    {
+        await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
+        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, """[{"pid":51432,"cwd":"C:\\repos\\Northwind.Orders-fix-123\\src","kind":"interactive","startedAt":1792591583841,"sessionId":"82db48ec-63de-49db-9831-b8147075dc3a","name":"review-fix","status":"idle"}]""", string.Empty));
+
+        DeleteSessionOutcome outcome = await Handler.DeleteAsync(Job(Worktree), forced: true, CancellationToken.None);
+
+        outcome.ShouldBe(new DeleteSessionOutcome.KeptWorktree(Listed.As("fix-123"), new RemovalReason.LiveSession(Listed.As("review-fix")), TabClosed: false));
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("remove") || request.Arguments.Contains("prune"));
+        folders.DirectoryExists(Worktree).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task KeepAWorktreeCreatedHereThatStillHasChanges()
     {
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
