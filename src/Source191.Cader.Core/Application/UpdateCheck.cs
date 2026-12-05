@@ -111,8 +111,15 @@ public sealed class UpdateCheck(ToolVersion running, UpdateChannel channel, Func
 
         NewestRelease found = UpdateCheckRule.Newest(listed.Versions, channel);
         ReleaseNotes notes = await NotesOfAsync(found, recorded, cancellationToken);
-        await records.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(now, found, notes));
         known.Replace(new KnownRelease(found, notes, await OwnNotesForAsync(found, recorded.OwnNotes)));
+        try
+        {
+            await records.WriteUpdateCheckAsync(new UpdateCheckRecord.Checked(now, found, notes));
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            // What was found is offered all the same; with nothing recorded the next check asks again.
+        }
 
         return new UpdateAnswer.Known(TimeSpan.Zero);
     }

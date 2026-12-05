@@ -237,13 +237,13 @@ public sealed class OpenTabHandlerShould
     }
 
     [Fact]
-    public async Task LeaveThePendingRegistrationWhenTheTerminalRefusesTheTab()
+    public async Task ForgetThePendingRegistrationWhenTheTerminalRefusesTheTab()
     {
         terminal.FailTheOpenWith = new TerminalException("wt refused");
 
         await Should.ThrowAsync<TerminalException>(() => Handler.OpenAsync(Job(), CancellationToken.None));
 
-        (await store.ReadTabsAsync()).Single().Claim.ShouldBe(new TabClaim.Pending());
+        (await store.ReadTabsAsync()).ShouldBeEmpty();
         terminal.Opened.ShouldBeEmpty();
     }
 }

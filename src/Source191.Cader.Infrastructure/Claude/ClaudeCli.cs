@@ -91,7 +91,9 @@ public sealed class ClaudeCli(IProcessRunner processes, string executable) : ICl
         ProcessResult result = await processes.RunAsync(Request(arguments, new WorkingFolder.At(directory.Value)), cancellationToken);
         if (result.ExitCode != 0)
         {
-            return new ResumeResult.Failed((result.StandardError + result.StandardOutput).Trim());
+            string words = (result.StandardError + result.StandardOutput).Trim();
+
+            return new ResumeResult.Failed(words.Length > 0 ? words : $"claude --bg --resume exited with code {result.ExitCode}");
         }
 
         string? note = result.StandardOutput
