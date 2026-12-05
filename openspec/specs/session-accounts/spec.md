@@ -124,3 +124,10 @@ Each entry of `accounts.json` SHALL be read on its own: an entry that leaves out
 #### Scenario: One entry lacks its organisation name
 - **WHEN** `accounts.json` holds the account labelled work, complete, and a second entry with no organisation name
 - **THEN** the work account is still remembered with its label and the second entry is skipped
+
+### Requirement: A logged-out answer is read as logged out
+When `claude auth status --json` exits 1 and its JSON says `loggedIn` is false, Cader SHALL read the login as logged out and keep that answer as long as any other; any other answer with exit 1 SHALL be read as not read.
+
+#### Scenario: Logged out
+- **WHEN** the user is logged out of Claude Code and Cader reads the login
+- **THEN** the login reads as logged out and is not asked for again within fifteen minutes
