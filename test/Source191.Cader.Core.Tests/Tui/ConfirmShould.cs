@@ -32,6 +32,19 @@ public sealed class ConfirmShould
     }
 
     [Fact]
+    public void AnswerTrueOnlyForTheFirstButton()
+    {
+        List<bool> answers = [];
+        using Dialog dialog = Confirm.Compose("Delete branch", "Branch fix-123 in Northwind.Inventory is not merged. Delete it anyway?", ["Delete branch", "Keep"], (_, first) => answers.Add(first));
+        LayOut(dialog);
+
+        dialog.Buttons[1].InvokeCommand(Terminal.Gui.Input.Command.Accept);
+        dialog.Buttons[0].InvokeCommand(Terminal.Gui.Input.Command.Accept);
+
+        answers.ShouldBe([false, true]);
+    }
+
+    [Fact]
     public void ShowEveryCharacterOfALongLine()
     {
         string message = "Branch feature/refund-retry-policy-for-partially-shipped-orders in Northwind.Inventory.Reporting.Service is not merged into origin/main. Delete it anyway?";
