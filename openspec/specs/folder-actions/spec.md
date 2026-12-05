@@ -180,3 +180,10 @@ When vswhere cannot start, does not finish within its time limit or exits with a
 #### Scenario: vswhere never answers
 - **WHEN** the editor is Visual Studio and vswhere does not finish within its time limit as the user presses f
 - **THEN** the status line says Visual Studio was not found
+
+### Requirement: The newest Rider is chosen by its build
+Cader SHALL choose the Rider install whose `build.txt` names the highest build, whichever place installed it (Program Files, JetBrains Toolbox or the user's Programs folder); installs without a readable `build.txt` SHALL rank below those with one.
+
+#### Scenario: A newer Rider under Program Files
+- **WHEN** Rider 2026.1 is installed under Program Files and Rider 2025.2 by Toolbox
+- **THEN** f opens folders in Rider 2026.1
