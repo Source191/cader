@@ -52,9 +52,13 @@ public sealed class ProblemReports(DiagnosticLog log, ProcessCounts counts, ICra
     private IEnumerable<ReportLine> EventLines() => log.Snapshot()
         .Select((timed, index) => new ReportLine(DiagnosticLine.Render(timed), (timed.Event is Failed or ProcessFailedToStart ? FailureBand : OrdinaryBand) + index));
 
-    private IEnumerable<ReportLine> CountLines() => counts.Snapshot()
-        .Zip(DiagnosticLine.Render(counts, clock.GetUtcNow()))
-        .Select((pair, index) => new ReportLine(pair.Second, (pair.First.ExitCode == 0 ? ExitZeroBand : FailureBand + 50_000) + index));
+    /// <summary>Each count line from one snapshot, banded by its own exit code: runs keep being counted while a report is built.</summary>
+    private IEnumerable<ReportLine> CountLines()
+    {
+        DateTimeOffset at = clock.GetUtcNow();
+
+        return counts.Snapshot().Select((count, index) => new ReportLine(DiagnosticLine.Render(count, at), (count.ExitCode == 0 ? ExitZeroBand : FailureBand + 50_000) + index));
+    }
 
     private static ReportLine Kept(string text) => new(text, ReportLine.Never);
 }

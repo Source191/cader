@@ -43,9 +43,11 @@ public sealed record CodeName
 
     private static string Unmangled(string name)
     {
-        // The text between a generated name's < and its first >, which is empty for a closure class such as <>c.
-        int length = name.IndexOf('>', StringComparison.Ordinal) - 1;
+        // The text between a generated name's last opening < and the > after it, which is empty for a closure class such
+        // as <>c; an async lambda's or local function's state machine nests one generated name in another (<<Method>b__0_0>d).
+        string inner = name.TrimStart('<');
+        int length = inner.IndexOf('>', StringComparison.Ordinal);
 
-        return IsGenerated(name) && length >= 0 ? name.Substring(1, length) : name;
+        return IsGenerated(name) && length >= 0 ? inner[..length] : name;
     }
 }
