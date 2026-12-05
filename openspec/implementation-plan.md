@@ -47,7 +47,7 @@ Test-only, `skip_specs: true`, no version raise. Each step fixes its pass's Q ro
 - [x] **Step 18:** `tidy-launch-tests`. PR #471. Sonnet 5.5, high. The Launch half of pass 6 (`BaseFetches`' wait among them).
 - [x] **Step 19:** `tidy-view-tests`. PR #472. Sonnet 5.5, medium. The Views half of pass 6.
 - [x] **Step 20:** `tidy-tui-and-fake-tests`. PR #473. Sonnet 5.5, medium. 13 Q rows, 14 cases.
-- [ ] **Step 21:** `tidy-infrastructure-tests-a-to-m`. Sonnet 5.5, medium. 17 Q rows, 19 cases.
+- [x] **Step 21:** `tidy-infrastructure-tests-a-to-m`. PR #474. Sonnet 5.5, medium. 17 Q rows, 19 cases.
 - [ ] **Step 22:** `tidy-infrastructure-tests-o-to-z`. Sonnet 5.5, medium. 8 Q rows, 18 cases; deletes this file.
 - [ ] **Checkpoint D:** the owner merges steps 13 to 22, then runs `/review-test-quality` on one pass to see what is left.
 
