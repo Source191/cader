@@ -177,9 +177,22 @@ public sealed class WorktreeRemover(IGit git, ICreatedWorktrees createdWorktrees
             return new RemoveWorktreeOutcome.DeletedFolder(row.FolderName);
         }
 
-        int pruned = await git.PruneWorktreesAsync(row.Repository.Value, cancellationToken);
+        return await PruneAfterDeletingAsync(row, cancellationToken);
+    }
 
-        return new RemoveWorktreeOutcome.DeletedFolderAndPruned(row.FolderName, pruned, row.RepositoryName);
+    /// <summary>The folder has gone by now, so a prune that fails still reports the deletion; the registration waits for the next prune.</summary>
+    private async Task<RemoveWorktreeOutcome> PruneAfterDeletingAsync(WorktreeRow row, CancellationToken cancellationToken)
+    {
+        try
+        {
+            int pruned = await git.PruneWorktreesAsync(row.Repository.Value, cancellationToken);
+
+            return new RemoveWorktreeOutcome.DeletedFolderAndPruned(row.FolderName, pruned, row.RepositoryName);
+        }
+        catch (GitException)
+        {
+            return new RemoveWorktreeOutcome.DeletedFolder(row.FolderName);
+        }
     }
 
     /// <summary>Strictly inside a repository root or the worktree root: a root itself is never deleted as a leftover.</summary>
