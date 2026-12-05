@@ -166,6 +166,15 @@ public sealed class SettingsViewShould
     }
 
     [Fact]
+    public void SaveTheScopedSettingWhenAnotherSavedSettingIsInvalid()
+    {
+        Settings repeated = Settings.Resolve([FolderPath.From(Root), FolderPath.From(Work), FolderPath.From(Root)], new WorktreeRootChoice.At(FolderPath.From(@"D:\worktrees")), EditorChoice.VsCode, WorktreeBase.Head, TestSettings.Home, Settings.ChecksForUpdatesWhenUnset, Settings.PlaceWhenUnset, Settings.DiagnosticLogWhenUnset, Settings.BeforeBranchingWhenUnset, RefreshTimes.Sessions, RefreshTimes.Worktrees);
+        SettingsState state = Reduce(SettingsState.Open(repeated, new SettingsScope.WorktreeRoot(), Exists, Installed), new SettingsInput.WorktreeRootChanged(@"E:\trees"));
+
+        SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBe(new SettingsEffect.Save(TestSettings.For([Root, Work], @"E:\trees", WorktreeBase.Head)));
+    }
+
+    [Fact]
     public void SaveTheBase()
     {
         SettingsState state = Reduce(Opened(new SettingsScope.Base()), new SettingsInput.BaseChanged(WorktreeBase.Head));
