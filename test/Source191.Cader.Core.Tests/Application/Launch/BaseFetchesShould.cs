@@ -29,6 +29,17 @@ public sealed class BaseFetchesShould
     }
 
     [Fact]
+    public async Task NeverFaultWhenGitCannotStart()
+    {
+        processes.Throw(request => request.FileName == "git", new System.ComponentModel.Win32Exception(2, "The system cannot find the file specified"));
+
+        Task begun = fetches.Begin(Orders);
+        await begun.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+
+        begun.IsCompletedSuccessfully.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task FetchOriginsDefaultBranchWhenBegun()
     {
         await fetches.Begin(Orders);
