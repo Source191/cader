@@ -2,6 +2,9 @@ using Source191.Cader.Adapters.Claude;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 namespace Source191.Cader.Infrastructure.Tests;
 
@@ -26,6 +29,31 @@ public sealed class ClaudeTranscriptsShould : IDisposable
 
         transcripts.HasMessages(SessionId.From("5a4a7350-31ac-49b6-899f-c7d832d8ef63")).ShouldBeTrue();
         transcripts.HasMessages(SessionId.From("00000000-0000-0000-0000-000000000000")).ShouldBeFalse();
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void AnswerNoMessagesWhenTheProjectsFolderCannotBeListed()
+    {
+        DirectoryInfo projects = Directory.CreateDirectory(Path.Combine(home, "projects"));
+        SecurityIdentifier user = WindowsIdentity.GetCurrent().User!;
+        FileSystemAccessRule deny = new(user, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        DirectorySecurity security = projects.GetAccessControl();
+        security.AddAccessRule(deny);
+        projects.SetAccessControl(security);
+        SessionId session = SessionId.From("5a4a7350-31ac-49b6-899f-c7d832d8ef63");
+        ClaudeTranscripts transcripts = new(home);
+
+        try
+        {
+            transcripts.HasMessages(session).ShouldBeFalse();
+            transcripts.OwnerOf(session).ShouldBe(new SessionOwner.NotRecorded());
+        }
+        finally
+        {
+            security.RemoveAccessRule(deny);
+            projects.SetAccessControl(security);
+        }
     }
 
     [Fact]

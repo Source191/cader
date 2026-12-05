@@ -29,6 +29,27 @@ public sealed class RepositoryCatalogueShould
     }
 
     [Fact]
+    public void ListEachRepositoryOnceWhenARootIsSavedTwice()
+    {
+        RepositoryChoices choices = new RepositoryCatalogue(folders, TestSettings.Current(Root, Root)).Choices(recent: []);
+
+        choices.Repositories.Select(choice => choice.Name).ShouldBe(["Northwind.Agents", "Northwind.Billing", "Northwind.Templates"]);
+        choices.Folders.Select(choice => choice.Name).ShouldBe([Root]);
+    }
+
+    [Fact]
+    public void SkipARootThatCannotBeRead()
+    {
+        const string Locked = @"D:\locked";
+        folders.WithDirectory(Locked).Refusing(Locked);
+
+        RepositoryChoices choices = new RepositoryCatalogue(folders, TestSettings.Current(Root, Locked)).Choices(recent: []);
+
+        choices.Repositories.Select(choice => choice.Name).ShouldBe(["Northwind.Agents", "Northwind.Billing", "Northwind.Templates"]);
+        choices.Folders.Select(choice => choice.Name).ShouldBe([Root]);
+    }
+
+    [Fact]
     public void ListTheRootsAsFolderChoicesByTheirFullPaths()
     {
         const string Work = @"D:\work";

@@ -29,6 +29,19 @@ public sealed class StateTransitionNotifierShould : IDisposable
     }
 
     [Fact]
+    public void TolerateTwoRowsWithOneSessionId()
+    {
+        SessionRow working = Row("remove-sonar", DisplayState.Working);
+        SessionRow stopped = working with { Session = working.Session with { State = DisplayState.Stopped } };
+        SessionRow waiting = working with { Session = working.Session with { State = DisplayState.NeedsInput } };
+
+        Notifier.Observe([working, stopped], [waiting, stopped]);
+        Notifier.Observe([waiting, stopped], [waiting, stopped]);
+
+        terminal.ToString().ShouldBe("\a");
+    }
+
+    [Fact]
     public void StayQuietForFinishingFailingAnUnchangedWaitOrTheFirstLoad()
     {
         SessionRow working = Row("remove-sonar", DisplayState.Working);
