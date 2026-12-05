@@ -17,12 +17,27 @@ public closed record ClaudeFolder(FolderPath Folder)
         };
     }
 
+    /// <summary>
+    /// Claude Code's settings file, which holds its trust records: <c>.claude.json</c> in the profile beside the default folder, or inside
+    /// the folder <c>CLAUDE_CONFIG_DIR</c> names.
+    /// </summary>
+    public abstract string SettingsFile(FolderPath home);
+
     /// <summary>The variable was not set: <c>.claude</c> under the user's profile.</summary>
-    public sealed record Unset(FolderPath Folder) : ClaudeFolder(Folder);
+    public sealed record Unset(FolderPath Folder) : ClaudeFolder(Folder)
+    {
+        public override string SettingsFile(FolderPath home) => Path.Combine(home.Value, ".claude.json");
+    }
 
     /// <summary>The variable named this folder as a full path.</summary>
-    public sealed record FromVariable(FolderPath Folder) : ClaudeFolder(Folder);
+    public sealed record FromVariable(FolderPath Folder) : ClaudeFolder(Folder)
+    {
+        public override string SettingsFile(FolderPath home) => Path.Combine(Folder.Value, ".claude.json");
+    }
 
     /// <summary>The variable was not a full path, so the default folder is used and the refused text is kept to say so.</summary>
-    public sealed record NotUsable(FolderPath Folder, string Refused) : ClaudeFolder(Folder);
+    public sealed record NotUsable(FolderPath Folder, string Refused) : ClaudeFolder(Folder)
+    {
+        public override string SettingsFile(FolderPath home) => Path.Combine(home.Value, ".claude.json");
+    }
 }

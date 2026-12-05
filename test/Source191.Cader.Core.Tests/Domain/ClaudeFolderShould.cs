@@ -45,4 +45,17 @@ public sealed class ClaudeFolderShould
 
         folder.ShouldBeOfType<ClaudeFolder.NotUsable>();
     }
+
+    [Fact]
+    public void KeepTheSettingsFileInTheProfileBesideTheDefaultFolder()
+    {
+        ClaudeFolder.From(null, Home).SettingsFile(Home).ShouldBe(@"C:\Users\me\.claude.json");
+        ClaudeFolder.From("~/.claude-personal", Home).SettingsFile(Home).ShouldBe(@"C:\Users\me\.claude.json");
+    }
+
+    [Fact]
+    public void KeepTheSettingsFileInsideTheFolderTheVariableNames()
+    {
+        ClaudeFolder.From(@"C:\Users\me\.claude-personal", Home).SettingsFile(Home).ShouldBe(@"C:\Users\me\.claude-personal\.claude.json");
+    }
 }

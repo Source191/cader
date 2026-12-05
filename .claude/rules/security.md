@@ -58,3 +58,7 @@ The detail behind the security and privacy invariants in `CLAUDE.md`. Diagnostic
 - **Command lines carry secrets,** so `ProcessRegistry.UsageOf` reduces one with `ProgramLabel` to a package or executable name and answers only that `ProcessUsage.Label`; the command line never leaves the method.
 - **Session ids:** a `SessionId` is ASCII letters, digits and hyphens with a letter or digit first, so no listed id can be read as an option or hold a path separator. `TerminalTab` walks up only through parents `TryConfirmParent` accepts, so a reused parent id never names another tab's shell.
 - **The trust tab** (`TabScripts.Trust`) runs plain `claude` in the repository and starts no session; its script holds only the folder's name, quoted.
+
+## Claude Code's files
+
+- **Trust flags only:** `Adapters\Claude\ClaudeTrustRecords` opens `.claude.json` read-only, sharing it with Claude Code's writes, and keeps only the `projects` keys whose `hasTrustDialogAccepted` is true; the account details beside them are skipped by the streaming reader and never held. A failure is recorded by `TrustRecords` as `Failed(TrustRecords)` with its `ExceptionSummary` alone, and nothing from the file reaches a log, an outcome or a child.

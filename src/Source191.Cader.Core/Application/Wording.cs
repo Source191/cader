@@ -394,9 +394,13 @@ public static partial class Wording
     public static string WizardChosenCaption(WizardState wizard) => wizard.ShowsChooser ? "Repository" : "Directory";
 
     /// <summary>A row of the wizard's list: a group's heading, or a choice indented under it.</summary>
-    public static string WizardListRow(WizardRow row) => row switch
+    /// <summary>The list's rows as shown: each heading, then each choice indented, marked when Claude Code does not trust it yet.</summary>
+    public static IReadOnlyList<string> WizardListRows(WizardState wizard) => [.. wizard.Rows.Select(row => WizardListRow(row, wizard.Trust))];
+
+    private static string WizardListRow(WizardRow row, WorkspaceTrust trust) => row switch
     {
         WizardRow.Heading heading => WizardHeading(heading.Group),
+        WizardRow.Offered offered when trust.Marks(offered.Choice.Path) => $"  {offered.Choice.Name} (not trusted yet)",
         WizardRow.Offered offered => $"  {offered.Choice.Name}",
     };
 
@@ -417,7 +421,12 @@ public static partial class Wording
     {
         const string Fields = "Enter or Tab next field   F5 start and open in tab   Esc cancel";
 
-        return wizard.ShowsChooser ? $"Type to filter, ↑↓ to choose, Enter confirms the repository   {Fields}" : "Enter or F5 starts and opens in tab   Esc cancel";
+        return (wizard.ShowsChooser, wizard.Untrusted) switch
+        {
+            (true, RepositoryPick.Picked untrusted) => $"{untrusted.Choice.Name} is not trusted yet: open a tab there, run claude and accept the trust prompt, then F5.   Esc cancel",
+            (true, _) => $"Type to filter, ↑↓ to choose, Enter confirms the repository   {Fields}",
+            (false, _) => "Enter or F5 starts and opens in tab   Esc cancel",
+        };
     }
 
     public static string MemoryDialogTitle(ListedName sessionName) => $"Memory: {Name(sessionName)}";

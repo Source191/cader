@@ -4,6 +4,10 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ## Unreleased
 
+### Added
+
+- The new-session wizard marks a repository or folder Claude Code does not trust yet with (not trusted yet), and with it selected the hint line says how to trust it, so you know before typing a name. Cader only reads Claude Code's own trust records and never changes them; F5 still tries, as Claude Code has the last word (#441)
+
 ### Internal
 
 - Every multi-line text Cader shows is written as it reads, in one raw string literal normalised to line feeds, and two facts keep it so; no text changes (#447)

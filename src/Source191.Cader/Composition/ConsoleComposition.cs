@@ -137,7 +137,7 @@ internal static class ConsoleComposition
         EditorPresets presets = new(new EditorLocator(folders, parts.Processes, EditorFolders.ForCurrentUser()));
 
         return new DialogEffects(
-            repositories, parts.Store, folders, settings, solutions, updates, own.Kind, packagedNotes, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
+            repositories, parts.Store, new TrustRecords(new ClaudeTrustRecords(parts.ClaudeFolder.SettingsFile(home)), parts.Log), folders, settings, solutions, updates, own.Kind, packagedNotes, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
     }
 
     private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, Announcements announcements, ScreenClipboard clipboard)
