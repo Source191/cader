@@ -126,6 +126,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         }
 
         List<WorktreeRow> rows = [.. rootLeftovers, .. merged.Rows];
+        rows.AddRange(merged.LivePointers.Where(pointer => !merged.Registered.Contains(pointer.Folder)).Select(pointer => UnlistedLiveWorktree(pointer, repositories)));
         rows.AddRange(candidates.Where(candidate => !merged.Registered.Contains(candidate)).Select(BrokenWorktree));
         rows.AddRange(underWorktreeRoot.Where(child => !merged.Registered.Contains(child) && folders.IsEmpty(child.Value)).Select(child => EmptyLeftover(snapshot.WorktreeRoot, child)));
 
@@ -247,7 +248,7 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         merged.Read[repository] = registrations.Layout;
         merged.Registered.UnionWith(registrations.Folders);
         merged.Rows.AddRange(registrations.Rows);
-        merged.Rows.AddRange(OrphanRows(repository, merged.Registered));
+        merged.Rows.AddRange(OrphanRows(repository, merged));
         merged.Rows.AddRange(registrations.Branches.Rows);
         merged.OriginCandidates.AddRange(registrations.Branches.OriginCandidates);
         foreach (GitBranch.Local local in registrations.Branches.Locals)
@@ -264,6 +265,9 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
         public int Count { get; set; }
 
         public HashSet<FolderPath> Registered { get; } = [];
+
+        /// <summary>Folders under a repository's .claude\worktrees whose .git file points at a gitdir that exists, judged once every repository is merged.</summary>
+        public List<LivePointer> LivePointers { get; } = [];
 
         public List<WorktreeRow> Rows { get; } = [];
 
@@ -514,26 +518,51 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
 
     private static bool IsGitFailure(Exception exception) => exception is GitException;
 
-    private IEnumerable<WorktreeRow> OrphanRows(FolderPath repository, HashSet<FolderPath> registered)
+    /// <summary>
+    /// The folders under the repository's .claude\worktrees that no repository merged so far lists. One whose .git file
+    /// points at a gitdir that exists may be a live worktree of a repository not merged yet or outside the roots, so it
+    /// is set aside for <see cref="UnlistedLiveWorktree"/>; the rest are orphans, or broken when their pointer leads nowhere.
+    /// </summary>
+    private List<WorktreeRow> OrphanRows(FolderPath repository, Merged merged)
     {
         FolderPath claudeWorktrees = repository.Combine(IOPath.Combine(".claude", "worktrees"));
         if (!folders.DirectoryExists(claudeWorktrees.Value))
         {
-            yield break;
+            return [];
         }
 
-        foreach (FolderPath folder in Paths(folders.Directories(claudeWorktrees.Value)).OrderBy(folder => folder.Key, StringComparer.Ordinal))
+        List<WorktreeRow> orphans = [];
+        foreach (FolderPath folder in Paths(folders.Directories(claudeWorktrees.Value)).Where(folder => !merged.Registered.Contains(folder)).OrderBy(folder => folder.Key, StringComparer.Ordinal))
         {
-            if (registered.Contains(folder))
+            bool hasGitFile = folders.FileExists(IOPath.Combine(folder.Value, ".git"));
+            if (hasGitFile && TryGitDirOf(folder, out FolderPath? gitDir) && folders.DirectoryExists(gitDir.Value))
             {
+                merged.LivePointers.Add(new LivePointer(repository, folder, gitDir));
                 continue;
             }
 
-            string gitFile = IOPath.Combine(folder.Value, ".git");
-            GitPointer pointer = folders.FileExists(gitFile) ? TargetOf(folder) : new GitPointer.NoGitFile();
-            WorktreeObservation observation = new WorktreeObservation.Unregistered(pointer, UnregisteredFolder.UnderClaudeWorktrees);
-            yield return Leftover(repository, folder, observation, ownerExists: true);
+            GitPointer pointer = hasGitFile ? new GitPointer.TargetGone() : new GitPointer.NoGitFile();
+            orphans.Add(Leftover(repository, folder, new WorktreeObservation.Unregistered(pointer, UnregisteredFolder.UnderClaudeWorktrees), ownerExists: true));
         }
+
+        return orphans;
+    }
+
+    /// <summary>A .claude\worktrees folder whose .git file points at a gitdir that exists, found in <see cref="OrphanRows"/>.</summary>
+    private sealed record LivePointer(FolderPath Repository, FolderPath Folder, FolderPath GitDir);
+
+    /// <summary>
+    /// A set-aside folder no repository lists once all are merged. Its gitdir's repository was scanned and lists the
+    /// registration at another folder, so this is a copy of a worktree's folder: an orphan. Any other repository is
+    /// outside the roots, so this is a live checkout of it: elsewhere, never deleted as a leftover.
+    /// </summary>
+    private WorktreeRow UnlistedLiveWorktree(LivePointer pointer, List<FolderPath> scanned)
+    {
+        FolderPath owner = RepositoryOf(pointer.GitDir);
+
+        return scanned.Contains(owner)
+            ? Leftover(pointer.Repository, pointer.Folder, new WorktreeObservation.Unregistered(new GitPointer.TargetExists(), UnregisteredFolder.UnderClaudeWorktrees), ownerExists: true)
+            : Leftover(owner, pointer.Folder, new WorktreeObservation.Unregistered(new GitPointer.RegisteredElsewhere(owner), UnregisteredFolder.UnderClaudeWorktrees), ownerExists: true);
     }
 
     /// <summary>
@@ -589,9 +618,6 @@ public sealed class WorktreeInventory(IGit git, IFolders folders, CurrentSetting
     }
 
     private WorktreeRow Leftover(FolderPath repository, FolderPath folder, WorktreeObservation observation, bool ownerExists) => new(repository, folder, new Head.Unknown(), WorktreeHealth.From(observation), 0, 0, new LastCommit.Unknown(), new WorktreeSession.None(), CountLeftoverFiles(folder), ownerExists, FolderExists: folders.DirectoryExists(folder.Value));
-
-    /// <summary>Whether the registration a folder's .git file points at still exists; never names an owner.</summary>
-    private GitPointer TargetOf(FolderPath folder) => TryGitDirOf(folder, out FolderPath? gitDir) && folders.DirectoryExists(gitDir.Value) ? new GitPointer.TargetExists() : new GitPointer.TargetGone();
 
     private bool IsEmptyLeftover(FolderPath folder)
     {

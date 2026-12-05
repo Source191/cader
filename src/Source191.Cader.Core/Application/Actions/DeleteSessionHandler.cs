@@ -7,7 +7,7 @@ namespace Source191.Cader.Application.Actions;
 /// <summary>
 /// Deletes a session, closes the session tab showing it (waiting for its shell, so nothing holds the folder) and, when
 /// it lived in a worktree created here, removes that worktree under the removal rules through the same remover as
-/// the worktrees view. Not a dispatcher handler: the screen confirms first and may ask about the branch afterwards.
+/// the worktrees view, unless another live session works in it. Not a dispatcher handler: the screen confirms first and may ask about the branch afterwards.
 /// </summary>
 public sealed class DeleteSessionHandler(IClaudeCli claude, IGit git, ICreatedWorktrees createdWorktrees, ISessionDescriptions descriptions, SessionTabs tabs, IFolders folders, WorktreeRemover remover)
 {
@@ -55,7 +55,18 @@ public sealed class DeleteSessionHandler(IClaudeCli claude, IGit git, ICreatedWo
             return new DeleteSessionOutcome.KeptWorktree(name, new RemovalReason.GitFailed(failure.Message), tabClosed);
         }
 
-        RemovalDecision decision = RemovalDecision.For(row.Facts(), forced);
+        IReadOnlyList<Session> others;
+        try
+        {
+            others = await OtherSessionsAsync(session, cancellationToken);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            // Without the listing nobody can say no other session works there, so the worktree is kept.
+            return new DeleteSessionOutcome.KeptWorktree(name, new RemovalReason.SessionsNotListed(), tabClosed);
+        }
+
+        RemovalDecision decision = RemovalDecision.For(WorktreeInventory.WithSessions([row], others)[0].Facts(), forced);
 
         return await remover.CarryOutAsync(row, decision, createdHere: true, cancellationToken) switch
         {
@@ -67,6 +78,16 @@ public sealed class DeleteSessionHandler(IClaudeCli claude, IGit git, ICreatedWo
         };
     }
 
+    /// <summary>
+    /// The sessions listed now, after the job's removal, but for the deleted one should the listing still hold it: the
+    /// latest listing the console holds may be minutes old, and the newest session is the likeliest to share the folder.
+    /// </summary>
+    private async Task<IReadOnlyList<Session>> OtherSessionsAsync(Session.Background deleted, CancellationToken cancellationToken)
+    {
+        SessionListing listing = await claude.ListSessionsAsync(cancellationToken);
+
+        return [.. listing.Sessions.Where(listed => listed.SessionId != deleted.SessionId)];
+    }
     /// <summary>
     /// The worktree as the worktrees view would list it, judged by git's listing and the folder on disc together: a
     /// folder that exists is never taken to be gone, and for any health but ok its files are counted, so a worktree

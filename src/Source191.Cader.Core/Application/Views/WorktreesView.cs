@@ -114,11 +114,22 @@ public static class WorktreesView
                 Unchanged(state with { Message = new StatusMessage.TypedWrongName(typed, confirmed.ConfirmationText) }),
             _ => confirmed.Row.Placement switch
             {
-                Placement.Folder => Working(state, new RemoveWorktree(confirmed.Row, Forced: true)),
+                Placement.Folder => ForcedFolder(state, AsListedNow(state, confirmed.Row)),
                 Placement.NoFolder => ForcedBranch(state, confirmed.Row),
             },
         };
     }
+
+    /// <summary>The row as the latest scan shows it, since scans land while the dialog is open; one no longer listed as it was confirmed.</summary>
+    private static WorktreeRow AsListedNow(WorktreesViewState state, WorktreeRow confirmed) =>
+        state.List.Rows.FirstOrDefault(row => string.Equals(row.Key, confirmed.Key, StringComparison.Ordinal)) ?? confirmed;
+
+    /// <summary>A session or a lock that appeared while the dialog was open refuses the removal, and never offers force again.</summary>
+    private static ViewUpdate<WorktreesViewState> ForcedFolder(WorktreesViewState state, WorktreeRow row) => RemovalDecision.For(row.Facts(), forced: true) switch
+    {
+        RemovalDecision.Refused refused => Unchanged(state with { Message = new StatusMessage.NotRemoved(refused.Reason, OfferForce: false) }),
+        RemovalDecision.RemoveWorktree or RemovalDecision.DeleteFolder => Working(state, new RemoveWorktree(row, Forced: true)),
+    };
 
     /// <summary>A forced branch row deletes its local branch; an origin row, which D never asks about, still deletes nothing.</summary>
     private static ViewUpdate<WorktreesViewState> ForcedBranch(WorktreesViewState state, WorktreeRow row) => (row.Health.Kind, row.Head) switch

@@ -168,6 +168,50 @@ public sealed class WorktreeInventoryShould : IDisposable
     }
 
     [Fact]
+    public async Task RefuseToTreatALiveWorktreeUnderClaudeWorktreesAsAnOrphan()
+    {
+        string orders = await root.CreateRepositoryAsync("Northwind.Orders");
+        string ledger = await outside.CreateRepositoryAsync("Northwind.Ledger");
+        string worktree = Path.Combine(orders, ".claude", "worktrees", "spike");
+        await outside.GitAsync(ledger, "worktree", "add", "-q", worktree, "-b", "spike", "main");
+
+        WorktreeRow row = (await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken)).Single();
+
+        row.Path.Value.ShouldBe(worktree);
+        row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Elsewhere, new HealthReason.RepositoryOutsideRoots(FolderPath.From(ledger))));
+        RemovalDecision.For(row.Facts(), forced: true).ShouldBe(new RemovalDecision.Refused(new RemovalReason.RepositoryOutsideRoots(), CanBeForced: false));
+    }
+
+    [Fact]
+    public async Task ListAWorktreeOfALaterRepositoryUnderClaudeWorktreesOnce()
+    {
+        string orders = await root.CreateRepositoryAsync("Northwind.Orders");
+        string payments = await root.CreateRepositoryAsync("Northwind.Payments");
+        string worktree = Path.Combine(orders, ".claude", "worktrees", "pay");
+        await root.GitAsync(payments, "worktree", "add", "-q", worktree, "-b", "pay", "main");
+
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken);
+
+        rows.Where(row => row.Path.Value == worktree).Select(row => (row.RepositoryName, row.Health.Kind)).ShouldBe([("Northwind.Payments", WorktreeHealthKind.Ok)]);
+    }
+
+    [Fact]
+    public async Task ReportACopiedWorktreeFolderUnderClaudeWorktreesAsAnOrphan()
+    {
+        string orders = await root.CreateRepositoryAsync("Northwind.Orders");
+        string worktree = Path.Combine(orders, ".claude", "worktrees", "fix-1");
+        string copy = Path.Combine(orders, ".claude", "worktrees", "fix-1-copy");
+        await root.GitAsync(orders, "worktree", "add", "-q", worktree, "-b", "fix-1", "main");
+        Directory.CreateDirectory(copy);
+        File.Copy(Path.Combine(worktree, ".git"), Path.Combine(copy, ".git"));
+
+        IReadOnlyList<WorktreeRow> rows = await Inventory.ScanAsync(reports, TestContext.Current.CancellationToken);
+
+        rows.Where(row => row.Path.Value.StartsWith(Path.Combine(orders, ".claude"), StringComparison.OrdinalIgnoreCase)).Select(row => (row.Path.Value, row.Health.Kind))
+            .ShouldBe([(worktree, WorktreeHealthKind.Ok), (copy, WorktreeHealthKind.Orphan)], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task StopCountingLeftoverFilesAtTheLimit()
     {
         string repository = await root.CreateRepositoryAsync("Northwind.Orders");
