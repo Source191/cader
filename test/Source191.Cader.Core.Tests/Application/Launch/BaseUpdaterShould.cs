@@ -22,10 +22,10 @@ public sealed class BaseUpdaterShould
 
     public BaseUpdaterShould()
     {
-        fetches = new BaseFetches(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon));
+        fetches = new BaseFetches(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), new FakeTimeProvider(Fixtures.Noon));
     }
 
-    private BaseUpdater Updater => new(new GitCli(processes, "git", TimeProvider.System), fetches);
+    private BaseUpdater Updater => new(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), fetches);
 
     [Fact]
     public async Task RunNoGitWhenAskedForNothing()

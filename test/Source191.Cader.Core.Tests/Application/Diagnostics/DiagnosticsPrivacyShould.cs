@@ -165,7 +165,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     public async Task KeepAFailedStartsFolderOutOfTheLog()
     {
         children.Throw(request => request.WorkingDirectory == new WorkingFolder.At(Worktree), new Win32Exception(267, $"The directory name {Worktree} is invalid"));
-        GitCli git = new(processes, "git", TimeProvider.System);
+        GitCli git = new(processes, "git", new FakeTimeProvider(Fixtures.Noon));
 
         foreach (int _ in Enumerable.Range(0, 2))
         {
@@ -221,7 +221,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     private async Task RunTheDailyFlowsAsync()
     {
         ClaudeCli claude = new(processes, Claude);
-        GitCli git = new(processes, "git", TimeProvider.System);
+        GitCli git = new(processes, "git", new FakeTimeProvider(Fixtures.Noon));
         CrashRecorder crashes = new(log, new PerformanceCounts(counts, refreshes, new StallCounts(), new DurationSample(), new OwnProcessMeter(new FakeProcessRegistry(), Environment.ProcessId)), crashFile, clock);
 
         SessionListing listing = await LoadTheSessionsAsync(claude);

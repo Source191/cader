@@ -28,7 +28,7 @@ public sealed class DetailLoaderShould
         log = new DiagnosticLog(clock, []);
     }
 
-    private DetailLoader Loader(SessionActivity? activity = null) => new(new GitCli(processes, "git", TimeProvider.System), state, activity ?? new SessionActivity(clock), log);
+    private DetailLoader Loader(SessionActivity? activity = null) => new(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), state, activity ?? new SessionActivity(clock), log);
 
     [Fact]
     public async Task FillASessionsDetail()

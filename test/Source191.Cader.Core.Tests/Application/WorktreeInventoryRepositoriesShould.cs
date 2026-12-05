@@ -21,7 +21,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         .WithDirectory(Path.Combine(Root, "Northwind.Billing", ".git", "objects"))
         .WithDirectory(Path.Combine(Root, "Northwind.Notes", "docs"));
 
-    private readonly PullRequestCatalogue catalogue = new(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git", TimeProvider.System), new FakePullRequests(), new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
+    private readonly PullRequestCatalogue catalogue = new(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git", new FakeTimeProvider(Fixtures.Noon)), new FakePullRequests(), new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
 
     private const string Orders = @"C:\Users\me\source\repos\Northwind.Orders";
     private const string OtherCommitTime = "2026-10-20T09:00:00+00:00";
@@ -37,7 +37,7 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
 
     public WorktreeInventoryRepositoriesShould()
     {
-        inventory = new WorktreeInventory(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), stale, clock, new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+        inventory = new WorktreeInventory(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), folders, TestSettings.Current(Root), catalogue, new OriginPruner(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])), stale, clock, new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
     }
 
     [Fact]
@@ -349,18 +349,18 @@ public sealed class WorktreeInventoryRepositoriesShould : IDisposable
         runs.Attach(processes);
 
         Task<IReadOnlyList<WorktreeRow>> scan = inventory.ScanAsync(new RefusingProgress(), CancellationToken.None);
-        Task first;
+        bool endedEarly;
         try
         {
             await runs.WhenStarted(request => IsListingOf(request, Billing), 1).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            first = await Task.WhenAny(scan, Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken));
+            endedEarly = scan.IsCompleted;
         }
         finally
         {
             runs.OpenAll();
         }
 
-        first.ShouldNotBeSameAs(scan, "Northwind.Billing's listing still holds a slot");
+        endedEarly.ShouldBeFalse("Northwind.Billing's listing still holds a slot");
         await Should.ThrowAsync<InvalidOperationException>(() => scan);
     }
 

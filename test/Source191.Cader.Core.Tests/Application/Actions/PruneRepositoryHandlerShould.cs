@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Effects;
@@ -17,7 +18,7 @@ public sealed class PruneRepositoryHandlerShould
     public async Task ReportHowManyRegistrationsAPruneRemoved()
     {
         processes.AnswerInTurn(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/a\nHEAD a\nbranch refs/heads/main\n\nworktree C:/b\nHEAD b\nbranch refs/heads/x\n\nworktree C:/c\nHEAD c\nbranch refs/heads/y\n", string.Empty), new ProcessResult(0, "worktree C:/a\nHEAD a\nbranch refs/heads/main\n", string.Empty));
-        PruneRepositoryHandler handler = new(new GitCli(processes, "git", TimeProvider.System));
+        PruneRepositoryHandler handler = new(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)));
 
         Outcome message = await handler.HandleAsync(new PruneRepository(FolderPath.From(Repository)), CancellationToken.None);
 
