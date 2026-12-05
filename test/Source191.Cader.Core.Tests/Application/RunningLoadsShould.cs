@@ -64,6 +64,7 @@ public sealed class RunningLoadsShould
         loads.TryReserve().ShouldBeTrue();
     }
 
+
     [Fact]
     public async Task StayRunningUntilBothFinish()
     {

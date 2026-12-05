@@ -62,6 +62,23 @@ public sealed class GitCliWorktreesShould : GitCliTests
     }
 
     [Fact]
+    public async Task LocateTheCheckoutOfASubmodule()
+    {
+        await CreateRepositoryWithOneCommitAsync();
+        string shared = Path.Combine(Root, "Northwind.Shared");
+        Directory.CreateDirectory(shared);
+        await OutputOfGitAsync(shared, "init", "-q", "-b", "main");
+        await CommitInAsync(shared, "readme.md", "shared");
+        await RunGitAsync("-c", "protocol.file.allow=always", "submodule", "add", "-q", shared, "shared");
+        string submodule = Path.Combine(Repository, "shared");
+
+        GitLocation located = (await Git.LocateAsync(submodule, TestContext.Current.CancellationToken)).ShouldBeOfType<GitLocationRead.Located>().Location;
+
+        located.Root.ShouldBe(submodule, StringCompareShould.IgnoreCase);
+        located.MainCheckout.ShouldBe(submodule, StringCompareShould.IgnoreCase);
+    }
+
+    [Fact]
     public async Task AnswerNotARepositoryOutsideARepository()
     {
         Directory.CreateDirectory(Root);
