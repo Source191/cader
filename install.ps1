@@ -454,7 +454,12 @@ function Get-CaderClaudeCodeVersion {
     if (-not $claude) {
         return $null
     }
-    $printed = Invoke-CaderClaudeVersion -Path $claude
+    try {
+        $printed = Invoke-CaderClaudeVersion -Path $claude
+    }
+    catch {
+        return [pscustomobject]@{ NotStarted = $claude }
+    }
     if ($printed -match '(\d+\.\d+\.\d+)') {
         $Matches[1]
     }
@@ -510,8 +515,9 @@ function Get-CaderPrerequisites {
     }
     $claude = Get-CaderClaudeCodeVersion
     $parsed = $null
-    if (-not $claude -or -not [version]::TryParse($claude, [ref]$parsed) -or $parsed -lt [version]'2.1.309') {
-        New-CaderPrerequisite -Name 'Claude Code 2.1.309 or later' -Command 'irm https://claude.ai/install.ps1 | iex' -Found $claude
+    if ($claude -isnot [string] -or -not [version]::TryParse($claude, [ref]$parsed) -or $parsed -lt [version]'2.1.309') {
+        $found = if ($claude -is [string]) { "$claude found" } elseif ($claude) { "$($claude.NotStarted) found, but Windows would not start it" }
+        New-CaderPrerequisite -Name 'Claude Code 2.1.309 or later' -Command 'irm https://claude.ai/install.ps1 | iex' -Found $found
     }
 }
 
@@ -557,7 +563,7 @@ function Invoke-CaderPrerequisites {
 
     $winget = Find-CaderWinget
     $list = foreach ($prerequisite in $missing) {
-        $found = if ($prerequisite.Found) { " ($($prerequisite.Found) found)" } else { '' }
+        $found = if ($prerequisite.Found) { " ($($prerequisite.Found))" } else { '' }
         @"
 
   - $($prerequisite.Name)$found
