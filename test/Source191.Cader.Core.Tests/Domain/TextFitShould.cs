@@ -4,6 +4,21 @@ namespace Source191.Cader.Core.Tests.Domain;
 
 public sealed class TextFitShould
 {
+    [Theory]
+    [InlineData("ab\U0001F600cdefgh", 7, "ab…fgh")]
+    [InlineData("abcdef\U0001F600hi", 7, "abc…hi")]
+    [InlineData("\U0001F600a", 1, "")]
+    public void NeverCutACharacterOutsideTheBasicPlaneInHalf(string text, int width, string expected)
+    {
+        TextFit.ElideMiddle(text, width).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void NeverCutACharacterOutsideTheBasicPlaneInHalfAtTheEnd()
+    {
+        TextFit.CutEnd("ab\U0001F600cd", 4).ShouldBe("ab…");
+    }
+
     [Fact]
     public void KeepTheOddCharacterAtTheHead()
     {
