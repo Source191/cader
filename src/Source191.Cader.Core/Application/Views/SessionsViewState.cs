@@ -49,12 +49,5 @@ public sealed record SessionsViewState(
         SessionLocation.FolderGone => (1, row.Session.WorkingDirectory.Value, $"gone|{row.Session.WorkingDirectory.Key}"),
     };
 
-    private static IEnumerable<SessionRow> ByAttention(IEnumerable<SessionRow> rows)
-    {
-        List<SessionRow> matching = [.. rows];
-        Sessions ordered = new([.. matching.Select(row => row.Session)]);
-        Dictionary<SessionId, SessionRow> bySession = matching.ToDictionary(row => row.Session.SessionId);
-
-        return ordered.OrderedByAttention().Select(session => bySession[session.SessionId]);
-    }
+    private static IEnumerable<SessionRow> ByAttention(IEnumerable<SessionRow> rows) => Sessions.ByAttention(rows, row => row.Session);
 }

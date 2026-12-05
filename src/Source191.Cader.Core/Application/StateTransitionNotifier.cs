@@ -11,11 +11,12 @@ public sealed class StateTransitionNotifier(TextWriter terminal)
 {
     public void Observe(IReadOnlyList<SessionRow> previous, IReadOnlyList<SessionRow> current)
     {
-        // With no previous rows, the first refresh, nothing is found in this map, so no bell rings.
-        Dictionary<SessionId, DisplayStateKind> before = previous.ToDictionary(row => row.Session.SessionId, row => row.Session.State.Kind);
+        // With no previous rows, the first refresh, nothing is found, so no bell rings. Two rows can share an id; one
+        // already waiting before means nothing started waiting, so a pair never rings on every refresh.
+        ILookup<SessionId, DisplayStateKind> before = previous.ToLookup(row => row.Session.SessionId, row => row.Session.State.Kind);
         bool someoneStartedWaiting = current
             .Where(row => row.Session is Session.Background { State.Kind: DisplayStateKind.NeedsInput })
-            .Any(row => before.TryGetValue(row.Session.SessionId, out DisplayStateKind was) && was != DisplayStateKind.NeedsInput);
+            .Any(row => before[row.Session.SessionId].Any() && !before[row.Session.SessionId].Contains(DisplayStateKind.NeedsInput));
         if (someoneStartedWaiting)
         {
             terminal.Write('\a');
