@@ -72,6 +72,17 @@ public sealed class CrashRecorderShould
     }
 
     [Fact]
+    public async Task SurviveACrashFileItMayNotWrite()
+    {
+        crashFile.FailWith(new UnauthorizedAccessException("Access to the path is denied."));
+        InvalidOperationException crash = new("boom");
+
+        InvalidOperationException thrown = await Should.ThrowAsync<InvalidOperationException>(() => recorder.GuardAsync(() => throw crash));
+
+        thrown.ShouldBeSameAs(crash);
+    }
+
+    [Fact]
     public void RecordAnUnobservedTaskFailureWithoutACrashFile()
     {
         recorder.RecordUnobserved(new AggregateException(new TimeoutException("slow")));

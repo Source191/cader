@@ -103,6 +103,29 @@ public sealed class DetailLoaderShould
     }
 
     [Fact]
+    public async Task RecordAFailedReadWithoutItsFolderOrGitsWords()
+    {
+        processes.Answer(request => request.Arguments.Contains("status"), new ProcessResult(128, string.Empty, "fatal: not a git repository"));
+
+        await Loader().SessionAsync(Row(process: new JobProcess.Running(4242)), CancellationToken.None);
+
+        string line = DiagnosticLine.Render(log.Snapshot().Single());
+        line.ShouldNotContain("Northwind");
+        line.ShouldNotContain(@"C:\Users\me");
+        line.ShouldNotContain("not a git repository");
+    }
+
+    [Fact]
+    public async Task LetACancelledReadThroughUnrecorded()
+    {
+        processes.Throw(request => request.Arguments.Contains("status"), new OperationCanceledException());
+
+        await Should.ThrowAsync<OperationCanceledException>(() => Loader().SessionAsync(Row(process: new JobProcess.Running(4242)), CancellationToken.None));
+
+        log.Snapshot().ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task AskGitNothingForASessionWhoseFolderHasGone()
     {
         SessionRow gone = Row(process: new JobProcess.None()) with { Location = new SessionLocation.FolderGone("Northwind.Billing-invoice-pdf") };
