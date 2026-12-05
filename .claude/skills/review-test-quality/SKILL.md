@@ -1,13 +1,15 @@
 ---
 name: review-test-quality
-description: Review Cader's C# tests for quality against .claude\rules\test-quality.md, checking that every test proves behaviour (real assertions on real outcomes, no wiring tests, no doubling of the class under test, names that match bodies, Theories instead of copies, no fixed-time waits in the in-memory suite) and judging which cases each tested class has missed, then report each improvement with a fix. Read-only. Use after writing or changing tests, before raising a pull request, or when asked to "review the tests", "check test quality", "what cases are missing" or "are these tests any good".
+description: Review Cader's C# tests for quality, checking that every test proves behaviour (real assertions on real outcomes, no wiring tests, no doubling of the class under test, names that match bodies, Theories instead of copies, no fixed-time waits in the in-memory suite) and judging which cases each tested class has missed, then report each improvement with a fix. Read-only. Use after writing or changing tests, before raising a pull request, or when asked to "review the tests", "check test quality", "what cases are missing" or "are these tests any good".
 argument-hint: "[test files or folders; defaults to tests changed on this branch]"
 allowed-tools: Read, Grep, Glob, PowerShell(git diff:*), PowerShell(git merge-base:*), PowerShell(git status:*), PowerShell(git ls-files:*), Bash(git diff:*), Bash(git merge-base:*), Bash(git status:*), Bash(git ls-files:*)
 ---
 
 # Review test quality
 
-A good test fails when behaviour breaks and says clearly what broke. Review Cader's tests against `.claude\rules\test-quality.md` and report where they fall short and which cases nobody wrote. **Do not edit any file.** The report is the output; improving the tests is a separate step.
+A good test fails when behaviour breaks and says clearly what broke. Review Cader's tests and report where they fall short and which cases nobody wrote. **Do not edit any file.** The report is the output; improving the tests is a separate step.
+
+The checks below apply `.claude\rules\test-quality.md`, which loads with the first test file read and also holds the preferences not repeated here; a change to one usually needs the other.
 
 ## 1. Choose the files
 
