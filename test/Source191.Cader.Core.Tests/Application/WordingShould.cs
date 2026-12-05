@@ -711,6 +711,13 @@ public sealed class WordingShould
             .ShouldBe("git could not inspect it: fatal: not a git repository; check it on the Worktrees tab");
     }
 
+    [Fact]
+    public void SayTheSessionsCouldNotBeListedToCheckTheWorktree()
+    {
+        Wording.Describe(new RemovalReason.SessionsNotListed())
+            .ShouldBe("the sessions could not be listed to check that none is using it; remove it from the Worktrees tab");
+    }
+
     public static TheoryData<Type> HealthReasons => [.. typeof(HealthReason).GetNestedTypes().Where(type => type.IsAssignableTo(typeof(HealthReason)))];
 
     [Theory]

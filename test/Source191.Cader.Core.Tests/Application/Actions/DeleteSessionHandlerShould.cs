@@ -134,6 +134,32 @@ public sealed class DeleteSessionHandlerShould
         folders.DirectoryExists(Worktree).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(1, "error: supervisor not running")]
+    [InlineData(0, "not the listing")]
+    public async Task KeepTheWorktreeWhenTheSessionsCannotBeListed(int exitCode, string output)
+    {
+        await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
+        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(exitCode, output, output));
+
+        DeleteSessionOutcome outcome = await Handler.DeleteAsync(Job(Worktree), forced: false, CancellationToken.None);
+
+        outcome.ShouldBe(new DeleteSessionOutcome.KeptWorktree(Listed.As("fix-123"), new RemovalReason.SessionsNotListed(), TabClosed: false));
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("remove") || request.Arguments.Contains("prune"));
+        folders.DirectoryExists(Worktree).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task RemoveTheWorktreeWhenOnlyAStoppedSessionIsLeftInIt()
+    {
+        await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
+        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, """[{"id":"0a1b2c3d","sessionId":"0a1b2c3d-1111-2222-3333-444455556666","cwd":"C:\\repos\\Northwind.Orders-fix-123","kind":"background","startedAt":1761998400000,"name":"old-review","state":"stopped"}]""", string.Empty));
+
+        DeleteSessionOutcome outcome = await Handler.DeleteAsync(Job(Worktree), forced: false, CancellationToken.None);
+
+        outcome.ShouldBe(new DeleteSessionOutcome.RemovedWorktreeAndBranch(Listed.As("fix-123"), BranchName.From("fix-123"), TabClosed: false, FolderLeft: false));
+    }
+
     [Fact]
     public async Task KeepAWorktreeCreatedHereThatStillHasChanges()
     {
