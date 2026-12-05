@@ -108,6 +108,21 @@ public sealed class AzureDevOpsPullRequestsShould
         listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Single().Branch.ShouldBe(republisher);
     }
 
+    [Theory]
+    [InlineData("refs/heads/fix-123", "notSet")]
+    [InlineData("refs/tags/v1.0", "active")]
+    public async Task SkipARowWithAnUnknownStatusOrANonBranchSource(string source, string status)
+    {
+        processes.AnswerAll(new ProcessResult(0, $$"""
+            [{"creationDate":"2026-10-21T10:00:00+00:00","isDraft":false,"pullRequestId":4530,"repository":{"name":"Northwind.Orders"},"sourceRefName":"{{source}}","status":"{{status}}"},
+             {"creationDate":"2026-10-20T09:12:00+00:00","isDraft":false,"pullRequestId":4521,"repository":{"name":"Northwind.Orders"},"sourceRefName":"refs/heads/fix-123","status":"active"}]
+            """, string.Empty));
+
+        PullRequestListing listing = await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None);
+
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldHaveSingleItem().PullRequest.Number.ShouldBe(4521);
+    }
+
     [Fact]
     public async Task BuildTheLinkFromTheRemote()
     {
