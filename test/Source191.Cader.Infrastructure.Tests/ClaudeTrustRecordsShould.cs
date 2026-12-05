@@ -111,7 +111,7 @@ public sealed class ClaudeTrustRecordsShould : IDisposable
 
         WorkspaceTrust trust = await new ClaudeTrustRecords(File).ReadAsync();
 
-        trust.ShouldBeOfType<WorkspaceTrust.Known>().Trusted.ShouldHaveSingleItem();
+        trust.ShouldBeOfType<WorkspaceTrust.Known>().Trusted.ShouldBe([FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders")]);
     }
 
     [Fact]

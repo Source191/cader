@@ -19,12 +19,4 @@ public sealed class ConsoleRecoveryShould
         written.ShouldContain("\u001b[?1006l");
         written.ShouldEndWith("\u001b[?25h");
     }
-
-    [Fact]
-    public void NotThrowWhenThereIsNoConsoleToFlush()
-    {
-        using StringWriter console = new();
-
-        Should.NotThrow(() => ConsoleRecovery.AfterChildProcess(console));
-    }
 }

@@ -174,19 +174,16 @@ public sealed class AzureDevOpsPullRequestsShould
         listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Single().PullRequest.Head.ShouldBe(new HeadCommit.NotRecorded());
     }
 
-    [Fact]
-    public async Task ReadWhenACompletedPullRequestClosed()
+    [Theory]
+    [InlineData("completed", "2026-11-20T10:05:00Z", "2026-11-20T10:05:00.0000000+00:00")]
+    [InlineData("abandoned", "2026-11-19T16:45:12.3456789+00:00", "2026-11-19T16:45:12.3456789+00:00")]
+    [InlineData("completed", "2026-11-20T13:05:00+03:00", "2026-11-20T10:05:00.0000000+00:00")]
+    public async Task ReadWhenAFinishedPullRequestClosedInUtc(string status, string closedDate, string expected)
     {
-        RecordedTime.At finished = (await FinishedOf("completed", ",\"closedDate\":\"2026-11-20T10:05:00Z\"")).ShouldBeOfType<RecordedTime.At>();
+        RecordedTime.At finished = (await FinishedOf(status, $",\"closedDate\":\"{closedDate}\"")).ShouldBeOfType<RecordedTime.At>();
 
-        finished.When.ShouldBe(new DateTimeOffset(2026, 11, 20, 10, 5, 0, TimeSpan.Zero));
+        finished.When.ShouldBe(DateTimeOffset.Parse(expected, CultureInfo.InvariantCulture));
         finished.When.Offset.ShouldBe(TimeSpan.Zero);
-    }
-
-    [Fact]
-    public async Task ReadWhenAnAbandonedPullRequestClosed()
-    {
-        (await FinishedOf("abandoned", ",\"closedDate\":\"2026-11-19T16:45:12.3456789+00:00\"")).ShouldBe(new RecordedTime.At(new DateTimeOffset(2026, 11, 19, 16, 45, 12, TimeSpan.Zero).AddTicks(3456789)));
     }
 
     [Theory]

@@ -173,7 +173,7 @@ public sealed class GitHubPullRequestsShould
     [Theory]
     [InlineData("MERGED")]
     [InlineData("CLOSED")]
-    public async Task ReadWhenAMergedPullRequestClosed(string state)
+    public async Task ReadWhenAFinishedPullRequestClosed(string state)
     {
         processes.AnswerAll(new ProcessResult(0, $$"""
             [{"closedAt":"2026-11-21T14:28:23Z","createdAt":"2026-11-20T10:00:00Z","headRefName":"c-status","isDraft":false,"number":371,"state":"{{state}}","url":"https://github.com/northwind/Northwind.Orders/pull/371"}]
