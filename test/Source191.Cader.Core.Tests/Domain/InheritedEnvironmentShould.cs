@@ -4,7 +4,7 @@ namespace Source191.Cader.Core.Tests.Domain;
 
 public sealed class InheritedEnvironmentShould
 {
-    private static readonly Func<string, string?> NothingSetForTheAccount = _ => null;
+    private static readonly Func<string, string> NothingSetForTheAccount = _ => string.Empty;
 
     [Theory]
     [InlineData("NO_COLOR")]
@@ -36,7 +36,7 @@ public sealed class InheritedEnvironmentShould
     [InlineData("NO_COLOR", "1")]
     public void KeepClaudeCodeSettingsAUserSetsOnPurpose(string name, string value)
     {
-        InheritedEnvironment.ShouldDrop(name, value, asked => string.Equals(asked, name, StringComparison.Ordinal) ? value : null).ShouldBeFalse();
+        InheritedEnvironment.ShouldDrop(name, value, asked => string.Equals(asked, name, StringComparison.Ordinal) ? value : string.Empty).ShouldBeFalse();
     }
 
     [Fact]
