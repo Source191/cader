@@ -45,7 +45,13 @@ public sealed class ClaudeCli(IProcessRunner processes, string executable) : ICl
         {
             ProcessResult result = await processes.RunAsync(Request(["auth", "status", "--json"], WorkingFolder.Inherit), cancellationToken);
 
-            return result.ExitCode == 0 ? InterpretLogin(result.StandardOutput) : new ClaudeLogin.NotRead();
+            // auth status exits 1 when logged out, printing its JSON all the same; any other answer with 1 is not read.
+            return result.ExitCode switch
+            {
+                0 => InterpretLogin(result.StandardOutput),
+                1 when InterpretLogin(result.StandardOutput) is ClaudeLogin.LoggedOut loggedOut => loggedOut,
+                _ => new ClaudeLogin.NotRead(),
+            };
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException or OperationCanceledException or ProcessTimedOutException)
         {
