@@ -444,8 +444,9 @@ function Invoke-CaderClaudeVersion {
     & $Path --version 2>$null | Out-String
 }
 
-# The Claude Code version claude --version prints, from the native installer's folder or else the PATH; nothing when
-# there is none.
+# The version claude --version prints for the copy Cader runs, found in Cader's order (ClaudeExecutable.Locate): the
+# native installer's folder, then the PATH. A copy that will not start answers its path as NotStarted, so a broken
+# install cannot stop this script; no copy answers nothing.
 function Get-CaderClaudeCodeVersion {
     $claude = Join-Path (Get-CaderUserHome) '.local\bin\claude.exe'
     if (-not (Test-Path -LiteralPath $claude)) {

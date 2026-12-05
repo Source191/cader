@@ -12,7 +12,7 @@
 
 - [x] 2.1 Red: `It 'lists a copy that will not start without stopping'`: no native copy, `Find-CaderProgram` answering the WinGet Links path, `Invoke-CaderClaudeVersion` throwing; `Invoke-CaderPrerequisites` lists `Claude Code 2.1.309 or later (C:\Program Files (x86)\WinGet\Links\claude.exe found, but Windows would not start it)`, offers `Install-CaderClaudeCode`, and throws nothing. Verify: it fails on the thrown error. Commit. (failed with "Access is denied.")
 - [x] 2.2 Green: `Get-CaderClaudeCodeVersion` catches a failure to start and answers what it found as a value (a version, a copy that would not start with its path, or none); `Get-CaderPrerequisites` sets `Found` to the whole phrase (`2.1.300 found`, or the path and `found, but Windows would not start it`), and the listing prints ` ($($prerequisite.Found))`. Verify: `Invoke-Pester test\Scripts` passes, `counts an old Claude Code as missing, naming the version found` included. Commit. (225 passed; the copy that would not start is answered as an object with `NotStarted`, its path.)
-- [ ] 2.3 Refactor: one comment above `Get-CaderClaudeCodeVersion` saying it reads the copy Cader runs, in Cader's order (`ClaudeExecutable.Locate`). Verify: `Invoke-Pester test\Scripts` and `install.ps1 under Windows PowerShell 5.1` pass. Commit.
+- [x] 2.3 Refactor: one comment above `Get-CaderClaudeCodeVersion` saying it reads the copy Cader runs, in Cader's order (`ClaudeExecutable.Locate`). Verify: `Invoke-Pester test\Scripts` and `install.ps1 under Windows PowerShell 5.1` pass. Commit. (225 passed, the 5.1 run included; the script stays ASCII.)
 
 ## 3. Release and checks
 
