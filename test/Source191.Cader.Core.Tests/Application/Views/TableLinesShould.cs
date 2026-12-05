@@ -34,5 +34,12 @@ public sealed class TableLinesShould
         lines.OfType<TableLine<string>.Row>().Select(line => line.Item).ShouldBe(["apple", "avocado", "apricot"]);
     }
 
+    [Fact]
+    public void HeadEachRunOfAGroupKey()
+    {
+        IReadOnlyList<TableLine<string>> lines = TableLines.Grouped(["apple", "banana", "avocado"], FirstLetter);
+
+        lines.OfType<TableLine<string>.Heading>().ShouldBe([new TableLine<string>.Heading("apple"), new TableLine<string>.Heading("banana"), new TableLine<string>.Heading("avocado")]);
+    }
     private static string FirstLetter(string row) => row[..1];
 }

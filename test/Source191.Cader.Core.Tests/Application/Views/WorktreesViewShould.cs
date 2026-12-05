@@ -427,6 +427,18 @@ public sealed class WorktreesViewShould
         Reduce(Loaded, new LoadFailed("git is not installed")).Banner.ShouldBe(new LoadBanner.Failed("git is not installed"));
     }
 
+    [Theory]
+    [InlineData("FIX-2")]
+    [InlineData(" fix-2")]
+    [InlineData("fix-2 ")]
+    public void RefuseATypedNameThatDiffersOnlyInCaseOrSpaces(string typed)
+    {
+        ViewUpdate<WorktreesViewState> update = WorktreesView.Reduce(At(Dirty), new ForceConfirmed(Dirty, "fix-2", Typed: typed));
+
+        update.Effects.ShouldBeEmpty();
+        update.State.Message.ShouldBe(new StatusMessage.TypedWrongName(typed, "fix-2"));
+    }
+
     [Fact]
     public void ForceOnlyWhenTheTypedTextMatchesAndSayWhatWasTypedOtherwise()
     {
