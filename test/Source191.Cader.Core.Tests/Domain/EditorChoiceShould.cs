@@ -34,28 +34,20 @@ public sealed class EditorChoiceShould
         editor.Arguments.ShouldBe(["-n", "{folder}"]);
     }
 
-    [Fact]
-    public void ReadACustomEditorWithoutAPlaceholderAsVsCode()
+    public static TheoryData<string?, string[]?> UnusableCustomEditors => new()
     {
-        EditorChoice.FromFile(EditorPreset.Custom, @"C:\Tools\subl.exe", ["-n"]).ShouldBe(EditorChoice.VsCode);
-    }
+        { @"C:\Tools\subl.exe", ["-n"] },
+        { @"C:\Tools\subl.exe", null },
+        { null, ["{folder}"] },
+        { "subl", ["{folder}"] },
+        { @"C:\Tools\edit.cmd", ["{folder}"] },
+    };
 
-    [Fact]
-    public void ReadACustomEditorWithNoArgumentsAsVsCode()
+    [Theory]
+    [MemberData(nameof(UnusableCustomEditors))]
+    public void ReadAnUnusableCustomEditorAsVsCode(string? executable, string[]? arguments)
     {
-        EditorChoice.FromFile(EditorPreset.Custom, @"C:\Tools\subl.exe", arguments: null).ShouldBe(EditorChoice.VsCode);
-    }
-
-    [Fact]
-    public void ReadACustomEditorWithoutAnExecutableAsVsCode()
-    {
-        EditorChoice.FromFile(EditorPreset.Custom, executable: null, ["{folder}"]).ShouldBe(EditorChoice.VsCode);
-    }
-
-    [Fact]
-    public void ReadACustomEditorByBareNameAsVsCode()
-    {
-        EditorChoice.FromFile(EditorPreset.Custom, "subl", ["{folder}"]).ShouldBe(EditorChoice.VsCode);
+        EditorChoice.FromFile(EditorPreset.Custom, executable, arguments).ShouldBe(EditorChoice.VsCode);
     }
 
     /// <summary>Windows drops trailing dots and spaces from a file name, so each of these runs the batch file through cmd.exe, which would parse the folder's path (checked 5 December 2026).</summary>
@@ -66,12 +58,6 @@ public sealed class EditorChoiceShould
     public void RefuseABatchFileWithATrailingDot(string executable)
     {
         EditorChoice.Validate(executable, ["{folder}"], _ => true).ShouldBe(new EditorChoiceValidation.Refused(new SettingsProblem.BatchFileExecutable()));
-    }
-
-    [Fact]
-    public void ReadACustomBatchFileEditorAsVsCode()
-    {
-        EditorChoice.FromFile(EditorPreset.Custom, @"C:\Tools\edit.cmd", ["{folder}"]).ShouldBe(EditorChoice.VsCode);
     }
 
     [Fact]

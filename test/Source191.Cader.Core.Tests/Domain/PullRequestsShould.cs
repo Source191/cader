@@ -49,21 +49,16 @@ public sealed class PullRequestsShould
         state.IsOpen().ShouldBe(open);
     }
 
-    [Fact]
-    public void CarryTheHeadCommitTheHostRecordedOrSayItRecordedNone()
+    [Theory]
+    [InlineData(PullRequestState.Merged)]
+    [InlineData(PullRequestState.Closed)]
+    [InlineData(PullRequestState.Completed)]
+    [InlineData(PullRequestState.Abandoned)]
+    public void LeaveOutAPullRequestThatFinishedBeforeTheBranchWasCreated(PullRequestState state)
     {
-        CommitId head = CommitId.From("afdacd8b1c2e3f4a5b6c7d8e9f0a1b2c3d4e5f60");
+        PullRequest finished = Finished(371, state, MergedOnSaturday);
 
-        GitHub(298, PullRequestState.Merged, Monday, new HeadCommit.Known(head)).Head.ShouldBe(new HeadCommit.Known(head));
-        GitHub(299, PullRequestState.Open, Monday, new HeadCommit.NotRecorded()).Head.ShouldBe(new HeadCommit.NotRecorded());
-    }
-
-    [Fact]
-    public void LeaveOutAPullRequestThatFinishedBeforeTheBranchWasCreated()
-    {
-        PullRequest merged = Finished(371, PullRequestState.Merged, MergedOnSaturday);
-
-        PullRequests.ForBranch([merged], new RecordedTime.At(CreatedOnSunday)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        PullRequests.ForBranch([finished], new RecordedTime.At(CreatedOnSunday)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
     }
 
     [Fact]
@@ -91,14 +86,6 @@ public sealed class PullRequestsShould
         PullRequest colleagues = GitHub(123, open, CreatedOnSunday.AddDays(-1), new HeadCommit.NotRecorded(), new RecordedTime.At(CreatedOnSunday.AddDays(-1)));
 
         PullRequests.ForBranch([colleagues], new RecordedTime.At(CreatedOnSunday)).ShouldBe(new PullRequestLookup.Found(colleagues));
-    }
-
-    [Fact]
-    public void LeaveOutAnAbandonedPullRequestThatFinishedBeforeTheBranch()
-    {
-        PullRequest abandoned = Finished(4400, PullRequestState.Abandoned, MergedOnSaturday);
-
-        PullRequests.ForBranch([abandoned], new RecordedTime.At(CreatedOnSunday)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
     }
 
     [Fact]

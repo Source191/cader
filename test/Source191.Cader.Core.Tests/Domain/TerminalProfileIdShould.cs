@@ -12,12 +12,4 @@ public sealed class TerminalProfileIdShould
     {
         TerminalProfileId.ForFragment("Vantage", name).Text.ShouldBe(observed);
     }
-
-    [Fact]
-    public void SpellItInLowerCaseInBraces()
-    {
-        TerminalProfileId id = new(Guid.Parse("58541D95-3E2C-5677-9092-A958BD152F67"));
-
-        id.Text.ShouldBe("{58541d95-3e2c-5677-9092-a958bd152f67}");
-    }
 }

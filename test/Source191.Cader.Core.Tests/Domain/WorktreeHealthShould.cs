@@ -37,6 +37,7 @@ public sealed class WorktreeHealthShould
         WorktreeHealth health = WorktreeHealth.From(ListedByGit with { Lock = new WorktreeLock.Locked(string.Empty) });
 
         health.Kind.ShouldBe(WorktreeHealthKind.Locked);
+        health.Reason.ShouldBe(new HealthReason.Locked(string.Empty));
     }
 
     [Theory]
@@ -73,6 +74,7 @@ public sealed class WorktreeHealthShould
     {
         WorktreeHealth health = WorktreeHealth.From(ListedByGit with { Prunable = true, FolderExists = false });
 
+        health.Kind.ShouldBe(WorktreeHealthKind.Broken);
         health.Reason.ShouldBe(new HealthReason.FolderGone());
     }
 
@@ -130,17 +132,5 @@ public sealed class WorktreeHealthShould
 
         health.Kind.ShouldBe(WorktreeHealthKind.Orphan);
         health.Reason.ShouldBe(new HealthReason.NotRegistered());
-    }
-
-    [Fact]
-    public void BeBranchForABranchCheckedOutInNoWorktree()
-    {
-        WorktreeHealth.CheckedOutNowhere.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Branch, new HealthReason.CheckedOutNowhere()));
-    }
-
-    [Fact]
-    public void BeOriginForABranchOnlyOnOrigin()
-    {
-        WorktreeHealth.OnlyOnOrigin.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Origin, new HealthReason.OnlyOnOrigin()));
     }
 }

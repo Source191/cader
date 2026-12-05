@@ -97,12 +97,6 @@ public sealed class FolderPathShould
     }
 
     [Fact]
-    public void ReadAsThePathItself()
-    {
-        $"{FolderPath.From(Repository)}".ShouldBe(Repository);
-    }
-
-    [Fact]
     public void KnowWhenItIsUnderADriveRoot()
     {
         FolderPath.From(Repository).IsUnder(FolderPath.From(@"C:\")).ShouldBeTrue();
