@@ -1202,6 +1202,23 @@ public sealed class JsonFileStoreShould : IDisposable
         (await Store.ReadCreatedWorktreesAsync()).ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task LeaveAReadOnlyRecordItStillCannotDeleteWithoutThrowing()
+    {
+        CreatedWorktree first = new(FolderPath.From(@"C:\repos\A-fix"), BranchName.From("fix"), FolderPath.From(@"C:\repos\A"), Noon);
+        await Store.RecordCreatedWorktreeAsync(first);
+        string file = Directory.GetFiles(Path.Combine(folder, "created")).Single();
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+
+        await using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            await Store.ForgetCreatedWorktreeAsync(first.Path);
+        }
+
+        (await Store.ReadCreatedWorktreesAsync()).ShouldBe([first]);
+        File.SetAttributes(file, FileAttributes.Normal);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(folder))
