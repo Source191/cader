@@ -43,7 +43,7 @@ public sealed class WorktreeHealthShould
     [InlineData(false, false)]
     [InlineData(true, true)]
     [InlineData(false, true)]
-    public void StayLockedWhenALockedWorktreesFolderIsGone(bool folderExists, bool prunable)
+    public void StayLockedWhenALockedWorktreesFolderOrGitFileIsGone(bool folderExists, bool prunable)
     {
         WorktreeHealth health = WorktreeHealth.From(new WorktreeObservation.Registered(folderExists, new WorktreeLock.Locked("on the travel drive"), prunable));
 

@@ -6,7 +6,7 @@ Each possible bug is confirmed red first; a row whose test passes against the cu
 
 ## 1. Domain
 
-- [x] 1.1 Red: `WorktreeHealthShould.StayLockedWhenALockedWorktreesFolderIsGone`, a Theory over a locked registration whose folder is gone and one whose `.git` file is gone. Green: `WorktreeHealth` reads the lock first. (confirmed: all three cases read broken; fixed.)
+- [x] 1.1 Red: `WorktreeHealthShould.StayLockedWhenALockedWorktreesFolderOrGitFileIsGone`, a Theory over a locked registration whose folder is gone and one whose `.git` file is gone. Green: `WorktreeHealth` reads the lock first. (confirmed: all three cases read broken; fixed.)
 
 ## 2. Test doubles
 
@@ -30,5 +30,5 @@ Each possible bug is confirmed red first; a row whose test passes against the cu
 ## 5. Release and checks
 
 - [x] 5.1 `Version` 0.27.0-preview.3 and a Fixed line in `CHANGELOG.md` ending with the pull request number. (0.27.0-preview.3, #454.)
-- [ ] 5.2 `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts`, `Assert-ClaudeContextBudget.ps1`, `openspec validate --changes --strict`, `/review-test-quality` on the touched tests.
+- [x] 5.2 `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts`, `Assert-ClaudeContextBudget.ps1`, `openspec validate --changes --strict`, `/review-test-quality` on the touched tests. (all passed; the review asked for a clearer name on 1.1 and two missed cases, `RemoveTheWorktreeWhenTheListingStillHoldsTheDeletedSession`, checked to fail without its filter, and `ForceTheConfirmedRowWhenTheScanNoLongerListsIt`, all added.)
 - [ ] 5.3 Archive the change and tick step 1 in `openspec\implementation-plan.md`.

@@ -150,6 +150,17 @@ public sealed class DeleteSessionHandlerShould
     }
 
     [Fact]
+    public async Task RemoveTheWorktreeWhenTheListingStillHoldsTheDeletedSession()
+    {
+        await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
+        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, """[{"pid":51432,"id":"81cdb0f9","sessionId":"sess-1","cwd":"C:\\repos\\Northwind.Orders-fix-123","kind":"background","startedAt":1761998400000,"name":"fix-123","status":"idle","state":"working"}]""", string.Empty));
+
+        DeleteSessionOutcome outcome = await Handler.DeleteAsync(Job(Worktree), forced: false, CancellationToken.None);
+
+        outcome.ShouldBe(new DeleteSessionOutcome.RemovedWorktreeAndBranch(Listed.As("fix-123"), BranchName.From("fix-123"), TabClosed: false, FolderLeft: false));
+    }
+
+    [Fact]
     public async Task RemoveTheWorktreeWhenOnlyAStoppedSessionIsLeftInIt()
     {
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));

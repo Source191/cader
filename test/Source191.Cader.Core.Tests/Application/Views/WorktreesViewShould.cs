@@ -458,6 +458,16 @@ public sealed class WorktreesViewShould
     }
 
     [Fact]
+    public void ForceTheConfirmedRowWhenTheScanNoLongerListsIt()
+    {
+        WorktreesViewState rescanned = Reduce(At(Dirty), new WorktreeRowsLoaded([Gone, Busy, Empty, Orphan, Locked, Clean]));
+
+        ViewUpdate<WorktreesViewState> confirmed = WorktreesView.Reduce(rescanned, new ForceConfirmed(Dirty, "fix-2", Typed: "fix-2"));
+
+        confirmed.Effects.ShouldBe([new RemoveWorktree(Dirty, Forced: true)]);
+    }
+
+    [Fact]
     public void ShowOnlyMessagesTheHealthBeingThePanes()
     {
         WorktreesViewState onLocked = At(Locked);
