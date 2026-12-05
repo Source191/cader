@@ -511,6 +511,23 @@ Describe 'The Claude Code check' {
         Get-CaderClaudeCodeVersion | Should -BeNullOrEmpty
         Should -Invoke Invoke-CaderClaudeVersion -Times 0 -Exactly
     }
+
+    It 'lists a copy that will not start without stopping' {
+        Mock Invoke-CaderClaudeVersion { throw 'Access is denied.' }
+        Mock Test-CaderWindowsTerminal { $true }
+        Mock Test-CaderPowerShell7 { $true }
+        Mock Test-CaderGit { $true }
+        Mock Find-CaderWinget { 'C:\Users\me\AppData\Local\Microsoft\WindowsApps\winget.exe' }
+        Mock Test-CaderInteractive { $true }
+        Mock Read-CaderAnswer { 'y' }
+        Mock Install-CaderClaudeCode { 0 }
+        Mock Update-CaderSessionPath { }
+
+        $output = Invoke-CaderPrerequisites 6>&1 | Out-String
+
+        $output | Should -Match ([regex]::Escape('Claude Code 2.1.309 or later (C:\Program Files (x86)\WinGet\Links\claude.exe found, but Windows would not start it)'))
+        Should -Invoke Install-CaderClaudeCode -Times 1 -Exactly
+    }
 }
 
 Describe 'The optional pull request tools' {
