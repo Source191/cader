@@ -14,7 +14,7 @@ public sealed class NameDialogShould
         ConfirmShould.LayOut(dialog);
 
         Label[] labels = [.. dialog.SubViews.OfType<Label>()];
-        ConfirmShould.ShouldShowEveryWord(dialog, labels[0], prompt);
+        ConfirmShould.ShouldShowEveryCharacter(dialog, labels[0], prompt);
         labels.ShouldAllBe(label => label.Frame.Bottom <= dialog.Viewport.Height);
         labels[1].Frame.Y.ShouldBeGreaterThanOrEqualTo(labels[0].Frame.Bottom);
     }
