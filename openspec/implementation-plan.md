@@ -43,7 +43,7 @@ Test-only, `skip_specs: true`, no version raise. Each step fixes its pass's Q ro
 - [x] **Step 14:** `tidy-application-tests-a-to-r`. PR #467. Sonnet 5.5, medium. 10 Q rows, 11 cases.
 - [x] **Step 15:** `tidy-application-tests-r-to-z`. PR #468. Sonnet 5.5, high. 15 Q rows, 22 cases; the fixed-time waits need real signals.
 - [x] **Step 16:** `tidy-action-tests`. PR #469. Sonnet 5.5, high. 8 Q rows, 8 cases; the removal handler's held-folder wait.
-- [ ] **Step 17:** `tidy-diagnostics-and-setup-tests`. Sonnet 5.5, medium. 11 Q rows, 14 cases.
+- [x] **Step 17:** `tidy-diagnostics-and-setup-tests`. PR #470. Sonnet 5.5, medium. 11 Q rows, 14 cases.
 - [ ] **Step 18:** `tidy-launch-tests`. Sonnet 5.5, high. The Launch half of pass 6 (`BaseFetches`' wait among them).
 - [ ] **Step 19:** `tidy-view-tests`. Sonnet 5.5, medium. The Views half of pass 6.
 - [ ] **Step 20:** `tidy-tui-and-fake-tests`. Sonnet 5.5, medium. 13 Q rows, 14 cases.

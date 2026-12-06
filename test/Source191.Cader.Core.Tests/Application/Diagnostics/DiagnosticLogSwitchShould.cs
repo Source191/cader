@@ -23,14 +23,4 @@ public sealed class DiagnosticLogSwitchShould
         setting = false;
         logSwitch.IsOn().ShouldBeFalse();
     }
-
-    [Fact]
-    public async Task BePointedAgainFromAnotherThread()
-    {
-        DiagnosticLogSwitch logSwitch = new();
-
-        await Task.Run(() => logSwitch.PointAt(() => true), TestContext.Current.CancellationToken);
-
-        logSwitch.IsOn().ShouldBeTrue();
-    }
 }

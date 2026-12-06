@@ -66,11 +66,13 @@ public sealed class DetailLoaderShould
         processes
             .Answer(request => request.Arguments.Contains("status"), new ProcessResult(128, string.Empty, "fatal: not a git repository"));
         SessionRow row = Row(process: new JobProcess.Running(4242));
+        SessionActivity activity = new(clock);
+        activity.Observe([row with { Session = row.Session with { State = DisplayState.NeedsInput } }], [row with { Session = row.Session with { State = DisplayState.Working } }]);
 
-        SessionDetail detail = await Loader().SessionAsync(row, CancellationToken.None);
+        SessionDetail detail = await Loader(activity).SessionAsync(row, CancellationToken.None);
 
         detail.Counts.ShouldBeOfType<DetailFact<WorktreeCounts>.Unavailable>();
-        detail.Row.ShouldBe(row);
+        detail.LastPromptedAt.ShouldBe(new LastPrompt.Seen(clock.GetUtcNow()));
     }
 
     [Fact]
@@ -98,6 +100,29 @@ public sealed class DetailLoaderShould
         SessionDetail detail = await Loader().SessionAsync(outside, CancellationToken.None);
 
         detail.Counts.ShouldBeOfType<DetailFact<WorktreeCounts>.NotApplicable>();
+    }
+
+    [Fact]
+    public async Task RecordAFailedReadWithoutItsFolderOrGitsWords()
+    {
+        processes.Answer(request => request.Arguments.Contains("status"), new ProcessResult(128, string.Empty, "fatal: not a git repository"));
+
+        await Loader().SessionAsync(Row(process: new JobProcess.Running(4242)), CancellationToken.None);
+
+        string line = DiagnosticLine.Render(log.Snapshot().Single());
+        line.ShouldNotContain("Northwind");
+        line.ShouldNotContain(@"C:\Users\me");
+        line.ShouldNotContain("not a git repository");
+    }
+
+    [Fact]
+    public async Task LetACancelledReadThroughUnrecorded()
+    {
+        processes.Throw(request => request.Arguments.Contains("status"), new OperationCanceledException());
+
+        await Should.ThrowAsync<OperationCanceledException>(() => Loader().SessionAsync(Row(process: new JobProcess.Running(4242)), CancellationToken.None));
+
+        log.Snapshot().ShouldBeEmpty();
     }
 
     [Fact]
@@ -189,20 +214,19 @@ public sealed class DetailLoaderShould
         detail.ChangedFiles.ShouldBeOfType<DetailFact<IReadOnlyList<string>>.Unavailable>();
     }
 
-    [Fact]
-    public async Task ReadNoGitForARowWithNoFolderOfItsOwn()
+    public static TheoryData<WorktreeHealth> RowsWithNoFolderOfTheirOwn => [WorktreeHealth.CheckedOutNowhere, WorktreeHealth.OnlyOnOrigin];
+
+    [Theory]
+    [MemberData(nameof(RowsWithNoFolderOfTheirOwn))]
+    public async Task ReadNoGitForARowWithNoFolderOfItsOwn(WorktreeHealth health)
     {
-        foreach (WorktreeHealth health in new[] { WorktreeHealth.CheckedOutNowhere, WorktreeHealth.OnlyOnOrigin })
-        {
-            WorktreeRow row = WorktreeRowOf(unpushed: 2, dirty: 0) with { Path = Repository, Health = health };
+        WorktreeRow row = WorktreeRowOf(unpushed: 2, dirty: 0) with { Path = Repository, Health = health };
 
-            WorktreeDetail detail = await Loader().WorktreeAsync(row, listRows: 4, CancellationToken.None);
+        WorktreeDetail detail = await Loader().WorktreeAsync(row, listRows: 4, CancellationToken.None);
 
-            detail.Merge.ShouldBeOfType<DetailFact<MergeState>.NotApplicable>();
-            detail.Commits.ShouldBeOfType<DetailFact<IReadOnlyList<UnpushedCommit>>.NotApplicable>();
-            detail.ChangedFiles.ShouldBeOfType<DetailFact<IReadOnlyList<string>>.NotApplicable>();
-        }
-
+        detail.Merge.ShouldBeOfType<DetailFact<MergeState>.NotApplicable>();
+        detail.Commits.ShouldBeOfType<DetailFact<IReadOnlyList<UnpushedCommit>>.NotApplicable>();
+        detail.ChangedFiles.ShouldBeOfType<DetailFact<IReadOnlyList<string>>.NotApplicable>();
         processes.CapturedRequests.ShouldBeEmpty();
     }
 

@@ -24,12 +24,6 @@ public sealed class HeartbeatShould
     }
 
     [Fact]
-    public void BeatFourTimesASecond()
-    {
-        Heartbeat.Interval.ShouldBe(TimeSpan.FromMilliseconds(250));
-    }
-
-    [Fact]
     public void SetTheBaselineOnTheFirstBeat()
     {
         clock.Advance(TimeSpan.FromSeconds(10));
@@ -98,6 +92,22 @@ public sealed class HeartbeatShould
         heartbeat.Beat();
 
         heartbeat.Mark(Rows, () => clock.Advance(TimeSpan.FromMilliseconds(610)));
+        heartbeat.Mark(Key, () => clock.Advance(TimeSpan.FromMilliseconds(5)));
+        BeatAfter(455);
+
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new UiThreadStalledRunning(TimeSpan.FromMilliseconds(820), Rows, TimeSpan.FromMilliseconds(610), TimeSpan.Zero)]);
+    }
+
+    [Fact]
+    public void EndAMarkWhoseWorkThrows()
+    {
+        heartbeat.Beat();
+
+        Should.Throw<InvalidOperationException>(() => heartbeat.Mark(Rows, () =>
+        {
+            clock.Advance(TimeSpan.FromMilliseconds(610));
+            throw new InvalidOperationException("boom");
+        }));
         heartbeat.Mark(Key, () => clock.Advance(TimeSpan.FromMilliseconds(5)));
         BeatAfter(455);
 

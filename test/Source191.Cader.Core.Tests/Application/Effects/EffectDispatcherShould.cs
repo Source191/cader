@@ -50,6 +50,17 @@ public sealed class EffectDispatcherShould
     }
 
     [Fact]
+    public async Task RecordHowLongTheHandlerTook()
+    {
+        processes.OnRun = _ => clock.Advance(TimeSpan.FromMilliseconds(412));
+        EffectDispatcher dispatcher = new EffectDispatcher(log, clock).Register(new StopSessionHandler(new ClaudeCli(processes, Claude), new SessionTabs(new InMemoryState(), new FakeProcessRegistry())));
+
+        await dispatcher.DispatchAsync(new StopSession(Job(Repository)), CancellationToken.None);
+
+        log.Snapshot().Select(timed => timed.Event).ShouldBe([new EffectRan(CodeName.For(typeof(StopSession)), CodeName.For(typeof(StopSessionOutcome.Stopped)), TimeSpan.FromMilliseconds(412))]);
+    }
+
+    [Fact]
     public async Task RecordNothingWhenAHandlerFailsAndLetTheFailureThrough()
     {
         EffectDispatcher dispatcher = new EffectDispatcher(log, clock).Register(new FailingStop());

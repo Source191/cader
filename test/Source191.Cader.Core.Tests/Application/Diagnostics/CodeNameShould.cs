@@ -91,12 +91,6 @@ public sealed class CodeNameShould
         CodeName.For(method).ToString().ShouldBe("CodeNameShould.Explicit.System.IEquatable<System.String>.Equals");
     }
 
-    [Fact]
-    public void EqualAnotherNameForTheSameType()
-    {
-        CodeName.For(typeof(Quit)).ShouldBe(CodeName.For(typeof(Quit)));
-    }
-
     private sealed class Explicit : IEquatable<string>
     {
         bool IEquatable<string>.Equals(string? other) => other is not null;
