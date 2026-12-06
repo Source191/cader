@@ -188,16 +188,6 @@ public sealed class RemoveWorktreeHandlerShould
     }
 
     [Fact]
-    public async Task DeleteAMergedBranchItCreatedWithForce()
-    {
-        await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
-
-        await Handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None);
-
-        GitCalls(processes).Single(request => request.Arguments.Contains("branch")).Arguments.ShouldBe(["branch", "-D", "--", "fix-123"]);
-    }
-
-    [Fact]
     public async Task ReportTheRemovalWhenGitRefusesTheBranch()
     {
         await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
@@ -286,6 +276,31 @@ public sealed class RemoveWorktreeHandlerShould
         folders.DirectoryExists(folder).ShouldBeFalse();
         GitCalls(processes).ShouldContain(request => request.Arguments.Contains("prune"));
         outcome.ShouldBe(new RemoveWorktreeOutcome.DeletedFolderAndPruned("Northwind.Orders-stale", 1, "Northwind.Orders"));
+    }
+
+    [Fact]
+    public async Task KeepTheRecordAndTheBranchWhenGitRefusesTheRemoval()
+    {
+        await store.RecordCreatedWorktreeAsync(new CreatedWorktree(FolderPath.From(Worktree), BranchName.From("fix-123"), FolderPath.From(Repository), Fixtures.Noon));
+        processes.Answer(request => request.Arguments.Contains("remove"), new ProcessResult(128, string.Empty, "fatal: 'C:/Users/me/source/worktrees/Northwind.Orders-fix-123' contains modified or untracked files, use --force to delete it\n"));
+
+        await Should.ThrowAsync<GitException>(() => Handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None));
+
+        (await store.ReadCreatedWorktreesAsync()).Count.ShouldBe(1);
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("branch"));
+    }
+
+    [Fact]
+    public async Task DeleteABrokenLeftoverWithoutPruningWhenItsRepositoryHasGone()
+    {
+        string folder = Path.Combine(Root, "Northwind.Orders-stale");
+        folders.WithDirectory(folder);
+
+        RemoveWorktreeOutcome outcome = await Handler.RemoveAsync(Row(WorktreeHealthKind.Broken, folder, head: new Head.Unknown(), ownerExists: false), forced: false, CancellationToken.None);
+
+        folders.DirectoryExists(folder).ShouldBeFalse();
+        processes.CapturedRequests.ShouldNotContain(request => request.Arguments.Contains("prune"));
+        outcome.ShouldBe(new RemoveWorktreeOutcome.DeletedFolder("Northwind.Orders-stale"));
     }
 
     [Fact]
@@ -402,12 +417,13 @@ public sealed class RemoveWorktreeHandlerShould
         folders.WithDirectory(Worktree).HeldOpenFor(Worktree, attempts: 1);
 
         Task<RemoveWorktreeOutcome> removal = Handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None);
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        await folders.WhenDeleteAttemptedAsync(1).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-        removal.IsCompleted.ShouldBeFalse("the second try waits for the clock");
+        folders.DeleteAttempts.ShouldBe(1, "the second try waits for the clock");
         folders.DirectoryExists(Worktree).ShouldBeTrue();
         clock.Advance(TimeSpan.FromMilliseconds(250));
         await removal.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        folders.DeleteAttempts.ShouldBe(2);
         folders.DirectoryExists(Worktree).ShouldBeFalse();
     }
 

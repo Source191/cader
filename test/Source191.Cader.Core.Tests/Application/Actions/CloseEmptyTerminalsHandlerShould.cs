@@ -17,10 +17,13 @@ public sealed class CloseEmptyTerminalsHandlerShould
         processTable.InTree(1, "WindowsTerminal", 0, Fixtures.Noon.AddHours(-1)).InTree(4000, "pwsh", 1, Fixtures.Noon.AddMinutes(5)).InTree(4242, "claude", 4000);
         CloseEmptyTerminalsHandler handler = new(processTable, new FakeTranscripts());
 
-        await handler.HandleAsync(new CloseEmptyTerminals([SessionTestData.Terminal("repos-f6", 4242)]), CancellationToken.None);
+        Outcome message = await handler.HandleAsync(new CloseEmptyTerminals([SessionTestData.Terminal("repos-f6", 4242)]), CancellationToken.None);
 
         processTable.Terminated.ShouldBe([4242]);
         processTable.EndedCleanly.ShouldBeEmpty();
+        CloseEmptyTerminalsOutcome closing = message.ShouldBeOfType<CloseEmptyTerminalsOutcome>();
+        closing.Ended.ShouldBe([Listed.As("repos-f6")]);
+        closing.Closed.ShouldBeEmpty();
     }
 
     [Fact]

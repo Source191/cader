@@ -113,7 +113,8 @@ public sealed class AdoptSessionHandlerShould
         Outcome message = await Handler.HandleAsync(new AdoptSession(SessionTestData.Terminal("repos-31", 4242)), CancellationToken.None);
 
         processTable.EndedCleanly.ShouldBeEmpty();
-        message.ShouldBeOfType<AdoptSessionOutcome.Failed>();
+        processTable.Terminated.ShouldBe([4242]);
+        message.ShouldBe(new AdoptSessionOutcome.Failed(Listed.As("repos-31"), "source session not found"));
     }
 
     [Fact]
@@ -128,5 +129,16 @@ public sealed class AdoptSessionHandlerShould
         processTable.Terminated.ShouldBe([4242]);
         processTable.EndedCleanly.ShouldBeEmpty();
         message.ShouldBe(new AdoptSessionOutcome.Moved(Listed.As("repos-31"), TabClosed: false));
+    }
+
+    [Fact]
+    public async Task KeepTheOldShellWhenTheResumeThrows()
+    {
+        processTable.InTree(1, "WindowsTerminal", 0, Fixtures.Noon.AddHours(-1)).InTree(4000, "pwsh", 1, Fixtures.Noon.AddMinutes(-1)).InTree(4242, "claude", 4000);
+        processes.Throw(request => request.Arguments.Contains("--resume"), new ProcessTimedOutException("claude.exe", TimeSpan.FromSeconds(30)));
+
+        await Should.ThrowAsync<ProcessTimedOutException>(() => Handler.HandleAsync(new AdoptSession(SessionTestData.Terminal("repos-31", 4242)), CancellationToken.None));
+
+        processTable.EndedCleanly.ShouldBeEmpty();
     }
 }

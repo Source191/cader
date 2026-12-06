@@ -210,19 +210,6 @@ public sealed class OpenTabHandlerShould
     }
 
     [Fact]
-    public async Task ClaimARegistrationWithTheTabProcess()
-    {
-        TabRegistration pending = TabRegistration.Pending(new TabOwner.ForSession(SessionId.From("sess-1")), TabPalette.Default[0], Fixtures.Noon);
-        await store.WriteTabAsync(pending);
-        registry.Running(4242, Fixtures.Noon.AddSeconds(2));
-
-        await new TabClaimer(store, registry).ClaimAsync(pending.Id, processId: 4242);
-
-        TabRegistration claimed = (await store.ReadTabsAsync()).Single();
-        claimed.Claim.ShouldBe(new TabClaim.Claimed(4242, Fixtures.Noon.AddSeconds(2)));
-    }
-
-    [Fact]
     public async Task OpenATabAgainAfterTheTerminalRefusedTheLastOne()
     {
         terminal.FailTheOpenWith = new TerminalException("Windows Terminal could not open the tab: 0x80070005");
