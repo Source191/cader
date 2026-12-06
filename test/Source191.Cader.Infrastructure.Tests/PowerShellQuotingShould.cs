@@ -18,17 +18,21 @@ public sealed class PowerShellQuotingShould
     /// <summary>Every single-quote character, a backtick, a variable and a quote followed by a command.</summary>
     private const string Text = "O'Neill \u2018a\u2019 \u201Ab\u201B `n $name x'; Remove-Item C:\\nowhere; '";
 
-    [Fact]
-    public async Task PrintQuotedTextBackUnchanged()
+    [Theory]
+    [InlineData(Text)]
+    [InlineData("Northwind'’‘'‚‛Orders")]
+    [InlineData("ends with a quote'")]
+    [InlineData("ends with a curly quote’")]
+    public async Task PrintQuotedTextBackUnchanged(string text)
     {
-        string script = $"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\nWrite-Output {PowerShellScript.Quote(Text)}";
+        string script = $"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\nWrite-Output {PowerShellScript.Quote(text)}";
         ProcessRequest request = new("pwsh.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", EncodedCommand.Encode(script)], WorkingFolder.Inherit);
 
         ProcessResult result = await new ProcessRunner(TimeSpan.FromMinutes(1)).RunAsync(request, TestContext.Current.CancellationToken);
 
         result.ExitCode.ShouldBe(0, result.StandardError);
         result.StandardError.ShouldBeEmpty("nothing in the text may run as a command");
-        result.StandardOutput.TrimEnd('\r', '\n').ShouldBe(Text);
+        result.StandardOutput.TrimEnd('\r', '\n').ShouldBe(text);
     }
 
     /// <summary>The update tab's script is only parsed, never run: running it would update the installed tool.</summary>
