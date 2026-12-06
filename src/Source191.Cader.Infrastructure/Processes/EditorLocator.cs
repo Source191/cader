@@ -9,7 +9,7 @@ namespace Source191.Cader.Adapters.Processes;
 /// two folders up, beside the shim's bin folder) or its usual install folders, but the shim itself is never answered,
 /// because Windows would run it through cmd.exe. Visual Studio is the newest install
 /// <see href="https://github.com/microsoft/vswhere">vswhere</see> names, run by its full path. Rider is the newest
-/// install, by number-aware order of the full path, under Program Files, in JetBrains Toolbox 1.x's apps folder or in a folder of
+/// install, by the build its build.txt names and then by number-aware order of the full path, under Program Files, in JetBrains Toolbox 1.x's apps folder or in a folder of
 /// the user's Programs folder (Toolbox 2.x), and Explorer is the Windows folder's.
 /// </summary>
 public sealed class EditorLocator(IFolders folders, IProcessRunner processes, EditorFolders where) : IEditorLocator
@@ -47,11 +47,33 @@ public sealed class EditorLocator(IFolders folders, IProcessRunner processes, Ed
         // Toolbox 2.0 and later install each IDE in a folder of its own under the user's Programs folder, whatever it is called.
         IEnumerable<string> installs = [.. Children(jetBrains), .. Children(toolbox).SelectMany(Children), .. Children(where.UserPrograms)];
 
+        Comparer<string> byNumber = Comparer<string>.Create(NumberAwareOrder.Compare);
+
         return installs
+            .Where(install => folders.FileExists(Path.Combine(install, "bin", "rider64.exe")))
+            .OrderByDescending(BuildOf, byNumber)
+            .ThenByDescending(install => install, byNumber)
             .Select(install => Path.Combine(install, "bin", "rider64.exe"))
-            .Where(folders.FileExists)
-            .OrderByDescending(file => file, Comparer<string>.Create(NumberAwareOrder.Compare))
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The build an install's <c>build.txt</c> names (<c>RD-261.22158.277</c> gives <c>261.22158.277</c>), the same whichever
+    /// place installed it, or empty, which ranks below any build, when there is none to read.
+    /// </summary>
+    private string BuildOf(string install)
+    {
+        string file = Path.Combine(install, "build.txt");
+        try
+        {
+            string line = folders.FileExists(file) ? folders.Lines(file).FirstOrDefault() ?? string.Empty : string.Empty;
+
+            return line.Trim().Split('-') is [_, string build] ? build : string.Empty;
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
     }
 
     private IEnumerable<string> Children(string folder) => folders.DirectoryExists(folder) ? folders.Directories(folder) : [];

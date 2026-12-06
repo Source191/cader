@@ -100,7 +100,8 @@ public abstract class GitCliTests : IDisposable
         return result.StandardOutput.Trim();
     }
 
-    private static async Task IdentifyAsync(string folder)
+    /// <summary>Gives the repository its own identity: a CI runner has none of its own, so a commit there would fail.</summary>
+    protected static async Task IdentifyAsync(string folder)
     {
         await OutputOfGitAsync(folder, "config", "user.email", "tests@example.test");
         await OutputOfGitAsync(folder, "config", "user.name", "Cader Tests");

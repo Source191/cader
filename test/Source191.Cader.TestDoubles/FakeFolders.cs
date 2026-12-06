@@ -128,10 +128,14 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         return directories.Contains(full) && !refused.Contains(full) && !Files(path).Any() && !Directories(path).Any();
     }
 
-    /// <summary>The file's lines split at each line feed; an empty file has none, as File.ReadLines reads it.</summary>
+    /// <summary>The file's lines split at each line feed; an empty file has none, as File.ReadLines reads it. A refused file throws, as one this user may not read does.</summary>
     public IEnumerable<string> Lines(string file)
     {
         string full = Normalise(file);
+        if (refused.Contains(full))
+        {
+            throw new UnauthorizedAccessException($"Access to the path '{full}' is denied.");
+        }
 
         if (!files.TryGetValue(full, out string? contents))
         {
