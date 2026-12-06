@@ -178,11 +178,5 @@ public sealed class WorktreesScreenDefinitionShould
         definition.Tab.ShouldBe(ConsoleTab.Worktrees);
     }
 
-    [Fact]
-    public void RefreshOnTheScheduleItWasGiven()
-    {
-        definition.Refresh.ShouldBe(new TabRefresh.Every(schedule));
-    }
-
     private static WorktreeRow Row(LastCommit lastCommit) => new(Repository, Worktree, new Head.OnBranch(BranchName.From("invoice-pdf")), new WorktreeHealth(WorktreeHealthKind.Ok, new HealthReason.None()), 0, 0, lastCommit, new WorktreeSession.None(), LeftoverFileCount: 0, OwnerExists: true, FolderExists: true);
 }

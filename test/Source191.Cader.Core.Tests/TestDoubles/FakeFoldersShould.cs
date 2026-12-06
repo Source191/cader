@@ -63,6 +63,17 @@ public sealed class FakeFoldersShould
         folders.Lines(@"C:\repos\two.txt").ShouldBe(["first", "second"]);
     }
 
+    [Theory]
+    [InlineData("first\nsecond\n")]
+    [InlineData("first\r\nsecond\r\n")]
+    [InlineData("first\r\nsecond")]
+    public void ReadLinesAsFileReadLinesDoes(string contents)
+    {
+        FakeFolders folders = new FakeFolders().WithFile(@"C:\repos\two.txt", contents);
+
+        folders.Lines(@"C:\repos\two.txt").ShouldBe(["first", "second"]);
+    }
+
     [Fact]
     public void RefuseToListTheFilesOfARefusedFolder()
     {
