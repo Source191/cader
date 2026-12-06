@@ -39,7 +39,7 @@ The full test quality review of 5 December 2026 (main at acef6c4b; report in `C:
 
 Test-only, `skip_specs: true`, no version raise. Each step fixes its pass's Q rows and adds its non-bug missed cases from the report. A new test that fails is a bug nobody listed: do not commit it red or bend it green; add it under "Found later" below and carry on.
 
-- [ ] **Step 13:** `tidy-domain-tests`. Sonnet 5.5, medium. Domain: 35 Q rows (22 are read-backs to delete), 18 cases.
+- [x] **Step 13:** `tidy-domain-tests`. PR #466. Sonnet 5.5, medium. Domain: 35 Q rows (22 are read-backs to delete), 18 cases.
 - [ ] **Step 14:** `tidy-application-tests-a-to-r`. Sonnet 5.5, medium. 10 Q rows, 11 cases.
 - [ ] **Step 15:** `tidy-application-tests-r-to-z`. Sonnet 5.5, high. 15 Q rows, 22 cases; the fixed-time waits need real signals.
 - [ ] **Step 16:** `tidy-action-tests`. Sonnet 5.5, high. 8 Q rows, 8 cases; the removal handler's held-folder wait.
@@ -192,7 +192,12 @@ Line numbers are from acef6c4b and drift as steps land: find each by the member 
 
 Bugs a tidying step's new test exposes, with the test that shows each; the owner decides whether they become a step.
 
-- None yet.
+- **Step 13, `PullRequests`:** of two open pull requests for one branch, the host's list order decides which shows, not the newest (`PullRequestsShould.ShowTheNewestOfTwoOpenPullRequests`: an older then a newer open one gives the older).
+- **Step 13, `ProgramLabel`:** an unlisted option's value becomes the label (`uvx -w northwind-extras northwind-mcp` labels `northwind-extras`), and a runner named by path (`C:\Tools\uvx.exe mcp-grafana@latest`) is not found (`ProgramLabelShould.NameThePackageAPackageRunnerStarts` rows).
+- **Step 13, `ReleaseVersion`:** a prerelease holding characters semver forbids (`1.0.0-rc 1`, `1.0.0-rc_1`) is accepted (`ReleaseVersionShould.RefuseAPrereleaseWithCharactersSemverForbids`).
+- **Step 13, `NewestRelease`:** blank recorded text reads as `Unreadable("")`, shown as "newest " (`NewestReleaseShould.ReadBlankRecordedTextAsNone`; the review already knew it).
+- **Step 13, `TabColourSelection`:** a registration whose hex is in lower case (`#e74856`) does not count Red as in use, so Red is given out again (`TabColourSelectionShould.CountAColourInUseWhateverTheCaseOfItsHex`).
+- **Step 13, `SessionName`, an owner decision:** a name holding a control character (ESC, a line break) passes all three doors, unlike `SessionDescription` and `AccountLabel`; say whether the table and the tab title should get it, and a test follows.
 
 ## Clearing and compacting the context
 

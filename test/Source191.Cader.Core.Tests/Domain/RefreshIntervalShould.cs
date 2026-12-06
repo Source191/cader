@@ -43,10 +43,12 @@ public sealed class RefreshIntervalShould
         interval.ShouldBe(RefreshInterval.From(30));
     }
 
-    [Fact]
-    public void GiveItsSecondsAsATimeSpan()
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(3600, true)]
+    [InlineData(3601, false)]
+    public void ReadAFileValueAtEitherLimit(int seconds, bool read)
     {
-        RefreshInterval.From(15).Every.ShouldBe(TimeSpan.FromSeconds(15));
-        RefreshInterval.From(15).Seconds.ShouldBe(15);
+        RefreshInterval.TryFrom(seconds, out RefreshInterval? _).ShouldBe(read);
     }
 }

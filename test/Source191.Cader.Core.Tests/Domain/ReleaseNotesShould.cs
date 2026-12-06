@@ -159,14 +159,6 @@ public sealed class ReleaseNotesShould
     }
 
     [Fact]
-    public void HaveNoSectionsWhenThereAreNone()
-    {
-        ReleaseNotes.None.Sections.ShouldBeEmpty();
-        ReleaseNotes.None.Text.ShouldBeEmpty();
-        ReleaseNotes.None.Between(ReleaseVersions.Version("0.19.0"), ReleaseVersions.Version("0.21.0")).ShouldBeEmpty();
-    }
-
-    [Fact]
     public void ChooseTheStableSectionsBetweenTwoVersionsNewestFirst()
     {
         ReleaseNotes notes = Parsed(Changelog);
@@ -283,5 +275,15 @@ public sealed class ReleaseNotesShould
         ReleaseNotes.TryParse(text, out ReleaseNotes? notes).ShouldBeTrue();
 
         return notes;
+    }
+
+    [Fact]
+    public void IncludeTheReleaseAPreviewLeadsTo()
+    {
+        ReleaseNotes notes = Parsed(Changelog);
+
+        IReadOnlyList<ReleaseSection> between = notes.Between(ReleaseVersions.Version("0.21.0-preview.2"), ReleaseVersions.Version("0.21.0"));
+
+        between.Select(section => section.Version.ToString()).ShouldBe(["0.21.0"]);
     }
 }

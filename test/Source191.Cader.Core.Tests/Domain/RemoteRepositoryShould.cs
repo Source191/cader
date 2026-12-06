@@ -41,13 +41,6 @@ public sealed class RemoteRepositoryShould
         repository.ShouldBe(new RemoteRepository.AzureDevOps("northwind", "Northwind Trading", "Northwind.Orders"));
     }
 
-    [Fact]
-    public void NameItsHost()
-    {
-        new RemoteRepository.GitHub("northwind", "Northwind.Orders").Host.ShouldBe(PullRequestHost.GitHub);
-        new RemoteRepository.AzureDevOps("northwind", "Trading", "Northwind.Orders").Host.ShouldBe(PullRequestHost.AzureDevOps);
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
