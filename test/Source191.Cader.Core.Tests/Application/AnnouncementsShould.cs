@@ -40,14 +40,20 @@ public sealed class AnnouncementsShould
         StatusMessage[] said = [.. Enumerable.Range(0, 2_000).Select(index => (StatusMessage)new StatusMessage.NewerReleaseFound(ReleaseVersions.Version($"0.{index}.0")))];
         int lost = 0;
 
-        // Each announcement waits until it is taken, while the UI thread takes in a tight loop: one cleared between
-        // Take's read and its clear is never taken, so the announcer stops at the first it waited for in vain.
+        // The UI thread takes in a tight loop while each announcement waits to be taken. The second take to finish after
+        // an announcement began after it, so it saw it unless an earlier take did: one still not taken by then was
+        // cleared between a take's read and its clear, and the announcer stops there. No fixed wait decides it.
         Task announcing = Task.Run(() =>
         {
             foreach (StatusMessage message in said)
             {
                 announcements.Announce(message);
-                if (!SpinWait.SpinUntil(() => ReferenceEquals(taken, message), TimeSpan.FromMilliseconds(500)))
+
+                // A full fence, or the count could be read before the announcement is seen and counted too early.
+                Interlocked.MemoryBarrier();
+                int takesBefore = takes;
+                SpinWait.SpinUntil(() => ReferenceEquals(taken, message) || takes >= takesBefore + 2);
+                if (!ReferenceEquals(taken, message))
                 {
                     lost++;
                     return;
@@ -60,6 +66,8 @@ public sealed class AnnouncementsShould
             {
                 taken = found;
             }
+
+            takes++;
         }
 
         await announcing;
@@ -67,4 +75,6 @@ public sealed class AnnouncementsShould
     }
 
     private volatile StatusMessage taken = StatusMessage.None;
+
+    private volatile int takes;
 }
