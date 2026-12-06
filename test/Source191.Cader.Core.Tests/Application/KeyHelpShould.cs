@@ -26,16 +26,6 @@ public sealed class KeyHelpShould
         help.OnBar.ShouldBeTrue();
     }
 
-    [Fact]
-    public void CarryTheKeyItStandsFor()
-    {
-        KeyHelp help = new(Key.Enter, "Open", "open it", "Open the row.");
-
-        help.Press.ShouldBe(Key.Enter);
-        help.Key.ShouldBe("enter");
-        help.HelpKey.ShouldBe("Enter");
-    }
-
     [Theory]
     [InlineData(KeyName.Escape, "esc", "Esc")]
     [InlineData(KeyName.Left, "←", "←")]
@@ -43,6 +33,8 @@ public sealed class KeyHelpShould
     [InlineData(KeyName.Up, "↑", "↑")]
     [InlineData(KeyName.Down, "↓", "↓")]
     [InlineData(KeyName.Backspace, "backspace", "Backspace")]
+    [InlineData(KeyName.Enter, "enter", "Enter")]
+    [InlineData(KeyName.F5, "f5", "F5")]
     public void WriteEveryNamedKeyAsTheHelpDoes(KeyName name, string key, string helpKey)
     {
         KeyHelp help = KeyHelp.HelpOnly(new Key(name, '\0'), "line", "tip");
