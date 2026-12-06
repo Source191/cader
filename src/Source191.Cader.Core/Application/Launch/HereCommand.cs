@@ -24,7 +24,10 @@ public static class HereCommand
 
     private static string NameText(HereName name, FolderPath folder) => name switch
     {
-        HereName.FolderName => folder.Name,
+        HereName.FolderName => folder.Name.Length > 0 ? folder.Name : RootName(folder),
         HereName.Typed typed => typed.Text,
     };
+
+    /// <summary>A drive root has no folder name, so it is named for its drive (<c>D drive</c>); another root, for its last part.</summary>
+    private static string RootName(FolderPath root) => root.Value is [char drive, ':', ..] ? $"{char.ToUpperInvariant(drive)} drive" : root.Value.Split('\\', StringSplitOptions.RemoveEmptyEntries)[^1];
 }

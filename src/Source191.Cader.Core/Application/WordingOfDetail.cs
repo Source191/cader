@@ -213,7 +213,7 @@ public static partial class Wording
         List<DetailLine> lines = [.. items.Select((item, index) => new DetailLine(index == 0 ? label : string.Empty, item, TextTone.Plain, 1))];
         if (total > items.Count)
         {
-            lines.Add(new DetailLine(string.Empty, $"… {total - items.Count} more", TextTone.Grey, 1));
+            lines.Add(new DetailLine(items.Count == 0 ? label : string.Empty, $"… {total - items.Count} more", TextTone.Grey, 1));
         }
 
         return lines;
