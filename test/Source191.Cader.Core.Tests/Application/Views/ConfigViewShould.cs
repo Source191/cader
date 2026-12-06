@@ -347,6 +347,35 @@ public sealed class ConfigViewShould
         update.State.Message.ShouldBe(new StatusMessage.NoPathHere());
     }
 
+    [Theory]
+    [InlineData('c')]
+    [InlineData('f')]
+    public void SayThereIsNoPathOnASetupRowNotYetRead(char key)
+    {
+        ConfigViewState loaded = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos, Work), SetupFacts.Reading, []))).State;
+
+        ViewUpdate<ConfigViewState> update = ConfigView.Reduce(loaded with { List = loaded.List.Select("setup:TerminalProfiles") }, new KeyPressed(Key.Of(key)));
+
+        update.Effects.ShouldBeEmpty();
+        update.State.Message.ShouldBe(new StatusMessage.NoPathHere());
+    }
+
+    [Theory]
+    [InlineData('c')]
+    [InlineData('f')]
+    [InlineData('d')]
+    [InlineData('r')]
+    public void SayNoSettingIsSelectedWhenTheFilterHidesEveryRow(char key)
+    {
+        ConfigViewState filtered = Press(Loaded, Key.Slash, Key.Of('z'), Key.Of('z'), Key.Of('z'), Key.Enter);
+
+        ViewUpdate<ConfigViewState> update = ConfigView.Reduce(filtered, new KeyPressed(Key.Of(key)));
+
+        filtered.List.Visible.ShouldBeEmpty();
+        update.Effects.ShouldBeEmpty();
+        update.State.Message.ShouldBe(new StatusMessage.NoSettingSelected());
+    }
+
     [Fact]
     public void ChooseATabWithTheTabKeys()
     {

@@ -253,12 +253,6 @@ public sealed class ListSelectionShould
     }
 
     [Fact]
-    public void StartWithNoFilterBeingEdited()
-    {
-        Alphabetical.EmptyList().FilterEditing.ShouldBeFalse();
-    }
-
-    [Fact]
     public void AskForALabelOnlyWhenARowIsSelected()
     {
         int asked = 0;

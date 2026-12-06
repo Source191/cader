@@ -4,26 +4,14 @@ namespace Source191.Cader.Core.Tests.Application.Views;
 
 public sealed class WizardFitShould
 {
-    [Fact]
-    public void FitTheOverviewWizardAt120By36WithNineListRows()
+    [Theory]
+    [InlineData(120, 36, 34, 9)]
+    [InlineData(120, 30, 28, 3)]
+    [InlineData(80, 36, 34, 9)]
+    [InlineData(80, 26, 26, 1)]
+    public void FitTheOverviewWizardWithTheListRowsTheScreenAllows(int columns, int rows, int height, int listRows)
     {
-        WizardFit fit = WizardFit.For(screenColumns: 120, screenRows: 36, chooser: true);
-
-        fit.ShouldBe(new WizardFit.Fits(Width: 80, Height: 34, ListRows: 9));
-    }
-
-    [Fact]
-    public void FitAt120By30WithThreeListRows()
-    {
-        WizardFit fit = WizardFit.For(screenColumns: 120, screenRows: 30, chooser: true);
-
-        fit.ShouldBe(new WizardFit.Fits(Width: 80, Height: 28, ListRows: 3));
-    }
-
-    [Fact]
-    public void FitTheOverviewWizardOnAScreenExactlyItsWidth()
-    {
-        WizardFit.For(screenColumns: 80, screenRows: 36, chooser: true).ShouldBe(new WizardFit.Fits(Width: 80, Height: 34, ListRows: 9));
+        WizardFit.For(screenColumns: columns, screenRows: rows, chooser: true).ShouldBe(new WizardFit.Fits(Width: 80, Height: height, ListRows: listRows));
     }
 
     [Fact]
