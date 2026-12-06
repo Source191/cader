@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Source191.Cader.Adapters.Processes;
 using Source191.Cader.Ports;
 using System.Diagnostics;
@@ -215,5 +216,39 @@ public sealed class ProcessRunnerIntegrationShould
         {
             Environment.SetEnvironmentVariable("GIT_TERMINAL_PROMPT", previous);
         }
+    }
+
+    /// <summary>A child that saw these would think it ran inside a Claude Code session; the config folder is the user's choice and stays.</summary>
+    [Theory]
+    [InlineData("CLAUDECODE", false)]
+    [InlineData("CLAUDE_PID", false)]
+    [InlineData("NO_COLOR", false)]
+    [InlineData("CLAUDE_CODE_ENTRYPOINT", false)]
+    [InlineData("Claude_Code_Ssl_Cert", false)]
+    [InlineData("CLAUDE_CONFIG_DIR", true)]
+    public async Task DropClaudeCodesMarkersFromAChildAndKeepItsConfigFolder(string name, bool kept)
+    {
+        string? previous = Environment.GetEnvironmentVariable(name);
+        Environment.SetEnvironmentVariable(name, "northwind-marker");
+        try
+        {
+            ProcessResult result = await runner.RunAsync(new ProcessRequest("cmd.exe", ["/c", $"echo %{name}%"], WorkingFolder.Inherit), TestContext.Current.CancellationToken);
+
+            result.StandardOutput.Trim().ShouldBe(kept ? "northwind-marker" : $"%{name}%");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, previous);
+        }
+    }
+
+    [Fact]
+    public async Task ThrowError267ForAWorkingFolderThatHasGone()
+    {
+        string gone = Path.Combine(Path.GetTempPath(), $"Northwind.Orders-gone-{Guid.NewGuid():N}");
+
+        Win32Exception failure = await Should.ThrowAsync<Win32Exception>(() => runner.RunAsync(new ProcessRequest("cmd.exe", ["/c", "echo"], new WorkingFolder.At(gone)), TestContext.Current.CancellationToken));
+
+        failure.NativeErrorCode.ShouldBe(267);
     }
 }
