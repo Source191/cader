@@ -22,9 +22,11 @@ public sealed class ProblemReportTemplateShould
     [Fact]
     public void RequireTheUsersOwnDescription()
     {
-        string text = File.ReadAllText(Template);
+        string[] lines = [.. File.ReadAllLines(Template).Select(line => line.Trim())];
+        int field = Array.IndexOf(lines, "id: what-happened");
+        string[] block = [.. lines.Skip(field + 1).TakeWhile(line => !line.StartsWith("- type:", StringComparison.Ordinal))];
 
-        text.ShouldContain("id: what-happened");
-        text.ShouldContain("required: true");
+        field.ShouldBeGreaterThanOrEqualTo(0);
+        block.ShouldContain("required: true");
     }
 }
