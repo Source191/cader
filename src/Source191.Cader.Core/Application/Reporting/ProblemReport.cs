@@ -48,10 +48,31 @@ public sealed class ProblemReport
             text = Join(kept) + LeftOut(dropped);
         }
 
-        return text;
+        return ProblemReportAddress.Length(title, text) <= limit ? text : Cut(title, text, limit);
     }
 
+    /// <summary>
+    /// The longest start of the text whose address, with the note that it was cut, is at most <paramref name="limit"/>
+    /// characters: for when the lines that are never left out (a crash line of many frames) are too long on their own.
+    /// </summary>
+    private static string Cut(ReportTitle title, string text, int limit)
+    {
+        int fits = 0;
+        int tooLong = text.Length;
+        while (tooLong - fits > 1)
+        {
+            int middle = (fits + tooLong) / 2;
+            (fits, tooLong) = ProblemReportAddress.Length(title, CutTo(text, middle)) <= limit ? (middle, tooLong) : (fits, middle);
+        }
+
+        return CutTo(text, fits);
+    }
+
+    private static string CutTo(string text, int length) => TextFit.CutEnd(text, length) + CutNote;
+
     private static string Join(IEnumerable<ReportLine> lines) => string.Join('\n', lines.Select(line => line.Text));
+
+    private const string CutNote = "\n(cut to fit the page address)";
 
     private static string LeftOut(int dropped) => dropped == 1 ? "\n(1 line left out to fit the page address)" : $"\n({dropped} lines left out to fit the page address)";
 }

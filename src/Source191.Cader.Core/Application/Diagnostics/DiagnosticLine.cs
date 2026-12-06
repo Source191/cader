@@ -19,7 +19,10 @@ public static class DiagnosticLine
     public static string Render(TimedEvent timed) => $"{Stamp(timed.At)} {Body(timed.Event)}";
 
     /// <summary>The child program counts, one line per program, subcommand and exit code, each with the time it was written.</summary>
-    public static IReadOnlyList<string> Render(ProcessCounts counts, DateTimeOffset at) => [.. counts.Snapshot().Select(count => $"{Stamp(at)} counts since start {count.Command} exit {count.ExitCode}: {Figures(count.Durations, "run", "runs")}")];
+    public static IReadOnlyList<string> Render(ProcessCounts counts, DateTimeOffset at) => [.. counts.Snapshot().Select(count => Render(count, at))];
+
+    /// <summary>One child program count, with the time it was written.</summary>
+    public static string Render(ProcessCount count, DateTimeOffset at) => $"{Stamp(at)} counts since start {count.Command} exit {count.ExitCode}: {Figures(count.Durations, "run", "runs")}";
 
     /// <summary>Every count, each line with the time it was written: the child programs, each refresh part that has run, the UI thread's stalls even with none, so a file shows the heartbeat ran, the console's draws once it has drawn, then what Cader holds now.</summary>
     public static IReadOnlyList<string> Render(PerformanceCounts counts, DateTimeOffset at)

@@ -3,6 +3,7 @@ using Source191.Cader.Application.Diagnostics;
 using Source191.Cader.Application.Views;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 
 namespace Source191.Cader.Core.Tests.Application.Diagnostics;
 
@@ -67,6 +68,22 @@ public sealed class CodeNameShould
     }
 
     [Fact]
+    public void NameAnAsyncLambdaByTheMethodItWasWrittenIn()
+    {
+        Func<Task> lambda = static async () => await Task.Yield();
+
+        CodeName.For(MoveNextOf(lambda)).ToString().ShouldBe("CodeNameShould.NameAnAsyncLambdaByTheMethodItWasWrittenIn");
+    }
+
+    [Fact]
+    public void NameAnAsyncLocalFunctionByTheMethodItWasWrittenIn()
+    {
+        static async Task LocalAsync() => await Task.Yield();
+
+        CodeName.For(MoveNextOf(LocalAsync)).ToString().ShouldBe("CodeNameShould.NameAnAsyncLocalFunctionByTheMethodItWasWrittenIn");
+    }
+
+    [Fact]
     public void KeepTheNameOfAMethodThatImplementsAnInterfaceExplicitly()
     {
         MethodBase method = typeof(Explicit).GetMethod("System.IEquatable<System.String>.Equals", BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -85,6 +102,8 @@ public sealed class CodeNameShould
         bool IEquatable<string>.Equals(string? other) => other is not null;
     }
 
+    private static MethodInfo MoveNextOf(Func<Task> asynchronous) =>
+        asynchronous.Method.GetCustomAttribute<AsyncStateMachineAttribute>()!.StateMachineType.GetMethod("MoveNext", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public)!;
     private static async Task WaitAsync()
     {
         await Task.Yield();

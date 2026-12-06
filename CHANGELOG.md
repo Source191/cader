@@ -11,6 +11,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Fixed
 
+- The diagnostic log names a failure from an async lambda without a stray `<`, a problem report's count lines keep their own order of leaving out while runs are counted, and a report whose crash line alone is too long is cut to fit the page address rather than failing to open (#465)
 - An emoji is no longer cut in half where a name or commit is shortened, a new worktree's folder and branch take at most 40 characters of the session's name and never a Windows device name such as `con`, `cader here` at a drive root names the session for the drive, the detail pane labels its more line when no commit is listed, and a prerelease Claude Code version is recorded in the diagnostic log (#464)
 - Questions, the rename prompt and the force warning now wrap a long branch, repository or session name instead of cutting it, Enter in a question presses its first button as intended, a line break in a status message starts a new row, and the selected row stays on screen when rows arrive above it (#463)
 - A newer release found while the screen redraws is no longer lost, the daily update check runs again after the clock is moved back, f picks the newest Rider by its build wherever it is installed, and a session in a git submodule is placed in the submodule rather than its superproject's `.git` folder (#462)
