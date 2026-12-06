@@ -41,7 +41,7 @@ Test-only, `skip_specs: true`, no version raise. Each step fixes its pass's Q ro
 
 - [x] **Step 13:** `tidy-domain-tests`. PR #466. Sonnet 5.5, medium. Domain: 35 Q rows (22 are read-backs to delete), 18 cases.
 - [x] **Step 14:** `tidy-application-tests-a-to-r`. PR #467. Sonnet 5.5, medium. 10 Q rows, 11 cases.
-- [ ] **Step 15:** `tidy-application-tests-r-to-z`. Sonnet 5.5, high. 15 Q rows, 22 cases; the fixed-time waits need real signals.
+- [x] **Step 15:** `tidy-application-tests-r-to-z`. PR #468. Sonnet 5.5, high. 15 Q rows, 22 cases; the fixed-time waits need real signals.
 - [ ] **Step 16:** `tidy-action-tests`. Sonnet 5.5, high. 8 Q rows, 8 cases; the removal handler's held-folder wait.
 - [ ] **Step 17:** `tidy-diagnostics-and-setup-tests`. Sonnet 5.5, medium. 11 Q rows, 14 cases.
 - [ ] **Step 18:** `tidy-launch-tests`. Sonnet 5.5, high. The Launch half of pass 6 (`BaseFetches`' wait among them).
@@ -201,6 +201,9 @@ Bugs a tidying step's new test exposes, with the test that shows each; the owner
 - **Step 14, `NotesFit`:** no lines at all throws (`lines.Max` on an empty list); no caller is known to pass none (`NotesFitShould.FitATitleWithNoLines`).
 - **Step 14, `ClaudeVersionWatch`:** a read that throws leaves the version "being read" for good and makes the start-up wait throw (`ClaudeVersionWatchShould.AnswerUnknownWhenTheReadThrows`).
 - **Step 14, `ChangeFilter`, unverified:** a job's folder deleted as a whole (`claude rm`) rescans nothing; whether Windows also reports its `state.json` is unchecked, so no test was written.
+- **Step 15, `SolutionFinder`:** a folder it cannot read throws `UnauthorizedAccessException` out of `s` (the real `Folders.FilesIn` does; `FakeFolders` now does too) rather than finding no solution (`SolutionFinderShould.FindNoSolutionInAFolderItCannotRead`).
+- **Step 15, `WhatsNewOnStart`:** when the last run cannot be written, the start throws and the "updated to" announcement is lost (`WhatsNewOnStartShould.AnnounceTheUpdateWhenTheLastRunCannotBeWritten`).
+- **Step 15, owner decisions:** whether a screen that throws should still clear its tab's label (`ScreenLoop`); whether a free local `main` should be a branch row when origin has no HEAD, and whether a worktree row's unpushed commits inside its merged head should count (`WorktreeInventory`).
 - **Step 13, `SessionName`, an owner decision:** a name holding a control character (ESC, a line break) passes all three doors, unlike `SessionDescription` and `AccountLabel`; say whether the table and the tab title should get it, and a test follows.
 
 ## Clearing and compacting the context

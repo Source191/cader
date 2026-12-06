@@ -15,6 +15,8 @@ public sealed class UserConfigShould
         Variant(defaultPlace: LaunchMode.CurrentBranch),
         Variant(diagnosticLog: true),
         Variant(beforeBranching: BeforeBranching.Pull),
+        Variant(sessionsRefresh: 6),
+        Variant(worktreesRefresh: 16),
     ];
 
     [Theory]
@@ -48,8 +50,10 @@ public sealed class UserConfigShould
         bool checkForUpdates = true,
         LaunchMode defaultPlace = LaunchMode.NewWorktree,
         bool diagnosticLog = false,
-        BeforeBranching beforeBranching = BeforeBranching.Fetch)
+        BeforeBranching beforeBranching = BeforeBranching.Fetch,
+        int sessionsRefresh = 5,
+        int worktreesRefresh = 15)
     {
-        return new UserConfig(roots ?? [@"C:\Users\me\source\repos"], defaultBase, worktreeRoot, editor ?? new EditorSetting("VsCode"), checkForUpdates, defaultPlace, diagnosticLog, beforeBranching);
+        return new UserConfig(roots ?? [@"C:\Users\me\source\repos"], defaultBase, worktreeRoot, editor ?? new EditorSetting("VsCode"), checkForUpdates, defaultPlace, diagnosticLog, beforeBranching, sessionsRefresh, worktreesRefresh);
     }
 }

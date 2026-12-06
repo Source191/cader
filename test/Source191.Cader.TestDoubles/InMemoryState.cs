@@ -26,6 +26,8 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private Exception? nextDescriptionFailure;
     private Exception? nextDescriptionReadFailure;
     private Exception? nextClaudeVersionFailure;
+    private Exception? updateCheckReadFailure;
+    private Exception? nextLastRunFailure;
     private Exception? nextUpdateCheckFailure;
     private Task nextAccountWrite = Task.CompletedTask;
     private Task nextConfigWrite = Task.CompletedTask;
@@ -244,7 +246,28 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
 
     public Task<UpdateCheckRecord> ReadUpdateCheckAsync()
     {
-        return Task.FromResult(updateCheck);
+        lock (gate)
+        {
+            return updateCheckReadFailure is null ? Task.FromResult(updateCheck) : Task.FromException<UpdateCheckRecord>(updateCheckReadFailure);
+        }
+    }
+
+    /// <summary>Every update check record read throws this, as a malformed or refused file does.</summary>
+    public void FailUpdateCheckReads(Exception exception)
+    {
+        lock (gate)
+        {
+            updateCheckReadFailure = exception;
+        }
+    }
+
+    /// <summary>The next last-run write throws this, as a refused or held file does; nothing is recorded.</summary>
+    public void FailNextLastRunWrite(Exception exception)
+    {
+        lock (gate)
+        {
+            nextLastRunFailure = exception;
+        }
     }
 
     /// <summary>The next update check record write throws this, as a refused or held file does; nothing is recorded.</summary>
@@ -281,6 +304,12 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
 
     public Task WriteLastRunAsync(ReleaseVersion version)
     {
+        if (nextLastRunFailure is Exception failure)
+        {
+            nextLastRunFailure = null;
+            return Task.FromException(failure);
+        }
+
         lastRun = new LastRun.Ran(version);
         LastRunWrites++;
         return Task.CompletedTask;

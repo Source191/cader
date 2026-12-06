@@ -24,7 +24,7 @@ public sealed class BaseFetchesShould
 
     public BaseFetchesShould()
     {
-        fetches = new BaseFetches(new GitCli(processes, "git", TimeProvider.System), clock);
+        fetches = new BaseFetches(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), clock);
         processes.OnRun = request => Interlocked.Add(ref fetchesStarted, IsFetch(request) ? 1 : 0);
     }
 

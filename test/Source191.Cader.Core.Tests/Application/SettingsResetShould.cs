@@ -55,8 +55,16 @@ public sealed class SettingsResetShould
     }
 
     [Theory]
-    [InlineData(ResetTarget.SessionsRefresh)]
     [InlineData(ResetTarget.RepositoryRoots)]
+    [InlineData(ResetTarget.WorktreeRoot)]
+    [InlineData(ResetTarget.OpenFolderWith)]
+    [InlineData(ResetTarget.DefaultBase)]
+    [InlineData(ResetTarget.BeforeBranching)]
+    [InlineData(ResetTarget.DefaultPlace)]
+    [InlineData(ResetTarget.SessionsRefresh)]
+    [InlineData(ResetTarget.WorktreesRefresh)]
+    [InlineData(ResetTarget.CheckForUpdates)]
+    [InlineData(ResetTarget.DiagnosticLog)]
     [InlineData(ResetTarget.Everything)]
     public void FindNothingToResetInTheDefaults(ResetTarget target)
     {

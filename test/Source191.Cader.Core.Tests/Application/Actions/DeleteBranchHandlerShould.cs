@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Application.Actions;
 using Source191.Cader.Application.Effects;
@@ -16,7 +17,7 @@ public sealed class DeleteBranchHandlerShould
     [Fact]
     public async Task DeleteABranchOnRequestWithForce()
     {
-        DeleteBranchHandler handler = new(new GitCli(processes, "git", TimeProvider.System));
+        DeleteBranchHandler handler = new(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)));
 
         Outcome message = await handler.HandleAsync(new DeleteBranch(new BranchToConfirm(FolderPath.From(Repository), BranchName.From("fix-123"))), CancellationToken.None);
 
@@ -28,7 +29,7 @@ public sealed class DeleteBranchHandlerShould
     public async Task LetAGitFailureReachTheCaller()
     {
         processes.Answer(request => request.Arguments.Contains("branch"), new ProcessResult(1, string.Empty, "error: branch 'fix-123' not found."));
-        DeleteBranchHandler handler = new(new GitCli(processes, "git", TimeProvider.System));
+        DeleteBranchHandler handler = new(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)));
 
         await Should.ThrowAsync<GitException>(() => handler.HandleAsync(new DeleteBranch(new BranchToConfirm(FolderPath.From(Repository), BranchName.From("fix-123"))), CancellationToken.None));
     }

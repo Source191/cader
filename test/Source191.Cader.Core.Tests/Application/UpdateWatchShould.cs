@@ -69,9 +69,13 @@ public sealed class UpdateWatchShould : IDisposable
     [Fact]
     public async Task AskNothingWhileTheCheckIsOff()
     {
-        Task watching = Watch(Check(enabled: false));
+        int checks = 0;
+        UpdateCheck off = new(new ToolVersion("0.9.0"), UpdateChannel.Stable, () => Interlocked.Increment(ref checks) == 0, state, packages, new PackagedNotes(new ToolVersion("0.9.0"), new FakePackagedReleaseNotes(), log), announcements, clock);
+        Task watching = Watch(off);
 
+        await Until(() => Interlocked.CompareExchange(ref checks, 0, 0) >= 1);
         clock.Advance(TimeSpan.FromHours(25));
+        await Until(() => Interlocked.CompareExchange(ref checks, 0, 0) >= 2);
         await CloseAsync(watching);
 
         packages.Calls.ShouldBe(0);
@@ -123,5 +127,19 @@ public sealed class UpdateWatchShould : IDisposable
         }
 
         done().ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task EndQuietlyWhenTheConsoleClosesDuringAnHourlyCheck()
+    {
+        Task watching = Watch(Check(enabled: true));
+        await Until(() => packages.Calls >= 1);
+        packages.BeforeAnswer = new TaskCompletionSource().Task;
+
+        clock.Advance(TimeSpan.FromHours(25));
+        await Until(() => packages.Calls >= 2);
+        await CloseAsync(watching);
+
+        log.Snapshot().Select(timed => timed.Event).OfType<Failed>().ShouldBeEmpty();
     }
 }

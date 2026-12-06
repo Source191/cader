@@ -163,11 +163,16 @@ public sealed class StatusTonesShould
     {
         Wording.ToneOf(new StartSessionOutcome.StartedAndOpened("fix-123", JobId.From("81cdb0f9"), new OpenTabOutcome.Opened(Listed.As("fix-123"), "Purple", ColourReused: false), update)).ShouldBe(StatusTone.Notice);
         Wording.ToneOf(new StartSessionOutcome.StartedAndOpened("fix-123", JobId.From("81cdb0f9"), new OpenTabOutcome.SwitchedTo(Listed.As("fix-123")), update)).ShouldBe(StatusTone.Notice);
+    }
+
+    [Fact]
+    public void MarkAFailedStartAsAFailure()
+    {
         Wording.ToneOf(new StartSessionOutcome.Failed("supervisor not running")).ShouldBe(StatusTone.Failure);
     }
 
     [Fact]
-    public void MarkADeleteByWhatHappenedToItsWorktree()
+    public void MarkADeleteOrARemovalByWhatHappenedToTheWorktree()
     {
         Wording.ToneOf(new DeleteSessionOutcome.RemovedWorktree(Listed.As("fix-123"), new RemoveWorktreeOutcome.DeletedFolder("Northwind.Orders-fix-123"), TabClosed: false)).ShouldBe(StatusTone.Success);
         Wording.ToneOf(new DeleteSessionOutcome.RemovedWorktree(Listed.As("fix-123"), new RemoveWorktreeOutcome.InUse("Northwind.Orders-fix-123"), TabClosed: false)).ShouldBe(StatusTone.Notice);

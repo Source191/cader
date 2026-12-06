@@ -34,7 +34,7 @@ public sealed class FakePackageVersions(VersionListing answer) : IPackageVersion
         Calls++;
         LastPackageId = packageId;
 
-        await BeforeAnswer;
+        await BeforeAnswer.WaitAsync(cancellationToken);
 
         return Answer;
     }
