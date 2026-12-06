@@ -16,6 +16,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 ### Internal
 
 - Every multi-line text Cader shows is written as it reads, in one raw string literal normalised to line feeds, and two facts keep it so; no text changes (#447)
+- Bump the nuget group with 2 updates (#477)
 
 ## 0.26.0 - 2026-12-04
 
