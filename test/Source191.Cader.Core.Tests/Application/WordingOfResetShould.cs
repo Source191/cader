@@ -18,7 +18,19 @@ public sealed class WordingOfResetShould
         """.ReplaceLineEndings("\n"));
 
     [Fact]
-    public void SayWhatAFasterWorktreesRefreshCosts() => Question(RefreshedTab.Worktrees, 15, 1).ShouldBe("""
+    public void SetEachChangedTabApartWithABlankLine() => Wording.RefreshChangeQuestion(RefreshChange.Between(With(30, 15), With(5, 1))).ShouldBe("""
+        Sessions refresh: every 5 seconds, where it is every 30 seconds.
+        That is about 720 runs of Claude Code an hour instead of 120
+        (each about 2 seconds, and 190 MB while it runs).
+        Most changes show within about two seconds whatever the interval.
+
+        Worktrees refresh: every second, where it is every 15 seconds.
+        That is about 3600 rescans an hour instead of 240
+        while the tab is shown (each reads git's status in every worktree).
+        Most changes show within about two seconds whatever the interval.
+        """.ReplaceLineEndings("\n"));
+
+    [Fact] public void SayWhatAFasterWorktreesRefreshCosts() => Question(RefreshedTab.Worktrees, 15, 1).ShouldBe("""
         Worktrees refresh: every second, where it is every 15 seconds.
         That is about 3600 rescans an hour instead of 240
         while the tab is shown (each reads git's status in every worktree).

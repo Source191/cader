@@ -138,6 +138,16 @@ public sealed class SessionsViewShould
         loaded.VisibleRows.Skip(1).ShouldBe([notes, gone], ignoreOrder: true);
     }
 
+    /// <summary>A key pressed while the first listing is still on its way is a command, never the start of a filter.</summary>
+    [Fact]
+    public void TakeAKeyPressedBeforeTheFirstListingAsAKeyNotFilterText()
+    {
+        SessionsViewState state = SessionsView.Reduce(SessionsViewState.Empty, new KeyPressed(Key.Of('x'))).State;
+
+        state.List.FilterEditing.ShouldBeFalse();
+        state.List.Filter.Text.ShouldBeEmpty();
+    }
+
     [Fact]
     public void RefreshTheTabOnF5()
     {
