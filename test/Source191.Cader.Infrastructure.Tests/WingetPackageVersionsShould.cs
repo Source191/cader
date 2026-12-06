@@ -130,7 +130,10 @@ public sealed class WingetPackageVersionsShould
     [Fact]
     public void GiveUpAfterThreeSeconds()
     {
-        GitHubClient.Timeout.ShouldBe(TimeSpan.FromSeconds(3));
+        using HttpClientHandler handler = new();
+        using HttpClient client = GitHubClient.For(Version, handler);
+
+        client.Timeout.ShouldBe(TimeSpan.FromSeconds(3));
     }
 
     private static ReleaseVersion ReleaseVersion(string text)

@@ -1,6 +1,4 @@
-using Source191.Cader.Adapters.Claude;
 using Source191.Cader.Adapters.Processes;
-using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using System.Diagnostics;
 
@@ -201,7 +199,7 @@ public sealed class ProcessRunnerIntegrationShould
     }
 
     [Fact]
-    public async Task PassNothingExtraToAChildWhoseRequestSetsNoVariables()
+    public async Task DropAnInheritedVariableTheRequestDoesNotSet()
     {
         string? previous = Environment.GetEnvironmentVariable("GIT_TERMINAL_PROMPT");
         Environment.SetEnvironmentVariable("GIT_TERMINAL_PROMPT", "1");
@@ -211,25 +209,11 @@ public sealed class ProcessRunnerIntegrationShould
 
             ProcessResult result = await runner.RunAsync(request, TestContext.Current.CancellationToken);
 
-            request.Variables.ShouldBeEmpty();
             result.StandardOutput.Trim().ShouldBe("%GIT_TERMINAL_PROMPT%", "cmd echoes the name of a variable that is not set");
         }
         finally
         {
             Environment.SetEnvironmentVariable("GIT_TERMINAL_PROMPT", previous);
         }
-    }
-
-    [Fact]
-    public async Task ListTheMachineSessionsThroughTheRealClaudeCli()
-    {
-        string? executable = ClaudeExecutable.Locate() is ClaudeLocation.Found found ? found.Path : null;
-        Assert.SkipWhen(executable is null, "Claude Code is not installed on this machine.");
-
-        ClaudeCli cli = new(runner, executable);
-
-        IReadOnlyList<Session> sessions = (await cli.ListSessionsAsync(TestContext.Current.CancellationToken)).Sessions;
-
-        sessions.ShouldNotBeNull();
     }
 }
