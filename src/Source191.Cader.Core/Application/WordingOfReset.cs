@@ -1,5 +1,6 @@
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
+using System.Diagnostics;
 using System.Globalization;
 
 namespace Source191.Cader.Application;
@@ -45,6 +46,7 @@ public static partial class Wording
         ResetTarget.Everything => "Every setting",
     };
 
+    /// <summary>Asked only for a changed setting, one at a time, never for every setting at once.</summary>
     private static string SettingValue(ResetTarget target, Settings settings) => target switch
     {
         ResetTarget.RepositoryRoots => string.Join(", ", settings.RepositoryRoots),
@@ -57,7 +59,7 @@ public static partial class Wording
         ResetTarget.WorktreesRefresh => Describe(settings.WorktreesRefresh),
         ResetTarget.CheckForUpdates => settings.CheckForUpdates ? "on" : "off",
         ResetTarget.DiagnosticLog => settings.DiagnosticLog ? "on" : "off",
-        ResetTarget.Everything => string.Empty,
+        ResetTarget.Everything => throw new UnreachableException(),
     };
 
     private static string Cost(RefreshChange change) => string.Join('\n', Costs(change));

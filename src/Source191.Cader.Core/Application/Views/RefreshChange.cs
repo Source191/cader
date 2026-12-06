@@ -25,6 +25,7 @@ public closed record RefreshChange(RefreshedTab Tab, RefreshInterval From, Refre
         _ when from == to => [],
         (_, { IsOff: true }) => [new TurnedOff(tab, from, to)],
         ({ IsOff: true }, _) => [new TurnedOn(tab, from, to)],
+        // Stryker disable once Equality : Equivalent: two intervals of equal seconds are the same interval, answered by the first arm, so < and <= never differ here
         _ when to.Seconds < from.Seconds => [new Faster(tab, from, to)],
         _ => [new Slower(tab, from, to)],
     };

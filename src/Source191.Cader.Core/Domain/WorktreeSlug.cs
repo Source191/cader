@@ -56,7 +56,7 @@ public sealed partial record WorktreeSlug : ITextValue<WorktreeSlug>
 
         int hyphen = slug.LastIndexOf('-', Longest);
 
-        return hyphen > 0 ? slug[..hyphen] : slug[..Longest];
+        return hyphen is -1 ? slug[..Longest] : slug[..hyphen];
     }
 
     [GeneratedRegex("[^a-z0-9]+")]

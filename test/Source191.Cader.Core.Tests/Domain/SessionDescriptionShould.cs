@@ -46,6 +46,8 @@ public sealed class SessionDescriptionShould
         SessionDescription.TryParse("Chase it", out SessionDescription? description).ShouldBeTrue();
         description.ShouldBe(SessionDescription.From("Chase it"));
         description.ToString().ShouldBe("Chase it");
-        Should.Throw<ArgumentException>(() => SessionDescription.From(" ")).Message.ShouldNotContain("' '");
+        ArgumentException refusal = Should.Throw<ArgumentException>(() => SessionDescription.From(" "));
+        refusal.Message.ShouldStartWith("Not a session description.");
+        refusal.Message.ShouldNotContain("' '");
     }
 }
