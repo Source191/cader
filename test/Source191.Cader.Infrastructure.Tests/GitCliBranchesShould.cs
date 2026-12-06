@@ -14,6 +14,13 @@ public sealed class GitCliBranchesShould : GitCliTests
 
         (await Git.BranchExistsAsync(FolderPath.From(Repository), BranchName.From("main"), TestContext.Current.CancellationToken)).ShouldBeTrue();
         (await Git.BranchExistsAsync(FolderPath.From(Repository), BranchName.From("release"), TestContext.Current.CancellationToken)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ReadOriginsDefaultBranchFromAClone()
+    {
+        await CloneABareOriginAsync();
+
         (await Git.DefaultRemoteBranchAsync(Repository, TestContext.Current.CancellationToken)).ShouldBe("origin/main");
     }
 

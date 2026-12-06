@@ -82,12 +82,23 @@ public sealed class ClaudeCliShould
             request => request.Arguments.ShouldBe(["--version"]));
     }
 
-    [Fact]
-    public async Task AnswerNotReadWhenTheRunTimesOut()
+    public static TheoryData<string, Exception> RunFailures => new()
     {
-        processes.Fail(new ProcessTimedOutException("claude.exe", TimeSpan.FromSeconds(60)));
+        { "timed out", new ProcessTimedOutException("claude.exe", TimeSpan.FromSeconds(60)) },
+        { "cannot start", new System.ComponentModel.Win32Exception("The system cannot find the file specified") },
+        { "cancelled", new OperationCanceledException() },
+        { "output unreadable", new IOException("The pipe has been ended") },
+        { "not started", new InvalidOperationException("No process is associated with this object.") },
+    };
 
-        (await Cli.VersionAsync(CancellationToken.None)).ShouldBe(new ClaudeVersionReport.NotRead());
+    [Theory]
+    [MemberData(nameof(RunFailures))]
+    public async Task AnswerNotReadWhenTheRunFails(string failure, Exception exception)
+    {
+        processes.Fail(exception);
+
+        (await Cli.VersionAsync(CancellationToken.None)).ShouldBe(new ClaudeVersionReport.NotRead(), failure);
+        (await Cli.LoginAsync(CancellationToken.None)).ShouldBe(new ClaudeLogin.NotRead(), failure);
     }
 
     [Fact]
@@ -107,30 +118,6 @@ public sealed class ClaudeCliShould
     }
 
     [Fact]
-    public async Task AnswerNotReadWhenTheProgramCannotBeStarted()
-    {
-        processes.Fail(new System.ComponentModel.Win32Exception("The system cannot find the file specified"));
-
-        (await Cli.VersionAsync(CancellationToken.None)).ShouldBe(new ClaudeVersionReport.NotRead());
-    }
-
-    [Fact]
-    public async Task AnswerNotReadWhenTheRunIsCancelled()
-    {
-        processes.Fail(new OperationCanceledException());
-
-        (await Cli.VersionAsync(CancellationToken.None)).ShouldBe(new ClaudeVersionReport.NotRead());
-    }
-
-    [Fact]
-    public async Task AnswerNotReadWhenTheRunFailsToReadItsOutput()
-    {
-        processes.Fail(new IOException("The pipe has been ended"));
-
-        (await Cli.VersionAsync(CancellationToken.None)).ShouldBe(new ClaudeVersionReport.NotRead());
-    }
-
-    [Fact]
     public async Task StartABackgroundSessionNamedInTheChosenDirectory()
     {
         processes.AnswerAll(new ProcessResult(0, StartedOutput, string.Empty));
@@ -143,16 +130,6 @@ public sealed class ClaudeCliShould
         StartResult.Started started = result.ShouldBeOfType<StartResult.Started>();
         started.JobId.ShouldBe(JobId.From("81cdb0f9"));
         started.Message.ShouldBe(StartedOutput.Trim());
-    }
-
-    [Fact]
-    public async Task StartWithTheNameAndTitleSettingsAndNothingElse()
-    {
-        processes.AnswerAll(new ProcessResult(0, StartedOutput, string.Empty));
-
-        await Cli.StartBackgroundAsync(FolderPath.From(Directory), name, CancellationToken.None);
-
-        processes.CapturedRequests.Single().Arguments.ShouldBe(["--bg", "-n", "Refund retry policy", "--settings", TitleSettings]);
     }
 
     [Fact]

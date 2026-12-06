@@ -27,10 +27,12 @@ public sealed class GitCliShould
         Only.FileName.ShouldBe(@"C:\Program Files\Git\cmd\git.exe");
     }
 
-    [Fact]
-    public async Task ReportAWorktreeFolderInUse()
+    [Theory]
+    [InlineData("Permission denied")]
+    [InlineData("Directory not empty")]
+    public async Task ReportAWorktreeFolderInUse(string reason)
     {
-        processes.AnswerAll(new ProcessResult(255, string.Empty, "error: failed to delete 'C:/Users/me/source/worktrees/Northwind.Orders-fix': Permission denied\n"));
+        processes.AnswerAll(new ProcessResult(255, string.Empty, $"error: failed to delete 'C:/Users/me/source/worktrees/Northwind.Orders-fix': {reason}\n"));
 
         GitException exception = await Should.ThrowAsync<GitException>(() => Git.RemoveWorktreeAsync(Repository, Worktree, force: false, CancellationToken.None));
 

@@ -20,9 +20,21 @@ public sealed class ClaudeTranscriptsShould : IDisposable
     private readonly string home = Path.Combine(Path.GetTempPath(), "test-transcripts-" + Guid.NewGuid().ToString("N"));
 
     [Fact]
-    public void FindASessionsTranscriptInAnyProjectFolder()
+    public void CountAMessageOnALastLineWithoutALineFeed()
     {
         string project = Path.Combine(home, "projects", "C--Users-me-source-repos-Northwind-Orders");
+        Directory.CreateDirectory(project);
+        File.WriteAllText(Path.Combine(project, "5a4a7350-31ac-49b6-899f-c7d832d8ef63.jsonl"), UserLine);
+
+        new ClaudeTranscripts(home).HasMessages(SessionId.From("5a4a7350-31ac-49b6-899f-c7d832d8ef63")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void FindASessionsTranscriptInAnyProjectFolder()
+    {
+        Directory.CreateDirectory(Path.Combine(home, "projects", "C--Users-me-source-repos-Northwind-Billing"));
+        Directory.CreateDirectory(Path.Combine(home, "projects", "C--Users-me-source-repos-Northwind-Inventory"));
+        string project = Path.Combine(home, "projects", "C--Users-me-source-repos-Northwind-Shipping");
         Directory.CreateDirectory(project);
         File.WriteAllText(Path.Combine(project, "5a4a7350-31ac-49b6-899f-c7d832d8ef63.jsonl"), UserLine + "\n");
         ClaudeTranscripts transcripts = new(home);

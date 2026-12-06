@@ -1,5 +1,6 @@
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Adapters.Processes;
+using Source191.Cader.Domain;
 using Source191.Cader.Ports;
 using Source191.Cader.TestDoubles;
 
@@ -35,7 +36,7 @@ public sealed class GitBranchDeletionShould : IDisposable
 
         await Git.DeleteBranchAsync(clone, "feat", force: true, TestContext.Current.CancellationToken);
 
-        (await Git.IsMergedAsync(clone, "feat", "origin/main", TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await Git.BranchExistsAsync(FolderPath.From(clone), BranchName.From("feat"), TestContext.Current.CancellationToken)).ShouldBeFalse();
     }
 
     /// <summary>A clone whose branch feat was pushed with -u, merged into origin's main, deleted on origin and pruned, with its own main behind.</summary>

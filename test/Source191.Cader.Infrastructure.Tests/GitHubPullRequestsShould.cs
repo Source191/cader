@@ -173,7 +173,7 @@ public sealed class GitHubPullRequestsShould
     [Theory]
     [InlineData("MERGED")]
     [InlineData("CLOSED")]
-    public async Task ReadWhenAMergedPullRequestClosed(string state)
+    public async Task ReadWhenAFinishedPullRequestClosed(string state)
     {
         processes.AnswerAll(new ProcessResult(0, $$"""
             [{"closedAt":"2026-11-21T14:28:23Z","createdAt":"2026-11-20T10:00:00Z","headRefName":"c-status","isDraft":false,"number":371,"state":"{{state}}","url":"https://github.com/northwind/Northwind.Orders/pull/371"}]
@@ -226,10 +226,12 @@ public sealed class GitHubPullRequestsShould
         (await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None)).ShouldBe(new PullRequestListing.Unavailable(PullRequestGap.CliMissing));
     }
 
-    [Fact]
-    public async Task ReportNotSignedInOnExitCodeFour()
+    [Theory]
+    [InlineData(4)]
+    [InlineData(1)]
+    public async Task ReportNotSignedInOnTheLoginHintWhateverTheExitCode(int exitCode)
     {
-        processes.AnswerAll(new ProcessResult(4, string.Empty, "To get started with GitHub CLI, please run:  gh auth login"));
+        processes.AnswerAll(new ProcessResult(exitCode, string.Empty, "To get started with GitHub CLI, please run:  gh auth login"));
 
         (await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None)).ShouldBe(new PullRequestListing.Unavailable(PullRequestGap.NotSignedIn));
     }

@@ -139,7 +139,7 @@ public sealed class DesktopShould : IDisposable
 
         ProgramNotStartedException failure = await Should.ThrowAsync<ProgramNotStartedException>(() => new Desktop(processes, new ProgramLocation.Found(Pwsh)).StartAsync(new ProcessRequest(@"C:\Tools\Northwind.Editor.exe", [], WorkingFolder.Inherit), TestContext.Current.CancellationToken));
 
-        failure.Reason.ShouldContain("5");
+        failure.Reason.ShouldBe("PowerShell stopped with exit code 5 before Windows started it.");
     }
 
     [Fact]
@@ -208,6 +208,7 @@ public sealed class DesktopShould : IDisposable
         ProgramNotStartedException failure = await Should.ThrowAsync<ProgramNotStartedException>(() => new Desktop(new ProcessRunner(TimeSpan.FromMinutes(1)), new ProgramLocation.Found(Pwsh)).OpenAsync(gone, TestContext.Current.CancellationToken));
 
         failure.Message.ShouldNotBeNullOrWhiteSpace();
+        failure.Message.ShouldNotStartWith("PowerShell stopped with exit code", Case.Sensitive, "PowerShell's own reason is kept");
     }
 
     [Fact]
@@ -271,7 +272,7 @@ public sealed class DesktopShould : IDisposable
 
         ProgramNotStartedException failure = await Should.ThrowAsync<ProgramNotStartedException>(() => new Desktop(processes, new ProgramLocation.Found(Pwsh)).OpenAsync(@"C:\Users\me\Northwind.Orders.txt", TestContext.Current.CancellationToken));
 
-        failure.Message.ShouldContain("5");
+        failure.Message.ShouldBe("PowerShell stopped with exit code 5 before Windows opened it.");
     }
 
     public void Dispose()

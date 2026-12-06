@@ -396,31 +396,17 @@ public sealed class JsonFileStoreShould : IDisposable
         }
     }
 
-    [Fact]
-    public async Task ReadAConfigHoldingANumberForTheBaseAsMissing()
-    {
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "defaultBase": 7 }""", TestContext.Current.CancellationToken);
-
-        (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
-    }
-
-    [Fact]
-    public async Task ReadAConfigHoldingANumberForThePlaceAsMissing()
-    {
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "defaultPlace": 7 }""", TestContext.Current.CancellationToken);
-
-        (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
-    }
-
     [Theory]
-    [InlineData("\"Rebase\"")]
-    [InlineData("7")]
-    public async Task ReadAConfigHoldingAnUnknownBeforeBranchingAsMissing(string value)
+    [InlineData("defaultBase", "7")]
+    [InlineData("defaultPlace", "7")]
+    [InlineData("beforeBranching", "\"Rebase\"")]
+    [InlineData("beforeBranching", "7")]
+    [InlineData("diagnosticLog", "\"yes\"")]
+    [InlineData("sessionsRefreshSeconds", "\"fast\"")]
+    public async Task ReadAConfigHoldingAMemberOfTheWrongTypeAsMissing(string member, string value)
     {
         Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), $$"""{ "repositoryRoots": ["D:\\work"], "beforeBranching": {{value}} }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), $$"""{ "repositoryRoots": ["D:\\work"], "{{member}}": {{value}} }""", TestContext.Current.CancellationToken);
 
         (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
     }
@@ -434,24 +420,6 @@ public sealed class JsonFileStoreShould : IDisposable
 
         (await Store.ReadConfigAsync()).ShouldBe(saved);
         (await File.ReadAllTextAsync(Path.Combine(folder, "config.json"), TestContext.Current.CancellationToken)).ShouldContain("\"beforeBranching\": \"Pull\"");
-    }
-
-    [Fact]
-    public async Task ReadAConfigHoldingTextForTheDiagnosticLogAsMissing()
-    {
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "diagnosticLog": "yes" }""", TestContext.Current.CancellationToken);
-
-        (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
-    }
-
-    [Fact]
-    public async Task ReadAConfigHoldingTextForARefreshIntervalAsMissing()
-    {
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "sessionsRefreshSeconds": "fast" }""", TestContext.Current.CancellationToken);
-
-        (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
     }
 
     [Fact]
@@ -998,20 +966,14 @@ public sealed class JsonFileStoreShould : IDisposable
         read.ShouldBe(new UserConfig(RepositoryRoots: null, DefaultBase: null, WorktreeRoot: null, new EditorSetting("Rider", Executable: null, Arguments: null)));
     }
 
-    [Fact]
-    public async Task SkipACreatedWorktreeWithoutABranch()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("null")]
+    [InlineData("42")]
+    public async Task SkipACreatedWorktreeWithoutABranch(string? branch)
     {
         await WriteRawAsync(@"created\full.json", CreatedRecordJson);
-        await WriteRawAsync(@"created\no-branch.json", CreatedRecordWith(branch: null));
-
-        (await Store.ReadCreatedWorktreesAsync()).Select(worktree => worktree.Path.Value).ShouldBe([@"C:\Users\me\source\repos\Northwind.Orders-fix-123"]);
-    }
-
-    [Fact]
-    public async Task SkipACreatedWorktreeWhoseBranchIsNull()
-    {
-        await WriteRawAsync(@"created\full.json", CreatedRecordJson);
-        await WriteRawAsync(@"created\null-branch.json", CreatedRecordWith(branch: "null"));
+        await WriteRawAsync(@"created\no-branch.json", CreatedRecordWith(branch));
 
         (await Store.ReadCreatedWorktreesAsync()).Select(worktree => worktree.Path.Value).ShouldBe([@"C:\Users\me\source\repos\Northwind.Orders-fix-123"]);
     }
