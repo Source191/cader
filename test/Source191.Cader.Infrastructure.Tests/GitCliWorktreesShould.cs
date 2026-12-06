@@ -68,6 +68,7 @@ public sealed class GitCliWorktreesShould : GitCliTests
         string shared = Path.Combine(Root, "Northwind.Shared");
         Directory.CreateDirectory(shared);
         await OutputOfGitAsync(shared, "init", "-q", "-b", "main");
+        await IdentifyAsync(shared);
         await CommitInAsync(shared, "readme.md", "shared");
         await RunGitAsync("-c", "protocol.file.allow=always", "submodule", "add", "-q", shared, "shared");
         string submodule = Path.Combine(Repository, "shared");
