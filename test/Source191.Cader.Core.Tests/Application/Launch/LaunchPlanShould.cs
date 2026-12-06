@@ -15,7 +15,8 @@ public sealed class LaunchPlanShould
         NameText: "Fix #123: flaky tests!",
         Mode: LaunchMode.CurrentBranch,
         Base: WorktreeBase.RemoteDefault,
-        BeforeBranching: BeforeBranching.Fetch);
+        BeforeBranching: BeforeBranching.Fetch,
+        DescriptionText: string.Empty);
 
     [Theory]
     [InlineData(BeforeBranching.Fetch)]

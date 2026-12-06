@@ -23,13 +23,15 @@ public sealed class WorktreeSlugShould
         WorktreeSlug.From(text).Value.ShouldBe(expected);
     }
 
+    /// <summary>Every serial and parallel port Windows keeps, in either case.</summary>
+    public static TheoryData<string> NumberedPorts => [.. Enumerable.Range(1, 9).SelectMany(number => new[] { $"com{number}", $"LPT{number}" })];
+
     [Theory]
     [InlineData("con")]
     [InlineData("AUX")]
     [InlineData("Nul")]
     [InlineData("prn")]
-    [InlineData("COM1")]
-    [InlineData("lpt9")]
+    [MemberData(nameof(NumberedPorts))]
     public void NeverGiveAWindowsDeviceNameAsTheBranch(string text)
     {
         WorktreeSlug.From(text).Value.ShouldBe($"{text.ToLowerInvariant()}-session");

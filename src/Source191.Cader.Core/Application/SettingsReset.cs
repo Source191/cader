@@ -1,6 +1,7 @@
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
+using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -26,6 +27,7 @@ public sealed class SettingsReset(FolderPath home)
         return changed.Length == 0 ? new ResetDecision.AlreadyDefault(target) : new ResetDecision.Ask(target, changed, settings, after);
     }
 
+    /// <summary>Asked only for the settings one by one (<see cref="Each"/>), never for everything at once.</summary>
     private static bool Differs(ResetTarget target, Settings one, Settings other) => target switch
     {
         ResetTarget.RepositoryRoots => !one.RepositoryRoots.SequenceEqual(other.RepositoryRoots),
@@ -38,7 +40,7 @@ public sealed class SettingsReset(FolderPath home)
         ResetTarget.WorktreesRefresh => one.WorktreesRefresh != other.WorktreesRefresh,
         ResetTarget.CheckForUpdates => one.CheckForUpdates != other.CheckForUpdates,
         ResetTarget.DiagnosticLog => one.DiagnosticLog != other.DiagnosticLog,
-        ResetTarget.Everything => !one.Equals(other),
+        ResetTarget.Everything => throw new UnreachableException(),
     };
 
     private static UserConfig Without(UserConfig config, ResetTarget target) => target switch

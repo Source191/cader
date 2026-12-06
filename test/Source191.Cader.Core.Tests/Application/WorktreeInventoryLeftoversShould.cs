@@ -107,6 +107,25 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single();
 
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Orphan, new HealthReason.UnderClaudeWorktrees()), "an orphan never names an owner, so it is never elsewhere");
+        row.Repository.Value.ShouldBe(Repository);
+        row.OwnerExists.ShouldBeTrue();
+    }
+
+    /// <summary>A live checkout of a repository outside the roots, under this one's folder: elsewhere, so never deleted as a leftover.</summary>
+    [Fact]
+    public async Task ReportAFolderPointingAtARepositoryOutsideTheRootsAsElsewhere()
+    {
+        string folder = Path.Combine(Repository, ".claude", "worktrees", "fix-ledger");
+        string ledger = @"D:\other\Northwind.Ledger";
+        folders.WithFile(Path.Combine(folder, ".git"), "gitdir: D:/other/Northwind.Ledger/.git/worktrees/fix-ledger\n")
+            .WithDirectory(Path.Combine(ledger, ".git", "worktrees", "fix-ledger"));
+
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single();
+
+        row.Path.Value.ShouldBe(folder);
+        row.Repository.Value.ShouldBe(ledger);
+        row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Elsewhere, new HealthReason.RepositoryOutsideRoots(FolderPath.From(ledger))));
+        row.OwnerExists.ShouldBeTrue();
     }
 
     [Fact]

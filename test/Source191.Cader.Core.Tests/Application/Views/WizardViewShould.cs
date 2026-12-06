@@ -334,6 +334,12 @@ public sealed class WizardViewShould
     }
 
     [Fact]
+    public void StartWithNoDescriptionWhenNoneWasTyped()
+    {
+        WizardView.Reduce(Fill(InAgents), new WizardInput.Start()).Effect.ShouldBeOfType<WizardEffect.Launch>().Plan.Description.ShouldBe(new OptionalDescription.None());
+    }
+
+    [Fact]
     public void StartWithTheDescriptionTyped()
     {
         WizardState described = Reduce(Fill(InAgents), new WizardInput.DescriptionChanged("Chase the stock import"));

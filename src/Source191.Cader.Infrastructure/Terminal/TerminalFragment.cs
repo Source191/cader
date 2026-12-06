@@ -98,7 +98,8 @@ public sealed class TerminalFragment(string fragmentsRoot, string iconSource) : 
         {
             ["name"] = name,
             ["commandline"] = commandLine,
-            ["bellStyle"] = new JsonArray([.. TerminalProfiles.BellStyle.Select(style => (JsonNode?)JsonValue.Create(style))]),
+            // Sound, flash the window, flash the taskbar (https://learn.microsoft.com/windows/terminal/customize-settings/profile-advanced).
+            ["bellStyle"] = new JsonArray("audible", "window", "taskbar"),
         };
         // Windows Terminal's own sound is its default, so it is written by leaving bellSound out
         // (https://learn.microsoft.com/windows/terminal/customize-settings/profile-advanced).

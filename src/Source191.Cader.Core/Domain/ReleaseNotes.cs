@@ -19,6 +19,7 @@ public sealed record ReleaseNotes
     private const string UnreleasedHeading = "Unreleased";
 
     /// <summary>No notes: none were recorded, or they could not be read.</summary>
+    // Stryker disable once String : Equivalent: the update-check record writes this text and reads it back through TryParse, which answers false for any text without a section or an Unreleased entry, so None comes back whatever it holds
     public static readonly ReleaseNotes None = new(string.Empty, [], []);
 
     private ReleaseNotes(string text, IReadOnlyList<ReleaseSection> sections, IReadOnlyList<ReleaseEntry> unreleased)
