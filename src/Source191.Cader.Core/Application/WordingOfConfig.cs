@@ -54,7 +54,7 @@ public static partial class Wording
             ConfigRow.Setup setup => ConfigSetting(setup.Item),
             ConfigRow.Heading { Section: ConfigSection.Setup } => "Setup",
             ConfigRow.Heading => "Accounts",
-            ConfigRow.Account account => $"Account {account.Known.Account.Label.Value}",
+            ConfigRow.Account account => account.Known.Account.Label.Value,
             _ => row.ToString(),
         };
     }

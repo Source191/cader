@@ -548,7 +548,7 @@ public sealed class ConfigViewShould
     [Theory]
     [InlineData("northwind")]
     [InlineData("Northwind Traders")]
-    [InlineData("Account 1")]
+    [InlineData("1")]
     public void FindAnAccountByLabelEmailOrOrganisation(string filter)
     {
         ConfigViewState filtered = WithAccounts with { List = WithAccounts.List.StartFilter() };
