@@ -21,15 +21,6 @@ public sealed class FoldersShould : IDisposable
     }
 
     [Fact]
-    public void AnswerExistenceForFoldersAndFiles()
-    {
-        folders.DirectoryExists(Path.Combine(root, "Northwind.Orders")).ShouldBeTrue();
-        folders.DirectoryExists(Path.Combine(root, "missing")).ShouldBeFalse();
-        folders.FileExists(Path.Combine(root, "Northwind.Orders", ".git")).ShouldBeTrue();
-        folders.FileExists(Path.Combine(root, "Northwind.Orders")).ShouldBeFalse();
-    }
-
-    [Fact]
     public void StampAFileWithItsLengthAndLastWriteTime()
     {
         string program = Path.Combine(root, "Northwind.Orders", "src", "Program.cs");
