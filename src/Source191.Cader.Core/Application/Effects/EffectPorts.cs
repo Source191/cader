@@ -19,4 +19,5 @@ public sealed record EffectPorts(
     IEditorLocator Editors,
     IFolders Folders,
     ICrashFile CrashFile,
-    IDiagnosticLogFiles LogFiles);
+    IDiagnosticLogFiles LogFiles,
+    ICreatedWorktrees CreatedWorktrees);

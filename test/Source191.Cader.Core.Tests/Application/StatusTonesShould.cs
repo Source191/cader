@@ -66,6 +66,7 @@ public sealed class StatusTonesShould
         [typeof(DeleteSessionOutcome.WorktreeInUse)] = StatusTone.Notice,
         [typeof(DeleteSessionOutcome.NotDeleted)] = StatusTone.Failure,
         [typeof(DeleteBranchOutcome)] = StatusTone.Success,
+        [typeof(TidyUpOutcome)] = StatusTone.Success,
         [typeof(RemoveWorktreeOutcome.Refused)] = StatusTone.Notice,
         [typeof(RemoveWorktreeOutcome.Removed)] = StatusTone.Notice,
         [typeof(RemoveWorktreeOutcome.RemovedAndDeletedBranch)] = StatusTone.Notice,
@@ -227,6 +228,13 @@ public sealed class StatusTonesShould
         Wording.ToneOf(new ResumeSessionsOutcome(1, 2, [])).ShouldBe(StatusTone.Notice);
         Wording.ToneOf(new ResumeSessionsOutcome(2, 2, [new ResumeNote.NeverSentAMessage(Listed.As("fix-123"))])).ShouldBe(StatusTone.Notice);
         Wording.ToneOf(new ResumeSessionsOutcome(1, 2, [new ResumeNote.NotRemoved(Listed.As("fix-123"), "Session 81cdb0f9 not found")])).ShouldBe(StatusTone.Notice);
+    }
+
+    [Fact]
+    public void MarkATidyUpAsDoneOnlyWhenItKeptNothing()
+    {
+        Wording.ToneOf(new TidyUpOutcome(new TidyCounts(2, 0, 0, 0), [])).ShouldBe(StatusTone.Success);
+        Wording.ToneOf(new TidyUpOutcome(new TidyCounts(1, 0, 0, 0), [new KeptLine("spike-refunds", new KeptBecause.Failed())])).ShouldBe(StatusTone.Notice);
     }
 
     // Status messages, each built with the placeholders below; the placeholder outcome is a success.

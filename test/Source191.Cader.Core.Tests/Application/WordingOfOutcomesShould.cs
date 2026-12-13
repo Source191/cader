@@ -361,6 +361,35 @@ public sealed class WordingOfOutcomesShould
 
     // Worktrees.
 
+    [Theory]
+    [InlineData(1, 0, 0, 0, "Tidied up 1 worktree.")]
+    [InlineData(2, 1, 0, 3, "Tidied up 2 worktrees, 1 branch and 3 sessions.")]
+    [InlineData(1, 2, 1, 1, "Tidied up 1 worktree, 2 branches, 1 folder and 1 session.")]
+    [InlineData(0, 0, 2, 0, "Tidied up 2 folders.")]
+    public void CountWhatATidyUpRemovedLeavingOutNone(int worktrees, int branches, int folders, int sessions, string expected)
+    {
+        Wording.Describe(new TidyUpOutcome(new TidyCounts(worktrees, branches, folders, sessions), [])).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void NameEachLineATidyUpKeptWithItsReason()
+    {
+        TidyUpOutcome outcome = new(new TidyCounts(1, 0, 0, 0), [
+            new KeptLine("Northwind.Orders-fix-123", new KeptBecause.Refused(new RemovalReason.LiveSession(Listed.As("fix-123")))),
+            new KeptLine("Northwind.Orders-old", new KeptBecause.InUse()),
+            new KeptLine("spike-refunds", new KeptBecause.Failed())]);
+
+        Wording.Describe(outcome).ShouldBe("Tidied up 1 worktree. Kept Northwind.Orders-fix-123: session fix-123 is using it; Northwind.Orders-old: a tab or program is using its folder; spike-refunds: git or Claude Code could not remove it.");
+    }
+
+    [Fact]
+    public void SayATidyUpThatKeptEveryLineTidiedNothing()
+    {
+        TidyUpOutcome outcome = new(TidyCounts.None, [new KeptLine("Northwind.Orders-old", new KeptBecause.Refused(new RemovalReason.LeftoverFilesWouldBeLost(1, AtLeast: false)))]);
+
+        Wording.Describe(outcome).ShouldBe("Nothing was tidied up. Kept Northwind.Orders-old: 1 files that git no longer tracks would be lost.");
+    }
+
     [Fact]
     public void GiveTheReasonARemovalWasRefused()
     {

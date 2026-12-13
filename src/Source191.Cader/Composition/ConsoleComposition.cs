@@ -122,10 +122,10 @@ internal static class ConsoleComposition
         EditorLocator editors = new(folders, parts.Processes, EditorFolders.ForCurrentUser());
         EffectPorts ports = new(
             launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store, parts.Store, parts.Store,
-            TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
+            TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles, parts.Store);
         TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable, settings);
 
-        return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
+        return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile, new WorktreeRemover(launch.Git, parts.Store, folders, settings, TimeProvider.System));
     }
 
     private static DialogEffects Dialogs(

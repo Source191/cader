@@ -14,4 +14,5 @@ public enum FailureSite
     Crash,
     TrustRecords,
     TabProfileDecision,
+    TidyUp,
 }

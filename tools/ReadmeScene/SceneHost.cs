@@ -91,11 +91,11 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         Desktop desktop = new(processes, programs.Locate("pwsh"));
         EditorLocator editors = new(fileFolders, processes, EditorFolders.ForCurrentUser());
         DiagnosticLogFiles logFiles = new(Path.Combine(folders.State, "cader.log"));
-        EffectPorts ports = new(claude, gitCli, processRegistry, transcripts, terminal, store, store, store, clock, clipboard, desktop, editors, fileFolders, crashFile, logFiles);
+        EffectPorts ports = new(claude, gitCli, processRegistry, transcripts, terminal, store, store, store, clock, clipboard, desktop, editors, fileFolders, crashFile, logFiles, store);
         TabScripts tabScripts = new(executables.Claude, ownPath, settings);
         // The scene never checks or updates: a hand install with neither winget nor PowerShell to update with.
         OwnProcess own = new(Environment.ProcessId, home, InstallKind.ByHand, UpdateChannel.Stable, FolderPath.From(AppContext.BaseDirectory), new ProgramLocation.Missing(), new ProgramLocation.Missing());
-        EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"));
+        EffectDispatcher dispatcher = HandlerComposition.Handlers(ports, launches, progress, hold, tabScripts, settings, accounts, own, log, Path.Combine(folders.State, "cader.log"), new WorktreeRemover(gitCli, store, fileFolders, settings, clock));
 
         ProblemReports reports = new(log, counts.Processes, crashFile, () => start, settings, clock);
         SessionTabs sessionTabs = new(store, processRegistry);
