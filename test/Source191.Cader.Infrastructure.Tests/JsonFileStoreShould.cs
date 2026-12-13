@@ -1133,8 +1133,8 @@ public sealed class JsonFileStoreShould : IDisposable
         }
         """;
 
-    private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"), Renamed: true);
-    private static readonly KnownAccount Personal = new(OrganisationId.From("0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60"), "me@home.example", "Personal", AccountLabel.From("2"), Renamed: false);
+    private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"));
+    private static readonly KnownAccount Personal = new(OrganisationId.From("0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60"), "me@home.example", "Personal", AccountLabel.From("2"));
 
     [Fact]
     public async Task ReadNoAccountsBeforeAnyIsWritten()
@@ -1149,19 +1149,7 @@ public sealed class JsonFileStoreShould : IDisposable
 
         (await Store.ReadAccountsAsync()).ShouldBe([Work, Personal]);
         string written = await File.ReadAllTextAsync(Path.Combine(folder, "accounts.json"), TestContext.Current.CancellationToken);
-        written.ReplaceLineEndings("\n").ShouldContain("\"organisationId\": \"6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91\",\n      \"email\": \"me@northwind.example\",\n      \"organisationName\": \"Northwind Traders\",\n      \"label\": \"work\",\n      \"renamed\": true");
-    }
-
-    [Theory]
-    [InlineData("Home", true)]
-    [InlineData("2", false)]
-    public async Task ReadAnEntryFromBeforeTheRenamedFlagAsRenamedUnlessItsLabelIsANumber(string label, bool renamed)
-    {
-        await WriteRawAsync("accounts.json", $$"""
-            {"accounts": [{"organisationId": "6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91", "email": "me@northwind.example", "organisationName": "Northwind Traders", "label": "{{label}}"}]}
-            """);
-
-        (await Store.ReadAccountsAsync()).ShouldBe([Work with { Label = AccountLabel.From(label), Renamed = renamed }]);
+        written.ReplaceLineEndings("\n").ShouldContain("\"organisationId\": \"6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91\",\n      \"email\": \"me@northwind.example\",\n      \"organisationName\": \"Northwind Traders\",\n      \"label\": \"work\"");
     }
 
     [Theory]

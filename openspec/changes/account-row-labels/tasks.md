@@ -1,26 +1,35 @@
 # Tasks
 
-**Implement with:** Sonnet 5.5 at medium effort: a state-file member read for old files, a record change across tests and one wording rule; no threading or security.
+**Implement with:** Sonnet 5.5 at low effort: one wording rule and its tests; no threading, files or security.
 
 ## 1. The row's name
 
-- [x] 1.1 Red: in `WordingOfConfigShould`, the account rows' theory expects `work` for the label `work`, and a new case expects `Account 1` for the label `1` and `1a` for `1a`. Verify: the `work` cases fail on `Account work`. Commit.
-- [x] 1.2 Green: `Wording.ConfigSetting`'s account arm reads the label alone, or `Account` and the label when every character is an ASCII digit (`char.IsAsciiDigit`). Verify: `WordingOfConfigShould` passes. Commit.
+- [x] 1.1 Red: in `WordingOfConfigShould`, the account rows' theory expects `work` for the label `work`, and a new case expects `Account 1` for the label `1` and `1a` for `1a`. Verify: the `work` cases fail on `Account work`. Commit. (Superseded by section 3.)
+- [x] 1.2 Green: `Wording.ConfigSetting`'s account arm reads the label alone, or `Account` and the label when every character is an ASCII digit (`char.IsAsciiDigit`). Verify: `WordingOfConfigShould` passes. Commit. (Superseded by section 3.)
 
 ## 2. After review: renamed, not digits
 
-The owner asked for the prefix to follow whether the label was renamed, not what it holds, so 1.1 and 1.2's digit rule gives way to a record of the rename.
+The owner asked for the prefix to follow whether the label was renamed, not what it holds.
 
-- [x] 2.1 `KnownAccount` gains `bool Renamed` after `Label`; every construction passes it (tests, `tools\ReadmeScene`), `AccountCatalogue` passes false for a new account and sets true on a rename. Red first: `AccountCatalogueShould` expects a new account not renamed and a renamed one renamed (an unchanged label leaves it as it was). Verify: `dotnet build -c Debug`, `AccountCatalogueShould` passes. Commit.
-- [x] 2.2 `JsonFileStore`'s `AccountEntry` gains `bool? Renamed = null`, written always; read as itself, or, when absent, true unless the label is only digits. Red first: `JsonFileStoreShould` round-trips both values and reads an entry with no `renamed` labelled `Home` as renamed and `2` as not. Verify: those facts pass. Commit.
-- [x] 2.3 `Wording.ConfigSetting`'s account arm reads `Renamed`, not the digits: `WordingOfConfigShould`'s cases become a renamed `work`, a numbered `1` (`Account 1`) and a renamed `7` (`7`). Red, then green. Commit.
-- [x] 2.4 `ConfigViewShould.FindOnlyANumberedAccountByTheWordAccount`: a filter for Account finds the numbered account and not the renamed one, shown to fail with the old wording. Verify: `dotnet test test\Source191.Cader.Core.Tests -c Debug` passes. Commit.
-- [x] 2.5 The user guide's Accounts section: a numbered account's row reads Account and its number until renamed, then the label alone. Commit.
+- [x] 2.1 `KnownAccount` gains `bool Renamed`; `AccountCatalogue` sets it on a rename. (Removed in section 3.)
+- [x] 2.2 `JsonFileStore` writes and reads `renamed`, an older entry read by its label. (Removed in section 3.)
+- [x] 2.3 `Wording.ConfigSetting` reads `Renamed`. (Superseded by section 3.)
+- [x] 2.4 `ConfigViewShould.FindOnlyANumberedAccountByTheWordAccount`. (Removed in section 3.)
+- [x] 2.5 The user guide's Accounts section. (Reverted in section 3.)
 
-## 3. Release and checks
+## 3. After review: the label as it is
 
-- [x] 3.1 Raise `Version` to the next preview (`.github\scripts\Step-Version.ps1`) and add a Changed line under Unreleased in `CHANGELOG.md`: the Config tab shows a renamed account by its label alone, ending with the pull request number. Verify: `.github\scripts\Assert-ChangelogUpdated.ps1 -Base origin/main -Head HEAD` passes. Commit.
-- [ ] 3.2 Run `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts` and `openspec validate account-row-labels --strict`. Verify: all pass.
+The owner chose the simpler rule: every account row shows its label as it is, as the Sessions tab does, so no rename needs recording.
+
+- [x] 3.1 Red: `WordingOfConfigShould` expects `1` for a numbered account. Verify: it fails on `Account 1`. Commit.
+- [x] 3.2 Green: `Wording.ConfigSetting`'s account arm reads the label; `ConfigViewShould.FindAnAccountByLabelEmailOrOrganisation` finds the account by `1`, and the Account filter fact goes. Verify: `dotnet test test\Source191.Cader.Core.Tests -c Debug` passes. Commit.
+- [x] 3.3 Refactor: remove `Renamed`, the `renamed` member of `accounts.json`, its tests, the state-file record entry and the user guide line, back to `main`'s copies. Verify: `git diff origin/main --stat -- src test tools docs .claude` shows only `WordingOfConfig.cs`, the version, `WordingOfConfigShould` and `ConfigViewShould`. Commit.
+- [x] 3.4 Specs: `config-tab` says SETTING reads the label as it is, and its rename and tooltip scenarios name a row by its label; the `session-accounts` delta goes. Verify: `openspec validate account-row-labels --strict`. Commit.
+
+## 4. Release and checks
+
+- [x] 4.1 Raise `Version` to the next preview (`.github\scripts\Step-Version.ps1`) and add a Changed line under Unreleased in `CHANGELOG.md`, ending with the pull request number. Verify: `.github\scripts\Assert-ChangelogUpdated.ps1 -Base origin/main -Head HEAD` passes. Commit.
+- [ ] 4.2 Run `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts` and `openspec validate account-row-labels --strict`. Verify: all pass.
 
 ## Workflow follow-up
 

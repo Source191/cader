@@ -13,8 +13,8 @@ public sealed class AccountCatalogueShould : IDisposable
 
     private static readonly OrganisationId Northwind = OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91");
     private static readonly OrganisationId Contoso = OrganisationId.From("0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60");
-    private static readonly KnownAccount Work = new(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("work"), Renamed: true);
-    private static readonly KnownAccount Home = new(Contoso, "me@home.example", "Personal", AccountLabel.From("2"), Renamed: false);
+    private static readonly KnownAccount Work = new(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("work"));
+    private static readonly KnownAccount Home = new(Contoso, "me@home.example", "Personal", AccountLabel.From("2"));
 
     private readonly FakeProcessRunner processes = new();
     private readonly InMemoryState state = new();
@@ -69,7 +69,7 @@ public sealed class AccountCatalogueShould : IDisposable
 
         await catalogue.RefreshStaleAsync(anyUnseen: false);
 
-        KnownAccount first = new(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1"), Renamed: false);
+        KnownAccount first = new(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1"));
         (await state.ReadAccountsAsync()).ShouldBe([first]);
         catalogue.Accounts().ShouldBe([new RowAccount.Known(first, LoggedInNow: true)]);
     }
@@ -228,8 +228,8 @@ public sealed class AccountCatalogueShould : IDisposable
 
         (await catalogue.RenameAsync(Contoso, AccountLabel.From("personal"))).ShouldBeTrue();
 
-        (await state.ReadAccountsAsync()).ShouldBe([Home with { Label = AccountLabel.From("personal"), Renamed = true }]);
-        catalogue.Find(new SessionOwner.Recorded(Contoso)).ShouldBe(new RowAccount.Known(Home with { Label = AccountLabel.From("personal"), Renamed = true }, LoggedInNow: false));
+        (await state.ReadAccountsAsync()).ShouldBe([Home with { Label = AccountLabel.From("personal") }]);
+        catalogue.Find(new SessionOwner.Recorded(Contoso)).ShouldBe(new RowAccount.Known(Home with { Label = AccountLabel.From("personal") }, LoggedInNow: false));
     }
 
     [Fact]
@@ -241,7 +241,6 @@ public sealed class AccountCatalogueShould : IDisposable
         (await catalogue.RenameAsync(Contoso, AccountLabel.From("2"))).ShouldBeFalse();
 
         state.AccountWrites.ShouldBe(1);
-        catalogue.Find(new SessionOwner.Recorded(Contoso)).ShouldBe(new RowAccount.Known(Home, LoggedInNow: false), "the same label is no rename");
     }
 
     [Fact]
@@ -252,7 +251,7 @@ public sealed class AccountCatalogueShould : IDisposable
 
         await catalogue.RenameAsync(Contoso, AccountLabel.From("personal"));
 
-        (await state.ReadAccountsAsync()).ShouldBe([Work, Home with { Label = AccountLabel.From("personal"), Renamed = true }]);
+        (await state.ReadAccountsAsync()).ShouldBe([Work, Home with { Label = AccountLabel.From("personal") }]);
     }
 
     [Fact]
@@ -275,7 +274,7 @@ public sealed class AccountCatalogueShould : IDisposable
 
         await RenameBothWhileTheFirstWriteIsHeld();
 
-        (await state.ReadAccountsAsync()).ShouldBe([Work with { Label = AccountLabel.From("office") }, Home with { Label = AccountLabel.From("personal"), Renamed = true }]);
+        (await state.ReadAccountsAsync()).ShouldBe([Work with { Label = AccountLabel.From("office") }, Home with { Label = AccountLabel.From("personal") }]);
     }
 
     [Fact]
@@ -288,7 +287,7 @@ public sealed class AccountCatalogueShould : IDisposable
 
         await RenameBothWhileTheFirstWriteIsHeld();
 
-        (await state.ReadAccountsAsync()).ShouldBe([Work with { Label = AccountLabel.From("office") }, Home with { Label = AccountLabel.From("personal"), Renamed = true }]);
+        (await state.ReadAccountsAsync()).ShouldBe([Work with { Label = AccountLabel.From("office") }, Home with { Label = AccountLabel.From("personal") }]);
     }
 
     [Fact]
@@ -299,7 +298,7 @@ public sealed class AccountCatalogueShould : IDisposable
 
         await catalogue.RefreshStaleAsync(anyUnseen: false);
 
-        catalogue.Accounts().ShouldBe([new RowAccount.Known(new KnownAccount(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1"), Renamed: false), LoggedInNow: true)]);
+        catalogue.Accounts().ShouldBe([new RowAccount.Known(new KnownAccount(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1")), LoggedInNow: true)]);
         state.AccountWrites.ShouldBe(0);
     }
 
@@ -340,6 +339,6 @@ public sealed class AccountCatalogueShould : IDisposable
         await Should.ThrowAsync<IOException>(() => catalogue.RenameAsync(Contoso, AccountLabel.From("personal")));
 
         (await state.ReadAccountsAsync()).ShouldBe([Home]);
-        catalogue.Find(new SessionOwner.Recorded(Contoso)).ShouldBe(new RowAccount.Known(Home with { Label = AccountLabel.From("personal"), Renamed = true }, LoggedInNow: false));
+        catalogue.Find(new SessionOwner.Recorded(Contoso)).ShouldBe(new RowAccount.Known(Home with { Label = AccountLabel.From("personal") }, LoggedInNow: false));
     }
 }

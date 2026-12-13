@@ -12,7 +12,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Changed
 
-- The Config tab shows an account you have renamed by its label alone, such as Home, rather than Account Home; an account Cader numbered still reads Account 1 until you rename it (#489)
+- The Config tab shows each account by its label alone, as the Sessions tab does: Home or 1 rather than Account Home or Account 1 (#489)
 
 ### Fixed
 

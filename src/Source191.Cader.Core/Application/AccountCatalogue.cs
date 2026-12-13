@@ -76,7 +76,7 @@ public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, Ti
                 return false;
             }
 
-            Seen renamed = now with { Accounts = [.. now.Accounts.Select(each => each == account ? each with { Label = label, Renamed = true } : each)] };
+            Seen renamed = now with { Accounts = [.. now.Accounts.Select(each => each == account ? each with { Label = label } : each)] };
             seen.Replace(renamed);
             await store.WriteAccountsAsync(renamed.Accounts);
 
@@ -124,7 +124,7 @@ public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, Ti
 
         if (accounts.FirstOrDefault(account => account.Organisation == current.Organisation) is not KnownAccount known)
         {
-            return [.. accounts, new KnownAccount(current.Organisation, current.Email, current.OrganisationName, AccountLabels.NextFree(accounts.Select(account => account.Label)), Renamed: false)];
+            return [.. accounts, new KnownAccount(current.Organisation, current.Email, current.OrganisationName, AccountLabels.NextFree(accounts.Select(account => account.Label)))];
         }
 
         KnownAccount updated = known with { Email = current.Email, OrganisationName = current.OrganisationName };

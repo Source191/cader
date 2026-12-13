@@ -13,7 +13,7 @@ public sealed class WordingOfConfigShould
     private const string LogFile = @"C:\Users\me\AppData\Local\Cader\cader.log";
     private const string Fragment = @"C:\Users\me\AppData\Local\Microsoft\Windows Terminal\Fragments\Cader\cader.json";
 
-    private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"), Renamed: true);
+    private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"));
 
     public static TheoryData<ConfigRow, string, string> Rows => new()
     {
@@ -73,8 +73,7 @@ public sealed class WordingOfConfigShould
         { new ConfigRow.Heading(ConfigSection.Accounts), "Accounts", string.Empty },
         { new ConfigRow.Account(new RowAccount.Known(Work, LoggedInNow: true)), "work", "me@northwind.example · Northwind Traders · logged in now" },
         { new ConfigRow.Account(new RowAccount.Known(Work with { OrganisationName = string.Empty }, LoggedInNow: false)), "work", "me@northwind.example" },
-        { new ConfigRow.Account(new RowAccount.Known(Work with { Label = AccountLabel.From("1"), Renamed = false }, LoggedInNow: false)), "1", "me@northwind.example · Northwind Traders" },
-        { new ConfigRow.Account(new RowAccount.Known(Work with { Label = AccountLabel.From("7") }, LoggedInNow: false)), "7", "me@northwind.example · Northwind Traders" },
+        { new ConfigRow.Account(new RowAccount.Known(Work with { Label = AccountLabel.From("1") }, LoggedInNow: false)), "1", "me@northwind.example · Northwind Traders" },
     };
 
     [Fact]

@@ -603,7 +603,7 @@ public sealed class SessionRowEnricherShould : IDisposable
     public async Task CarryEachRowsAccount()
     {
         OrganisationId northwind = OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91");
-        KnownAccount work = new(northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("work"), Renamed: true);
+        KnownAccount work = new(northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("work"));
         await store.WriteAccountsAsync([work]);
         await accounts.LoadAsync();
         Session.Background owned = Session(@"C:\repos\Northwind.Orders");

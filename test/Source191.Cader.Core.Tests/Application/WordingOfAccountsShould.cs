@@ -6,7 +6,7 @@ namespace Source191.Cader.Core.Tests.Application;
 
 public sealed class WordingOfAccountsShould
 {
-    private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"), Renamed: true);
+    private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"));
 
     [Fact]
     public void MarkTheAccountLoggedInNow()

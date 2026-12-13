@@ -148,7 +148,7 @@ Under the Setup heading the grey rows are read, not edited. **Claude folder** na
 
 Cader reads who is logged in to Claude Code with `claude auth status` when it starts and then at most once every 15 minutes (once a minute while a listed session's account is not yet seen, or after a failed read), and remembers each account it sees in `%LOCALAPPDATA%\Cader\accounts.json` under a short label: `1` for the first, `2` for the next, and so on. Each session's transcript records the account it was started under, which the Sessions tab's ACCOUNT column shows by that label.
 
-The Config tab's Accounts rows are the legend: each shows the label (Account and its number until you rename it), the account's email and organisation, and logged in now for the current one. Enter on a row renames its label (1 to 8 characters, and no two accounts may share one in any case), for example to `work` or `personal`.
+The Config tab's Accounts rows are the legend: each shows the label, the account's email and organisation, and logged in now for the current one. Enter on a row renames its label (1 to 8 characters, and no two accounts may share one in any case), for example to `work` or `personal`.
 
 - **Two logins in one organisation:** Claude Code names only the organisation of the current login, so two seats in the same Team or Enterprise organisation share one label.
 - **Not seen yet:** a session whose account Cader has never seen logged in shows `?`; log in as that account once (`/login` in any Claude Code session) and Cader names it within a minute.

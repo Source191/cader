@@ -68,7 +68,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         ClaudeVersionReport claudeVersion = await claude.VersionAsync(cancellationToken);
         Started start = Started.From(version, claudeVersion, Environment.OSVersion.Version, Environment.Version, Console.WindowWidth, Console.WindowHeight);
 
-        await store.WriteAccountsAsync([.. scene.Accounts.Select(account => new KnownAccount(OrganisationId.From(account.OrganisationId), account.Email, account.Organisation, AccountLabel.From(account.Label), Renamed: true))]);
+        await store.WriteAccountsAsync([.. scene.Accounts.Select(account => new KnownAccount(OrganisationId.From(account.OrganisationId), account.Email, account.Organisation, AccountLabel.From(account.Label)))]);
         foreach (DescribedSession described in listing.Descriptions())
         {
             await store.WriteDescriptionAsync(described);
