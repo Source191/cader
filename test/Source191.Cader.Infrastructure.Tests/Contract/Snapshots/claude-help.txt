@@ -1,6 +1,7 @@
 --add-dir
 --agent
 --agents
+--allow-account-switch
 --allow-dangerously-skip-permissions
 --allowed-tools
 --allowedTools
@@ -75,6 +76,7 @@
 -r
 -v
 -w
+accept-program
 agents
 attach
 auth

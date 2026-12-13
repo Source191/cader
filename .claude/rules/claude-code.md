@@ -13,7 +13,7 @@ paths:
   - "openspec/specs/session-*/**"
 ---
 
-# Claude Code CLI facts (verified 2026-10-29, CLI 2.1.310)
+# Claude Code CLI facts (verified 2026-12-13, CLI 2.1.346)
 
 Re-verify these, and move the date and version above, whenever a change accepts new help snapshots or raises `ClaudeCodeSupport.Minimum` (the settings row's below-minimum warning, "2.1.309 or later" in the README and `openspec\config.yaml`, kept in step by `DocumentedMinimumShould`). The captures and probes behind these are in `docs\verified-facts\claude-code.md`; accounts are in `claude-accounts.md`, the Claude folder in `claude-files.md`.
 
