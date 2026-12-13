@@ -53,6 +53,7 @@ public static partial class Wording
         DialogName.ResetSettings => "Reset",
         DialogName.Quit => QuitWhileRunningTitle,
         DialogName.UntrustedStart => "Not trusted",
+        DialogName.TidyUp => TidyUpTitle,
     };
 
     /// <summary>An amount of memory as the settings row, the detail pane and the breakdown write it: whole megabytes below 1,000 MB, gigabytes to one decimal from there.</summary>

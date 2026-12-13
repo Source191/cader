@@ -80,6 +80,7 @@ public sealed class WordingOfTidyingShould
     public void SayWhatTheKeysDoUnderTheList()
     {
         Wording.TidyUpTitle.ShouldBe("Tidy up");
+        Wording.TidyUpRemoveButton.ShouldBe("_Remove ticked");
         Wording.TidyUpHint.ShouldBe("Space ticks or unticks · Enter removes what is ticked · Esc closes. A line with no box needs D on the Worktrees tab, or cannot go.");
     }
 

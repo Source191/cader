@@ -9,6 +9,8 @@ public static partial class Wording
 {
     public const string TidyUpTitle = "Tidy up";
 
+    public static string TidyUpRemoveButton => "_Remove ticked";
+
     public const string TidyUpHint = "Space ticks or unticks · Enter removes what is ticked · Esc closes. A line with no box needs D on the Worktrees tab, or cannot go.";
 
     /// <summary>A heading in capitals, or an item with its box (none for a line that cannot be ticked), its name and what removing it would cost.</summary>

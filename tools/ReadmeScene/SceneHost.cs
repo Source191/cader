@@ -102,9 +102,11 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         WorktreeRemover remover = new(gitCli, store, fileFolders, settings, clock);
         DeleteSessionHandler deleteSession = new(claude, gitCli, store, store, sessionTabs, fileFolders, remover);
         RemoveWorktreeHandler removeWorktree = new(store, fileFolders, remover);
+        LatestSessions latestSessions = new(claude);
+        LatestWorktrees latestWorktrees = new();
         DialogEffects dialogs = new(
             new RepositoryCatalogue(fileFolders, settings), store, new TrustRecords(new ClaudeTrustRecords(Path.Combine(folders.Home, ".claude.json")), log), fileFolders, settings, new SolutionFinder(fileFolders), updates, InstallKind.Script, packagedNotes, deleteSession, removeWorktree, reports, processRegistry,
-            new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches, new SettingsReset(home));
+            new EditorPresets(new EditorLocator(fileFolders, processes, EditorFolders.ForCurrentUser())), clock, fetches, new SettingsReset(home), new TidyUpLines(gitCli, fileFolders, clock, latestWorktrees, latestSessions));
 
         ClaudeVersionWatch claudeWatch = new(Task.FromResult(claudeVersion));
         HeaderSettingsRow header = new(version, claudeWatch, updates, processRegistry, Environment.ProcessId);
@@ -120,9 +122,8 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
 
         // The scene's folders never change on their own, so its watches report nothing and the capture stays still.
         using ChangeWatches watches = new(new QuietFolders(), sessionsRefresh, worktreesRefresh, stale, log);
-        LatestSessions latestSessions = new(claude);
         latestSessions.StartFirst(cancellationToken);
-        ConsoleLoads loads = new(latestSessions, enricher, inventory, setup, settings, fileFolders, accounts, counts.Refreshes, watches, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)), new LatestWorktrees());
+        ConsoleLoads loads = new(latestSessions, enricher, inventory, setup, settings, fileFolders, accounts, counts.Refreshes, watches, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)), latestWorktrees);
         loads.FollowChanges();
 
         SessionActivity activity = new(clock);

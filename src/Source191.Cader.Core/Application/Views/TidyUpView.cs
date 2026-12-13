@@ -15,6 +15,7 @@ public static class TidyUpView
         TidyUpInput.Down => Moved(state, ItemAtOrAfter(state, state.Selected + 1, state.Selected)),
         TidyUpInput.PageUp page => Moved(state, ItemAtOrBefore(state, state.Selected - page.Rows, FirstItem(state))),
         TidyUpInput.PageDown page => Moved(state, ItemAtOrAfter(state, state.Selected + page.Rows, LastItem(state))),
+        TidyUpInput.Selected clicked => Moved(state, clicked.Index >= 0 && clicked.Index < state.Lines.Count && state.Lines[clicked.Index] is TidyLine.Item ? clicked.Index : state.Selected),
         TidyUpInput.Toggle => Toggled(state),
         TidyUpInput.Confirm => Confirmed(state),
         TidyUpInput.Cancel => new TidyUpUpdate(state, new TidyUpEffect.Close()),

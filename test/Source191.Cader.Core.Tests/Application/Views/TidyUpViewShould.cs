@@ -62,6 +62,17 @@ public sealed class TidyUpViewShould
         TidyUpView.Reduce(At(from), new TidyUpInput.PageUp(rows)).State.Selected.ShouldBe(to);
     }
 
+    [Theory]
+    [InlineData(5, 5)]
+    [InlineData(4, 1)]
+    [InlineData(0, 1)]
+    [InlineData(-1, 1)]
+    [InlineData(6, 1)]
+    public void SelectAClickedItemButNeverAHeadingOrNothing(int clicked, int selected)
+    {
+        TidyUpView.Reduce(At(1), new TidyUpInput.Selected(clicked)).State.Selected.ShouldBe(selected);
+    }
+
     [Fact]
     public void UntickAndTickAgainAReadyLine()
     {

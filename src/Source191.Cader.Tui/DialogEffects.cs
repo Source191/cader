@@ -15,7 +15,7 @@ namespace Source191.Cader.Tui;
 /// Every effect that needs a dialog, for every tab. Each flow asks its question, then hands the answer back through
 /// the reducer or dispatches the effect it settles on; the work itself is always a handler's.
 /// </summary>
-public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, TrustRecords trust, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, InstallKind installed, PackagedNotes packaged, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches, SettingsReset reset)
+public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentRepositories recent, TrustRecords trust, IFolders folders, CurrentSettings settings, SolutionFinder solutions, UpdateCheck updates, InstallKind installed, PackagedNotes packaged, DeleteSessionHandler deleteSession, RemoveWorktreeHandler removeWorktree, ProblemReports reports, IProcessRegistry processes, EditorPresets presets, TimeProvider clock, BaseFetches fetches, SettingsReset reset, TidyUpLines tidyUpLines)
 {
     /// <summary>One flow per dialog effect, keyed by the effect's type; <see cref="Handles"/> lets <c>DialogEffectsShould</c> check the set is complete.</summary>
     private static readonly FrozenDictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>> Flows = new Dictionary<Type, Action<DialogEffects, IEffectContext, ViewEffect>>
@@ -38,6 +38,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
         [typeof(ShowProblemReport)] = (self, context, effect) => self.ReportProblem(context, (ShowProblemReport)effect),
         [typeof(ShowMemory)] = (self, context, effect) => self.ShowMemoryOf(context, (ShowMemory)effect),
         [typeof(ClearDiagnosticLog)] = (_, context, effect) => ConfirmClearLog(context, (ClearDiagnosticLog)effect),
+        [typeof(OpenTidyUp)] = (self, context, effect) => self.TidyUpFrom(context, (OpenTidyUp)effect),
     }.ToFrozenDictionary();
 
     /// <summary>Whether an effect of this type has a dialog flow.</summary>
@@ -329,6 +330,24 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
                 ? AskAboutBranch(context, outcome, kept.Branch, kept.CreatedHere)
                 : new StatusMessage.Reported(outcome));
     }
+
+    /// <summary>
+    /// Builds the lines off the UI thread from the latest scan and listing; back on it, says why there is nothing to show,
+    /// or shows the dialog and dispatches the removal of what was ticked.
+    /// </summary>
+    private void TidyUpFrom(IEffectContext context, OpenTidyUp open) => context.RunInBackground(new StatusMessage.Working(open), tidyUpLines.BuildAsync, build => build switch
+    {
+        TidyUpBuild.NotScannedYet => new StatusMessage.NotScannedYet(),
+        TidyUpBuild.NothingToTidy => new StatusMessage.NothingToTidy(),
+        TidyUpBuild.Lines lines => AskWhatToTidy(context, lines.All),
+    });
+
+    private static StatusMessage AskWhatToTidy(IEffectContext context, IReadOnlyList<TidyLine> lines) => TidyUpDialog.Show(context.App, context.Diagnostics, lines) switch
+    {
+        TidyUpEffect.Remove remove => Dispatched(context, new TidyUp(remove.Lines)),
+        TidyUpEffect.NothingTicked => new StatusMessage.NothingTicked(),
+        TidyUpEffect.Close or TidyUpEffect.None => StatusMessage.None,
+    };
 
     /// <summary>Builds the report off the UI thread; back on it, the dialog shows it, and opening or copying is dispatched.</summary>
     private void ReportProblem(IEffectContext context, ShowProblemReport show) => context.RunInBackground(new StatusMessage.Working(show), _ => reports.BuildAsync(), report => AskAboutReport(context, report));
