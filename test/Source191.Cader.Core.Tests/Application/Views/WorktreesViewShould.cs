@@ -446,6 +446,28 @@ public sealed class WorktreesViewShould
     }
 
     [Fact]
+    public void RefuseAForcedRemovalOnceTheRowShowsALiveSession()
+    {
+        WorktreeRow nowBusy = Dirty with { Session = new WorktreeSession.Running(SessionId.From("sess-review"), Listed.As("review-fix")) };
+        WorktreesViewState rescanned = Reduce(At(Dirty), new WorktreeRowsLoaded([Gone, Busy, Empty, Orphan, Locked, nowBusy, Clean]));
+
+        ViewUpdate<WorktreesViewState> confirmed = WorktreesView.Reduce(rescanned, new ForceConfirmed(Dirty, "fix-2", Typed: "fix-2"));
+
+        confirmed.Effects.ShouldBeEmpty();
+        confirmed.State.Message.ShouldBe(new StatusMessage.NotRemoved(new RemovalReason.LiveSession(Listed.As("review-fix")), OfferForce: false));
+    }
+
+    [Fact]
+    public void ForceTheConfirmedRowWhenTheScanNoLongerListsIt()
+    {
+        WorktreesViewState rescanned = Reduce(At(Dirty), new WorktreeRowsLoaded([Gone, Busy, Empty, Orphan, Locked, Clean]));
+
+        ViewUpdate<WorktreesViewState> confirmed = WorktreesView.Reduce(rescanned, new ForceConfirmed(Dirty, "fix-2", Typed: "fix-2"));
+
+        confirmed.Effects.ShouldBe([new RemoveWorktree(Dirty, Forced: true)]);
+    }
+
+    [Fact]
     public void ShowOnlyMessagesTheHealthBeingThePanes()
     {
         WorktreesViewState onLocked = At(Locked);
