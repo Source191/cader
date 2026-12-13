@@ -247,6 +247,60 @@ function Get-CaderRelease {
     $newest
 }
 
+# A release tag as its core [version] and prerelease identifiers, or nothing for a tag that is not a version. The
+# leading v and any build metadata are dropped.
+function ConvertTo-CaderReleaseVersion {
+    param([string] $Tag)
+    if ($Tag -notmatch '^v?(\d+\.\d+\.\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$') {
+        return $null
+    }
+    $prerelease = [string[]]@()
+    if ($Matches[2]) {
+        $prerelease = $Matches[2].Split('.')
+    }
+    [pscustomobject]@{ Core = [version]$Matches[1]; Prerelease = $prerelease }
+}
+
+# Semantic Versioning 2.0 precedence of two release tags, as Cader's ReleaseVersion ranks them: -1, 0 or 1. The core
+# ranks first; then a release ranks above its prereleases, whose identifiers rank in turn: numbers by value, a number
+# below text, text by ordinal, and a shorter list below a longer one that starts the same.
+function Compare-CaderReleaseVersion {
+    param([string] $Left, [string] $Right)
+    $first = ConvertTo-CaderReleaseVersion $Left
+    $second = ConvertTo-CaderReleaseVersion $Right
+    if (-not $first -or -not $second) {
+        throw "Not a release version: $Left, $Right."
+    }
+    $core = $first.Core.CompareTo($second.Core)
+    if ($core -ne 0) {
+        return [Math]::Sign($core)
+    }
+    if ($first.Prerelease.Count -eq 0 -or $second.Prerelease.Count -eq 0) {
+        return [Math]::Sign($second.Prerelease.Count - $first.Prerelease.Count)
+    }
+    $shorter = [Math]::Min($first.Prerelease.Count, $second.Prerelease.Count)
+    for ($index = 0; $index -lt $shorter; $index++) {
+        $order = Compare-CaderIdentifier $first.Prerelease[$index] $second.Prerelease[$index]
+        if ($order -ne 0) {
+            return $order
+        }
+    }
+    [Math]::Sign($first.Prerelease.Count - $second.Prerelease.Count)
+}
+
+function Compare-CaderIdentifier {
+    param([string] $Left, [string] $Right)
+    $leftNumber = $Left -match '^\d+$'
+    $rightNumber = $Right -match '^\d+$'
+    if ($leftNumber -and $rightNumber) {
+        return [Math]::Sign(([decimal]$Left).CompareTo([decimal]$Right))
+    }
+    if ($leftNumber -ne $rightNumber) {
+        return $(if ($leftNumber) { -1 } else { 1 })
+    }
+    [Math]::Sign([string]::CompareOrdinal($Left, $Right))
+}
+
 # The release's zip for the machine: win-arm64 on Arm when there is one, else win-x64, which runs under emulation there.
 function Select-CaderAsset {
     param($Release, [string] $Architecture)
