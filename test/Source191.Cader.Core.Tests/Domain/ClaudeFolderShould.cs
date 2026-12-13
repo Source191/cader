@@ -43,7 +43,7 @@ public sealed class ClaudeFolderShould
     {
         ClaudeFolder folder = ClaudeFolder.From("C:\\x\0y", Home);
 
-        folder.ShouldBeOfType<ClaudeFolder.NotUsable>();
+        folder.ShouldBe(new ClaudeFolder.NotUsable(FolderPath.From(@"C:\Users\me\.claude"), "C:\\x\0y"));
     }
 
     [Fact]

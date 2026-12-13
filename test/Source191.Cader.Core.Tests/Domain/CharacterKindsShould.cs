@@ -50,10 +50,8 @@ public sealed class CharacterKindsShould
     }
 
     [Fact]
-    public void ReadACharacterOutsideTheBasicPlaneAsOne()
+    public void DropAnInvisibleCharacterOutsideTheBasicPlane()
     {
-        Rune emoji = "\U0001F600".EnumerateRunes().Single();
-
-        CharacterKinds.Of(emoji).ShouldBe(CharacterKind.Other);
+        CharacterKinds.WithoutInvisibleStart("\U000E0001orders").ShouldBe("orders");
     }
 }
