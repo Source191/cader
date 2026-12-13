@@ -24,7 +24,7 @@ public sealed class RenameSessionHandlerShould
         get
         {
             FakeTimeProvider clock = new(Fixtures.Noon);
-            OpenTabHandler openTab = new(store, registry, terminal, clock, new TabScripts(Claude, @"C:\Users\me\.dotnet\tools\cader.exe"));
+            OpenTabHandler openTab = new(store, registry, terminal, clock, new TabScripts(Claude, @"C:\Users\me\.dotnet\tools\cader.exe", TestSettings.Current()));
 
             return new(new ClaudeCli(processes, Claude), transcripts, store, new SessionTabs(store, registry), openTab);
         }
@@ -139,7 +139,7 @@ public sealed class RenameSessionHandlerShould
         processes.Answer(request => request.Arguments.Contains("--resume"), new ProcessResult(0, "backgrounded · 81cdb0f9 · fix-124", string.Empty));
         transcripts.WithMessages(SessionId.From("sess-1"));
         await LiveTabAsync(store, registry, shell: 4000, colour: TabPalette.Default[3]);
-        OpenTabHandler openTab = new(store, registry, terminal, new FakeTimeProvider(Fixtures.Noon), new TabScripts(Claude, @"C:\Users\me\.dotnet\tools\cader.exe"));
+        OpenTabHandler openTab = new(store, registry, terminal, new FakeTimeProvider(Fixtures.Noon), new TabScripts(Claude, @"C:\Users\me\.dotnet\tools\cader.exe", TestSettings.Current()));
         RenameSessionHandler handler = new(new ClaudeCli(processes, Claude), transcripts, new EmptyOnTheFirstRead(store), new SessionTabs(store, registry), openTab);
 
         Outcome message = await handler.HandleAsync(Rename, CancellationToken.None);

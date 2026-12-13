@@ -119,7 +119,7 @@ internal static class ConsoleComposition
         EffectPorts ports = new(
             launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store, parts.Store, parts.Store,
             TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
-        TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable);
+        TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable, settings);
 
         return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
     }

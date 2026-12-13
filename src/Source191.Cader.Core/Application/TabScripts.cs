@@ -8,7 +8,7 @@ namespace Source191.Cader.Application;
 /// Every tab the console opens, built in one place: the script it runs, its title, folder and colour. Values reach the
 /// script only through <see cref="PowerShellScript.Quote"/>, and the two executable paths live here, nowhere else.
 /// </summary>
-public sealed class TabScripts(string claudeExecutable, string consoleExecutable)
+public sealed class TabScripts(string claudeExecutable, string consoleExecutable, CurrentSettings settings)
 {
     /// <summary>The last palette colour, so a plain shell never looks like a session.</summary>
     private static readonly TabColour ShellColour = TabPalette.Last;
@@ -34,7 +34,7 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
             "Clear-Host",
             PowerShellScript.Invoke(claudeExecutable, ["attach", job.Value]),
             "if ($LASTEXITCODE -eq 0) { exit }"),
-        TabProfile.Run);
+        ClaudeTabProfile());
 
     /// <summary>
     /// The update tab: clears the profile's output, says which version it updates to which, waits for the console that opened
@@ -85,7 +85,7 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
         string.Join('\n',
             $"Write-Host {PowerShellScript.Quote(Wording.TrustTabMessage(folder.Name, back))} -ForegroundColor Cyan",
             PowerShellScript.Invoke(claudeExecutable, [])),
-        TabProfile.Run);
+        ClaudeTabProfile());
 
     /// <summary>A plain PowerShell tab in a worktree.</summary>
     public static TabLaunch Shell(FolderPath worktree) => new(worktree.Name, ShellColour, worktree, "Clear-Host", TabProfile.Run);
@@ -100,6 +100,9 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
 
         return $"{PowerShellScript.Invoke(call.Executable, call.Arguments)}; exit";
     }
+
+    /// <summary>A Claude Code tab's profile, as the setting says when the tab opens.</summary>
+    private TabProfile ClaudeTabProfile() => settings.Value.RunPowerShellProfile ? TabProfile.Run : TabProfile.Skip;
 
     private static string[] ScriptFlags(bool prerelease) => prerelease ? ["-SkipPrerequisites", "-Prerelease"] : ["-SkipPrerequisites"];
 

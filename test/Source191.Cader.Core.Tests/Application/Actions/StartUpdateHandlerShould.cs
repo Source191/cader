@@ -160,7 +160,7 @@ public sealed class StartUpdateHandlerShould
 
     private static StartUpdate Update(string newest) => new(Current, ReleaseVersions.Version(newest));
 
-    private static TabScripts Scripts() => new(@"C:\Users\me\.local\bin\claude.exe", OwnExecutable);
+    private static TabScripts Scripts() => new(@"C:\Users\me\.local\bin\claude.exe", OwnExecutable, TestSettings.Current());
 
     private static OwnProcess Own(InstallKind kind, UpdateChannel channel = UpdateChannel.Stable, ProgramLocation? winget = null, ProgramLocation? powerShell = null)
     {

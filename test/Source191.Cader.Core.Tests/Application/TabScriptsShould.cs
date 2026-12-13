@@ -18,8 +18,14 @@ public sealed class TabScriptsShould
     private static readonly ReleaseVersion Current = ReleaseVersions.Version("0.24.3");
     private static readonly ReleaseVersion Newest = ReleaseVersions.Version("0.25.0");
 
-    private readonly TabScripts scripts = new(Claude, OwnExecutable);
+    private readonly CurrentSettings settings = TestSettings.Current();
+    private readonly TabScripts scripts;
     private readonly FakeWindowsTerminal terminal = new();
+
+    public TabScriptsShould()
+    {
+        scripts = new(Claude, OwnExecutable, settings);
+    }
 
     [Fact]
     public void BuildTheAttachScript()
@@ -36,6 +42,36 @@ public sealed class TabScriptsShould
         tab.Script.ShouldContain("Clear-Host", customMessage: "profile output must be cleared before the full-screen attach");
         tab.Script.ShouldContain($"& '{Claude}' 'attach' '81cdb0f9'");
         tab.Script.Split('\n')[^1].ShouldBe("if ($LASTEXITCODE -eq 0) { exit }", customMessage: "a detach, a stop or a removal ends the attach with 0 and the tab closes; a failed attach keeps its prompt");
+    }
+
+    [Fact]
+    public async Task SkipTheProfileInASessionsTabUntilTheSettingRunsIt()
+    {
+        TabRegistration registration = TabRegistration.Pending(new TabOwner.ForJob(JobId.From("81cdb0f9")), TabPalette.Default[0], Fixtures.Noon);
+
+        scripts.Attach(JobId.From("81cdb0f9"), Listed.As("Refund retry policy"), Repository, registration).Profile.ShouldBe(TabProfile.Skip);
+        await settings.UpdateAsync(current => current.WithPowerShellProfile(true));
+
+        scripts.Attach(JobId.From("81cdb0f9"), Listed.As("Refund retry policy"), Repository, registration).Profile.ShouldBe(TabProfile.Run, customMessage: "the setting is read as each tab opens, so a save applies to the next one");
+    }
+
+    [Fact]
+    public async Task SkipTheProfileInTheTrustTabUntilTheSettingRunsIt()
+    {
+        scripts.Trust(Repository, TrustReturn.NewSession).Profile.ShouldBe(TabProfile.Skip);
+        await settings.UpdateAsync(current => current.WithPowerShellProfile(true));
+
+        scripts.Trust(Repository, TrustReturn.NewSession).Profile.ShouldBe(TabProfile.Run);
+    }
+
+    [Fact]
+    public void RunTheProfileInTheUpdateTabsWhateverTheSetting()
+    {
+        FolderPath home = FolderPath.From(@"C:\Users\me");
+
+        settings.Value.RunPowerShellProfile.ShouldBeFalse();
+        scripts.Update(4242, Current, Newest, home, Winget, terminal).Profile.ShouldBe(TabProfile.Run);
+        scripts.ScriptUpdate(4242, Current, Newest, home, PowerShell, @"C:\Users\me\AppData\Local\Programs\Cader\install.ps1", prerelease: false, terminal).Profile.ShouldBe(TabProfile.Run);
     }
 
     [Fact]
@@ -72,7 +108,7 @@ public sealed class TabScriptsShould
     public void UpdateAScriptInstallWithACopyOfItsInstallScript()
     {
         FolderPath home = FolderPath.From(@"C:\Users\me");
-        TabScripts installed = new(Claude, @"C:\Users\me\AppData\Local\Programs\Cader\cader.exe");
+        TabScripts installed = new(Claude, @"C:\Users\me\AppData\Local\Programs\Cader\cader.exe", settings);
 
         TabLaunch tab = installed.ScriptUpdate(4242, Current, Newest, home, PowerShell, @"C:\Users\me\AppData\Local\Programs\Cader\install.ps1", prerelease: false, terminal);
 
@@ -103,7 +139,7 @@ public sealed class TabScriptsShould
     [Fact]
     public void QuoteEveryPathInTheScriptUpdate()
     {
-        TabLaunch tab = new TabScripts(Claude, @"C:\Users\O'Brien’s\AppData\Local\Programs\Cader\cader.exe")
+        TabLaunch tab = new TabScripts(Claude, @"C:\Users\O'Brien’s\AppData\Local\Programs\Cader\cader.exe", settings)
             .ScriptUpdate(4242, Current, Newest, FolderPath.From(@"C:\Users\O'Brien’s"), @"C:\Users\O'Brien’s\pwsh\pwsh.exe", @"C:\Users\O'Brien’s\AppData\Local\Programs\Cader\install.ps1", prerelease: false, terminal);
 
         tab.Script.ShouldContain(@"Copy-Item -LiteralPath 'C:\Users\O''Brien’’s\AppData\Local\Programs\Cader\install.ps1'");
@@ -114,7 +150,7 @@ public sealed class TabScriptsShould
     [Fact]
     public void QuoteTheOwnPathInTheUpdateTab()
     {
-        TabLaunch tab = new TabScripts(Claude, @"C:\Users\O'Brien\AppData\Local\Microsoft\WinGet\Links\cader.exe").Update(4242, Current, Newest, FolderPath.From(@"C:\Users\O'Brien"), Winget, terminal);
+        TabLaunch tab = new TabScripts(Claude, @"C:\Users\O'Brien\AppData\Local\Microsoft\WinGet\Links\cader.exe", TestSettings.Current()).Update(4242, Current, Newest, FolderPath.From(@"C:\Users\O'Brien"), Winget, terminal);
 
         tab.Script.ShouldContain(@"'C:\Users\O''Brien\AppData\Local\Microsoft\WinGet\Links\cader.exe'; exit }");
     }
