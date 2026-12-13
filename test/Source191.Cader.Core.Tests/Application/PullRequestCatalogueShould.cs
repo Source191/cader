@@ -226,9 +226,6 @@ public sealed class PullRequestCatalogueShould : IDisposable
 
         Task refresh = catalogue.RefreshStaleAsync(twelve);
         await hosts.WhenCalledAsync(4).WaitAsync(Deadline, TestContext.Current.CancellationToken);
-        Task fifth = hosts.WhenCalledAsync(5);
-        (await Task.WhenAny(fifth, Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken))).ShouldNotBeSameAs(fifth, "the rest wait for a free slot");
-        hosts.Calls.Count.ShouldBe(4);
         hosts.ReleaseOne();
         await hosts.WhenCalledAsync(5).WaitAsync(Deadline, TestContext.Current.CancellationToken);
         hosts.Calls.Count.ShouldBe(5, "a released slot lets the fifth start");
@@ -236,6 +233,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
         await refresh;
 
         hosts.Calls.Count.ShouldBe(12);
+        hosts.MostAtOnce.ShouldBe(4, "the rest wait for a free slot while every call is held");
     }
 
     [Fact]

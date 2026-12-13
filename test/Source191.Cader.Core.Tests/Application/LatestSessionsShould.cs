@@ -99,4 +99,15 @@ public sealed class LatestSessionsShould
 
         sessions.Select(session => session.Name).ShouldBe([Listed.As("fix-orders"), Listed.As("fix-billing")]);
     }
+
+    [Fact]
+    public async Task PassOnAFailedListingStartedFirst()
+    {
+        processes.Answer(request => request.Arguments.Contains("agents"), new ProcessResult(1, string.Empty, "listing failed"));
+        LatestSessions latest = Latest;
+
+        latest.StartFirst(CancellationToken.None);
+
+        await Should.ThrowAsync<ClaudeCliException>(() => latest.ListAsync(CancellationToken.None));
+    }
 }

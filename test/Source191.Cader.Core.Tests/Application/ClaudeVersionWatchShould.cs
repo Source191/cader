@@ -20,14 +20,16 @@ public sealed class ClaudeVersionWatchShould
     }
 
     [Fact]
-    public async Task AnswerTheVersionOnceItArrives()
+    public async Task AnswerAVersionThatArrivesAfterTheStartUpTime()
     {
         ClaudeVersionWatch watch = new(read.Task);
+        Task<ClaudeVersionReport> atStartUp = watch.WithinAsync(StartUpTime, clock);
         clock.Advance(TimeSpan.FromSeconds(8));
+        (await atStartUp).ShouldBe(new ClaudeVersionReport.NotRead());
 
         read.SetResult(new ClaudeVersionReport.Printed("2.1.330"));
-        await watch.WithinAsync(StartUpTime, clock);
 
+        (await watch.WithinAsync(StartUpTime, clock)).ShouldBe(new ClaudeVersionReport.Printed("2.1.330"));
         watch.Current.ShouldBe(new ClaudeCodeVersion.Reported("2.1.330"));
     }
 

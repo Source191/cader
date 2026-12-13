@@ -8,7 +8,7 @@ namespace Source191.Cader.TestDoubles;
 /// for a repository listing, those of the branch asked for for a branch lookup. Calls records every call's repository, Listings
 /// each repository listing and Requests each branch lookup. Hold keeps every call open until Release (or ReleaseOne,
 /// for the oldest), so a test can watch what happens while a lookup is still running; WhenCalledAsync completes once
-/// that many calls of either kind have been recorded.
+/// that many calls of either kind have been recorded, and MostAtOnce how many ran at one time.
 /// </summary>
 public sealed class FakePullRequests : IPullRequests
 {
@@ -20,6 +20,8 @@ public sealed class FakePullRequests : IPullRequests
     private readonly Queue<TaskCompletionSource> holds = [];
     private readonly List<(int Count, TaskCompletionSource Reached)> waiters = [];
     private bool holding;
+    private int running;
+    private int mostAtOnce;
 
     public IReadOnlyList<RemoteRepository> Calls
     {
@@ -28,6 +30,18 @@ public sealed class FakePullRequests : IPullRequests
             lock (gate)
             {
                 return [.. calls];
+            }
+        }
+    }
+
+    /// <summary>The most calls that were running at one time.</summary>
+    public int MostAtOnce
+    {
+        get
+        {
+            lock (gate)
+            {
+                return mostAtOnce;
             }
         }
     }
@@ -68,6 +82,7 @@ public sealed class FakePullRequests : IPullRequests
         await wait.WaitAsync(cancellationToken);
         lock (gate)
         {
+            running--;
             return listings.TryGetValue(repository, out PullRequestListing? listing) ? Latest(listing) : new PullRequestListing.Listed([]);
         }
     }
@@ -144,12 +159,15 @@ public sealed class FakePullRequests : IPullRequests
         await wait.WaitAsync(cancellationToken);
         lock (gate)
         {
+            running--;
             return listings.TryGetValue(repository, out PullRequestListing? listing) ? ForBranch(listing, branch) : new PullRequestListing.Listed([]);
         }
     }
 
     private Task HoldForThisCall()
     {
+        running++;
+        mostAtOnce = Math.Max(mostAtOnce, running);
         if (!holding)
         {
             return Task.CompletedTask;

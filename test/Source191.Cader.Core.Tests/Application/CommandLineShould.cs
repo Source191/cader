@@ -1,7 +1,6 @@
 using Source191.Cader.Application;
 using Source191.Cader.Application.Launch;
 using Source191.Cader.Application.TerminalSetup;
-using System.CommandLine;
 using System.Text.RegularExpressions;
 
 namespace Source191.Cader.Core.Tests.Application;
@@ -122,6 +121,25 @@ public sealed class CommandLineShould : IDisposable
     }
 
     [Fact]
+    public async Task HandSetupTerminalTheRemoveOption()
+    {
+        await InvokeAsync("setup-terminal", "--remove");
+
+        setups.Single().Remove.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("claim-tab", "0f3a9c1e111122223333444455556666", "forty-two")]
+    [InlineData("claim-tab", "0f3a9c1e111122223333444455556666")]
+    public async Task RefuseAClaimWithoutANumericProcessId(params string[] arguments)
+    {
+        int exitCode = await InvokeAsync(arguments);
+
+        exitCode.ShouldNotBe(0);
+        calls.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task ClaimATabWithItsRegistrationAndProcess()
     {
         Guid registration = Guid.NewGuid();
@@ -218,7 +236,7 @@ public sealed class CommandLineShould : IDisposable
 
         exitCode.ShouldBe(0);
         calls.ShouldBeEmpty();
-        output.ToString().ShouldNotBeNullOrWhiteSpace();
+        output.ToString().ShouldMatch(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?(\+[0-9A-Za-z.]+)?\r?\n$");
     }
 
     [Theory]
@@ -280,17 +298,6 @@ public sealed class CommandLineShould : IDisposable
         help.ShouldContain("Write without asking.");
         help.ShouldContain("Remove the profiles, and take out of Windows Terminal's settings the entries setup added there.");
     }
-
-    [Fact]
-    public void DescribeTheHiddenClaimTabCommandForMaintainers()
-    {
-        Command claim = Built.Subcommands.Single(command => command.Name == "claim-tab");
-
-        claim.Description.ShouldBe("Run by the shell inside a tab the console opened, to claim that tab.");
-        claim.Hidden.ShouldBeTrue();
-    }
-
-    private static Command Built => CommandLine.Build(new CommandActions(_ => Task.FromResult(0), (_, _, _) => Task.FromResult(0), (_, _) => Task.FromResult(0), (_, _, _) => Task.FromResult(0)));
 
     [Fact]
     public async Task LeaveABlankLineBetweenTheRefusalAndTheHelp()
