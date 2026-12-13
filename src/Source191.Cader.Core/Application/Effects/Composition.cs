@@ -41,6 +41,7 @@ public static class Composition
             .Register(new ToggleUpdateCheckHandler(settings))
             .Register(new RenameAccountHandler(accounts))
             .Register(new ToggleDiagnosticLogHandler(settings, diagnosticLogFile))
+            .Register(new ToggleTabProfileHandler(settings))
             .Register(new ClearDiagnosticLogHandler(ports.LogFiles, log))
             .Register(new StartUpdateHandler(ports.Terminal, ports.Desktop, ports.Folders, ports.LastRun, scripts, own));
     }
