@@ -6,16 +6,16 @@ Each fact kills a mutant that is already in the code, so it passes at once; the 
 
 ## 1. The reset wording
 
-- [ ] 1.1 `WordingOfResetShould.AskToResetThePowerShellProfileWithItsOnAndOff`: `Ask(new UserConfig(RunPowerShellProfile: true), ResetTarget.PowerShellProfile)` is `Put back to the default, and save?` then `  PowerShell profile: on -> off`. Verify: it passes, and fails with `"on"` and `"off"` swapped by hand in `WordingOfReset.cs:59`. Commit.
+- [x] 1.1 `WordingOfResetShould.AskToResetThePowerShellProfileWithItsOnAndOff`: `Ask(new UserConfig(RunPowerShellProfile: true), ResetTarget.PowerShellProfile)` is `Put back to the default, and save?` then `  PowerShell profile: on -> off`. Verify: it passes, and fails with `"on"` and `"off"` swapped by hand in `WordingOfReset.cs:59`. Commit. (passes; fails with on and off swapped.)
 
 ## 2. The facts Stryker could not credit
 
-- [ ] 2.1 `ProblemReportViewShould.OpenWithAnEmptyTitleAndNoProblem` opens `ProblemReportState.Open(Default)` inside the fact. Verify: it fails with `string.Empty` changed by hand in `ProblemReportState.cs:8`. Commit.
-- [ ] 2.2 `ListSelectionShould.StartWithTheFilterClosed`: `Alphabetical.EmptyList()`, made in the fact, is not editing a filter and has none. Verify: it fails with `FilterEditing: true` by hand in `ListPolicy.cs:17`. Commit.
+- [x] 2.1 `ProblemReportViewShould.OpenWithAnEmptyTitleAndNoProblem` opens `ProblemReportState.Open(Default)` inside the fact. Verify: it fails with `string.Empty` changed by hand in `ProblemReportState.cs:8`. Commit. (fails with the title text changed.)
+- [x] 2.2 `ListSelectionShould.StartWithTheFilterClosed`: `Alphabetical.EmptyList()`, made in the fact, is not editing a filter and has none. Verify: it fails with `FilterEditing: true` by hand in `ListPolicy.cs:17`. Commit. (fails with FilterEditing true.)
 
 ## 3. The lookup slots
 
-- [ ] 3.1 Remove `await slots.WaitAsync();` in `PullRequestCatalogue.cs:217` by hand and run `PullRequestCatalogueShould`; then run `dotnet stryker --mutate "**/PullRequestCatalogue.cs" --skip-version-check` from `test\Source191.Cader.Core.Tests`. Verify: if both kill it, record it as a runner result to watch and write nothing; if the scoped run lets it survive, find why and add the fact that kills it.
+- [x] 3.1 Remove `await slots.WaitAsync();` in `PullRequestCatalogue.cs:217` by hand and run `PullRequestCatalogueShould`; then run `dotnet stryker --mutate "**/PullRequestCatalogue.cs" --skip-version-check` from `test\Source191.Cader.Core.Tests`. Verify: if both kill it, record it as a runner result to watch and write nothing; if the scoped run lets it survive, find why and add the fact that kills it. (the hand removal fails RunAtMostFourLookupsAtOnce and the scoped run killed it with that fact (60 killed, 0 survived), so nothing is written; a runner result to watch.)
 
 ## 4. Checks
 
