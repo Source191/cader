@@ -118,6 +118,15 @@ The settings (see [Configuration](#configuration)), then a Setup heading with wh
 - **Shell:** `o` opens a PowerShell tab in the worktree's folder.
 - **Open its session:** Enter opens the worktree's session in its own tab, or switches to it.
 
+### Tidying up
+
+`T`, on the Sessions or Worktrees tab, lists in one dialog everything that looks finished, whatever the filter: worktrees and branches whose branch is gone, closed or merged, leftover folders, and stopped sessions whose folder has gone. Removing the ticked lines takes one Enter.
+
+- **Ticked to start with:** only lines that lose nothing. A line that would delete a stopped session, lose ignored files outside build output (bin, obj, .vs, TestResults) or that finished within the last day says so and starts unticked; Space ticks it.
+- **No box:** a line that would lose changes, commits on no remote branch or files git no longer tracks needs `D` on the Worktrees tab, and a locked worktree or one with a session running cannot go, so neither can be ticked.
+- **What goes with a worktree:** its stopped sessions are deleted first, then the worktree, then its branch. Branches on origin are never touched.
+- **Checked again:** each line is judged again as it is removed, so one that changed since the scan is kept, and the status line names it and says why.
+
 ## Configuration
 
 The Config tab edits the settings, which are kept in `%LOCALAPPDATA%\Cader\config.json` and read again on every scan and refresh, so a change applies at once.
@@ -191,6 +200,7 @@ The key bar shows the keys for the selected row. Left and Right switch tabs on e
 | P | | Prune stale registrations | |
 | w | Select the next session that needs input | | |
 | C | Close tabs of unused terminal sessions | | |
+| T | Tidy up whatever looks finished | Tidy up whatever looks finished | |
 | b | Adopt a terminal session | | |
 | o | | Open a PowerShell tab there | |
 | m | What its memory is made of | | |
