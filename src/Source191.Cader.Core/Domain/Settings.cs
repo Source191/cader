@@ -49,6 +49,9 @@ public sealed record Settings
     /// <summary>How often the Worktrees tab rescans on its own while it is shown; off for no timer.</summary>
     public RefreshInterval WorktreesRefresh { get; }
 
+    /// <summary>Whether a session's tab and the trust tab run the user's PowerShell profile before Claude Code.</summary>
+    public bool RunPowerShellProfile { get; }
+
     /// <summary>The base a file without one branches from: origin's default branch.</summary>
     public const WorktreeBase BaseWhenUnset = WorktreeBase.RemoteDefault;
 
