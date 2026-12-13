@@ -91,7 +91,7 @@ public sealed class WordingOfKeyBarShould
     {
         KeyBar bar = Wording.WorktreesBar(updateKnown: false);
 
-        Texts(bar.First).ShouldBe(["d Remove", "D Force remove", "P Prune", "n New session", "o Open shell", "Enter Open session"]);
+        Texts(bar.First).ShouldBe(["d Remove", "D Force remove", "P Prune", "n New session", "o Open shell", "Enter Open session", "T Tidy up"]);
         Texts(bar.Second).ShouldBe(["c Copy path", "f Open folder", "s Open solution", "p Open PR", "F5 Refresh", "/ Filter", "? Help", "! Report", "q Quit"]);
     }
 

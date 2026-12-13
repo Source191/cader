@@ -596,6 +596,7 @@ public sealed class SessionsViewShould
     [InlineData('d', typeof(DeleteSession))]
     [InlineData('r', typeof(AskForNewName))]
     [InlineData('n', typeof(OpenLaunchWizard))]
+    [InlineData('T', typeof(OpenTidyUp))]
     [InlineData('R', typeof(ResumeSessions))]
     [InlineData('q', typeof(Quit))]
     [InlineData('?', typeof(ShowHelp))]
@@ -606,6 +607,17 @@ public sealed class SessionsViewShould
         ViewUpdate<SessionsViewState> update = SessionsView.Reduce(Loaded, new KeyPressed(Key.Of(key)));
 
         update.Effects.Single().ShouldBeOfType(effect);
+    }
+
+    [Fact]
+    public void OpenTheTidyUpWithNoSessionListedOrShown()
+    {
+        SessionsViewState filtered = SessionsView.Reduce(Loaded, new KeyPressed(Key.Of('/'))).State;
+        filtered = "zzz".Aggregate(filtered, (state, letter) => SessionsView.Reduce(state, new KeyPressed(Key.Of(letter))).State);
+        filtered = SessionsView.Reduce(filtered, new KeyPressed(Key.Enter)).State;
+
+        SessionsView.Reduce(SessionsViewState.Empty, new KeyPressed(Key.Of('T'))).Effects.ShouldBe([new OpenTidyUp()]);
+        SessionsView.Reduce(filtered, new KeyPressed(Key.Of('T'))).Effects.ShouldBe([new OpenTidyUp()]);
     }
 
     [Fact]

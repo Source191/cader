@@ -138,6 +138,9 @@ public static partial class Wording
         new(Key.F5, "Refresh", "refresh this tab now", Tip: "Refresh this tab now, as its timer would; nothing starts while it is refreshing."),
     ];
 
+    /// <summary>T on both tabs, declared before the lists that use it.</summary>
+    private static readonly KeyHelp TidyUpKey = new(Key.Of('T'), "Tidy up", "tidy up whatever looks finished", Tip: "Choose what looks finished to remove; only lines that lose nothing start ticked.");
+
     public static IReadOnlyList<KeyHelp> SessionsKeys { get; } =
     [
         new(Key.Enter, "Open", "open in its own tab, or switch to it", Tip: "Open this session in its own tab, or switch to that tab if it is open."),
@@ -148,6 +151,7 @@ public static partial class Wording
         new(Key.Of('R'), "Resume", "resume every stopped or failed session shown, each in its own tab", Tip: "Resume each stopped or failed session shown, in its own tab; / filters which."),
         new(Key.Of('w'), "Waiting", "select the next session that needs input", Tip: "Select the next session that needs input, wrapping to the top."),
         new(Key.Of('C'), "Close empty", "close tabs of unused terminal sessions", Tip: "Close the tabs of terminal sessions that were never sent a message."),
+        TidyUpKey,
         new(Key.Of('b'), "Adopt", "move a terminal session into the background", Tip: "Move a plain claude session from its own tab into the background."),
         new(Key.Of('/'), "Filter", "filter", Tip: "Type to show only the rows that match; Esc clears the filter."),
         new(Key.Of('?'), "Help", "help", Tip: "Show every key and what each column means."),
@@ -171,6 +175,7 @@ public static partial class Wording
         new(Key.Of('n'), "New session", "start a session in this worktree", Tip: "Start a new session in this worktree, on the branch checked out there."),
         new(Key.Of('o'), "Open shell", "open a PowerShell tab there", Tip: "Open a PowerShell tab in this worktree's folder."),
         new(Key.Enter, "Open session", "open its session's tab, or switch to it", Tip: "Open this worktree's session in its own tab, or switch to that tab if open."),
+        TidyUpKey,
         new(Key.Escape, "Sessions", "back to sessions (clears a filter first)", Tip: "Clear the filter, or go back to the sessions view when there is none."),
         new(Key.Of('/'), "Filter", "filter", Tip: "Type to show only the rows that match; Esc clears the filter."),
         new(Key.Of('?'), "Help", "help", Tip: "Show every key and what each column means."),
