@@ -75,6 +75,12 @@ public sealed class WordingOfResetShould
         """.ReplaceLineEndings("\n"));
 
     [Fact]
+    public void AskToResetThePowerShellProfileWithItsOnAndOff() => Ask(new UserConfig(RunPowerShellProfile: true), ResetTarget.PowerShellProfile).ShouldBe("""
+        Put back to the default, and save?
+          PowerShell profile: on -> off
+        """.ReplaceLineEndings("\n"));
+
+    [Fact]
     public void NameEveryRootWhenTheyAreReset() => Ask(new UserConfig([@"C:\repos", @"D:\work"], WorktreeRoot: @"E:\trees"), ResetTarget.RepositoryRoots).ShouldBe("""
         Put back to the default, and save?
           Repository roots: C:\repos, D:\work -> C:\Users\me\source\repos

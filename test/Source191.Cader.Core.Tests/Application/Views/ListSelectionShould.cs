@@ -1,4 +1,4 @@
-﻿using Source191.Cader.Application.Views;
+using Source191.Cader.Application.Views;
 
 namespace Source191.Cader.Core.Tests.Application.Views;
 
@@ -67,6 +67,15 @@ public sealed class ListSelectionShould
         Alphabetical.EmptyList().Loaded.ShouldBeFalse();
         Loaded.Loaded.ShouldBeTrue();
         Loaded.Load([]).Loaded.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void StartWithTheFilterClosed()
+    {
+        ListSelection<string> empty = Alphabetical.EmptyList();
+
+        empty.FilterEditing.ShouldBeFalse("a key pressed before the first listing is a command, not filter text");
+        empty.Filter.Text.ShouldBeEmpty();
     }
 
     [Fact]
