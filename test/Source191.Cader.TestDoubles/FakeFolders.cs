@@ -12,6 +12,9 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
     private readonly HashSet<string> heldOpen = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, int> heldOpenForAttempts = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, FileStamp> stamps = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Lock attemptGate = new();
+    private readonly List<(int Count, TaskCompletionSource Reached)> attemptWaiters = [];
+    private int deleteAttempts;
 
     /// <summary>Declares a file (and its folders) with the length and last write time <c>TryStampOf</c> answers for it.</summary>
     public FakeFolders WithStamp(string path, FileStamp stamp)
@@ -149,8 +152,37 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         return contents.Length == 0 ? [] : contents.Split('\n');
     }
 
+    /// <summary>How many times a tree's deletion has been tried, held folders included.</summary>
+    public int DeleteAttempts
+    {
+        get
+        {
+            lock (attemptGate)
+            {
+                return deleteAttempts;
+            }
+        }
+    }
+
+    /// <summary>Completes once a tree's deletion has been tried that many times.</summary>
+    public Task WhenDeleteAttemptedAsync(int count)
+    {
+        lock (attemptGate)
+        {
+            if (deleteAttempts >= count)
+            {
+                return Task.CompletedTask;
+            }
+
+            TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            attemptWaiters.Add((count, reached));
+            return reached.Task;
+        }
+    }
+
     public void DeleteTree(string path)
     {
+        CountADeleteAttempt();
         RefuseRootsAndRelativePaths(path);
         string full = Normalise(path);
         if (heldOpen.Contains(full) || TakeAHeldAttempt(full))
@@ -163,6 +195,20 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         foreach (string file in files.Keys.Where(file => file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList())
         {
             files.Remove(file);
+        }
+    }
+
+    private void CountADeleteAttempt()
+    {
+        lock (attemptGate)
+        {
+            deleteAttempts++;
+            foreach ((int Count, TaskCompletionSource Reached) waiter in attemptWaiters.Where(waiter => waiter.Count <= deleteAttempts))
+            {
+                waiter.Reached.TrySetResult();
+            }
+
+            attemptWaiters.RemoveAll(waiter => waiter.Count <= deleteAttempts);
         }
     }
 
