@@ -71,8 +71,10 @@ public sealed class WordingOfConfigShould
         { new ConfigRow.Setup(SetupItem.LastUpdateCheck, new SetupState.Never()), "Last update check", "never" },
         { new ConfigRow.Heading(ConfigSection.Setup), "Setup", string.Empty },
         { new ConfigRow.Heading(ConfigSection.Accounts), "Accounts", string.Empty },
-        { new ConfigRow.Account(new RowAccount.Known(Work, LoggedInNow: true)), "Account work", "me@northwind.example · Northwind Traders · logged in now" },
-        { new ConfigRow.Account(new RowAccount.Known(Work with { OrganisationName = string.Empty }, LoggedInNow: false)), "Account work", "me@northwind.example" },
+        { new ConfigRow.Account(new RowAccount.Known(Work, LoggedInNow: true)), "work", "me@northwind.example · Northwind Traders · logged in now" },
+        { new ConfigRow.Account(new RowAccount.Known(Work with { OrganisationName = string.Empty }, LoggedInNow: false)), "work", "me@northwind.example" },
+        { new ConfigRow.Account(new RowAccount.Known(Work with { Label = AccountLabel.From("1") }, LoggedInNow: false)), "Account 1", "me@northwind.example · Northwind Traders" },
+        { new ConfigRow.Account(new RowAccount.Known(Work with { Label = AccountLabel.From("1a") }, LoggedInNow: false)), "1a", "me@northwind.example · Northwind Traders" },
     };
 
     [Fact]
