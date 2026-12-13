@@ -119,7 +119,7 @@ public sealed class ConfigRowsShould
     {
         SetupFacts facts = AllSetUp with { DiagnosticLogFile = new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).WithOlder(10_485_700).Read()) };
 
-        Wording.ConfigCounts(ConfigRows.For(TestSettings.For(Repos), facts, [])).ShouldBe([new TextPart("10 settings", TextTone.Plain)]);
+        Wording.ConfigCounts(ConfigRows.For(TestSettings.For(Repos), facts, [])).ShouldBe([new TextPart("11 settings", TextTone.Plain)]);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class ConfigRowsShould
     {
         IReadOnlyList<ConfigRow> rows = ConfigRows.For(TestSettings.For(Repos), AllSetUp, []);
 
-        rows.Skip(11).ShouldBe(
+        rows.Skip(12).ShouldBe(
         [
             new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy),
             new ConfigRow.Setup(SetupItem.SettingsFile, new SetupState.At(SettingsFile)),
@@ -206,8 +206,8 @@ public sealed class ConfigRowsShould
     {
         IReadOnlyList<ConfigRow> rows = ConfigRows.For(TestSettings.For(Repos), AllSetUp, [Personal, Work]);
 
-        Wording.ConfigCounts(rows).ShouldBe([new TextPart("10 settings", TextTone.Plain)]);
-        ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(rows)).State.List.Rows.Count(row => row is not ConfigRow.Heading).ShouldBe(21);
+        Wording.ConfigCounts(rows).ShouldBe([new TextPart("11 settings", TextTone.Plain)]);
+        ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(rows)).State.List.Rows.Count(row => row is not ConfigRow.Heading).ShouldBe(22);
     }
 
     [Fact]

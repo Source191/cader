@@ -475,8 +475,8 @@ public sealed class ConfigViewShould
     {
         ConfigViewState oneRoot = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos), Facts, []))).State;
 
-        oneRoot.Title.Shown.ShouldBe(19);
-        oneRoot.Title.Total.ShouldBe(19);
+        oneRoot.Title.Shown.ShouldBe(20);
+        oneRoot.Title.Total.ShouldBe(20);
     }
 
     [Fact]

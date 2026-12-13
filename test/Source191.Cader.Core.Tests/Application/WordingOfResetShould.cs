@@ -104,7 +104,7 @@ public sealed class WordingOfResetShould
     [Fact]
     public void NameEverySettingAsItsConfigRowDoes()
     {
-        Enum.GetValues<ResetTarget>().Select(Wording.SettingName).ShouldBe(["Repository roots", "Worktree root", "Open folder with", "Default base", "Before branching", "Default place", "Sessions refresh", "Worktrees refresh", "Check for updates", "Diagnostic log", "Every setting"]);
+        Enum.GetValues<ResetTarget>().Select(Wording.SettingName).ShouldBe(["Repository roots", "Worktree root", "Open folder with", "Default base", "Before branching", "Default place", "PowerShell profile", "Sessions refresh", "Worktrees refresh", "Check for updates", "Diagnostic log", "Every setting"]);
     }
 
     [Fact]
