@@ -29,7 +29,7 @@ The owner chose the simpler rule: every account row shows its label as it is, as
 ## 4. Release and checks
 
 - [x] 4.1 Raise `Version` to the next preview (`.github\scripts\Step-Version.ps1`) and add a Changed line under Unreleased in `CHANGELOG.md`, ending with the pull request number. Verify: `.github\scripts\Assert-ChangelogUpdated.ps1 -Base origin/main -Head HEAD` passes. Commit.
-- [ ] 4.2 Run `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts` and `openspec validate account-row-labels --strict`. Verify: all pass.
+- [x] 4.2 Run `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts` and `openspec validate account-row-labels --strict`. Verify: all pass. (5,440 tests and 244 Pester tests passed; format, validation and the changelog check clean.)
 
 ## Workflow follow-up
 
