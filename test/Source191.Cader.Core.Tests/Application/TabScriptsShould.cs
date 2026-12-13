@@ -65,7 +65,7 @@ public sealed class TabScriptsShould
     }
 
     [Fact]
-    public void RunTheProfileInTheUpdateTabsWhateverTheSetting()
+    public void RunTheProfileInTheUpdateTabsWhileSessionTabsSkipIt()
     {
         FolderPath home = FolderPath.From(@"C:\Users\me");
 

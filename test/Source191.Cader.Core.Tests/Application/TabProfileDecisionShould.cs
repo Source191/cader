@@ -80,6 +80,7 @@ public sealed class TabProfileDecisionShould
         (await Decide(settings)).ShouldBeFalse();
 
         settings.Value.RunPowerShellProfile.ShouldBeFalse();
+        log.Snapshot().ShouldBeEmpty(customMessage: "an unreadable file is left alone, not tried and refused on every start");
     }
 
     [Theory]
