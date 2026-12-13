@@ -89,6 +89,13 @@ public sealed class WordingOfOutcomesShould
     }
 
     [Fact]
+    public void SayWhetherNewSessionTabsRunThePowerShellProfile()
+    {
+        Wording.Describe(new ToggleTabProfileOutcome(On: true)).ShouldBe("New session tabs now run your PowerShell profile first.");
+        Wording.Describe(new ToggleTabProfileOutcome(On: false)).ShouldBe("New session tabs now start without your PowerShell profile.");
+    }
+
+    [Fact]
     public void SayWhereTheDiagnosticLogIsWrittenOrThatItIsOff()
     {
         Wording.Describe(new ToggleDiagnosticLogOutcome(On: true, File: @"C:\Users\me\AppData\Local\Cader\cader.log")).ShouldBe(@"The diagnostic log is on: it is now written to C:\Users\me\AppData\Local\Cader\cader.log.");
