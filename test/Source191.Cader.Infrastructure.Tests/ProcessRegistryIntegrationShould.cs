@@ -26,7 +26,7 @@ public sealed class ProcessRegistryIntegrationShould
     }
 
     [Fact]
-    public void ReportNothingForAProtectedProcessInsteadOfThrowing()
+    public void NotThrowForAProtectedProcess()
     {
         Should.NotThrow(() => registry.StartTimeOf(4));
         Should.NotThrow(() => registry.ParentOf(4));
@@ -34,25 +34,23 @@ public sealed class ProcessRegistryIntegrationShould
     }
 
     /// <summary>Every read opens its own handle, so a refresh with a claimed tab per session stays cheap.</summary>
-    [Fact]
-    public void ReadTwoHundredStartTimesWithinASecond()
+    [Theory]
+    [InlineData("start time")]
+    [InlineData("parent")]
+    [InlineData("usage")]
+    public void ReadTwoHundredTimesWithinASecond(string read)
     {
+        Func<object?> once = read switch
+        {
+            "start time" => () => registry.StartTimeOf(Environment.ProcessId),
+            "parent" => () => registry.ParentOf(Environment.ProcessId),
+            _ => () => registry.UsageOf(Environment.ProcessId),
+        };
+
         Stopwatch clock = Stopwatch.StartNew();
         for (int round = 0; round < 200; round++)
         {
-            registry.StartTimeOf(Environment.ProcessId).ShouldNotBeNull();
-        }
-
-        clock.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
-    }
-
-    [Fact]
-    public void ReadTwoHundredParentsWithinASecond()
-    {
-        Stopwatch clock = Stopwatch.StartNew();
-        for (int round = 0; round < 200; round++)
-        {
-            registry.ParentOf(Environment.ProcessId).ShouldNotBeNull();
+            once().ShouldNotBeNull();
         }
 
         clock.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
@@ -170,18 +168,6 @@ public sealed class ProcessRegistryIntegrationShould
     }
 
     /// <summary>A refresh measures a few hundred processes, so one query must cost well under a millisecond, not the twenty that enumerating the table per query costs.</summary>
-    [Fact]
-    public void MeasureTwoHundredTimesWithinASecond()
-    {
-        Stopwatch clock = Stopwatch.StartNew();
-        for (int round = 0; round < 200; round++)
-        {
-            registry.UsageOf(Environment.ProcessId).ShouldNotBeNull();
-        }
-
-        clock.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
-    }
-
     /// <summary>Every read opens a handle of its own, so a refresh that measures a few hundred processes must close each one it opens.</summary>
     [Fact]
     public void CloseEveryHandleItOpens()
