@@ -141,6 +141,30 @@ public sealed class BaseUpdaterShould
     }
 
     [Fact]
+    public async Task AnswerNotFastForwardedWhenTheLocalBranchHasDiverged()
+    {
+        ListWorktrees(Block(Repository, "fix-99"));
+        processes.Answer(request => request.Arguments is ["fetch", ".", ..], new ProcessResult(1, string.Empty, " ! [rejected]        origin/main -> main  (non-fast-forward)\n"));
+
+        BaseUpdate update = await Updater.UpdateAsync(FolderPath.From(Repository), OriginMain, BeforeBranching.Pull, CancellationToken.None);
+
+        BaseUpdate.NotFastForwarded refused = update.ShouldBeOfType<BaseUpdate.NotFastForwarded>();
+        refused.Branch.ShouldBe(BranchName.From("main"));
+        refused.Refusal.ShouldBeOfType<FastForwardRefusal.Refused>().Reason.ShouldContain("non-fast-forward");
+    }
+
+    [Fact]
+    public async Task ReportAFastForwardThatRanOutOfTime()
+    {
+        ListWorktrees(Block(Repository, "main"));
+        processes.Throw(request => request.Arguments.Contains("merge"), new ProcessTimedOutException("git.exe", TimeSpan.FromSeconds(60)));
+
+        BaseUpdate update = await Updater.UpdateAsync(FolderPath.From(Repository), OriginMain, BeforeBranching.Pull, CancellationToken.None);
+
+        update.ShouldBeOfType<BaseUpdate.NotFastForwarded>().Refusal.ShouldBeOfType<FastForwardRefusal.Refused>().Reason.ShouldBe("git.exe did not finish within 60 seconds and was ended");
+    }
+
+    [Fact]
     public async Task AnswerNotFastForwardedWhenTheWorktreesCannotBeListed()
     {
         processes.Answer(request => request.Arguments is ["worktree", "list", ..], new ProcessResult(128, string.Empty, "fatal: not a git repository"));

@@ -24,10 +24,12 @@ public sealed class LaunchPreviewShould
             .ShouldBe(@"Worktree Northwind.Orders-fix-123-flaky-tests under C:\Users\me\source\worktrees, on branch fix-123-flaky-tests.");
     }
 
-    [Fact]
-    public void ExplainWhatTheNameWillBecomeBeforeOneIsTyped()
+    [Theory]
+    [InlineData("  ")]
+    [InlineData("!!!")]
+    public void ExplainWhatTheNameWillBecomeBeforeOneIsTyped(string typed)
     {
-        LaunchPreview.Describe(Repository, "  ", LaunchMode.NewWorktree, WorktreeRoot)
+        LaunchPreview.Describe(Repository, typed, LaunchMode.NewWorktree, WorktreeRoot)
             .ShouldBe(@"The name becomes the worktree folder Northwind.Orders-<name> under C:\Users\me\source\worktrees and its branch.");
     }
 
