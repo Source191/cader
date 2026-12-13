@@ -13,6 +13,15 @@ public sealed class DurationsShould
         Durations.Age(TimeSpan.FromMinutes(-5)).ShouldBe("0m");
     }
 
+    [Theory]
+    [InlineData(-7200)]
+    [InlineData(0)]
+    [InlineData(59)]
+    public void ShowAnAgeUnderAMinuteOrBelowZeroAsNoMinutes(int seconds)
+    {
+        Durations.Age(TimeSpan.FromSeconds(seconds)).ShouldBe("0m");
+    }
+
     [Fact]
     public void ChangeUnitExactlyAtAnHourAndADay()
     {

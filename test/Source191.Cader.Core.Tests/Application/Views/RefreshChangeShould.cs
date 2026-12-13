@@ -12,6 +12,9 @@ public sealed class RefreshChangeShould
     public void BeNoneWhenBothIntervalsAreTheSame() => RefreshChange.Between(With(30, 15), With(30, 15)).ShouldBeEmpty();
 
     [Fact]
+    public void BeNoneWhenBothIntervalsStayOff() => RefreshChange.Between(With(0, 0), With(0, 0)).ShouldBeEmpty();
+
+    [Fact]
     public void TellEachWayApart()
     {
         RefreshChange.Between(With(30, 15), With(5, 15)).ShouldBe([new RefreshChange.Faster(RefreshedTab.Sessions, Seconds(30), Seconds(5))]);
