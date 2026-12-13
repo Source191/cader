@@ -36,6 +36,7 @@ public sealed class OpenTabHandlerShould
         tab.Script.ShouldContain("' $PID", customMessage: "the tab shell must pass its own process id, unquoted, so the registration outlives claim-tab");
         tab.Script.ShouldContain("Clear-Host", customMessage: "profile output must be cleared before the full-screen attach");
         tab.Script.ShouldContain($"& '{Claude}' 'attach' '81cdb0f9'");
+        tab.Profile.ShouldBe(TabProfile.Skip, customMessage: "the setting is off by default, so the tab starts without the PowerShell profile");
         outcome.ShouldBeOfType<OpenTabOutcome.Opened>();
     }
 

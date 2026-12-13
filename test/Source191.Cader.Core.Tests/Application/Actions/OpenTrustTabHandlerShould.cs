@@ -23,5 +23,6 @@ public sealed class OpenTrustTabHandlerShould
         tab.StartingDirectory.ShouldBe(FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders"));
         outcome.ShouldBe(new OpenTrustTabOutcome("Northwind.Orders", TrustReturn.Wizard));
         tab.Script.ShouldContain("press F5 in Cader''s wizard");
+        tab.Profile.ShouldBe(TabProfile.Skip);
     }
 }
