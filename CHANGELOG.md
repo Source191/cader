@@ -6,6 +6,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Added
 
+- A PowerShell profile setting on the Config tab: turn it off and a session's tab, and the trust tab, open without running your PowerShell profile first, so they open sooner; a session loses nothing, as Claude Code gives it its environment. It is off for a new install and stays on for a Cader that ran before until you turn it off; shell and update tabs always run the profile (#482)
 - The new-session wizard marks a repository or folder Claude Code does not trust yet with (not trusted yet), and with it selected the hint line says how to trust it, so you know before typing a name. Cader only reads Claude Code's own trust records and never changes them; F5 still tries, as Claude Code has the last word (#441)
 - F7 (Trust in Claude Code) in the new-session wizard opens a Claude Code tab in a marked repository for its trust prompt, while the wizard stays open with what you typed; once the prompt is accepted the mark goes within a few seconds (#442)
 

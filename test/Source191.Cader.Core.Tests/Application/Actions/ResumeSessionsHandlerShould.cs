@@ -22,7 +22,7 @@ public sealed class ResumeSessionsHandlerShould
     {
         get
         {
-            OpenTabHandler openTab = new(store, new FakeProcessRegistry(), terminal, new FakeTimeProvider(Fixtures.Noon), new TabScripts(Claude, @"C:\Users\me\.dotnet\tools\cader.exe"));
+            OpenTabHandler openTab = new(store, new FakeProcessRegistry(), terminal, new FakeTimeProvider(Fixtures.Noon), new TabScripts(Claude, @"C:\Users\me\.dotnet\tools\cader.exe", TestSettings.Current()));
 
             return new(new ClaudeCli(processes, Claude), transcripts, openTab);
         }

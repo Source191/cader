@@ -55,6 +55,32 @@ public sealed class SettingsFileShould
     }
 
     [Fact]
+    public void SkipThePowerShellProfileWhenTheFileSaysNothing()
+    {
+        SettingsFile.From(UserConfig.Missing, Home).RunPowerShellProfile.ShouldBeFalse();
+        SettingsFile.From(new UserConfig([@"D:\work"], WorktreeBase.Head, WorktreeRoot: null, Editor: null), Home).RunPowerShellProfile.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReadAndAlwaysWriteThePowerShellProfile(bool run)
+    {
+        Settings settings = SettingsFile.From(new UserConfig([@"D:\work"], WorktreeBase.Head, WorktreeRoot: null, Editor: null, RunPowerShellProfile: run), Home);
+
+        settings.RunPowerShellProfile.ShouldBe(run);
+        SettingsFile.ToConfig(settings).RunPowerShellProfile.ShouldBe(run);
+    }
+
+    [Fact]
+    public void TellThePowerShellProfileApart()
+    {
+        UserConfig config = SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home));
+
+        config.ShouldNotBe(config with { RunPowerShellProfile = true });
+    }
+
+    [Fact]
     public void FetchBeforeBranchingWhenTheFileSaysNothing()
     {
         SettingsFile.From(UserConfig.Missing, Home).BeforeBranching.ShouldBe(BeforeBranching.Fetch);
@@ -185,7 +211,7 @@ public sealed class SettingsFileShould
 
         UserConfig config = SettingsFile.ToConfig(settings);
 
-        config.ShouldBe(new UserConfig([@"C:\repos", @"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Custom", @"C:\Tools\subl.exe", ["-n", "{folder}"]), DefaultPlace: LaunchMode.CurrentBranch, BeforeBranching: BeforeBranching.None));
+        config.ShouldBe(new UserConfig([@"C:\repos", @"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Custom", @"C:\Tools\subl.exe", ["-n", "{folder}"]), DefaultPlace: LaunchMode.CurrentBranch, BeforeBranching: BeforeBranching.None, RunPowerShellProfile: false));
         config.ShouldNotBe(config with { BeforeBranching = BeforeBranching.Pull });
         SettingsFile.From(config, Home).ShouldBe(settings);
     }
@@ -233,13 +259,13 @@ public sealed class SettingsFileShould
     {
         UserConfig config = SettingsFile.ToConfig(SettingsFile.From(UserConfig.Missing, Home));
 
-        config.ShouldBe(new UserConfig([Home.Combine(@"source\repos").Value], WorktreeRoot: Home.Combine(@"source\worktrees").Value, Editor: new EditorSetting("VsCode", Executable: null, Arguments: null)));
+        config.ShouldBe(new UserConfig([Home.Combine(@"source\repos").Value], WorktreeRoot: Home.Combine(@"source\worktrees").Value, Editor: new EditorSetting("VsCode", Executable: null, Arguments: null), RunPowerShellProfile: false));
     }
 
     [Fact]
     public void WriteEverySettingThatIsNotItsDefault()
     {
-        UserConfig chosen = new([@"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Rider", Executable: null, Arguments: null), CheckForUpdates: false, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: true, BeforeBranching: BeforeBranching.Pull, SessionsRefreshSeconds: 5, WorktreesRefreshSeconds: 0);
+        UserConfig chosen = new([@"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Rider", Executable: null, Arguments: null), CheckForUpdates: false, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: true, BeforeBranching: BeforeBranching.Pull, SessionsRefreshSeconds: 5, WorktreesRefreshSeconds: 0, RunPowerShellProfile: true);
 
         SettingsFile.ToConfig(SettingsFile.From(chosen, Home)).ShouldBe(chosen);
     }

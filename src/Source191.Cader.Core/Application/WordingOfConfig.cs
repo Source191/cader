@@ -46,6 +46,7 @@ public static partial class Wording
             ConfigRow.DefaultBase => "Default base",
             ConfigRow.BeforeBranching => "Before branching",
             ConfigRow.DefaultPlace => "Default place",
+            ConfigRow.PowerShellProfile => "PowerShell profile",
             ConfigRow.SessionsRefresh => "Sessions refresh",
             ConfigRow.WorktreesRefresh => "Worktrees refresh",
             ConfigRow.CheckForUpdates => "Check for updates",
@@ -68,6 +69,10 @@ public static partial class Wording
         ConfigRow.DefaultBase => "New worktrees branch from origin's default branch (see Before branching), or from HEAD.",
         ConfigRow.BeforeBranching => "What happens before a new worktree branches from origin: fetch it, fetch and fast-forward, or nothing.",
         ConfigRow.DefaultPlace => "Where the wizard opened with n starts a session: a new worktree, or the repository's current branch.",
+        ConfigRow.PowerShellProfile => """
+            Whether session tabs and the trust tab run your PowerShell profile before Claude Code.
+            Off opens them sooner; Enter turns it on or off.
+            """.ReplaceLineEndings("\n"),
         ConfigRow.SessionsRefresh => """
             How often the sessions are listed on their own; showing the tab, an action and F5 list them too.
             0 turns the timer off; a change Claude Code records still lists them, and rings the bell. Enter changes it.
@@ -94,6 +99,7 @@ public static partial class Wording
             ConfigRow.DefaultBase defaultBase => Describe(defaultBase.Base),
             ConfigRow.BeforeBranching before => Describe(before.Choice),
             ConfigRow.DefaultPlace place => Describe(place.Place),
+            ConfigRow.PowerShellProfile profile => profile.On ? "on" : "off",
             ConfigRow.SessionsRefresh refresh => Describe(refresh.Interval),
             ConfigRow.WorktreesRefresh refresh => Describe(refresh.Interval),
             ConfigRow.CheckForUpdates check => check.On ? "on" : "off",

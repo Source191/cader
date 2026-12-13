@@ -21,6 +21,17 @@ public sealed class InMemoryStateShould
     }
 
     [Fact]
+    public async Task ReadAnUnreadableConfigAsMissingAndRefuseToSaveOverIt()
+    {
+        state.ConfigUnreadable = true;
+
+        (await state.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+        (await state.ConfigUnreadableAsync()).ShouldBeTrue();
+        await Should.ThrowAsync<IOException>(() => state.WriteConfigAsync(new UserConfig([@"C:\repos"], RunPowerShellProfile: true)));
+        (await state.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+    }
+
+    [Fact]
     public async Task KeepRecentRepositoriesMostRecentFirstWithoutDuplicatesAndCappedAtTen()
     {
         foreach (int index in Enumerable.Range(1, 11))

@@ -102,6 +102,7 @@ public sealed class StatusTonesShould
         [typeof(RenameAccountOutcome.Unchanged)] = StatusTone.Hint,
         [typeof(ToggleUpdateCheckOutcome)] = StatusTone.Success,
         [typeof(ToggleDiagnosticLogOutcome)] = StatusTone.Success,
+        [typeof(ToggleTabProfileOutcome)] = StatusTone.Success,
         [typeof(ClearDiagnosticLogOutcome.Cleared)] = StatusTone.Success,
         [typeof(ClearDiagnosticLogOutcome.NothingToClear)] = StatusTone.Hint,
         [typeof(ClearDiagnosticLogOutcome.PartlyCleared)] = StatusTone.Notice,

@@ -44,7 +44,7 @@ public sealed class StartSessionHandlerShould
             FakeTimeProvider clock = new(Fixtures.Noon);
             Source191.Cader.Application.Diagnostics.DiagnosticLog log = new(clock, []);
             LaunchService service = new(new ClaudeCli(processes, Claude), git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, progress, log);
-            OpenTabHandler tabs = new(store, registry, terminal, clock, new TabScripts(Claude, OwnExecutable));
+            OpenTabHandler tabs = new(store, registry, terminal, clock, new TabScripts(Claude, OwnExecutable, TestSettings.Current()));
 
             return new StartSessionHandler(service, tabs, progress, hold);
         }

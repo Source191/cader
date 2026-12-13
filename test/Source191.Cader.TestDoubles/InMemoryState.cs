@@ -213,7 +213,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     {
         lock (gate)
         {
-            return Task.FromResult(config);
+            return Task.FromResult(ConfigUnreadable ? UserConfig.Missing : config);
         }
     }
 
@@ -226,6 +226,14 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         }
     }
 
+    /// <summary>Makes config.json read as one that is there but cannot be read: missing, unreadable, and refusing a save as the file store does.</summary>
+    public bool ConfigUnreadable { get; set; }
+
+    public Task<bool> ConfigUnreadableAsync()
+    {
+        return Task.FromResult(ConfigUnreadable);
+    }
+
     public async Task WriteConfigAsync(UserConfig config)
     {
         Task held;
@@ -236,6 +244,11 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         }
 
         await held;
+        if (ConfigUnreadable)
+        {
+            throw new IOException("Cader will not save over config.json: it could not be read. Fix or remove it, then save again.");
+        }
+
         lock (gate)
         {
             this.config = config;

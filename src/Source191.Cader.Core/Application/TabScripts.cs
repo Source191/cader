@@ -8,7 +8,7 @@ namespace Source191.Cader.Application;
 /// Every tab the console opens, built in one place: the script it runs, its title, folder and colour. Values reach the
 /// script only through <see cref="PowerShellScript.Quote"/>, and the two executable paths live here, nowhere else.
 /// </summary>
-public sealed class TabScripts(string claudeExecutable, string consoleExecutable)
+public sealed class TabScripts(string claudeExecutable, string consoleExecutable, CurrentSettings settings)
 {
     /// <summary>The last palette colour, so a plain shell never looks like a session.</summary>
     private static readonly TabColour ShellColour = TabPalette.Last;
@@ -33,7 +33,8 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
             $"{PowerShellScript.Invoke(consoleExecutable, ["claim-tab", registration.Id.ToString("N")])} $PID",
             "Clear-Host",
             PowerShellScript.Invoke(claudeExecutable, ["attach", job.Value]),
-            "if ($LASTEXITCODE -eq 0) { exit }"));
+            "if ($LASTEXITCODE -eq 0) { exit }"),
+        ClaudeTabProfile());
 
     /// <summary>
     /// The update tab: clears the profile's output, says which version it updates to which, waits for the console that opened
@@ -48,7 +49,8 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
         string.Join('\n', [
             .. Waiting(ownProcessId, current, newest),
             PowerShellScript.Invoke(winget, ["upgrade", .. WingetPackage]),
-            $"if ($LASTEXITCODE -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.WingetUpdateFailedHint)} -ForegroundColor Yellow }}"]));
+            $"if ($LASTEXITCODE -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.WingetUpdateFailedHint)} -ForegroundColor Yellow }}"]),
+        TabProfile.Run);
 
     /// <summary>
     /// A script install's update tab: clears the profile's output, says which version it updates to which, waits for the
@@ -69,7 +71,8 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
             $"{PowerShellScript.Invoke(powerShell, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])} $installer {string.Join(' ', ScriptFlags(prerelease).Select(PowerShellScript.Quote))}",
             "$installed = $LASTEXITCODE",
             "Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue",
-            $"if ($installed -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.ScriptUpdateFailedHint)} -ForegroundColor Yellow }}"]));
+            $"if ($installed -eq 0) {{ {ReopenConsole(startingDirectory, terminal)} }} else {{ Write-Host {PowerShellScript.Quote(Wording.ScriptUpdateFailedHint)} -ForegroundColor Yellow }}"]),
+        TabProfile.Run);
 
     /// <summary>
     /// A plain Claude Code tab in a folder it does not trust yet, so its trust prompt can be accepted. It starts no session;
@@ -81,10 +84,11 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
         folder,
         string.Join('\n',
             $"Write-Host {PowerShellScript.Quote(Wording.TrustTabMessage(folder.Name, back))} -ForegroundColor Cyan",
-            PowerShellScript.Invoke(claudeExecutable, [])));
+            PowerShellScript.Invoke(claudeExecutable, [])),
+        ClaudeTabProfile());
 
     /// <summary>A plain PowerShell tab in a worktree.</summary>
-    public static TabLaunch Shell(FolderPath worktree) => new(worktree.Name, ShellColour, worktree, "Clear-Host");
+    public static TabLaunch Shell(FolderPath worktree) => new(worktree.Name, ShellColour, worktree, "Clear-Host", TabProfile.Run);
 
     /// <summary>
     /// The new console in a fresh tab, which sets its own title and colour (this tab's fixed ones would block them), then
@@ -96,6 +100,9 @@ public sealed class TabScripts(string claudeExecutable, string consoleExecutable
 
         return $"{PowerShellScript.Invoke(call.Executable, call.Arguments)}; exit";
     }
+
+    /// <summary>A Claude Code tab's profile, as the setting says when the tab opens.</summary>
+    private TabProfile ClaudeTabProfile() => settings.Value.RunPowerShellProfile ? TabProfile.Run : TabProfile.Skip;
 
     private static string[] ScriptFlags(bool prerelease) => prerelease ? ["-SkipPrerequisites", "-Prerelease"] : ["-SkipPrerequisites"];
 

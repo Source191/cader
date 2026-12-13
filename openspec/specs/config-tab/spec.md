@@ -6,11 +6,11 @@ The Config tab: a table of Cader's settings and of the setup it depends on, wher
 ## Requirements
 
 ### Requirement: The Config tab lists the settings
-The console SHALL have a third tab, titled Config, whose table has the columns SETTING and VALUE and a row per setting in this order: one row per repository root, the first labelled Repository roots and the others with SETTING blank, then Worktree root, Open folder with, Default base, Before branching, Default place, Sessions refresh, Worktrees refresh, Check for updates and Diagnostic log. Each value SHALL be shown whole where it fits and elided in the middle where it does not.
+The console SHALL have a third tab, titled Config, whose table has the columns SETTING and VALUE and a row per setting in this order: one row per repository root, the first labelled Repository roots and the others with SETTING blank, then Worktree root, Open folder with, Default base, Before branching, Default place, PowerShell profile, Sessions refresh, Worktrees refresh, Check for updates and Diagnostic log. Each value SHALL be shown whole where it fits and elided in the middle where it does not.
 
 #### Scenario: Default settings
-- **WHEN** `config.json` does not exist and the user shows the Config tab
-- **THEN** the rows read Repository roots C:\Users\me\source\repos, Worktree root C:\Users\me\source\worktrees, Open folder with VS Code, Default base origin's default branch, Before branching Fetch origin, Default place New worktree, Sessions refresh every 30 seconds, Worktrees refresh every 15 seconds, Check for updates on and Diagnostic log off
+- **WHEN** `config.json` does not exist, no earlier run is recorded and the user shows the Config tab
+- **THEN** the rows read Repository roots C:\Users\me\source\repos, Worktree root C:\Users\me\source\worktrees, Open folder with VS Code, Default base origin's default branch, Before branching Fetch origin, Default place New worktree, PowerShell profile off, Sessions refresh every 30 seconds, Worktrees refresh every 15 seconds, Check for updates on and Diagnostic log off
 
 #### Scenario: Two roots
 - **WHEN** the roots are C:\Users\me\source\repos and D:\work
@@ -60,7 +60,7 @@ After the settings, under the Setup heading row, the table SHALL have a grey row
 - **THEN** the Diagnostic log file row shows 10.0 MB
 
 ### Requirement: A setting is edited a row at a time
-Enter on a Worktree root, Open folder with, Default base, Sessions refresh or Worktrees refresh row SHALL open a dialog for that one value, and Enter on any repository root row a dialog holding every root, one per line, each showing the setting as saved; F5 or Save SHALL check it, name any problem and keep the dialog open, or write `config.json` and close; Esc SHALL close it unchanged. Enter on Check for updates or Diagnostic log SHALL turn it on or off and save at once.
+Enter on a Worktree root, Open folder with, Default base, Sessions refresh or Worktrees refresh row SHALL open a dialog for that one value, and Enter on any repository root row a dialog holding every root, one per line, each showing the setting as saved; F5 or Save SHALL check it, name any problem and keep the dialog open, or write `config.json` and close; Esc SHALL close it unchanged. Enter on PowerShell profile, Check for updates or Diagnostic log SHALL turn it on or off and save at once.
 
 #### Scenario: Change the worktree root
 - **WHEN** the user selects Worktree root, presses Enter, types D:\worktrees and presses F5
@@ -77,6 +77,10 @@ Enter on a Worktree root, Open folder with, Default base, Sessions refresh or Wo
 #### Scenario: Turn the diagnostic log on
 - **WHEN** Diagnostic log is off and the user presses Enter on it
 - **THEN** it reads on, `config.json` says so, and the status line says the log is now written to the full path of `cader.log`
+
+#### Scenario: Turn the PowerShell profile off
+- **WHEN** PowerShell profile is on and the user presses Enter on it
+- **THEN** it reads off, `config.json` says so, and the status line says new session tabs now start without the PowerShell profile
 
 #### Scenario: Change the worktrees refresh
 - **WHEN** the user presses Enter on Worktrees refresh, which reads every 15 seconds, types 60 and presses F5
@@ -531,3 +535,10 @@ On the Config tab r SHALL reset the selected setting and R every setting, each a
 #### Scenario: Already the default
 - **WHEN** Worktrees refresh is every 15 seconds and the user presses r on it
 - **THEN** nothing is asked and the status line says it is already the default
+
+### Requirement: The PowerShell profile row says what it skips
+The PowerShell profile row's tooltip SHALL say that it is whether a session's tab and the trust tab run the user's PowerShell profile before Claude Code, that off opens them sooner, and that Enter turns it on or off. Its VALUE SHALL read on or off.
+
+#### Scenario: Hover
+- **WHEN** the mouse rests on the PowerShell profile row
+- **THEN** a tooltip says whether session and trust tabs run your PowerShell profile, that off opens them sooner, and that Enter turns it on or off
