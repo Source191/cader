@@ -31,6 +31,8 @@ internal static class ConsoleComposition
         FolderPath home = FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         CurrentSettings settings = await CurrentSettings.LoadAsync(parts.Store, home);
         parts.LogSwitch.PointAt(() => settings.Value.DiagnosticLog);
+        // Before the screen loop records this run, so a file without the setting is decided by whether Cader ran before.
+        await new TabProfileDecision(parts.Store, parts.Store, settings, parts.Log).DecideAsync();
         ClaudeTranscripts transcripts = new(parts.ClaudeFolder.Folder.Value);
         Folders folders = new();
 
