@@ -413,7 +413,7 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
         public KnownAccount? ToAccount() =>
             Domain.OrganisationId.TryParse(OrganisationId, out OrganisationId? organisation) && AccountLabel.TryParse(Label, out AccountLabel? label)
-                ? new KnownAccount(organisation, Email, OrganisationName, label)
+                ? new KnownAccount(organisation, Email, OrganisationName, label, Renamed: true)
                 : null;
     }
 }

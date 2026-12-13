@@ -166,8 +166,8 @@ public sealed class ConfigRowsShould
         saved[11].Key.ShouldBe(rows[11].Key);
     }
 
-    private static readonly RowAccount.Known Work = new(new KnownAccount(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work")), LoggedInNow: true);
-    private static readonly RowAccount.Known Personal = new(new KnownAccount(OrganisationId.From("0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60"), "me@home.example", "Personal", AccountLabel.From("personal")), LoggedInNow: false);
+    private static readonly RowAccount.Known Work = new(new KnownAccount(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"), Renamed: true), LoggedInNow: true);
+    private static readonly RowAccount.Known Personal = new(new KnownAccount(OrganisationId.From("0b9d4e2f-7a6c-4f3e-8d1b-5c2a9e7f4b60"), "me@home.example", "Personal", AccountLabel.From("personal"), Renamed: true), LoggedInNow: false);
 
     [Fact]
     public void HeadTheAccountsAfterTheSetup()

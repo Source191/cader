@@ -124,7 +124,7 @@ public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, Ti
 
         if (accounts.FirstOrDefault(account => account.Organisation == current.Organisation) is not KnownAccount known)
         {
-            return [.. accounts, new KnownAccount(current.Organisation, current.Email, current.OrganisationName, AccountLabels.NextFree(accounts.Select(account => account.Label)))];
+            return [.. accounts, new KnownAccount(current.Organisation, current.Email, current.OrganisationName, AccountLabels.NextFree(accounts.Select(account => account.Label)), Renamed: false)];
         }
 
         KnownAccount updated = known with { Email = current.Email, OrganisationName = current.OrganisationName };

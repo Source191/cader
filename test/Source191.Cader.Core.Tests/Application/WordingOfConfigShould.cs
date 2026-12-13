@@ -13,7 +13,7 @@ public sealed class WordingOfConfigShould
     private const string LogFile = @"C:\Users\me\AppData\Local\Cader\cader.log";
     private const string Fragment = @"C:\Users\me\AppData\Local\Microsoft\Windows Terminal\Fragments\Cader\cader.json";
 
-    private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"));
+    private static readonly KnownAccount Work = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work"), Renamed: true);
 
     public static TheoryData<ConfigRow, string, string> Rows => new()
     {

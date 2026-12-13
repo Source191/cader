@@ -12,7 +12,7 @@ namespace Source191.Cader.Core.Tests.Application.Actions;
 
 public sealed class RenameAccountHandlerShould : IDisposable
 {
-    private static readonly KnownAccount First = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("1"));
+    private static readonly KnownAccount First = new(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("1"), Renamed: false);
 
     private readonly InMemoryState state = new();
     private readonly AccountCatalogue accounts;
