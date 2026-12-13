@@ -9,6 +9,7 @@ public enum ResetTarget
     DefaultBase,
     BeforeBranching,
     DefaultPlace,
+    PowerShellProfile,
     SessionsRefresh,
     WorktreesRefresh,
     CheckForUpdates,
