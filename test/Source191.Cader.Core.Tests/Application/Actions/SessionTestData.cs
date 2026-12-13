@@ -12,11 +12,12 @@ internal static class SessionTestData
     public const string Repository = @"C:\repos\Northwind.Orders";
     public const string Worktree = @"C:\repos\Northwind.Orders-fix-123";
 
-    /// <summary>Every git question answered as for a clean, merged worktree of Northwind.Orders.</summary>
+    /// <summary>Every git question answered as for a clean, merged worktree of Northwind.Orders, and no session listed.</summary>
     public static FakeProcessRunner Processes()
     {
         return new FakeProcessRunner()
             .AnswerAll(new ProcessResult(0, string.Empty, string.Empty))
+            .Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, "[]", string.Empty))
             .Answer(request => request.Arguments.Contains("--porcelain") && request.Arguments.Contains("list"), new ProcessResult(0, "worktree C:/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n\nworktree C:/repos/Northwind.Orders-fix-123\nHEAD b\nbranch refs/heads/fix-123\n", string.Empty))
             .Answer(request => request.Arguments.Contains("status"), new ProcessResult(0, string.Empty, string.Empty))
             .Answer(request => request.Arguments.Contains("rev-list"), new ProcessResult(0, "0\n", string.Empty))
