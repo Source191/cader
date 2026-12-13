@@ -212,7 +212,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     {
         lock (gate)
         {
-            return Task.FromResult(config);
+            return Task.FromResult(ConfigUnreadable ? UserConfig.Missing : config);
         }
     }
 
@@ -243,6 +243,11 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         }
 
         await held;
+        if (ConfigUnreadable)
+        {
+            throw new IOException("Cader will not save over config.json: it could not be read. Fix or remove it, then save again.");
+        }
+
         lock (gate)
         {
             this.config = config;
