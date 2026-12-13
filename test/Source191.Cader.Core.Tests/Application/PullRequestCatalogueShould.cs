@@ -127,6 +127,19 @@ public sealed class PullRequestCatalogueShould : IDisposable
     }
 
     [Fact]
+    public async Task AnswerNoPullRequestForAnUnsafeAzureBranchMissingFromAShortListing()
+    {
+        RemoteRepository.AzureDevOps trading = new("northwind", "Trading", "Northwind.Orders");
+        processes.Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "https://dev.azure.com/northwind/Trading/_git/Northwind.Orders\n", string.Empty));
+        hosts.Answer(trading, Others(12));
+
+        await catalogue.RefreshStaleAsync([(Checkout, BranchName.From("fix/50%-off"))]);
+
+        catalogue.Find(Checkout, new Head.OnBranch(BranchName.From("fix/50%-off"))).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        hosts.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task LookUpARepositoryOnceForSeveralBranches()
     {
         await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"c:\users\me\source\repos\Northwind.Orders\"), Spike), (Checkout, BranchName.From("refund-retry"))]);
@@ -448,6 +461,27 @@ public sealed class PullRequestCatalogueShould : IDisposable
         await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
 
         hosts.Requests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task LookUpAFailedBranchAgainAfterThreeMinutes()
+    {
+        hosts.Answer(Orders, Others(100));
+        int reflogs = 0;
+        processes.OnRun = request =>
+        {
+            if (IsReflog(request) && ++reflogs == 2)
+            {
+                throw new System.ComponentModel.Win32Exception(2, "The system cannot find the file specified.");
+            }
+        };
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        clock.Advance(TimeSpan.FromMinutes(3));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        hosts.Requests.ShouldBe([(Orders, Spike)]);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
     }
 
     [Fact]

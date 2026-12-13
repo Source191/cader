@@ -12,7 +12,7 @@ namespace Source191.Cader.Application;
 /// window and has none running, keeping the old answer until the new one lands. A listed answer is kept for a minute; an
 /// unavailable one for three, so a signed-out CLI is not asked every minute. A listing that holds exactly 100 may have
 /// left out an older branch's pull request, so an on-screen branch missing from it is looked up on its own, and that
-/// answer kept for fifteen minutes; a shorter listing holds every pull request the repository has. The origin remote is
+/// answer kept for fifteen minutes (three when it failed); a shorter listing holds every pull request the repository has. The origin remote is
 /// read again with each repository lookup, and each on-screen branch's creation (git's reflog) with it, so a repository
 /// that moves host, or a branch made again under the same name, is followed. A refresh that starts at least one lookup
 /// is timed until its last lookup lands; one with nothing stale, or that only joins lookups already running, is not, so
@@ -41,8 +41,8 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         return answer switch
         {
             RepositoryAnswer.Listed listed when listed.Holds(branch) => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
-            RepositoryAnswer.Listed listed when !listed.MayLookUp(branch) => new PullRequestLookup.Missing(PullRequestGap.BranchNotGivenToAz, new LookupHost.Known(listed.Repository.Host)),
             RepositoryAnswer.Listed { Full: false } listed => ForBranch(listed.PullRequests, branch, CreatedOf(checkout, branch)),
+            RepositoryAnswer.Listed listed when !listed.MayLookUp(branch) => new PullRequestLookup.Missing(PullRequestGap.BranchNotGivenToAz, new LookupHost.Known(listed.Repository.Host)),
             RepositoryAnswer.Listed listed => FromItsOwnLookup(checkout, branch, listed.Repository),
             RepositoryAnswer.Unavailable unavailable => new PullRequestLookup.Missing(unavailable.Gap, unavailable.Host),
         };
@@ -121,7 +121,7 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
         foreach (BranchName branch in onScreen.Where(branch => !listed.Holds(branch) && listed.MayLookUp(branch)))
         {
             string key = KeyOf(checkout, branch);
-            if (branchAnswers.TryGetValue(key, out BranchAnswer? own) && now - own.At < RefreshTimes.PullRequestBranch)
+            if (branchAnswers.TryGetValue(key, out BranchAnswer? own) && now - own.At < own.Kept)
             {
                 continue;
             }
@@ -267,5 +267,13 @@ public sealed class PullRequestCatalogue(IGit git, IPullRequests hosts, TimeProv
     }
 
     /// <summary>A branch's own lookup, made only when a full listing lacks it.</summary>
-    private sealed record BranchAnswer(PullRequestListing Listing, DateTimeOffset At);
+    /// <summary>A branch's own answer: a listing is kept fifteen minutes, as an old branch's pull request seldom changes; a failure three, as a repository's is.</summary>
+    private sealed record BranchAnswer(PullRequestListing Listing, DateTimeOffset At)
+    {
+        public TimeSpan Kept => Listing switch
+        {
+            PullRequestListing.Listed => RefreshTimes.PullRequestBranch,
+            PullRequestListing.Unavailable => RefreshTimes.PullRequestsUnavailable,
+        };
+    }
 }
