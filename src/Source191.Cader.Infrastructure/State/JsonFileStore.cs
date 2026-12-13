@@ -401,19 +401,20 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         public DescriptionListing? ToListing() => JobId.TryParse(Job, out JobId? job) ? new DescriptionListing(job, LastListed, Missed) : null;
     }
 
-    /// <summary>accounts.json, <c>{"accounts": [{"organisationId": ..., "email": ..., "organisationName": ..., "label": "work"}]}</c>: the Claude accounts Cader has seen logged in.</summary>
+    /// <summary>accounts.json, <c>{"accounts": [{"organisationId": ..., "email": ..., "organisationName": ..., "label": "work", "renamed": true}]}</c>: the Claude accounts Cader has seen logged in.</summary>
     private sealed record AccountsFile(IReadOnlyList<AccountEntry> Accounts);
 
     /// <summary>accounts.json as read: the entries are kept raw, so <see cref="EntryOf"/> can read each on its own.</summary>
     private sealed record AccountsListing(IReadOnlyList<JsonElement> Accounts);
 
-    private sealed record AccountEntry(string OrganisationId, string Email, string OrganisationName, string Label)
+    /// <summary>One account as accounts.json keeps it; an entry written before <c>renamed</c> was recorded counts as renamed unless its label is a number, as Cader numbers a new account.</summary>
+    private sealed record AccountEntry(string OrganisationId, string Email, string OrganisationName, string Label, bool? Renamed = null)
     {
-        public static AccountEntry From(KnownAccount account) => new(account.Organisation.Value, account.Email, account.OrganisationName, account.Label.Value);
+        public static AccountEntry From(KnownAccount account) => new(account.Organisation.Value, account.Email, account.OrganisationName, account.Label.Value, account.Renamed);
 
         public KnownAccount? ToAccount() =>
             Domain.OrganisationId.TryParse(OrganisationId, out OrganisationId? organisation) && AccountLabel.TryParse(Label, out AccountLabel? label)
-                ? new KnownAccount(organisation, Email, OrganisationName, label, Renamed: true)
+                ? new KnownAccount(organisation, Email, OrganisationName, label, Renamed ?? !label.Value.All(char.IsAsciiDigit))
                 : null;
     }
 }
