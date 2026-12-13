@@ -19,14 +19,11 @@ public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, Ti
     private DateTimeOffset lastStarted = DateTimeOffset.MinValue;
 
     /// <summary>Every remembered account with whether it is logged in now, in label order (<c>2</c> before <c>10</c>).</summary>
-    public IReadOnlyList<RowAccount.Known> Accounts
+    public IReadOnlyList<RowAccount.Known> Accounts()
     {
-        get
-        {
-            Seen now = seen.Value;
+        Seen now = seen.Value;
 
-            return [.. now.Accounts.Order(LabelOrder).Select(account => new RowAccount.Known(account, IsLoggedIn(now.Login, account)))];
-        }
+        return [.. now.Accounts.Order(LabelOrder).Select(account => new RowAccount.Known(account, IsLoggedIn(now.Login, account)))];
     }
 
     public async Task LoadAsync()

@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Time.Testing;
+﻿using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Adapters.Claude;
 using Source191.Cader.Application;
 using Source191.Cader.Domain;
@@ -71,7 +71,7 @@ public sealed class AccountCatalogueShould : IDisposable
 
         KnownAccount first = new(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1"));
         (await state.ReadAccountsAsync()).ShouldBe([first]);
-        catalogue.Accounts.ShouldBe([new RowAccount.Known(first, LoggedInNow: true)]);
+        catalogue.Accounts().ShouldBe([new RowAccount.Known(first, LoggedInNow: true)]);
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public sealed class AccountCatalogueShould : IDisposable
 
         await catalogue.RefreshStaleAsync(anyUnseen: false);
 
-        catalogue.Accounts.ShouldBe([new RowAccount.Known(Work, LoggedInNow: false)]);
+        catalogue.Accounts().ShouldBe([new RowAccount.Known(Work, LoggedInNow: false)]);
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class AccountCatalogueShould : IDisposable
         await state.WriteAccountsAsync([ten, Work, Home]);
         await catalogue.LoadAsync();
 
-        catalogue.Accounts.Select(known => known.Account.Label.Value).ShouldBe(["2", "10", "work"]);
+        catalogue.Accounts().Select(known => known.Account.Label.Value).ShouldBe(["2", "10", "work"]);
     }
 
     [Fact]
@@ -298,7 +298,7 @@ public sealed class AccountCatalogueShould : IDisposable
 
         await catalogue.RefreshStaleAsync(anyUnseen: false);
 
-        catalogue.Accounts.ShouldBe([new RowAccount.Known(new KnownAccount(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1")), LoggedInNow: true)]);
+        catalogue.Accounts().ShouldBe([new RowAccount.Known(new KnownAccount(Northwind, "me@northwind.example", "Northwind Traders", AccountLabel.From("1")), LoggedInNow: true)]);
         state.AccountWrites.ShouldBe(0);
     }
 

@@ -65,7 +65,7 @@ public sealed record WizardState(
     public IReadOnlyList<WizardRow> Rows => WizardRow.For(AllChoices.Matching(Filter));
 
     /// <summary>The choices among the rows, in the order they are listed.</summary>
-    public IReadOnlyList<RepositoryChoice> Choices => [.. Rows.OfType<WizardRow.Offered>().Select(offered => offered.Choice)];
+    public IReadOnlyList<RepositoryChoice> Choices() => [.. Rows.OfType<WizardRow.Offered>().Select(offered => offered.Choice)];
 
     public RepositoryPick Chosen => Origin switch
     {

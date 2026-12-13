@@ -11,7 +11,7 @@ public sealed class ScreenReplayShould
 
         ScreenReplay replay = new ScreenReplay(20, 5).Replay(capture, capture.Length);
 
-        replay.Lines.ShouldBe(["  Hello world", "row four"]);
+        replay.Lines().ShouldBe(["  Hello world", "row four"]);
         replay.FilledCells.ShouldBe(17, "ten letters in Hello world and seven in row four");
     }
 
@@ -22,7 +22,7 @@ public sealed class ScreenReplayShould
 
         ScreenReplay replay = new ScreenReplay(20, 3).Replay(capture, capture.Length);
 
-        replay.Lines.ShouldBe(["done"]);
+        replay.Lines().ShouldBe(["done"]);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class ScreenReplayShould
 
         ScreenReplay replay = new ScreenReplay(5, 3).Replay(capture, capture.Length);
 
-        replay.Lines.ShouldBe(["ab", "fgh"]);
+        replay.Lines().ShouldBe(["ab", "fgh"]);
     }
 
     [Fact]

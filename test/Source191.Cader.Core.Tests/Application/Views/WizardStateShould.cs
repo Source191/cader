@@ -1,4 +1,4 @@
-using Source191.Cader.Application.Launch;
+﻿using Source191.Cader.Application.Launch;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.TestDoubles;
@@ -20,7 +20,7 @@ public sealed class WizardStateShould
     {
         WizardState opened = WizardState.Open(Catalogue, [], folders, TestSettings.For(Root), new WizardOrigin.Anywhere());
 
-        opened.Choices.Select(choice => choice.Name).ShouldBe([Root, "Northwind.Billing"]);
+        opened.Choices().Select(choice => choice.Name).ShouldBe([Root, "Northwind.Billing"]);
         opened.SelectedIndex.ShouldBe(1, "the first choice, after the Folders heading");
     }
 
@@ -31,7 +31,7 @@ public sealed class WizardStateShould
 
         WizardState opened = WizardState.Open(new RepositoryCatalogue(none, TestSettings.Current(Root)), [], none, TestSettings.For(Root), new WizardOrigin.Anywhere());
 
-        opened.Choices.ShouldBeEmpty();
+        opened.Choices().ShouldBeEmpty();
         opened.SelectedIndex.ShouldBeNull();
     }
 

@@ -1,4 +1,4 @@
-using Source191.Cader.Application.Views;
+﻿using Source191.Cader.Application.Views;
 
 namespace Source191.Cader.Core.Tests.Application.Views;
 
@@ -40,7 +40,7 @@ public sealed class ListSelectionShould
     [Fact]
     public void SelectTheFirstVisibleRowOnFirstLoad()
     {
-        Loaded.Visible.ShouldBe(["apple", "fig", "pear"]);
+        Loaded.Visible().ShouldBe(["apple", "fig", "pear"]);
         Loaded.Selected.ShouldBe("apple");
     }
 
@@ -102,8 +102,8 @@ public sealed class ListSelectionShould
         ListSelection<string> typing = Loaded.StartFilter().EditFilter(Key.Of('P'));
 
         typing.FilterEditing.ShouldBeTrue();
-        typing.Visible.ShouldBe(["apple", "pear"]);
-        typing.EditFilter(Key.Of('e')).Visible.ShouldBe(["pear"]);
+        typing.Visible().ShouldBe(["apple", "pear"]);
+        typing.EditFilter(Key.Of('e')).Visible().ShouldBe(["pear"]);
         typing.EditFilter(Key.Of('e')).Selected.ShouldBe("pear");
     }
 
@@ -113,7 +113,7 @@ public sealed class ListSelectionShould
         ListSelection<string> committed = Loaded.StartFilter().EditFilter(Key.Of('f')).EditFilter(Key.Enter);
 
         committed.FilterEditing.ShouldBeFalse();
-        committed.Visible.ShouldBe(["fig"]);
+        committed.Visible().ShouldBe(["fig"]);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class ListSelectionShould
 
         cleared.FilterEditing.ShouldBeFalse();
         cleared.Filter.Text.ShouldBeEmpty();
-        cleared.Visible.Count.ShouldBe(3);
+        cleared.Visible().Count.ShouldBe(3);
         cleared.Selected.ShouldBe("fig");
     }
 
@@ -132,8 +132,8 @@ public sealed class ListSelectionShould
     {
         ListSelection<string> typing = Loaded.StartFilter().EditFilter(Key.Of('f')).EditFilter(Key.Of('x'));
 
-        typing.Visible.ShouldBeEmpty();
-        typing.EditFilter(Key.Backspace).Visible.ShouldBe(["fig"]);
+        typing.Visible().ShouldBeEmpty();
+        typing.EditFilter(Key.Backspace).Visible().ShouldBe(["fig"]);
         typing.EditFilter(Key.Backspace).EditFilter(Key.Backspace).EditFilter(Key.Backspace).Filter.Text.ShouldBeEmpty();
     }
 
@@ -291,5 +291,5 @@ public sealed class ListSelectionShould
         selected.FilterEditing.ShouldBeFalse();
     }
 
-    private static IReadOnlyList<TableLine<string>> LinesOf(ListSelection<string> selection) => TableLines.Grouped(selection.Visible, row => row[..1]);
+    private static IReadOnlyList<TableLine<string>> LinesOf(ListSelection<string> selection) => TableLines.Grouped(selection.Visible(), row => row[..1]);
 }

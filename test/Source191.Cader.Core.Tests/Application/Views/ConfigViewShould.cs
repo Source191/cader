@@ -1,4 +1,4 @@
-using Source191.Cader.Application;
+﻿using Source191.Cader.Application;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
@@ -29,7 +29,7 @@ public sealed class ConfigViewShould
     [Fact]
     public void DrawOneLinePerVisibleRowWithNoGroupHeadings()
     {
-        Loaded.Lines.ShouldBe([.. Loaded.List.Visible.Select(row => new TableLine<ConfigRow>.Row(row))]);
+        Loaded.Lines.ShouldBe([.. Loaded.List.Visible().Select(row => new TableLine<ConfigRow>.Row(row))]);
     }
 
     [Fact]
@@ -338,7 +338,7 @@ public sealed class ConfigViewShould
     {
         ConfigViewState filtered = Press(Loaded, Key.Slash, Key.Of('w'), Key.Of('o'), Key.Of('r'), Key.Of('k'), Key.Enter);
 
-        filtered.List.Visible.Select(row => row.Key).ShouldBe(["root:1", "worktree-root", "worktrees-refresh"]);
+        filtered.List.Visible().Select(row => row.Key).ShouldBe(["root:1", "worktree-root", "worktrees-refresh"]);
     }
 
     [Theory]
@@ -378,7 +378,7 @@ public sealed class ConfigViewShould
 
         ViewUpdate<ConfigViewState> update = ConfigView.Reduce(filtered, new KeyPressed(Key.Of(key)));
 
-        filtered.List.Visible.ShouldBeEmpty();
+        filtered.List.Visible().ShouldBeEmpty();
         update.Effects.ShouldBeEmpty();
         update.State.Message.ShouldBe(new StatusMessage.NoSettingSelected());
     }
@@ -495,8 +495,8 @@ public sealed class ConfigViewShould
     {
         ConfigViewState filtered = Press(Loaded, Key.Slash, Key.Of('b'), Key.Of('e'), Key.Of('l'), Key.Of('l'), Key.Enter);
 
-        filtered.List.Visible.ShouldBe([new ConfigRow.Setup(SetupItem.ClaudeBell, new SetupState.Enabled())]);
-        Press(Loaded, Key.Slash, Key.Of('s'), Key.Of('e'), Key.Of('t'), Key.Of('u'), Key.Of('p'), Key.Enter).List.Visible.ShouldBeEmpty();
+        filtered.List.Visible().ShouldBe([new ConfigRow.Setup(SetupItem.ClaudeBell, new SetupState.Enabled())]);
+        Press(Loaded, Key.Slash, Key.Of('s'), Key.Of('e'), Key.Of('t'), Key.Of('u'), Key.Of('p'), Key.Enter).List.Visible().ShouldBeEmpty();
     }
 
     [Fact]
@@ -554,8 +554,8 @@ public sealed class ConfigViewShould
         ConfigViewState filtered = WithAccounts with { List = WithAccounts.List.StartFilter() };
         filtered = filter.Aggregate(filtered, (state, character) => ConfigView.Reduce(state, new KeyPressed(Key.Of(character))).State);
 
-        filtered.List.Visible.ShouldContain(row => row.Key == AccountKey(First));
-        filtered.List.Visible.ShouldNotContain(row => row is ConfigRow.Heading);
+        filtered.List.Visible().ShouldContain(row => row.Key == AccountKey(First));
+        filtered.List.Visible().ShouldNotContain(row => row is ConfigRow.Heading);
     }
 
     [Theory]
@@ -633,6 +633,6 @@ public sealed class ConfigViewShould
     {
         ConfigViewState filtered = Press(Loaded, Key.Slash, Key.Of('s'), Key.Of('t'), Key.Of('r'), Key.Of('y'), Key.Of('k'), Key.Of('e'), Key.Of('r'), Key.Enter);
 
-        filtered.List.Visible.ShouldBeEmpty("a row with no path has nothing of its own beyond its setting to match");
+        filtered.List.Visible().ShouldBeEmpty("a row with no path has nothing of its own beyond its setting to match");
     }
 }

@@ -4,3 +4,6 @@ csharp_style_expression_bodied_methods = false:silent
 dotnet_diagnostic.IDE0022.severity = silent
 dotnet_style_allow_multiple_blank_lines_experimental = false
 dotnet_diagnostic.IDE2000.severity = warning
+
+# A fake's recording property hands a test a snapshot of what it recorded, copied under its lock so the test reads a stable list.
+dotnet_diagnostic.S2365.severity = none

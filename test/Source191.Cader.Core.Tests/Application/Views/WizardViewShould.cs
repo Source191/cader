@@ -1,4 +1,4 @@
-using Source191.Cader.Application;
+﻿using Source191.Cader.Application;
 using Source191.Cader.Application.Launch;
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
@@ -34,7 +34,7 @@ public sealed class WizardViewShould
         WizardState opened = Opened;
 
         Wording.WizardListRows(opened).ShouldBe(["Recent", "  Northwind.Templates", "Folders (no repository)", @"  C:\Users\me\source\repos", "Repositories", "  Northwind.Agents", "  Northwind.Billing"]);
-        opened.Choices.Select(choice => choice.Name).ShouldBe(["Northwind.Templates", Root, "Northwind.Agents", "Northwind.Billing"]);
+        opened.Choices().Select(choice => choice.Name).ShouldBe(["Northwind.Templates", Root, "Northwind.Agents", "Northwind.Billing"]);
         opened.SelectedIndex.ShouldBe(1, "the selection never rests on a heading");
         opened.Chosen.ShouldBeOfType<RepositoryPick.Picked>().Choice.Name.ShouldBe("Northwind.Templates");
         opened.Focus.ShouldBe(WizardField.RepositoryFilter);
@@ -54,7 +54,7 @@ public sealed class WizardViewShould
         narrowed.SelectedIndex.ShouldBe(1, "a new filter selects its first choice");
         narrowed.Chosen.ShouldBeOfType<RepositoryPick.Picked>().Choice.Name.ShouldBe("Northwind.Billing");
         Reduce(narrowed, new WizardInput.FilterChanged("nothing matches")).ShouldSatisfyAllConditions(
-            empty => empty.Choices.ShouldBeEmpty(),
+            empty => empty.Choices().ShouldBeEmpty(),
             empty => empty.SelectedIndex.ShouldBeNull(),
             empty => empty.Chosen.ShouldBeOfType<RepositoryPick.None>());
     }
@@ -68,7 +68,7 @@ public sealed class WizardViewShould
 
         filtered.Filter.ShouldBe(invisible, "the filter is kept as received, so the evidence stays");
         filtered.Problem.ShouldBe(new WizardProblem.None());
-        filtered.Choices.Count.ShouldBe(4);
+        filtered.Choices().Count.ShouldBe(4);
     }
 
     [Fact]
