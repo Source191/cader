@@ -11,6 +11,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Fixed
 
+- Removing a worktree keeps work it used to lose: deleting a session keeps its worktree while another session is working in it (or when the sessions cannot be listed), a worktree of another repository under `.claude\worktrees` is no longer an orphan that force-remove deletes, a locked worktree whose drive is not plugged in stays locked instead of being pruned, force-remove is refused when a session appeared while you typed the name, and a leftover folder that was deleted is reported as deleted when the prune after it fails (#454)
 - The install script no longer stops when a copy of Claude Code it finds will not start, such as a winget copy Windows refuses to run: it checks the copy Cader runs, the one Claude Code's own installer puts in your profile first, and lists one that will not start as missing, with its path, and offers Claude Code's installer (#451)
 
 ### Internal

@@ -11,8 +11,8 @@ public closed record GitPointer
     public sealed record TargetGone : GitPointer;
 
     /// <summary>
-    /// The registration exists, with no owning repository the console can name. Built only for a folder under
-    /// .claude\worktrees, where it is the honest reading of the .git file and never changes the health.
+    /// The registration exists and its repository, scanned, lists it at another folder: a copy of a worktree's folder.
+    /// Built only for a folder under .claude\worktrees, where it never changes the health.
     /// </summary>
     public sealed record TargetExists : GitPointer;
 

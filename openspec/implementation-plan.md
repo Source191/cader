@@ -19,7 +19,7 @@ The full test quality review of 5 December 2026 (main at acef6c4b; report in `C:
 ### Possible bugs
 
 - [x] **Step 0:** this plan, PR #452. No version raise.
-- [ ] **Step 1:** `keep-work-on-removal`. Opus 5.5, high. 0.27.0-preview.3. Seven rows: removal decides whether work is deleted.
+- [x] **Step 1:** `keep-work-on-removal`. PR #454. Opus 5.5, high. 0.27.0-preview.3. Seven rows: removal decides whether work is deleted.
 - [ ] **Step 2:** `keep-state-files-it-cannot-read`. Opus 5.5, high. 0.27.0-preview.4. Five rows: files written over or left without content.
 - [ ] **Step 3:** `keep-settings-through-a-save`. Opus 5.5, high. 0.27.0-preview.5. Three rows: a save that changes what it did not touch.
 - [ ] **Checkpoint A:** the owner merges steps 1 to 3 and tries removing a worktree with a second session in it, and Config with a hand-edited `config.json` (agents never press a saving key against the real file).
