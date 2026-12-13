@@ -8,7 +8,7 @@
 
 ## 2. The adapter's page
 
-- [ ] 2.1 Red: `GitHubReleaseVersionsShould.ListEveryReleaseThatIsNotADraftOnThePreviewChannel` expects `releases?per_page=100`. Verify: it fails on the URI. Commit.
+- [x] 2.1 Red: `GitHubReleaseVersionsShould.ListEveryReleaseThatIsNotADraftOnThePreviewChannel` expects `releases?per_page=100`. Verify: it fails on the URI. Commit. (failed: per_page=30 asked.)
 - [ ] 2.2 Green: `GitHubReleaseVersions` asks `releases?per_page=100` on the preview channel, and its summary says it reads GitHub's largest page. Verify: `dotnet test test\Source191.Cader.Infrastructure.Tests -c Debug --filter GitHubReleaseVersions` passes. Commit.
 
 ## 3. The install script
