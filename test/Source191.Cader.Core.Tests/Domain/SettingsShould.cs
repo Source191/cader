@@ -19,7 +19,8 @@ public sealed class SettingsShould
         DiagnosticLog: Settings.DiagnosticLogWhenUnset,
         BeforeBranching: Settings.BeforeBranchingWhenUnset,
         SessionsRefresh: "30",
-        WorktreesRefresh: "15");
+        WorktreesRefresh: "15",
+        RunPowerShellProfile: Settings.RunsPowerShellProfileWhenUnset);
 
     [Fact]
     public void ResolveAMissingFileToEveryDefault()
@@ -222,7 +223,7 @@ public sealed class SettingsShould
     {
         Settings settings = Settings.Resolve([FolderPath.From(Root), FolderPath.From(@"D:\work")], new WorktreeRootChoice.At(FolderPath.From(@"E:\trees")), EditorChoice.Custom(@"C:\Tools\subl.exe", ["-n", "{folder}"]), WorktreeBase.Head, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: LaunchMode.CurrentBranch, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
 
-        settings.ToText().ShouldBe(new SettingsText($"{Root}\nD:\\work", @"E:\trees", EditorPreset.Custom, @"C:\Tools\subl.exe", "-n {folder}", WorktreeBase.Head, CheckForUpdates: Settings.ChecksForUpdatesWhenUnset, Place: LaunchMode.CurrentBranch, DiagnosticLog: Settings.DiagnosticLogWhenUnset, BeforeBranching: Settings.BeforeBranchingWhenUnset, SessionsRefresh: "30", WorktreesRefresh: "15"));
+        settings.ToText().ShouldBe(new SettingsText($"{Root}\nD:\\work", @"E:\trees", EditorPreset.Custom, @"C:\Tools\subl.exe", "-n {folder}", WorktreeBase.Head, CheckForUpdates: Settings.ChecksForUpdatesWhenUnset, Place: LaunchMode.CurrentBranch, DiagnosticLog: Settings.DiagnosticLogWhenUnset, BeforeBranching: Settings.BeforeBranchingWhenUnset, SessionsRefresh: "30", WorktreesRefresh: "15", RunPowerShellProfile: Settings.RunsPowerShellProfileWhenUnset));
     }
 
     [Fact]
@@ -264,6 +265,26 @@ public sealed class SettingsShould
     {
         Settings.Validate(Typed with { DiagnosticLog = true }, Exists(Root), Installed).ShouldBeOfType<SettingsValidation.Valid>().Settings.DiagnosticLog.ShouldBeTrue();
         Settings.Validate(Typed, Exists(Root), Installed).ShouldBeOfType<SettingsValidation.Valid>().Settings.DiagnosticLog.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void KeepThePowerShellProfileThroughValidatedDialogs()
+    {
+        Settings.Validate(Typed with { RunPowerShellProfile = true }, Exists(Root), Installed).ShouldBeOfType<SettingsValidation.Valid>().Settings.RunPowerShellProfile.ShouldBeTrue();
+        Settings.Validate(Typed with { RunPowerShellProfile = true, Preset = EditorPreset.Custom, Executable = @"C:\Tools\subl.exe", Arguments = "{folder}" }, Exists(Root), Installed)
+            .ShouldBeOfType<SettingsValidation.Valid>().Settings.RunPowerShellProfile.ShouldBeTrue();
+        Settings.Validate(Typed, Exists(Root), Installed).ShouldBeOfType<SettingsValidation.Valid>().Settings.RunPowerShellProfile.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void KeepThePowerShellProfileWhenAnotherSettingToggles()
+    {
+        Settings settings = Settings.Resolve([], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.VsCode, WorktreeBase.RemoteDefault, Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees)
+            .WithPowerShellProfile(true);
+
+        settings.WithUpdateCheckToggled().WithDiagnosticLogToggled().RunPowerShellProfile.ShouldBeTrue();
+        settings.ToText().RunPowerShellProfile.ShouldBeTrue();
+        settings.ShouldNotBe(settings.WithPowerShellProfile(false));
     }
 
     [Fact]

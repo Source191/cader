@@ -54,6 +54,7 @@ public sealed class NullFreeModelsShould
         new(typeof(UserConfig), "BeforeBranching", "config.json may leave the property out"),
         new(typeof(UserConfig), "SessionsRefreshSeconds", "config.json may leave the property out"),
         new(typeof(UserConfig), "WorktreesRefreshSeconds", "config.json may leave the property out"),
+        new(typeof(UserConfig), "RunPowerShellProfile", "config.json may leave the property out until the start decides it"),
         new(typeof(RefreshInterval), "TryFrom(seconds)", "reads config.json's number as it comes, missing or not"),
         new(typeof(EditorSetting), "Preset", "config.json may leave the property out"),
         new(typeof(EditorSetting), "Executable", "config.json may leave the property out"),

@@ -9,7 +9,7 @@ namespace Source191.Cader.Domain;
 /// </summary>
 public sealed record Settings
 {
-    private Settings(IReadOnlyList<FolderPath> repositoryRoots, FolderPath worktreeRoot, EditorChoice editor, WorktreeBase defaultBase, bool checkForUpdates, LaunchMode defaultPlace, bool diagnosticLog, BeforeBranching beforeBranching, RefreshInterval sessionsRefresh, RefreshInterval worktreesRefresh)
+    private Settings(IReadOnlyList<FolderPath> repositoryRoots, FolderPath worktreeRoot, EditorChoice editor, WorktreeBase defaultBase, bool checkForUpdates, LaunchMode defaultPlace, bool diagnosticLog, BeforeBranching beforeBranching, RefreshInterval sessionsRefresh, RefreshInterval worktreesRefresh, bool runPowerShellProfile)
     {
         RepositoryRoots = repositoryRoots;
         WorktreeRoot = worktreeRoot;
@@ -21,6 +21,7 @@ public sealed record Settings
         BeforeBranching = beforeBranching;
         SessionsRefresh = sessionsRefresh;
         WorktreesRefresh = worktreesRefresh;
+        RunPowerShellProfile = runPowerShellProfile;
     }
 
     public IReadOnlyList<FolderPath> RepositoryRoots { get; }
@@ -64,6 +65,9 @@ public sealed record Settings
     /// <summary>A file without the setting writes no log file.</summary>
     public const bool DiagnosticLogWhenUnset = false;
 
+    /// <summary>A file without the setting is one no version with it has decided, read as a new install's: the profile is skipped.</summary>
+    public const bool RunsPowerShellProfileWhenUnset = false;
+
     /// <summary>A file without the setting fetches origin's default branch before a new worktree branches from it.</summary>
     public const BeforeBranching BeforeBranchingWhenUnset = BeforeBranching.Fetch;
 
@@ -81,7 +85,7 @@ public sealed record Settings
             WorktreeRootChoice.BesideFirstRoot => (first.Parent ?? first).Combine("worktrees"),
         };
 
-        return new Settings(resolvedRoots, resolvedWorktreeRoot, editor, defaultBase, checkForUpdates, defaultPlace, diagnosticLog, beforeBranching, sessionsRefresh, worktreesRefresh);
+        return new Settings(resolvedRoots, resolvedWorktreeRoot, editor, defaultBase, checkForUpdates, defaultPlace, diagnosticLog, beforeBranching, sessionsRefresh, worktreesRefresh, RunsPowerShellProfileWhenUnset);
     }
 
     /// <summary>
@@ -127,14 +131,18 @@ public sealed record Settings
             DiagnosticLog,
             BeforeBranching,
             SessionsRefresh.Seconds.ToString(CultureInfo.InvariantCulture),
-            WorktreesRefresh.Seconds.ToString(CultureInfo.InvariantCulture));
+            WorktreesRefresh.Seconds.ToString(CultureInfo.InvariantCulture),
+            RunPowerShellProfile);
     }
 
     /// <summary>These settings with the update check turned the other way.</summary>
-    public Settings WithUpdateCheckToggled() => new(RepositoryRoots, WorktreeRoot, Editor, DefaultBase, !CheckForUpdates, DefaultPlace, DiagnosticLog, BeforeBranching, SessionsRefresh, WorktreesRefresh);
+    public Settings WithUpdateCheckToggled() => new(RepositoryRoots, WorktreeRoot, Editor, DefaultBase, !CheckForUpdates, DefaultPlace, DiagnosticLog, BeforeBranching, SessionsRefresh, WorktreesRefresh, RunPowerShellProfile);
 
     /// <summary>These settings with the diagnostic log turned the other way.</summary>
-    public Settings WithDiagnosticLogToggled() => new(RepositoryRoots, WorktreeRoot, Editor, DefaultBase, CheckForUpdates, DefaultPlace, !DiagnosticLog, BeforeBranching, SessionsRefresh, WorktreesRefresh);
+    public Settings WithDiagnosticLogToggled() => new(RepositoryRoots, WorktreeRoot, Editor, DefaultBase, CheckForUpdates, DefaultPlace, !DiagnosticLog, BeforeBranching, SessionsRefresh, WorktreesRefresh, RunPowerShellProfile);
+
+    /// <summary>These settings with the PowerShell profile run in session tabs, or skipped.</summary>
+    public Settings WithPowerShellProfile(bool run) => new(RepositoryRoots, WorktreeRoot, Editor, DefaultBase, CheckForUpdates, DefaultPlace, DiagnosticLog, BeforeBranching, SessionsRefresh, WorktreesRefresh, run);
 
     public bool Equals(Settings? other)
     {
@@ -148,7 +156,8 @@ public sealed record Settings
             && DiagnosticLog == other.DiagnosticLog
             && BeforeBranching == other.BeforeBranching
             && SessionsRefresh.Equals(other.SessionsRefresh)
-            && WorktreesRefresh.Equals(other.WorktreesRefresh);
+            && WorktreesRefresh.Equals(other.WorktreesRefresh)
+            && RunPowerShellProfile == other.RunPowerShellProfile;
     }
 
     public override int GetHashCode() => HashCode.Combine(RepositoryRoots.Count, WorktreeRoot, Editor, DefaultBase);
@@ -172,14 +181,14 @@ public sealed record Settings
 
         if (text.Preset != EditorPreset.Custom)
         {
-            return new SettingsValidation.Valid(new Settings(roots, worktreeRoot, EditorChoice.Of(text.Preset), text.Base, text.CheckForUpdates, text.Place, text.DiagnosticLog, text.BeforeBranching, sessionsRefresh, worktreesRefresh));
+            return new SettingsValidation.Valid(new Settings(roots, worktreeRoot, EditorChoice.Of(text.Preset), text.Base, text.CheckForUpdates, text.Place, text.DiagnosticLog, text.BeforeBranching, sessionsRefresh, worktreesRefresh, text.RunPowerShellProfile));
         }
 
         IReadOnlyList<string> arguments = CommandArguments.Split(text.Arguments);
 
         return EditorChoice.Validate(text.Executable, arguments, fileExists) switch
         {
-            EditorChoiceValidation.Valid valid => new SettingsValidation.Valid(new Settings(roots, worktreeRoot, valid.Editor, text.Base, text.CheckForUpdates, text.Place, text.DiagnosticLog, text.BeforeBranching, sessionsRefresh, worktreesRefresh)),
+            EditorChoiceValidation.Valid valid => new SettingsValidation.Valid(new Settings(roots, worktreeRoot, valid.Editor, text.Base, text.CheckForUpdates, text.Place, text.DiagnosticLog, text.BeforeBranching, sessionsRefresh, worktreesRefresh, text.RunPowerShellProfile)),
             EditorChoiceValidation.Refused refused => Refused(refused.Problem),
         };
     }
