@@ -167,9 +167,10 @@ public sealed class ClaudeContractShould
     /// <summary>
     /// <c>claude -p</c> with no prompt waits 3 s for its standard input, fails on the missing input without calling the model, so the
     /// fact spends no tokens, and exits 1. On a clean machine it registers at about 7 s and exits at about 8.5 s, before a listing
-    /// can see it, so <see cref="HoldOpenSettings"/> gives it a SessionEnd hook that sleeps for 20 s and keeps it registered and
-    /// listed as an Agent SDK run is (interactive, no status). The exit is awaited for <see cref="ExitDeadline"/> after the listing,
-    /// because the hook may run for its whole timeout of 40 s and a developer's own SessionEnd hooks lengthen the run further.
+    /// can see it, so <see cref="HoldOpenSettings"/> gives it a SessionStart hook that sleeps for 20 s, which keeps it listed as an
+    /// Agent SDK run is (interactive, no status) from about 4 s to about 26 s. A SessionEnd hook no longer does: from CLI 2.1.346 the
+    /// run leaves the listing before its SessionEnd hooks run (issue #480). The exit is awaited for <see cref="ExitDeadline"/> after
+    /// the listing, because the hook may run for its whole timeout of 40 s and a developer's own hooks lengthen the run further.
     /// </summary>
     [Fact]
     public async Task ListAPromptlessPrintRunAsAnAutomatedRun()
@@ -217,8 +218,9 @@ public sealed class ClaudeContractShould
     }
 
     /// <summary>
-    /// The settings for <c>--settings</c>: a SessionEnd hook runs after the input has failed, so holding the run open there can never
-    /// let it reach the model, and the timeout stops the CLI cutting the sleep short.
+    /// The settings for <c>--settings</c>: a SessionStart hook holds the run while it is listed, and since the run has no prompt it
+    /// fails on its missing input once the hook ends, so holding it open can never let it reach the model; the timeout stops the CLI
+    /// cutting the sleep short.
     /// </summary>
     private static string HoldOpenSettings()
     {
@@ -232,7 +234,7 @@ public sealed class ClaudeContractShould
         {
             ["hooks"] = new JsonObject
             {
-                ["SessionEnd"] = new JsonArray(new JsonObject { ["hooks"] = new JsonArray(hook) }),
+                ["SessionStart"] = new JsonArray(new JsonObject { ["hooks"] = new JsonArray(hook) }),
             },
         };
 
