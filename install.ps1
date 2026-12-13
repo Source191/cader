@@ -256,18 +256,50 @@ function Get-CaderRelease {
     $newest
 }
 
-# A release tag as its core [version] and prerelease identifiers, or nothing for a tag that is not a version. The
-# leading v and any build metadata are dropped.
+# A release tag as its core [version] and prerelease identifiers, or nothing for a tag that is not a version, read as
+# Cader's ReleaseVersion.TryParse reads one: the leading v and any build metadata dropped, three numbers, and each
+# prerelease identifier not empty, a numeric one with no leading zero.
 function ConvertTo-CaderReleaseVersion {
     param([string] $Tag)
-    if ($Tag -notmatch '^v?(\d+\.\d+\.\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$') {
+    if ($Tag.StartsWith('v', [StringComparison]::Ordinal)) {
+        $Tag = $Tag.Substring(1)
+    }
+    $parts = $Tag.Split('+')[0].Trim().Split([char[]]'-', 2)
+    $core = $parts[0].Split('.')
+    $numbers = @($core | ForEach-Object { ConvertTo-CaderNumber $_ })
+    if ($core.Count -ne 3 -or $numbers.Count -ne 3) {
         return $null
     }
     $prerelease = [string[]]@()
-    if ($Matches[2]) {
-        $prerelease = $Matches[2].Split('.')
+    if ($parts.Count -eq 2) {
+        $prerelease = $parts[1].Split('.')
+        foreach ($identifier in $prerelease) {
+            if ($identifier.Length -eq 0 -or ((Test-CaderDigits $identifier) -and -not (Test-CaderNoLeadingZero $identifier))) {
+                return $null
+            }
+        }
     }
-    [pscustomobject]@{ Core = [version]$Matches[1]; Prerelease = $prerelease }
+    [pscustomobject]@{ Core = [version]::new($numbers[0], $numbers[1], $numbers[2]); Prerelease = $prerelease }
+}
+
+# Digits only with no leading zero, as ReleaseVersion reads a number (NumberStyles.None refuses a sign, spaces and an
+# empty text): the number, or no output at all, so a pipeline collects only the numbers read.
+function ConvertTo-CaderNumber {
+    param([string] $Text)
+    $number = 0
+    if ((Test-CaderNoLeadingZero $Text) -and [int]::TryParse($Text, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)) {
+        $number
+    }
+}
+
+function Test-CaderDigits {
+    param([string] $Text)
+    $Text.Length -gt 0 -and $Text.Trim([char[]]'0123456789').Length -eq 0
+}
+
+function Test-CaderNoLeadingZero {
+    param([string] $Text)
+    $Text -eq '0' -or -not $Text.StartsWith('0', [StringComparison]::Ordinal)
 }
 
 # Semantic Versioning 2.0 precedence of two release tags, as Cader's ReleaseVersion ranks them: -1, 0 or 1. The core
@@ -299,8 +331,8 @@ function Compare-CaderReleaseVersion {
 
 function Compare-CaderIdentifier {
     param([string] $Left, [string] $Right)
-    $leftNumber = $Left -match '^\d+$'
-    $rightNumber = $Right -match '^\d+$'
+    $leftNumber = Test-CaderDigits $Left
+    $rightNumber = Test-CaderDigits $Right
     if ($leftNumber -and $rightNumber) {
         return [Math]::Sign(([decimal]$Left).CompareTo([decimal]$Right))
     }

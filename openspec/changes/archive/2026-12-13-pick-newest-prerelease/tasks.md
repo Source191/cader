@@ -25,6 +25,11 @@
 - [x] 4.3 Run `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts` and `openspec validate pick-newest-prerelease --strict`. Verify: all pass. (5437 passed, 10 skipped; 234 Pester; format, budget, changelog and validation clean.)
 - [ ] 4.4 Owner check: once the preview is released, run its `install.ps1` with `-Prerelease` (`releases/download/v<version>/install.ps1`, Cader closed). Verify: it installs that preview, not an older one; then `U` on a later preview installs the newest. (owed: listed in the pull request.)
 
+## 5. After review
+
+- [x] 5.1 Red: `Describe 'ConvertTo-CaderReleaseVersion'`: the tags `ReleaseVersion.TryParse` refuses (`v0.27.0-01`, `v01.2.3`, `nightly`, `v1.2`, `v1.2.3.4`, `v1.2.3-`, `v1.2.3-alpha..1`, `v-1.2.3`, `v1. 2.3`) read as nothing, and a zero and a hyphened identifier read. Verify: the leading zeros and the empty identifier fail. Commit. (3 failed: the regular expression took them.)
+- [x] 5.2 Green: read a tag as `ReleaseVersion.TryParse` does, with no regular expression: `Split` on `+`, the first `-` and `.`, `[int]::TryParse` with `NumberStyles.None` and no leading zero for the three numbers, and each identifier not empty, a numeric one with no leading zero; `Compare-CaderIdentifier` tells a number by `Test-CaderDigits`. Verify: `Invoke-Pester test\Scripts` passes and 5.1 picks the same release. Commit. (244 passed; 5.1 skips `v01.0.0` and picks preview.15.)
+
 ## Workflow follow-up
 
 - Archive the change in the pull request that completes it.
