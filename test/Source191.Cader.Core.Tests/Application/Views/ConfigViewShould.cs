@@ -558,6 +558,16 @@ public sealed class ConfigViewShould
         filtered.List.Visible().ShouldNotContain(row => row is ConfigRow.Heading);
     }
 
+    [Fact]
+    public void FindOnlyANumberedAccountByTheWordAccount()
+    {
+        ConfigViewState filtered = WithAccounts with { List = WithAccounts.List.StartFilter() };
+        filtered = "Account".Aggregate(filtered, (state, character) => ConfigView.Reduce(state, new KeyPressed(Key.Of(character))).State);
+
+        filtered.List.Visible().ShouldContain(row => row.Key == AccountKey(First));
+        filtered.List.Visible().ShouldNotContain(row => row.Key == AccountKey(Personal), "a renamed account's row shows its label alone");
+    }
+
     [Theory]
     [InlineData('c')]
     [InlineData('f')]
