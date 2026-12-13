@@ -1,6 +1,6 @@
 namespace Source191.Cader.Domain;
 
-/// <summary>Fits text into a cell's width. Widths are UTF-16 characters, as everywhere in the console's cells.</summary>
+/// <summary>Fits text into a cell's width. Widths are UTF-16 characters, as everywhere in the console's cells; a surrogate pair is never cut in half, so a cut may leave the text one short.</summary>
 public static class TextFit
 {
     public const string Ellipsis = "…";
@@ -17,7 +17,7 @@ public static class TextFit
         {
             (true, _) => text,
             (_, 0) => string.Empty,
-            _ => text[..(width - Ellipsis.Length)] + Ellipsis,
+            _ => Start(text, width - Ellipsis.Length) + Ellipsis,
         };
     }
 
@@ -36,12 +36,18 @@ public static class TextFit
 
         if (width < LeastElided)
         {
-            return text[..width];
+            return Start(text, width);
         }
 
         int kept = width - Ellipsis.Length;
         int head = (kept + 1) / 2;
 
-        return text[..head] + Ellipsis + text[^(kept - head)..];
+        return Start(text, head) + Ellipsis + End(text, kept - head);
     }
+
+    /// <summary>The first <paramref name="length"/> characters, one fewer where the last would be half of a surrogate pair (an emoji).</summary>
+    private static string Start(string text, int length) => length > 0 && char.IsHighSurrogate(text[length - 1]) ? text[..(length - 1)] : text[..length];
+
+    /// <summary>The last <paramref name="length"/> characters, one fewer where the first would be half of a surrogate pair.</summary>
+    private static string End(string text, int length) => length > 0 && char.IsLowSurrogate(text[^length]) ? text[^(length - 1)..] : text[^length..];
 }

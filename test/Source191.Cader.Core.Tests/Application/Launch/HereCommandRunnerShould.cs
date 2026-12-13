@@ -71,6 +71,17 @@ public sealed class HereCommandRunnerShould : IDisposable
     }
 
     [Fact]
+    public async Task ExitOneWhenTheStartRunsOutOfTime()
+    {
+        processes.Throw(request => request.Arguments.Contains("--bg"), new ProcessTimedOutException("claude.exe", TimeSpan.FromMinutes(1)));
+
+        int exitCode = await Runner.RunAsync(Directory, new HereName.FolderName(), description: string.Empty, CancellationToken.None);
+
+        exitCode.ShouldBe(1);
+        error.ToString().ShouldContain("claude.exe did not finish within 60 seconds and was ended");
+    }
+
+    [Fact]
     public async Task ExitOneWithTheMessageWhenTheStartFails()
     {
         processes.Answer(request => request.Arguments.Contains("--bg"), new ProcessResult(1, string.Empty, "something broke"));

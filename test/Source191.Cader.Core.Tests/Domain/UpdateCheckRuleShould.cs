@@ -16,6 +16,12 @@ public sealed class UpdateCheckRuleShould
         UpdateCheckRule.ShouldCheck(Release, UpdateChannel.Stable, enabled: true, Now.AddDays(-3), Now).ShouldBeTrue();
     }
 
+    [Fact]
+    public void CheckWhenTheClockMovedBackSinceTheLastCheck()
+    {
+        UpdateCheckRule.ShouldCheck(Release, UpdateChannel.Stable, enabled: true, Now.AddHours(2), Now).ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData(-1440, true)]
     [InlineData(-5, true)]

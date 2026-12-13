@@ -17,6 +17,13 @@ public sealed class StartedShould
         start.ShouldBe(new Started(Tool, new Version(2, 1, 310), Windows, Runtime, 120, 36));
     }
 
+    [Fact]
+    public void CarryTheReleasePartOfAPrereleaseVersion()
+    {
+        Started start = Started.From(Tool, new ClaudeVersionReport.Printed("2.2.0-beta.1"), Windows, Runtime, 120, 36);
+
+        start.ShouldBe(new Started(Tool, new Version(2, 2, 0), Windows, Runtime, 120, 36));
+    }
     public static TheoryData<ClaudeVersionReport> Unread => [new ClaudeVersionReport.NotRead(), new ClaudeVersionReport.Printed("unknown")];
 
     [Theory]

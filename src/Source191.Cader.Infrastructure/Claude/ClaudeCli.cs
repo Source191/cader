@@ -45,7 +45,13 @@ public sealed class ClaudeCli(IProcessRunner processes, string executable) : ICl
         {
             ProcessResult result = await processes.RunAsync(Request(["auth", "status", "--json"], WorkingFolder.Inherit), cancellationToken);
 
-            return result.ExitCode == 0 ? InterpretLogin(result.StandardOutput) : new ClaudeLogin.NotRead();
+            // auth status exits 1 when logged out, printing its JSON all the same; any other answer with 1 is not read.
+            return result.ExitCode switch
+            {
+                0 => InterpretLogin(result.StandardOutput),
+                1 when InterpretLogin(result.StandardOutput) is ClaudeLogin.LoggedOut loggedOut => loggedOut,
+                _ => new ClaudeLogin.NotRead(),
+            };
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException or OperationCanceledException or ProcessTimedOutException)
         {
@@ -58,9 +64,17 @@ public sealed class ClaudeCli(IProcessRunner processes, string executable) : ICl
     {
         string[] arguments = ["--bg", "-n", name.Value, .. TitleSettings];
 
-        ProcessResult result = await processes.RunAsync(Request(arguments, new WorkingFolder.At(directory.Value)), cancellationToken);
+        try
+        {
+            ProcessResult result = await processes.RunAsync(Request(arguments, new WorkingFolder.At(directory.Value)), cancellationToken);
 
-        return InterpretStart(result);
+            return InterpretStart(result);
+        }
+        catch (Exception exception) when (exception is ProcessTimedOutException or Win32Exception)
+        {
+            // The start answers a result whatever happens, as the port promises; the time limit's words say what it was.
+            return new StartResult.Failed(exception.Message);
+        }
     }
 
     public Task<int> AttachAsync(JobId jobId, CancellationToken cancellationToken) => processes.RunInteractiveAsync(Request(["attach", jobId.Value], WorkingFolder.Inherit), cancellationToken);
@@ -83,7 +97,9 @@ public sealed class ClaudeCli(IProcessRunner processes, string executable) : ICl
         ProcessResult result = await processes.RunAsync(Request(arguments, new WorkingFolder.At(directory.Value)), cancellationToken);
         if (result.ExitCode != 0)
         {
-            return new ResumeResult.Failed((result.StandardError + result.StandardOutput).Trim());
+            string words = (result.StandardError + result.StandardOutput).Trim();
+
+            return new ResumeResult.Failed(words.Length > 0 ? words : $"claude --bg --resume exited with code {result.ExitCode}");
         }
 
         string? note = result.StandardOutput

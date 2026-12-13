@@ -1,5 +1,6 @@
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
+using System.ComponentModel;
 
 namespace Source191.Cader.Application.Launch;
 
@@ -64,9 +65,9 @@ public sealed class BaseFetches(IGit git, TimeProvider clock)
 
             return new EarlyFetch.Fetched(remoteBranch, clock.GetUtcNow());
         }
-        catch (Exception failure) when (failure is GitException or ProcessTimedOutException)
+        catch (Exception failure) when (failure is GitException or ProcessTimedOutException or Win32Exception)
         {
-            // Refused or timed out: nothing was fetched, and the launch fetches for itself.
+            // Refused, timed out or git would not start: nothing was fetched, and the launch fetches for itself.
         }
 
         return new EarlyFetch.NotFetched();

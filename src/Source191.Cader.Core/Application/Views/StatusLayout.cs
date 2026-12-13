@@ -2,7 +2,7 @@ namespace Source191.Cader.Application.Views;
 
 /// <summary>
 /// Sets a status line message out in rows of a given width under the settings row: broken at spaces, a word wider than
-/// a row broken at its end, and at most <see cref="MostRows"/> rows, the last ending with an ellipsis when more was left.
+/// a row broken at its end, a line break starting a new row, and at most <see cref="MostRows"/> rows, the last ending with an ellipsis when more was left.
 /// </summary>
 public static class StatusLayout
 {
@@ -39,15 +39,19 @@ public static class StatusLayout
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
 
         List<string> rows = [];
-        string current = string.Empty;
-        foreach (string word in words.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        // A line break in the words (git's or claude's own, after a colon) starts a new row, as a row can hold only one line.
+        foreach (string line in words.ReplaceLineEndings("\n").Split('\n'))
         {
-            current = Place(rows, current, word, width);
-        }
+            string current = string.Empty;
+            foreach (string word in line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = Place(rows, current, word, width);
+            }
 
-        if (current.Length > 0)
-        {
-            rows.Add(current);
+            if (current.Length > 0)
+            {
+                rows.Add(current);
+            }
         }
 
         return rows;

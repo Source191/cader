@@ -274,3 +274,17 @@ The update tab SHALL clear what the shell's profile printed and then say, before
 #### Scenario: A failed update keeps its words
 - **WHEN** the update in that tab fails
 - **THEN** the opening lines, the installer's output and the hint stay on screen
+
+### Requirement: A release found is offered when its record cannot be written
+When the update check finds a release but cannot write its record, Cader SHALL still offer the release found, and SHALL ask again at the next check because nothing was recorded.
+
+#### Scenario: A held record file
+- **WHEN** the daily check finds 0.10.0 while the update check record file is held by another program
+- **THEN** the settings row and the update key offer 0.10.0
+
+### Requirement: The daily check runs after the clock moved back
+When the last update check is recorded later than the clock now reads, the daily check SHALL be due, as the update key's ask already is.
+
+#### Scenario: The clock was two hours ahead
+- **WHEN** the last check was recorded while the clock was two hours ahead and the clock has since been corrected
+- **THEN** the next start checks for a newer release

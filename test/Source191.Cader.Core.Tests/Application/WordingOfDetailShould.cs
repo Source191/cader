@@ -197,6 +197,21 @@ public sealed class WordingOfDetailShould
     }
 
     [Fact]
+    public void LabelTheMoreLineWhenNoCommitIsListed()
+    {
+        WorktreeDetail detail = new(
+            WorktreeRowOf(unpushed: 7, dirty: 0),
+            new WorktreeOrigin.CreatedHere(new CreatedWorktree(Worktree, BranchName.From("fix-123"), Repository, new DateTimeOffset(2026, 10, 23, 9, 14, 0, TimeSpan.Zero))),
+            new DetailFact<MergeState>.Known(new MergeState("origin/main", Merged: false)),
+            new DetailFact<IReadOnlyList<UnpushedCommit>>.Known([]),
+            new DetailFact<IReadOnlyList<string>>.NotApplicable());
+
+        DetailContent content = Wording.Detail(detail, Now, TimeZoneInfo.Utc);
+
+        content.Below.Select(line => $"{line.Label} {line.Text}").ShouldBe(["Unpushed … 7 more"]);
+    }
+
+    [Fact]
     public void DescribeAWorktreeWithUnpushedCommits()
     {
         UnpushedCommit[] commits = [.. Enumerable.Range(1, 5).Select(day => new UnpushedCommit($"a1b2c3{day}", Now.AddDays(-day), $"Invoice change {day}"))];

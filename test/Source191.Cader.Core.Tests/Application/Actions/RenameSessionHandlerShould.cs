@@ -83,6 +83,20 @@ public sealed class RenameSessionHandlerShould
     }
 
     [Fact]
+    public async Task ReportTheRenameWhenTheReopenedTabIsRefused()
+    {
+        processes.Answer(request => request.Arguments.Contains("--resume"), new ProcessResult(0, "backgrounded · 81cdb0f9 · fix-124", string.Empty));
+        transcripts.WithMessages(SessionId.From("sess-1"));
+        await LiveTabAsync(store, registry, shell: 4000, colour: TabPalette.Default[3]);
+        terminal.FailTheOpenWith = new TerminalException("Windows Terminal could not open the tab: 0x80070005");
+
+        Outcome message = await Handler.HandleAsync(Rename, CancellationToken.None);
+
+        message.ShouldBe(new RenameSessionOutcome.RenamedWithoutItsTab(Listed.As("fix-123"), SessionName.From("fix-124")));
+        ClaudeCalls().ShouldBe("rm 81cdb0f9, --bg --resume sess-1 -n fix-124");
+    }
+
+    [Fact]
     public async Task MoveTheTab()
     {
         processes.Answer(request => request.Arguments.Contains("--resume"), new ProcessResult(0, "backgrounded · 81cdb0f9 · fix-124", string.Empty));

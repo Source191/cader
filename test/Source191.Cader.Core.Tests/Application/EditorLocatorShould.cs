@@ -82,6 +82,27 @@ public sealed class EditorLocatorShould
         processes.CapturedRequests.Single().Arguments.ShouldBe(["-latest", "-property", "productPath"]);
     }
 
+    [Theory]
+    [MemberData(nameof(VswhereFailures))]
+    public async Task AnswerMissingWhenVswhereFailsOrCannotStart(Exception failure)
+    {
+        FakeFolders folders = new FakeFolders().WithFile(@"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe");
+        processes.Fail(failure);
+
+        (await Locate(folders, EditorPreset.VisualStudio)).ShouldBe(new ProgramLocation.Missing());
+    }
+
+    public static TheoryData<Exception> VswhereFailures => [new ProcessTimedOutException("vswhere.exe", TimeSpan.FromMinutes(1)), new System.ComponentModel.Win32Exception(193, "%1 is not a valid Win32 application")];
+
+    [Fact]
+    public async Task AnswerMissingWhenVswhereExitsWithAnError()
+    {
+        FakeFolders folders = new FakeFolders().WithFile(@"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe").WithFile(@"C:\Program Files\Microsoft Visual Studio\18\Professional\Common7\IDE\devenv.exe");
+        processes.AnswerAll(new ProcessResult(87, @"C:\Program Files\Microsoft Visual Studio\18\Professional\Common7\IDE\devenv.exe", "Error 0x57"));
+
+        (await Locate(folders, EditorPreset.VisualStudio)).ShouldBe(new ProgramLocation.Missing());
+    }
+
     [Fact]
     public async Task AnswerMissingWhenVswhereNamesNothingThatExists()
     {
@@ -102,6 +123,33 @@ public sealed class EditorLocatorShould
         (await Locate(folders, EditorPreset.Rider)).ShouldBe(new ProgramLocation.Found(@"C:\Users\me\AppData\Local\JetBrains\Toolbox\apps\Rider\ch-0\251.1\bin\rider64.exe"));
         (await Locate(new FakeFolders().WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2025.2\bin\rider64.exe").WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2024.3\bin\rider64.exe"), EditorPreset.Rider))
             .ShouldBe(new ProgramLocation.Found(@"C:\Program Files\JetBrains\JetBrains Rider 2025.2\bin\rider64.exe"));
+    }
+
+    [Fact]
+    public async Task ChooseTheNewestRiderByVersionWhateverItsInstallPlace()
+    {
+        FakeFolders folders = new FakeFolders()
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe")
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\build.txt", "RD-261.22158.277")
+            .WithFile(@"C:\Users\me\AppData\Local\JetBrains\Toolbox\apps\Rider\ch-0\252.23892.524\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\JetBrains\Toolbox\apps\Rider\ch-0\252.23892.524\build.txt", "RD-252.23892.524")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt", "RD-253.29346.144");
+
+        (await Locate(folders, EditorPreset.Rider)).ShouldBe(new ProgramLocation.Found(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe"));
+    }
+
+    [Fact]
+    public async Task RankARiderWhoseBuildCannotBeReadBelowOneWhoseBuildCan()
+    {
+        FakeFolders folders = new FakeFolders()
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe")
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\build.txt", "RD-261.22158.277")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt", "RD-262.1.1")
+            .Refusing(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt");
+
+        (await Locate(folders, EditorPreset.Rider)).ShouldBe(new ProgramLocation.Found(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe"));
     }
 
     [Fact]

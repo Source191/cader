@@ -93,6 +93,21 @@ public sealed class ProblemReportsShould
     }
 
     [Fact]
+    public async Task BandEachCountLineByItsOwnExitCode()
+    {
+        counts.Add(ChildCommand.For(new ProcessRequest("git", ["status"], WorkingFolder.Inherit)), 0, TimeSpan.FromMilliseconds(5));
+        counts.Add(ChildCommand.For(new ProcessRequest("git", ["status"], WorkingFolder.Inherit)), 128, TimeSpan.FromMilliseconds(5));
+        ReportTitle title = ReportTitle.From("Attach froze");
+        TimeProvider runsGitWhenRead = new ClockThatRunsGit(counts, clock.GetUtcNow());
+
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(@"C:\Users\me\source\repos"), runsGitWhenRead).BuildAsync();
+
+        string[] all = report.Text.Split('\n');
+        all.ShouldContain(line => line.Contains("git status exit 128:", StringComparison.Ordinal));
+        all.Except(report.FitWithin(title, ProblemReportAddress.Length(title, report.Text) - 1).Split('\n')).ShouldBe([all.Single(line => line.Contains("git status exit 0:", StringComparison.Ordinal))]);
+    }
+
+    [Fact]
     public async Task LeaveLinesOutInTheOrderOfTheirBands()
     {
         string crashLine = CrashLine.At(new DateTimeOffset(2026, 10, 28, 9, 0, 1, TimeSpan.Zero));
@@ -128,6 +143,17 @@ public sealed class ProblemReportsShould
             string expected = string.Join('\n', all.Where(line => !inOrder.Take(dropped).Contains(line))) + (dropped == 1 ? "\n(1 line left out to fit the page address)" : $"\n({dropped} lines left out to fit the page address)");
 
             report.FitWithin(title, ProblemReportAddress.Length(title, expected)).ShouldBe(expected, $"after {dropped} lines are left out");
+        }
+    }
+
+    /// <summary>A clock that, each time it is read, counts a failed git run, as the sessions refresh can while a report is built.</summary>
+    private sealed class ClockThatRunsGit(ProcessCounts counts, DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow()
+        {
+            counts.Add(ChildCommand.For(new ProcessRequest("git", ["fetch"], WorkingFolder.Inherit)), 128, TimeSpan.FromMilliseconds(5));
+
+            return now;
         }
     }
 }

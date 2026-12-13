@@ -714,3 +714,31 @@ A repository root that exists but cannot be listed SHALL be left out of the wiza
 #### Scenario: A root the user may not list
 - **WHEN** the roots are `C:\Users\me\source\repos` and `D:\locked`, which the user may not list, and the user presses n
 - **THEN** the wizard opens with the repositories under `C:\Users\me\source\repos` and offers only that root as a folder
+
+### Requirement: A launch that runs out of time fails with its reason
+A launch whose git or claude runs out of time or cannot start SHALL fail with that reason, in the wizard's status line and, for `cader here`, on standard error with exit code 1; the early fetch of origin's default branch SHALL never fault.
+
+#### Scenario: claude never answers
+- **WHEN** the user runs `cader here` and `claude --bg` does not finish within its time limit
+- **THEN** Cader says it could not start because claude did not finish in time, and exits 1
+
+### Requirement: A started session whose tab is refused is reported as started
+When Windows Terminal refuses the new session's tab, the status line SHALL say the session started, with its job id, and that Enter on its row opens its tab, as a notice; it SHALL never report the start as failed.
+
+#### Scenario: Windows Terminal refuses the tab
+- **WHEN** the wizard starts a session and Windows Terminal refuses to open its tab
+- **THEN** the status line says the session started and that Enter on its row opens one, and pressing n again is not needed
+
+### Requirement: A worktree slug is short and never a device name
+A worktree's slug SHALL be at most 40 characters, cut at the last hyphen within them or else at the limit, and a slug that is a Windows device name (`con`, `prn`, `aux`, `nul`, `com1` to `com9`, `lpt1` to `lpt9`) SHALL end with `-session`.
+
+#### Scenario: A session named con
+- **WHEN** the user starts a session named con in a new worktree
+- **THEN** its branch is con-session
+
+### Requirement: A drive root is named for its drive
+`cader here` with no name at the root of a drive SHALL name the session for the drive, such as `D drive`.
+
+#### Scenario: cader here at D:\
+- **WHEN** the user runs `cader here` in `D:\`
+- **THEN** the session is named D drive
