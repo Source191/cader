@@ -18,6 +18,11 @@ public sealed class SettingsViewShould
 
     private static SettingsState Opened(SettingsScope scope) => SettingsState.Open(TestSettings.For(Root), scope, Exists, Installed);
 
+    /// <summary>
+    /// A problem outside the dialog's fields: no file can give one now (a repeated root is read once), but the dialog
+    /// focuses a field by looking up its control, so a refusal must never move focus to one the dialog does not show.
+    /// </summary>
+    private static SettingsState WithRootsRepeated(SettingsState state) => state with { Text = state.Text with { Roots = $"{Root}\n{Root}" } };
     public static TheoryData<SettingsScope, SettingsField> Scopes => new()
     {
         { new SettingsScope.Roots(), SettingsField.Roots },
@@ -124,8 +129,8 @@ public sealed class SettingsViewShould
     [Fact]
     public void KeepFocusInTheDialogWhenAnotherSettingIsRefused()
     {
-        SettingsState refresh = Reduce(SettingsState.Open(TestSettings.For(Root, Root), new SettingsScope.WorktreesRefresh(), Exists, Installed), new SettingsInput.FieldFocused(SettingsField.WorktreesRefresh));
-        SettingsState editor = Reduce(Reduce(SettingsState.Open(TestSettings.For(Root, Root), new SettingsScope.Editor(), Exists, Installed), new SettingsInput.PresetChanged(EditorPreset.Custom)), new SettingsInput.FieldFocused(SettingsField.Arguments));
+        SettingsState refresh = Reduce(WithRootsRepeated(SettingsState.Open(TestSettings.For(Root), new SettingsScope.WorktreesRefresh(), Exists, Installed)), new SettingsInput.FieldFocused(SettingsField.WorktreesRefresh));
+        SettingsState editor = Reduce(Reduce(WithRootsRepeated(SettingsState.Open(TestSettings.For(Root), new SettingsScope.Editor(), Exists, Installed)), new SettingsInput.PresetChanged(EditorPreset.Custom)), new SettingsInput.FieldFocused(SettingsField.Arguments));
 
         SettingsUpdate refreshSaved = SettingsView.Reduce(refresh, new SettingsInput.Save());
         SettingsUpdate editorSaved = SettingsView.Reduce(Reduce(editor, new SettingsInput.ExecutableChanged(@"C:\Tools\subl.exe")), new SettingsInput.Save());
@@ -140,7 +145,7 @@ public sealed class SettingsViewShould
     [MemberData(nameof(Scopes))]
     public void NeverFocusAFieldTheDialogDoesNotShow(SettingsScope scope, SettingsField field)
     {
-        SettingsState state = SettingsState.Open(TestSettings.For(Root, Root), scope, Exists, Installed);
+        SettingsState state = WithRootsRepeated(SettingsState.Open(TestSettings.For(Root), scope, Exists, Installed));
 
         SettingsState refused = SettingsView.Reduce(state, new SettingsInput.Save()).State;
 
@@ -161,6 +166,15 @@ public sealed class SettingsViewShould
     public void SaveTheWorktreeRootKeepingEverythingElse()
     {
         SettingsState state = Reduce(SettingsState.Open(TwoRoots, new SettingsScope.WorktreeRoot(), Exists, Installed), new SettingsInput.WorktreeRootChanged(@"E:\trees"));
+
+        SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBe(new SettingsEffect.Save(TestSettings.For([Root, Work], @"E:\trees", WorktreeBase.Head)));
+    }
+
+    [Fact]
+    public void SaveTheScopedSettingWhenAnotherSavedSettingIsInvalid()
+    {
+        Settings repeated = Settings.Resolve([FolderPath.From(Root), FolderPath.From(Work), FolderPath.From(Root)], new WorktreeRootChoice.At(FolderPath.From(@"D:\worktrees")), EditorChoice.VsCode, WorktreeBase.Head, TestSettings.Home, Settings.ChecksForUpdatesWhenUnset, Settings.PlaceWhenUnset, Settings.DiagnosticLogWhenUnset, Settings.BeforeBranchingWhenUnset, RefreshTimes.Sessions, RefreshTimes.Worktrees);
+        SettingsState state = Reduce(SettingsState.Open(repeated, new SettingsScope.WorktreeRoot(), Exists, Installed), new SettingsInput.WorktreeRootChanged(@"E:\trees"));
 
         SettingsView.Reduce(state, new SettingsInput.Save()).Effect.ShouldBe(new SettingsEffect.Save(TestSettings.For([Root, Work], @"E:\trees", WorktreeBase.Head)));
     }

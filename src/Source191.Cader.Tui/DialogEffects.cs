@@ -268,7 +268,7 @@ public sealed class DialogEffects(RepositoryCatalogue catalogue, IRecentReposito
         switch (SettingsDialog.Show(context.App, context.Diagnostics, settings.Value, scope, folders.DirectoryExists, folders.FileExists, presets))
         {
             case SettingsEffect.Save save:
-                context.Dispatch(new SaveSettings(save.Settings));
+                context.Dispatch(new SaveSettings(save.Settings, scope));
                 break;
             case SettingsEffect.Close:
                 break;
