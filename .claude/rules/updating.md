@@ -18,7 +18,7 @@ What the update check and `U` do for each install kind (`installing.md`).
 
 ## The update check and `U`
 
-- **The source** (`UpdateSources`): a winget install asks winget-pkgs (`WingetPackageVersions`), every other kind GitHub (`GitHubReleaseVersions`: `releases/latest` on the stable channel, `releases?per_page=30` on the preview one). Both use `GitHubClient` and read the notes through `ReleaseChangelog`.
+- **The source** (`UpdateSources`): a winget install asks winget-pkgs (`WingetPackageVersions`), every other kind GitHub (`GitHubReleaseVersions`: `releases/latest` on the stable channel, `releases?per_page=100` on the preview one). Both use `GitHubClient` and read the notes through `ReleaseChangelog`.
 - **The check:** `UpdateWatch`, started by `ScreenLoop` on a pool thread and never awaited (a fault is only logged), runs `UpdateCheck.RunAsync` as the console opens and every hour after, which asks at most once a day; `UpdateCheckRule` takes the channel, so only the preview channel checks a prerelease or offers one.
 - **`U` with a release recorded** offers it at once and asks nothing (`SelfUpdate.Offer`): What's new with Update now the default and focused, its last line by `UpdateRoute` (a tab, or the release page).
 - **`U` with none:** `DialogEffects` runs `UpdateCheck.AskAsync` in the background unless `SelfUpdate.Asks` says no (off, a local build), asking unless the record is under five minutes old, one look at a time with the timed check; `SelfUpdate.Answer` goes to the status line, a found release too, while the running version's notes (`PackagedNotes.Shown`, `Wording.WhatsNewIn`) open at once.

@@ -264,18 +264,84 @@ Describe 'Install-Cader' {
     }
 }
 
+Describe 'ConvertTo-CaderReleaseVersion' {
+    It 'reads nothing from <Tag>, as ReleaseVersion refuses it' -TestCases @(
+        @{ Tag = 'v0.27.0-01' }
+        @{ Tag = 'v01.2.3' }
+        @{ Tag = 'nightly' }
+        @{ Tag = 'v1.2' }
+        @{ Tag = 'v1.2.3.4' }
+        @{ Tag = 'v1.2.3-' }
+        @{ Tag = 'v1.2.3-alpha..1' }
+        @{ Tag = 'v-1.2.3' }
+        @{ Tag = 'v1. 2.3' }
+    ) {
+        ConvertTo-CaderReleaseVersion $Tag | Should -BeNullOrEmpty
+    }
+
+    It 'reads a zero and a prerelease with a hyphen in it' {
+        $version = ConvertTo-CaderReleaseVersion 'v0.27.0-preview-x.0+build.7'
+
+        $version.Core | Should -Be ([version]'0.27.0')
+        $version.Prerelease | Should -Be @('preview-x', '0')
+    }
+}
+
+Describe 'Compare-CaderReleaseVersion' {
+    It 'ranks <Left> above <Right>' -TestCases @(
+        @{ Left = '0.27.0-preview.15'; Right = 'v0.27.0-preview.9' }
+        @{ Left = '0.27.0'; Right = '0.27.0-preview.15' }
+        @{ Left = '0.10.0'; Right = '0.9.0' }
+        @{ Left = '1.0.0-rc.1'; Right = '1.0.0-2' }
+        @{ Left = '1.0.0-alpha.1'; Right = '1.0.0-alpha' }
+        @{ Left = '1.0.0-beta'; Right = '1.0.0-alpha.9' }
+    ) {
+        Compare-CaderReleaseVersion -Left $Left -Right $Right | Should -Be 1
+        Compare-CaderReleaseVersion -Left $Right -Right $Left | Should -Be -1
+    }
+
+    It 'ranks a version equal to itself, ignoring the v and build metadata' {
+        Compare-CaderReleaseVersion -Left 'v0.22.0+abc' -Right '0.22.0' | Should -Be 0
+    }
+}
+
 Describe 'Get-CaderRelease' {
-    It 'takes the first release that is not a draft with -Prerelease' {
+    It 'takes the highest version that is not a draft with -Prerelease, whatever order GitHub lists them in' {
         Mock Invoke-CaderGitHub {
             , @(
-                [pscustomobject]@{ tag_name = 'v0.23.0-preview.3'; draft = $true; prerelease = $true; assets = @() }
-                [pscustomobject]@{ tag_name = 'v0.23.0-preview.2'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.9'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.3'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.16'; draft = $true; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.15'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.10'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.26.0'; draft = $false; prerelease = $false; assets = @() }
+            )
+        }
+
+        (Get-CaderRelease -Prerelease).tag_name | Should -Be 'v0.27.0-preview.15'
+        Should -Invoke Invoke-CaderGitHub -ParameterFilter { $Path -eq 'releases?per_page=100' }
+    }
+
+    It 'skips a tag that is not a version' {
+        Mock Invoke-CaderGitHub {
+            , @(
+                [pscustomobject]@{ tag_name = 'nightly'; draft = $false; prerelease = $true; assets = @() }
                 [pscustomobject]@{ tag_name = 'v0.22.0'; draft = $false; prerelease = $false; assets = @() }
             )
         }
 
-        (Get-CaderRelease -Prerelease).tag_name | Should -Be 'v0.23.0-preview.2'
-        Should -Invoke Invoke-CaderGitHub -ParameterFilter { $Path -eq 'releases?per_page=30' }
+        (Get-CaderRelease -Prerelease).tag_name | Should -Be 'v0.22.0'
+    }
+
+    It 'says GitHub lists no release when none is readable' {
+        Mock Invoke-CaderGitHub {
+            , @(
+                [pscustomobject]@{ tag_name = 'nightly'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.23.0'; draft = $true; prerelease = $false; assets = @() }
+            )
+        }
+
+        { Get-CaderRelease -Prerelease } | Should -Throw 'GitHub lists no release of Cader yet*'
     }
 
     It 'asks for the latest stable release otherwise' {

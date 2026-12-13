@@ -82,7 +82,7 @@ public sealed class GitHubReleaseVersionsShould
         VersionListing listing = await releases.ListAsync("Source191.Cader", TestContext.Current.CancellationToken);
 
         listing.ShouldBeOfType<VersionListing.Listed>().Versions.ShouldBe(["0.23.0-preview.2", "0.22.0"]);
-        handler.Requests.Single().RequestUri.ShouldBe(new Uri("https://api.github.com/repos/Source191/cader/releases?per_page=30"));
+        handler.Requests.Single().RequestUri.ShouldBe(new Uri("https://api.github.com/repos/Source191/cader/releases?per_page=100"));
     }
 
     [Theory]

@@ -231,7 +231,8 @@ function Invoke-CaderGitHub {
     }
 }
 
-# The latest stable release, or with -Prerelease the newest release that is not a draft (GitHub lists the newest first).
+# The latest stable release, or with -Prerelease the highest version among releases that are not drafts. GitHub's list
+# is not in version order (docs\verified-facts\installing.md), so each tag is compared, from GitHub's largest page.
 function Get-CaderRelease {
     param([switch] $Prerelease)
     if (-not $Prerelease) {
@@ -239,12 +240,106 @@ function Get-CaderRelease {
     }
 
     # Windows PowerShell 5.1 writes a JSON array as one object; the pipeline unrolls it on both editions.
-    $releases = @(Invoke-CaderGitHub -Path 'releases?per_page=30' | ForEach-Object { $_ })
-    $newest = $releases | Where-Object { -not $_.draft } | Select-Object -First 1
+    $releases = @(Invoke-CaderGitHub -Path 'releases?per_page=100' | ForEach-Object { $_ })
+    $newest = $null
+    foreach ($release in $releases) {
+        if ($release.draft -or -not (ConvertTo-CaderReleaseVersion ([string]$release.tag_name))) {
+            continue
+        }
+        if (-not $newest -or (Compare-CaderReleaseVersion $release.tag_name $newest.tag_name) -gt 0) {
+            $newest = $release
+        }
+    }
     if (-not $newest) {
         throw "GitHub lists no release of Cader yet: see $(Get-CaderReleasePage)."
     }
     $newest
+}
+
+# A release tag as its core [version] and prerelease identifiers, or nothing for a tag that is not a version, read as
+# Cader's ReleaseVersion.TryParse reads one: the leading v and any build metadata dropped, three numbers, and each
+# prerelease identifier not empty, a numeric one with no leading zero.
+function ConvertTo-CaderReleaseVersion {
+    param([string] $Tag)
+    if ($Tag.StartsWith('v', [StringComparison]::Ordinal)) {
+        $Tag = $Tag.Substring(1)
+    }
+    $parts = $Tag.Split('+')[0].Trim().Split([char[]]'-', 2)
+    $core = $parts[0].Split('.')
+    $numbers = @($core | ForEach-Object { ConvertTo-CaderNumber $_ })
+    if ($core.Count -ne 3 -or $numbers.Count -ne 3) {
+        return $null
+    }
+    $prerelease = [string[]]@()
+    if ($parts.Count -eq 2) {
+        $prerelease = $parts[1].Split('.')
+        foreach ($identifier in $prerelease) {
+            if ($identifier.Length -eq 0 -or ((Test-CaderDigits $identifier) -and -not (Test-CaderNoLeadingZero $identifier))) {
+                return $null
+            }
+        }
+    }
+    [pscustomobject]@{ Core = [version]::new($numbers[0], $numbers[1], $numbers[2]); Prerelease = $prerelease }
+}
+
+# Digits only with no leading zero, as ReleaseVersion reads a number (NumberStyles.None refuses a sign, spaces and an
+# empty text): the number, or no output at all, so a pipeline collects only the numbers read.
+function ConvertTo-CaderNumber {
+    param([string] $Text)
+    $number = 0
+    if ((Test-CaderNoLeadingZero $Text) -and [int]::TryParse($Text, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)) {
+        $number
+    }
+}
+
+function Test-CaderDigits {
+    param([string] $Text)
+    $Text.Length -gt 0 -and $Text.Trim([char[]]'0123456789').Length -eq 0
+}
+
+function Test-CaderNoLeadingZero {
+    param([string] $Text)
+    $Text -eq '0' -or -not $Text.StartsWith('0', [StringComparison]::Ordinal)
+}
+
+# Semantic Versioning 2.0 precedence of two release tags, as Cader's ReleaseVersion ranks them: -1, 0 or 1. The core
+# ranks first; then a release ranks above its prereleases, whose identifiers rank in turn: numbers by value, a number
+# below text, text by ordinal, and a shorter list below a longer one that starts the same.
+function Compare-CaderReleaseVersion {
+    param([string] $Left, [string] $Right)
+    $first = ConvertTo-CaderReleaseVersion $Left
+    $second = ConvertTo-CaderReleaseVersion $Right
+    if (-not $first -or -not $second) {
+        throw "Not a release version: $Left, $Right."
+    }
+    $core = $first.Core.CompareTo($second.Core)
+    if ($core -ne 0) {
+        return [Math]::Sign($core)
+    }
+    if ($first.Prerelease.Count -eq 0 -or $second.Prerelease.Count -eq 0) {
+        return [Math]::Sign($second.Prerelease.Count - $first.Prerelease.Count)
+    }
+    $shorter = [Math]::Min($first.Prerelease.Count, $second.Prerelease.Count)
+    for ($index = 0; $index -lt $shorter; $index++) {
+        $order = Compare-CaderIdentifier $first.Prerelease[$index] $second.Prerelease[$index]
+        if ($order -ne 0) {
+            return $order
+        }
+    }
+    [Math]::Sign($first.Prerelease.Count - $second.Prerelease.Count)
+}
+
+function Compare-CaderIdentifier {
+    param([string] $Left, [string] $Right)
+    $leftNumber = Test-CaderDigits $Left
+    $rightNumber = Test-CaderDigits $Right
+    if ($leftNumber -and $rightNumber) {
+        return [Math]::Sign(([decimal]$Left).CompareTo([decimal]$Right))
+    }
+    if ($leftNumber -ne $rightNumber) {
+        return $(if ($leftNumber) { -1 } else { 1 })
+    }
+    [Math]::Sign([string]::CompareOrdinal($Left, $Right))
 }
 
 # The release's zip for the machine: win-arm64 on Arm when there is one, else win-x64, which runs under emulation there.
