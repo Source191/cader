@@ -264,6 +264,24 @@ Describe 'Install-Cader' {
     }
 }
 
+Describe 'Compare-CaderReleaseVersion' {
+    It 'ranks <Left> above <Right>' -TestCases @(
+        @{ Left = '0.27.0-preview.15'; Right = 'v0.27.0-preview.9' }
+        @{ Left = '0.27.0'; Right = '0.27.0-preview.15' }
+        @{ Left = '0.10.0'; Right = '0.9.0' }
+        @{ Left = '1.0.0-rc.1'; Right = '1.0.0-2' }
+        @{ Left = '1.0.0-alpha.1'; Right = '1.0.0-alpha' }
+        @{ Left = '1.0.0-beta'; Right = '1.0.0-alpha.9' }
+    ) {
+        Compare-CaderReleaseVersion -Left $Left -Right $Right | Should -Be 1
+        Compare-CaderReleaseVersion -Left $Right -Right $Left | Should -Be -1
+    }
+
+    It 'ranks a version equal to itself, ignoring the v and build metadata' {
+        Compare-CaderReleaseVersion -Left 'v0.22.0+abc' -Right '0.22.0' | Should -Be 0
+    }
+}
+
 Describe 'Get-CaderRelease' {
     It 'takes the first release that is not a draft with -Prerelease' {
         Mock Invoke-CaderGitHub {
