@@ -13,4 +13,7 @@ public closed record TidyBlock
     public sealed record Locked : TidyBlock;
 
     public sealed record RunningSession(ListedName Name) : TidyBlock;
+
+    /// <summary>Git could not list the worktree's ignored files, so nothing shows that none would be lost.</summary>
+    public sealed record IgnoredFilesNotRead : TidyBlock;
 }

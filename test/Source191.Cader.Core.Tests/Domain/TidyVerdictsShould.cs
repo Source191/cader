@@ -13,7 +13,7 @@ public sealed class TidyVerdictsShould
         Locked: false,
         Running: new WorktreeSession.None(),
         StoppedSessions: SessionNames.None,
-        IgnoredFiles: 0,
+        IgnoredFiles: IgnoredFileCount.None,
         LastCommit: new RecordedTime.At(Now.AddDays(-3)),
         Merged: new RecordedTime.NotRecorded());
 
@@ -55,6 +55,15 @@ public sealed class TidyVerdictsShould
     }
 
     [Fact]
+    public void BlockAWorktreeWhoseIgnoredFilesCouldNotBeListedUntilForced()
+    {
+        TidyVerdict verdict = TidyVerdicts.Of(NothingAtRisk with { IgnoredFiles = new IgnoredFileCount.NotRead() }, Now);
+
+        verdict.ShouldBe(new TidyVerdict.Blocked(new TidyBlock.IgnoredFilesNotRead()));
+        TidyVerdicts.NeedsForce(((TidyVerdict.Blocked)verdict).Block).ShouldBeTrue();
+    }
+
+    [Fact]
     public void BlockALockedWorktreeForGood()
     {
         TidyVerdict verdict = TidyVerdicts.Of(NothingAtRisk with { Locked = true }, Now);
@@ -79,7 +88,7 @@ public sealed class TidyVerdictsShould
     {
         ListedName stopped = new ListedName.Named(SessionName.From("fix-123"));
 
-        TidyVerdict verdict = TidyVerdicts.Of(NothingAtRisk with { StoppedSessions = new SessionNames([stopped]), IgnoredFiles = 1, LastCommit = new RecordedTime.At(Now.AddHours(-3)) }, Now);
+        TidyVerdict verdict = TidyVerdicts.Of(NothingAtRisk with { StoppedSessions = new SessionNames([stopped]), IgnoredFiles = new IgnoredFileCount.Counted(1), LastCommit = new RecordedTime.At(Now.AddHours(-3)) }, Now);
 
         verdict.ShouldBeOfType<TidyVerdict.Minor>().Losses.ShouldBe([new MinorLoss.StoppedSessions(new SessionNames([stopped])), new MinorLoss.IgnoredFiles(1), new MinorLoss.FinishedRecently()]);
     }

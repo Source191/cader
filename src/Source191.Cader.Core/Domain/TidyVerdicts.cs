@@ -13,13 +13,14 @@ public static class TidyVerdicts
         { LeftoverFiles: > 0 } => new TidyVerdict.Blocked(new TidyBlock.LeftoverFiles(facts.LeftoverFiles, facts.LeftoverFiles >= WorktreeRemovalFacts.LeftoverFileLimit)),
         { ChangedFiles: > 0 } => new TidyVerdict.Blocked(new TidyBlock.Changes(facts.ChangedFiles)),
         { CommitsAtRisk: > 0 } => new TidyVerdict.Blocked(new TidyBlock.CommitsAtRisk(facts.CommitsAtRisk)),
+        { IgnoredFiles: IgnoredFileCount.NotRead } => new TidyVerdict.Blocked(new TidyBlock.IgnoredFilesNotRead()),
         _ => MinorOrReady(MinorLosses(facts, now)),
     };
 
     /// <summary>Whether D on the line's row would remove it anyway: work at risk, but never a lock or a running session.</summary>
     public static bool NeedsForce(TidyBlock block) => block switch
     {
-        TidyBlock.Changes or TidyBlock.CommitsAtRisk or TidyBlock.LeftoverFiles => true,
+        TidyBlock.Changes or TidyBlock.CommitsAtRisk or TidyBlock.LeftoverFiles or TidyBlock.IgnoredFilesNotRead => true,
         TidyBlock.Locked or TidyBlock.RunningSession => false,
     };
 
@@ -28,7 +29,7 @@ public static class TidyVerdicts
     private static IReadOnlyList<MinorLoss> MinorLosses(TidyFacts facts, DateTimeOffset now) =>
     [
         .. facts.StoppedSessions.Count > 0 ? [new MinorLoss.StoppedSessions(facts.StoppedSessions)] : Array.Empty<MinorLoss>(),
-        .. facts.IgnoredFiles > 0 ? [new MinorLoss.IgnoredFiles(facts.IgnoredFiles)] : Array.Empty<MinorLoss>(),
+        .. facts.IgnoredFiles is IgnoredFileCount.Counted { Count: > 0 } counted ? [new MinorLoss.IgnoredFiles(counted.Count)] : Array.Empty<MinorLoss>(),
         .. FinishedRecently(facts, now) ? [new MinorLoss.FinishedRecently()] : Array.Empty<MinorLoss>(),
     ];
 

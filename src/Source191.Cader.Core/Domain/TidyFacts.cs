@@ -12,6 +12,6 @@ public sealed record TidyFacts(
     bool Locked,
     WorktreeSession Running,
     SessionNames StoppedSessions,
-    int IgnoredFiles,
+    IgnoredFileCount IgnoredFiles,
     RecordedTime LastCommit,
     RecordedTime Merged);
