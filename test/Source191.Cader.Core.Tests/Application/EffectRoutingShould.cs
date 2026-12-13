@@ -45,6 +45,17 @@ public sealed class EffectRoutingShould
     }
 
     [Fact]
+    public void MarkEveryEffectARouteHandles()
+    {
+        IReadOnlyList<Type> effects = [.. typeof(ViewEffect).Assembly.GetTypes().Where(type => !type.IsAbstract && type.IsAssignableTo(typeof(ViewEffect)))];
+
+        effects.Where(DialogEffects.Handles).ShouldAllBe(type => type.IsAssignableTo(typeof(IDialogEffect)), "an effect with a flow in DialogEffects is not marked IDialogEffect, so it is dispatched without its dialog");
+        effects.Where(TerminalEffects.Handles).ShouldAllBe(type => type.IsAssignableTo(typeof(ILeavesScreen)), "an effect TerminalEffects runs is not marked ILeavesScreen");
+        effects.Where(ConsoleView.Handles).ShouldAllBe(type => type.IsAssignableTo(typeof(ISwitchesTab)), "an effect ConsoleView.Apply handles is not marked ISwitchesTab");
+        effects.Where(ConsoleView.Answers).ShouldAllBe(type => type.IsAssignableTo(typeof(IConsultsSessions)), "an effect ConsoleView answers is not marked IConsultsSessions");
+    }
+
+    [Fact]
     public void RouteEveryMarkerItsOwnWay()
     {
         EffectRoutes.Of(typeof(Quit)).ShouldBe(EffectRoute.Leave);

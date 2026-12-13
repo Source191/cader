@@ -60,6 +60,14 @@ public sealed class CommandArgumentsShould
         CommandArguments.Join([argument]).ShouldBe(line);
     }
 
+    [Theory]
+    [InlineData("--title \"My Project\"", new[] { "--title", "My Project" })]
+    [InlineData("--title \"say \"\"hi\"\"\"", new[] { "--title", "say \"hi\"" })]
+    public void ReadAClosingQuoteThatEndsTheLine(string line, string[] arguments)
+    {
+        CommandArguments.Split(line).ShouldBe(arguments);
+    }
+
     [Fact]
     public void ReadTwoQuotesOutsideQuotesAsAnEmptyArgument()
     {

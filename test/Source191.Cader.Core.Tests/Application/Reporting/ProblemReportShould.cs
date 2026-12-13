@@ -37,6 +37,17 @@ public sealed class ProblemReportShould
         fitted.ShouldEndWith("…\n(cut to fit the page address)");
     }
 
+    /// <summary>Letters each take one character of the address, so the longest cut that fits fills it exactly.</summary>
+    [Fact]
+    public async Task CutTheCrashLineToFillTheWholeAddress()
+    {
+        crashFile.Write(CrashLine.At(new DateTimeOffset(2026, 10, 28, 9, 0, 1, TimeSpan.Zero)) + new string('x', 20_000) + "\n");
+
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(@"C:\Users\me\source\repos"), clock).BuildAsync();
+
+        ProblemReportAddress.Length(Title, report.FitWithin(Title, ProblemReport.AddressLimit)).ShouldBe(ProblemReport.AddressLimit);
+    }
+
     [Fact]
     public async Task FitWithinTheAddressLimit()
     {

@@ -117,7 +117,7 @@ public static class WizardView
             return Changed(state with { Problem = new WizardProblem.NoRepository(), Focus = WizardField.RepositoryFilter });
         }
 
-        LaunchRequest request = new(picked.Choice, state.Name, state.Mode, state.Base, state.BeforeBranching) { DescriptionText = state.Description };
+        LaunchRequest request = new(picked.Choice, state.Name, state.Mode, state.Base, state.BeforeBranching, state.Description);
 
         return LaunchPlanBuilder.Build(request, state.WorktreeRoot, state.Folders.DirectoryExists) switch
         {

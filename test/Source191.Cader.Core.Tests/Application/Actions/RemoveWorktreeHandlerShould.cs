@@ -415,13 +415,16 @@ public sealed class RemoveWorktreeHandlerShould
     {
         processes.Answer(request => request.Arguments.Contains("remove"), FolderInUse);
         folders.WithDirectory(Worktree).HeldOpenFor(Worktree, attempts: 1);
+        WaitingClock waiting = new(Fixtures.Noon);
+        RemoveWorktreeHandler handler = new(store, folders, new WorktreeRemover(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), store, folders, TestSettings.Current(Root), waiting));
 
-        Task<RemoveWorktreeOutcome> removal = Handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None);
-        await folders.WhenDeleteAttemptedAsync(1).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        Task<RemoveWorktreeOutcome> removal = handler.RemoveAsync(Row(WorktreeHealthKind.Ok), forced: false, CancellationToken.None);
+        TimeSpan wait = await waiting.FirstWaitAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
+        wait.ShouldBe(TimeSpan.FromMilliseconds(250));
         folders.DeleteAttempts.ShouldBe(1, "the second try waits for the clock");
         folders.DirectoryExists(Worktree).ShouldBeTrue();
-        clock.Advance(TimeSpan.FromMilliseconds(250));
+        waiting.Advance(TimeSpan.FromMilliseconds(250));
         await removal.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         folders.DeleteAttempts.ShouldBe(2);
         folders.DirectoryExists(Worktree).ShouldBeFalse();

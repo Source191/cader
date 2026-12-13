@@ -103,11 +103,15 @@ public static class CommandLine
     /// <summary>A sound option as typed, or omitted when the option was left off.</summary>
     private static SoundArgument SoundOf(string? value) => value is null ? new SoundArgument.Omitted() : new SoundArgument.Given(value);
 
+    /// <summary>
+    /// Run by the shell inside a tab the console opened, to claim that tab. Hidden, so it has no description: the library
+    /// shows a hidden command's description nowhere, not even in its own help or a refusal.
+    /// </summary>
     private static Command ClaimTab(CommandActions actions)
     {
         Argument<Guid> registration = new("registration-id");
         Argument<int> processId = new("process-id");
-        Command claim = new("claim-tab", "Run by the shell inside a tab the console opened, to claim that tab.") { registration, processId };
+        Command claim = new("claim-tab") { registration, processId };
         claim.Hidden = true;
         claim.SetAction((parsed, cancellationToken) => actions.ClaimTab(parsed.GetValue(registration), parsed.GetValue(processId), cancellationToken));
 

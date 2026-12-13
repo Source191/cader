@@ -48,6 +48,9 @@ public static class TextFit
     /// <summary>The first <paramref name="length"/> characters, one fewer where the last would be half of a surrogate pair (an emoji).</summary>
     private static string Start(string text, int length) => length > 0 && char.IsHighSurrogate(text[length - 1]) ? text[..(length - 1)] : text[..length];
 
-    /// <summary>The last <paramref name="length"/> characters, one fewer where the first would be half of a surrogate pair.</summary>
-    private static string End(string text, int length) => length > 0 && char.IsLowSurrogate(text[^length]) ? text[^(length - 1)..] : text[^length..];
+    /// <summary>
+    /// The last <paramref name="length"/> characters, one fewer where the first would be half of a surrogate pair. Only an
+    /// elision of at least three characters keeps an end, so it is always at least one character.
+    /// </summary>
+    private static string End(string text, int length) => char.IsLowSurrogate(text[^length]) ? text[^(length - 1)..] : text[^length..];
 }

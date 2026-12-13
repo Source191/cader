@@ -13,7 +13,6 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
     private readonly Dictionary<string, int> heldOpenForAttempts = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, FileStamp> stamps = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Lock attemptGate = new();
-    private readonly List<(int Count, TaskCompletionSource Reached)> attemptWaiters = [];
     private int deleteAttempts;
 
     /// <summary>Declares a file (and its folders) with the length and last write time <c>TryStampOf</c> answers for it.</summary>
@@ -174,22 +173,6 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         }
     }
 
-    /// <summary>Completes once a tree's deletion has been tried that many times.</summary>
-    public Task WhenDeleteAttemptedAsync(int count)
-    {
-        lock (attemptGate)
-        {
-            if (deleteAttempts >= count)
-            {
-                return Task.CompletedTask;
-            }
-
-            TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            attemptWaiters.Add((count, reached));
-            return reached.Task;
-        }
-    }
-
     public void DeleteTree(string path)
     {
         CountADeleteAttempt();
@@ -213,12 +196,7 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         lock (attemptGate)
         {
             deleteAttempts++;
-            foreach ((int Count, TaskCompletionSource Reached) waiter in attemptWaiters.Where(waiter => waiter.Count <= deleteAttempts))
-            {
-                waiter.Reached.TrySetResult();
-            }
 
-            attemptWaiters.RemoveAll(waiter => waiter.Count <= deleteAttempts);
         }
     }
 

@@ -69,6 +69,19 @@ public sealed class WorktreesViewShould
         loaded.VisibleRows.ShouldBe([lowerCase, alpha, zeta]);
     }
 
+    /// <summary>Two clones of one repository in different roots stay apart, the one whose path sorts first above.</summary>
+    [Fact]
+    public void KeepTwoRepositoriesOfOneNameApartInTheOrderOfTheirPaths()
+    {
+        WorktreeRow onD = Row(@"D:\work\Northwind.Orders-a", On("a"), WorktreeHealthKind.Ok) with { Repository = FolderPath.From(@"D:\work\Northwind.Orders") };
+        WorktreeRow onC = Row(@"C:\Users\me\source\repos\Northwind.Orders-b", On("b"), WorktreeHealthKind.Ok) with { Repository = FolderPath.From(@"C:\Users\me\source\repos\Northwind.Orders") };
+        WorktreeRow alsoOnD = Row(@"D:\work\Northwind.Orders-c", On("c"), WorktreeHealthKind.Ok) with { Repository = FolderPath.From(@"D:\work\Northwind.Orders") };
+
+        WorktreesViewState loaded = Reduce(WorktreesViewState.Empty, new WorktreeRowsLoaded([onD, onC, alsoOnD]));
+
+        loaded.VisibleRows.ShouldBe([onC, onD, alsoOnD]);
+    }
+
     [Fact]
     public void PutAHeadingBeforeEachRepositorysRows()
     {
