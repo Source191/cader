@@ -5,7 +5,8 @@ namespace Source191.Cader.Adapters.Git;
 
 /// <summary>
 /// Copies the gitignored files a repository's .worktreeinclude names into a new worktree, the way Claude Code
-/// does for the worktrees it creates itself. Patterns use the globbing subset of .gitignore syntax.
+/// does for the worktrees it creates itself. Patterns use the globbing subset of .gitignore syntax; a ! line excludes
+/// what it matches whatever line includes it, and nothing is copied through a folder of the worktree that is a link.
 /// </summary>
 public sealed class WorktreeIncludeCopier(IGit git) : IWorktreeIncludeCopier
 {
@@ -22,13 +23,19 @@ public sealed class WorktreeIncludeCopier(IGit git) : IWorktreeIncludeCopier
         IReadOnlyList<string> patterns = await ReadPatternsAsync(includeFile, cancellationToken);
         IReadOnlyList<string> ignored = await git.ListIgnoredFilesAsync(repository.Value, cancellationToken);
         Matcher matcher = new();
-        matcher.AddIncludePatterns(patterns.Select(ToGlob));
+        matcher.AddIncludePatterns(patterns.Where(pattern => !pattern.StartsWith('!')).Select(ToGlob));
+        matcher.AddExcludePatterns(patterns.Where(pattern => pattern.StartsWith('!')).Select(pattern => ToGlob(pattern[1..])));
 
         List<string> copied = [];
         foreach (string relative in matcher.Match(ignored).Files.Select(match => match.Path))
         {
             string source = Path.Combine(repository.Value, relative.Replace('/', Path.DirectorySeparatorChar));
             string target = Path.Combine(worktree.Value, relative.Replace('/', Path.DirectorySeparatorChar));
+            if (PassesThroughALink(worktree.Value, target))
+            {
+                continue;
+            }
+
             if (Path.GetDirectoryName(target) is string folder)
             {
                 Directory.CreateDirectory(folder);
@@ -39,6 +46,23 @@ public sealed class WorktreeIncludeCopier(IGit git) : IWorktreeIncludeCopier
         }
 
         return copied;
+    }
+
+    /// <summary>
+    /// Whether a folder between the worktree and the file is a junction or symbolic link, which would lead the copy out of
+    /// the worktree. The worktree's own folder is where the user chose to put it, so it is not checked.
+    /// </summary>
+    private static bool PassesThroughALink(string worktree, string target)
+    {
+        for (DirectoryInfo? folder = new FileInfo(target).Directory; folder is not null && folder.FullName.Length > worktree.Length; folder = folder.Parent)
+        {
+            if (folder.Exists && folder.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

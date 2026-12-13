@@ -37,4 +37,32 @@ public sealed class CommandArgumentsShould
 
         CommandArguments.Split(CommandArguments.Join(arguments)).ShouldBe(arguments);
     }
+
+    [Theory]
+    [InlineData("say \"hi\"")]
+    [InlineData("a\"b")]
+    [InlineData("")]
+    [InlineData("\"")]
+    [InlineData("\"quoted path\"")]
+    public void SplitWhatItJoinedForAnArgumentWithAQuoteOrNothingInIt(string argument)
+    {
+        IReadOnlyList<string> arguments = ["-n", argument, "{folder}"];
+
+        CommandArguments.Split(CommandArguments.Join(arguments)).ShouldBe(arguments);
+    }
+
+    [Theory]
+    [InlineData("", "\"\"")]
+    [InlineData("a\"b", "\"a\"\"b\"")]
+    [InlineData("say \"hi\"", "\"say \"\"hi\"\"\"")]
+    public void JoinAnEmptyArgumentOrOneWithAQuoteInQuotes(string argument, string line)
+    {
+        CommandArguments.Join([argument]).ShouldBe(line);
+    }
+
+    [Fact]
+    public void ReadTwoQuotesOutsideQuotesAsAnEmptyArgument()
+    {
+        CommandArguments.Split("-n \"\" {folder}").ShouldBe(["-n", "", "{folder}"]);
+    }
 }

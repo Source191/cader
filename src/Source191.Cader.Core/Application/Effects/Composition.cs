@@ -36,7 +36,7 @@ public static class Composition
             .Register(new OpenPullRequestHandler(ports.Desktop))
             .Register(new OpenInEditorHandler(editor, ports.Folders))
             .Register(new OpenFileInEditorHandler(editor, ports.Folders))
-            .Register(new SaveSettingsHandler(settings))
+            .Register(new SaveSettingsHandler(settings, own.Home))
             .Register(new ResetSettingsHandler(settings, new SettingsReset(own.Home)))
             .Register(new ToggleUpdateCheckHandler(settings))
             .Register(new RenameAccountHandler(accounts))

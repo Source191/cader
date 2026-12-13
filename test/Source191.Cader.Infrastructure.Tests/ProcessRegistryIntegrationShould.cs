@@ -261,6 +261,26 @@ public sealed class ProcessRegistryIntegrationShould
         parent.WaitForExit(TimeSpan.FromSeconds(5)).ShouldBeTrue();
     }
 
+    /// <summary>Windows reuses ids, so a confirmed process that has gone may share its id with one started since: that one is left running.</summary>
+    [Fact]
+    public void LeaveAProcessWhoseStartTimeDiffersFromTheConfirmedOneRunning()
+    {
+        using Process child = StartWaiter();
+        try
+        {
+            ConfirmedProcess earlier = TestProcesses.Confirmed(child.Id, new DateTimeOffset(child.StartTime.ToUniversalTime()).AddSeconds(-1));
+
+            registry.Terminate(earlier);
+            registry.EndCleanly(earlier);
+
+            child.HasExited.ShouldBeFalse();
+        }
+        finally
+        {
+            child.Kill(entireProcessTree: true);
+        }
+    }
+
     private static ConfirmedProcess Confirmed(Process process) => TestProcesses.Confirmed(process.Id, new DateTimeOffset(process.StartTime.ToUniversalTime()));
 
     /// <summary>A process with no child: ending only it, as a clean end does, leaves no ping running for the collection's checks.</summary>

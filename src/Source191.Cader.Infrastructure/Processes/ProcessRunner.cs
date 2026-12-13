@@ -109,7 +109,7 @@ public sealed class ProcessRunner(TimeSpan limit) : IProcessRunner
             startInfo.ArgumentList.Add(argument);
         }
 
-        foreach (string name in startInfo.Environment.Keys.Where(InheritedEnvironment.ShouldDrop).ToList())
+        foreach (string name in startInfo.Environment.Where(variable => InheritedEnvironment.ShouldDrop(variable.Key, variable.Value ?? string.Empty, SetForTheAccount)).Select(variable => variable.Key).ToList())
         {
             startInfo.Environment.Remove(name);
         }
@@ -122,4 +122,7 @@ public sealed class ProcessRunner(TimeSpan limit) : IProcessRunner
 
         return startInfo;
     }
+
+    /// <summary>The value the user's own environment, or else the machine's, gives a variable; empty when neither sets it.</summary>
+    private static string SetForTheAccount(string name) => Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User) ?? Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine) ?? string.Empty;
 }
