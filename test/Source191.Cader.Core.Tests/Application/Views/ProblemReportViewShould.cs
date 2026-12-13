@@ -11,7 +11,7 @@ public sealed class ProblemReportViewShould
     [Fact]
     public void OpenWithAnEmptyTitleAndNoProblem()
     {
-        Opened.ShouldBe(new ProblemReportState(string.Empty, new ReportTitleProblemLine.None(), Default));
+        ProblemReportState.Open(Default).ShouldBe(new ProblemReportState(string.Empty, new ReportTitleProblemLine.None(), Default));
     }
 
     [Fact]
