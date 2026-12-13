@@ -76,7 +76,7 @@ public sealed class AccountCatalogue(IClaudeCli claude, IKnownAccounts store, Ti
                 return false;
             }
 
-            Seen renamed = now with { Accounts = [.. now.Accounts.Select(each => each == account ? each with { Label = label } : each)] };
+            Seen renamed = now with { Accounts = [.. now.Accounts.Select(each => each == account ? each with { Label = label, Renamed = true } : each)] };
             seen.Replace(renamed);
             await store.WriteAccountsAsync(renamed.Accounts);
 

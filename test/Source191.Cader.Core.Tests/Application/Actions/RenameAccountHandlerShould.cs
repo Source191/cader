@@ -31,7 +31,7 @@ public sealed class RenameAccountHandlerShould : IDisposable
         Outcome outcome = await new RenameAccountHandler(accounts).HandleAsync(new RenameAccount(First, AccountLabel.From("work")), CancellationToken.None);
 
         outcome.ShouldBe(new RenameAccountOutcome.Renamed(AccountLabel.From("1"), AccountLabel.From("work")));
-        (await state.ReadAccountsAsync()).ShouldBe([First with { Label = AccountLabel.From("work") }]);
+        (await state.ReadAccountsAsync()).ShouldBe([First with { Label = AccountLabel.From("work"), Renamed = true }]);
     }
 
     [Fact]
