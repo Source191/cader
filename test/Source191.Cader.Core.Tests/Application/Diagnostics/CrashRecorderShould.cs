@@ -68,6 +68,18 @@ public sealed class CrashRecorderShould
         InvalidOperationException thrown = await Should.ThrowAsync<InvalidOperationException>(() => recorder.GuardAsync(() => throw crash));
 
         thrown.ShouldBeSameAs(crash);
+        log.Snapshot().Single().Event.ShouldBeOfType<Failed>().Site.ShouldBe(FailureSite.Crash);
+    }
+
+    [Fact]
+    public async Task SurviveACrashFileItMayNotWrite()
+    {
+        crashFile.FailWith(new UnauthorizedAccessException("Access to the path is denied."));
+        InvalidOperationException crash = new("boom");
+
+        InvalidOperationException thrown = await Should.ThrowAsync<InvalidOperationException>(() => recorder.GuardAsync(() => throw crash));
+
+        thrown.ShouldBeSameAs(crash);
     }
 
     [Fact]

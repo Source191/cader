@@ -85,6 +85,18 @@ public sealed class ProblemReportsShould
     }
 
     [Fact]
+    public async Task NameACustomEditorByItsPresetAlone()
+    {
+        Settings custom = Settings.Resolve([FolderPath.From(@"C:\Users\me\source\repos")], new WorktreeRootChoice.BesideFirstRoot(), EditorChoice.Custom(@"C:\Users\me\tools\subl.exe", ["-n", "--folder={folder}", "--wait"]), WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: true, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
+
+        ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(custom), clock).BuildAsync();
+
+        report.Text.Split('\n')[2].ShouldBe("Settings: editor Custom, update checks on, 1 repository root");
+        report.Text.ShouldNotContain("subl");
+        report.Text.ShouldNotContain("--wait");
+    }
+
+    [Fact]
     public async Task SayManyRootsInThePlural()
     {
         ProblemReport report = await new ProblemReports(log, counts, crashFile, () => Start, TestSettings.Current(@"C:\Users\me\source\repos", @"D:\work", @"E:\more"), clock).BuildAsync();
