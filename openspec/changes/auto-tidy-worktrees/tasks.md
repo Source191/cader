@@ -1,15 +1,11 @@
 # Tasks
 
-**Implement with:** Opus at high effort; it is the first action Cader takes on the user's work without asking, so every rule needs a test that it refuses, and the judgement is re-read from git and the disc as it acts.
+**Implement with:** Opus at high effort, once `tidy-up-dialogue` is merged and archived; it is the first action Cader takes on the user's work without asking, so every rule needs a test that it refuses, and the judgement is re-read from git and the disc as it acts.
 
-## 1. The judgement (domain)
+## 1. The automatic rule (domain)
 
 - [ ] 1.1 `MergeEvidenceShould`: a merged pull request with a recorded head and no commits after it is `InsideMergedHead`; a merged one with commits after, an open or closed one, or none is not; add `Domain\MergeEvidence`.
-- [ ] 1.2 `TidyDecisionShould` for branch rows: a Cader-created, merged branch with nothing at risk, last changed 25 hours ago, is `DeleteBranch`; each of not created here, not merged, commits at risk, an origin row and changed 23 hours ago is `Keep` with its reason; add `TidyFacts`, `TidyDecision`, `TidyReason` and `TidyRules.FinishedFor`.
-- [ ] 1.3 `TidyDecisionShould` for worktree rows: the finished worktree is `RemoveWorktree`; commits on no remote inside the merged head still qualify; changes, a commit after the merge, a lock, a running, stopped or interactive session, an ignored `.env`, not created here and changed recently each keep with their reason; ignored files only under bin, obj, .vs or TestResults (any case, any depth) qualify; add `TidyRules.BuildOutput`.
-- [ ] 1.4 `TidyDecisionShould` for leftovers: an empty, orphan or broken folder with no files is `DeleteFolder` (Prune only for broken); one file keeps; elsewhere rows always keep.
-- [ ] 1.5 `TidyDecisionShould`: the last change is the later of the pull request's finish and the last commit; neither known keeps as `NotKnownYet`.
-
+- [ ] 1.2 `AutoTidyShould`: a `Ready` leftover is taken whoever made it; a `Ready` worktree or branch is taken only when Cader created it and it is merged; `Minor` and `Blocked` verdicts are never taken; a last commit that is not known is never taken; add `Domain\AutoTidy`.
 ## 2. The setting
 
 - [ ] 2.1 `SettingsFileShould`: `tidyUpAutomatically` of `true` reads on, a file without it reads off, and `ToConfig` names it either way; add it to `UserConfig` (and its `Equals`), `Settings` (`TidyUpWhenUnset = false`, `WithTidyUpToggled`), `SettingsText` and `SettingsFile`.
@@ -30,14 +26,14 @@
 
 ## 5. The tidy-up effect
 
-- [ ] 5.1 `TidyUpHandlerShould` (real git where the in-memory fakes cannot say, in the full suite): a qualifying branch is deleted and forgotten; a finished worktree is removed with its squash-merged branch; an empty leftover is deleted and a broken one pruned; a file written into a leftover, a session started, or an ignored `.env` after the scan each keep the row; the outcome counts worktrees, branches, folders and failures; add `TidyUp`, `TidyUpOutcome` and register the handler in `Composition.Handlers`.
-- [ ] 5.2 `TidyUpHandlerShould`: a git failure on one row is logged as `Failed(FailureSite.TidyUp, ...)` with no path or branch in the event, and the others still go.
-- [ ] 5.3 `RunningEffectsShould` and `EffectRoutingShould`: every `TidyUp` is equal, a second is refused while one runs, and a refusal of an `IQuietWhenRefused` effect shows no status message; add the marker.
-- [ ] 5.4 `WordingOfOutcomesShould` and `StatusTonesShould`: the outcome's sentence leaves out a count of none, as a success; nothing removed is `StatusMessage.None`.
+- [ ] 5.1 `AutoTidyUpHandlerShould`: a qualifying branch is deleted and its record forgotten; a finished worktree is removed with its squash-merged branch; an empty leftover is deleted; a session started, an ignored `.env` or a hand-made branch found when it acts each keep the row, uncounted; add `AutoTidyUp` and register the handler in `Composition.Handlers`.
+- [ ] 5.2 `AutoTidyUpHandlerShould`: a git failure on one row is logged as `Failed(FailureSite.TidyUp, ...)` with no path or branch in the event, and the others still go.
+- [ ] 5.3 `RunningEffectsShould` and `EffectRoutingShould`: every `AutoTidyUp` is equal, a second is refused while one runs, and a refusal of an `IQuietWhenRefused` effect shows no status message; add the marker.
+- [ ] 5.4 `WordingOfOutcomesShould`: an automatic tidy-up that removed nothing shows no status message.
 
 ## 6. The Worktrees view and the Config row
 
-- [ ] 6.1 `WorktreesViewShould`: a loaded input with a `Due` plan returns `TidyUp` with those rows, and one with `None` returns no effect.
+- [ ] 6.1 `WorktreesViewShould`: a loaded input with a `Due` plan returns `AutoTidyUp` with those rows, and one with `None` returns no effect.
 - [ ] 6.2 `ConfigRowsShould`: a Tidy up automatically row after Worktrees refresh reads on or off; add `ConfigRow.TidyUpAutomatically` and its `SettingsScope` arm.
 - [ ] 6.3 `WordingOfConfigShould`: its label, value and tooltip as the config-tab delta says.
 - [ ] 6.4 `ToggleTidyUpHandlerShould`: Enter's effect turns it the other way, saves and answers `ToggleTidyUpOutcome`, whose sentence and Success tone have their facts; register it.

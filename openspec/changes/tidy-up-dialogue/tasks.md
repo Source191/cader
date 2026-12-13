@@ -1,47 +1,43 @@
 # Tasks
 
-**Implement with:** Opus at high effort; a new dialog reducer, a Terminal.Gui list with tick boxes and headings that must fit 120 x 36, and a removal that deletes sessions before their worktrees. Start only once `auto-tidy-worktrees` is merged.
+**Implement with:** Opus at high effort; a new dialog reducer and a removal that deletes sessions before their worktrees, with every line judged again as it goes.
 
-## 1. Spike
+## 1. The verdict (domain)
 
-- [ ] 1.1 Spike in `tools\` (not shipped): a `ListView` over a custom `IListDataSource` on Terminal.Gui 2.6.0 draws lines in mixed tones with bold headings, and a reducer-driven selection can skip the headings; record the result as a dated bullet in `terminal-gui-dialogs.md` with its evidence in `docs\verified-facts`. If it cannot, stop and propose a revised dialog layout before task 4.
+- [ ] 1.1 `TidyVerdictsShould`: a line with nothing at risk is `Ready`; changes, commits at risk and leftover files are `Blocked` with `NeedsForce`; a lock and a running session are `Blocked` without; a running session is named before work at risk; add `TidyFacts`, `TidyKind`, `TidyVerdict`, `TidyBlock`, `MinorLoss` and `TidyVerdicts`.
+- [ ] 1.2 `TidyVerdictsShould`: stopped sessions, ignored files and a last change within a day are `Minor`, all named together; ignored files only under bin, obj, .vs or TestResults (any case, any depth) are none; a change 25 hours ago and none known are not recent; add `TidyRules`.
 
-## 2. The judgement's chosen mode (domain)
+## 2. Which lines
 
-- [ ] 2.1 `TidyReasonShould`: each reason's `Severity` is Minor, NeedsForce or Never as design decision 1 lists; `Session` splits into `RunningSession` and `StoppedSession`.
-- [ ] 2.2 `TidyDecisionShould` in `TidyMode.Chosen`: a hand-made merged branch and one finished an hour ago qualify; ignored files and a stopped session qualify with their minor loss named; changes, commits at risk, leftover files, a lock, a running session and outside the roots still keep; `Automatic` is unchanged (the auto-tidy facts still pass).
+- [ ] 2.1 `TidyUpLinesShould`: `Listed` takes orphan, broken and empty rows, ok and locked worktrees and branch rows flagged gone, closed or left behind or whose pull request merged, and background sessions with no process whose folder has gone; never origin, elsewhere, a row in progress or a running session.
+- [ ] 2.2 `TidyUpLinesShould`: the facts of each line (commits at risk zero inside a merged head, stopped and running sessions in a worktree's folder, ignored files read only for a worktree that could go, counted by a fake `IGit`); lines come grouped Worktrees, Branches, Leftover folders, Sessions, empty groups left out, A to Z within a group.
+- [ ] 2.3 `LatestWorktreesShould`: `NotScannedYet` until a scan publishes, then the rows; `ConsoleLoadsShould`: a scan publishes them; `TidyUpLinesShould`: building before a scan answers not scanned yet.
 
-## 3. Which lines, and the snapshot
+## 3. Carrying out the choice
 
-- [ ] 3.1 `TidyUpLinesShould`: `Listed` takes orphan, broken and empty rows, ok, locked and branch rows flagged gone, closed or left behind or whose pull request merged, and sessions whose folder has gone; never origin, elsewhere or a row in progress; lines come grouped Worktrees, Branches, Leftover folders, Sessions, empty groups left out, A to Z within a group.
-- [ ] 3.2 `TidyUpLinesShould`: each line's state is Ready, Minor or Blocked from the chosen judgement, with ignored files read only for worktrees that otherwise qualify (an `IGit` fake counts the reads).
-- [ ] 3.3 `LatestWorktreesShould`: it answers `NotScannedYet` until a scan publishes, then the rows and `HasSomethingToTidy`; `ConsoleLoadsShould`: a scan publishes it.
+- [ ] 3.1 `TidyUpHandlerShould`: a leftover goes through the remove rules re-read from the disc (a file written since keeps it); a branch is deleted; a session whose folder has gone is removed and its description forgotten; the outcome counts each kind; add `TidyUp`, `TidyUpOutcome`, `KeptBecause`, and register the handler in `Composition.Handlers`.
+- [ ] 3.2 `TidyUpHandlerShould`: a worktree's stopped sessions are removed (job, description, tab) before the worktree; a worktree whose branch the remover keeps has it deleted with force; a session listed as running since keeps the worktree and names it; a git refusal keeps the line, is logged as `Failed(FailureSite.TidyUp, ...)` with no path or name, and the other lines still go.
+- [ ] 3.3 `WordingOfOutcomesShould` and `StatusTonesShould`: the sentence counts worktrees, branches, folders and sessions, leaving out a count of none, and names the first kept line and its reason; Success with nothing kept, Warning with any kept.
 
-## 4. Carrying out the choice
+## 4. The key and the dialog reducer
 
-- [ ] 4.1 `TidyUpHandlerShould` in chosen mode: a ticked worktree with a stopped session deletes the session (job removed, description forgotten, tab closed) before the worktree and its branch; a stale session's job is removed; a line that now needs force is kept and named in the outcome; the outcome counts sessions.
-- [ ] 4.2 `WordingOfOutcomesShould`: the sentence adds sessions and says what was kept and why, leaving out a count of none.
+- [ ] 4.1 `TidyUpViewShould`: the selection starts on the first item and steps over headings; Space ticks and unticks a Ready or Minor line and does nothing on a Blocked one; PageUp and PageDown move by the rows given, staying on items; Enter answers `Remove` with the ticked items in order, or `NothingTicked`; Esc answers `Close`; Ready lines start ticked.
+- [ ] 4.2 `SessionsViewShould` and `WorktreesViewShould`: T raises `OpenTidyUp` whatever the filter or selection; add `OpenTidyUp` as an `IDialogEffect`, its `KeyHelp` line in both key lists (`KeyHelpParityShould`, `EffectRoutingShould`).
+- [ ] 4.3 The Worktrees bar's first row ends with T Tidy up (before U Update) and both rows fit 120 columns (the existing bar facts).
+- [ ] 4.4 `WordingShould`: each line's text for every block and minor loss, the headings, the hint, nothing to tidy up, still scanning and nothing ticked.
 
-## 5. The key and the dialog reducer
+## 5. The Tui dialog
 
-- [ ] 5.1 `SessionsViewShould` and `WorktreesViewShould`: T raises `OpenTidyUp` on both tabs whatever the filter or selection; add `OpenTidyUp` as an `IDialogEffect` with its `EffectRoutingShould` line and both key lists' `KeyHelp` line (`KeyHelpParityShould`).
-- [ ] 5.2 `KeyBarShould` (or the existing bar facts): T Tidy up sits before n New session on both tabs only while `HasSomethingToTidy`, and both rows fit 120 columns with every other conditional key shown.
-- [ ] 5.3 `TidyUpViewShould`: the selection starts on the first item and steps over headings; Space ticks and unticks a Ready or Minor line and does nothing on a Blocked one; Enter answers `Remove` with the ticked items in order, or `NothingTicked`; Esc answers `Close`; PageDown moves a page of items.
-- [ ] 5.4 `WordingShould`: each line's reason text for every `TidyReason`, the headings, the hint row, nothing to tidy up, still scanning and nothing ticked.
+- [ ] 5.1 `TidyUpDialog` bound to the reducer under a `binding` guard; `DialogEffects` builds the lines with `RunInBackground`, says still scanning or nothing to tidy up without opening, and dispatches `TidyUp` on `Remove` and shows nothing ticked on `NothingTicked` (`DialogEffectsShould` holds the flow is registered).
+- [ ] 5.2 Run the console headless (`tools\HeadlessTerminal`) at 120 x 36 against made-up Northwind repositories under a temporary root, with the Claude Code environment cleared: T opens the dialog, Space unticks, Esc changes nothing; no key that saves settings is pressed.
 
-## 6. The Tui dialog
+## 6. Docs and release
 
-- [ ] 6.1 `TidyUpFitShould`: 116 x 34 at 120 x 36, the list's rows the dialog's height less chrome and the hint row, and too small below the supported floor as `WizardFit` refuses.
-- [ ] 6.2 `TidyUpDialog` and `TidyUpControls` bound to the reducer under a `binding` guard; `DialogEffectsShould`: `OpenTidyUp` builds the lines off the UI thread with the working spinner, says still scanning or nothing to tidy up without opening, and dispatches `TidyUp(lines, Chosen)` on `Remove`.
-- [ ] 6.3 Smoke script at 120 x 36 against made-up Northwind repositories under a temporary root: forty lines scroll with the buttons in view, Space ticks, Esc changes nothing; no key that saves settings is pressed.
-
-## 7. Docs and release
-
-- [ ] 7.1 User guide: the Tidying up section gains the dialog, its ticks and T; `console-dialogs.md` gains a bullet for the tidy-up dialog; `Assert-ClaudeContextBudget.ps1` passes.
-- [ ] 7.2 `Version` to the next free 0.27.0 preview and a `CHANGELOG.md` line ending with the pull request's number.
-- [ ] 7.3 `dotnet build -c Debug`, the full test suite, `dotnet format --verify-no-changes` and `openspec validate tidy-up-dialogue` pass.
-- [ ] 7.4 Owner checks, in the pull request: T from both tabs on the owner's own backlog; the hand-made gone branches start ticked; a worktree with a stopped session deletes both; the dialog reads well at 120 x 36.
+- [ ] 6.1 User guide: a Tidying up section under Worktrees with the dialog, its ticks and T; `console-dialogs.md` gains a bullet for the tidy-up dialog; `removing-worktrees.md` a bullet on the tidy-up's doors; `Assert-ClaudeContextBudget.ps1` passes.
+- [ ] 6.2 `Version` to the next free 0.27.0 preview and a `CHANGELOG.md` line ending with the pull request's number.
+- [ ] 6.3 `dotnet build -c Debug`, the full test suite, `dotnet format --verify-no-changes` and `openspec validate tidy-up-dialogue` pass.
+- [ ] 6.4 Owner checks, in the pull request: T from both tabs on the owner's own backlog; the gone branches start ticked; a worktree with a stopped session deletes both; the dialog reads well at 120 x 36.
 
 ## Workflow follow-up
 
-- Archive the change in the pull request that completes it, after `auto-tidy-worktrees` is archived.
+- Archive the change in the pull request that completes it, before `auto-tidy-worktrees` is implemented.
