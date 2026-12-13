@@ -415,6 +415,8 @@ jobs:
           git -C $repository add Api.sln Worker.sln
           git -C $repository -c user.name=Smoke -c user.email=smoke@example.invalid commit -m 'First commit'
           git -C $repository worktree add -b smoke (Join-Path $env:USERPROFILE 'source\worktrees\Northwind.Smoke-smoke')
+          # An empty leftover folder in the worktree root, so T always has a line to show in the tidy-up dialog.
+          New-Item -ItemType Directory (Join-Path $env:USERPROFILE 'source\worktrees\Northwind.Smoke-old') | Out-Null
 
       # Into a folder of its own, as winget extracts a portable zip, so the exe that runs is the one in the zip with
       # only the zip's files beside it.

@@ -29,6 +29,7 @@ public sealed class SmokeScriptShould
             Wording.TabTitleDuring(DialogName.Settings), Wording.TabTitle,
             Wording.TabTitleDuring(DialogName.Settings), Wording.TabTitle,
             Wording.TabTitleDuring(DialogName.Keys), Wording.TabTitle,
+            Wording.TabTitleDuring(DialogName.TidyUp), Wording.TabTitle,
             Wording.TabTitleDuring(DialogName.ForceRemove), Wording.TabTitle,
             Wording.TabTitle,
             Wording.TabTitleDuring(DialogName.OpenSolution), Wording.TabTitle,
@@ -74,6 +75,7 @@ public sealed class SmokeScriptShould
             Key(Wording.ConfigKeys, "Filter") + "Sessions", "\r", Key(Wording.ConfigKeys, "Edit"), string.Empty, Escape,
             Left, string.Empty,
             Key(Wording.WorktreesKeys, "Help"), Escape,
+            Key(Wording.WorktreesKeys, "Tidy up"), Escape,
             Key(Wording.WorktreesKeys, "Filter") + Worktree, "\r",
             Key(Wording.WorktreesKeys, "Force remove"), Escape,
             Key(Wording.WorktreesKeys, "New session"), Escape,
@@ -86,8 +88,8 @@ public sealed class SmokeScriptShould
     [Fact]
     public void SendEnterAndDForceRemoveWithoutAMarkerOfTheirOwn()
     {
-        Steps[35].Marker.ShouldBe(CaptureMarker.Nothing);
-        Steps[36].Marker.ShouldBe(CaptureMarker.Nothing);
+        Steps[37].Marker.ShouldBe(CaptureMarker.Nothing);
+        Steps[38].Marker.ShouldBe(CaptureMarker.Nothing);
     }
 
     [Fact]

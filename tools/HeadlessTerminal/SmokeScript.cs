@@ -6,7 +6,7 @@ namespace Source191.Cader.HeadlessTerminal;
 
 /// <summary>
 /// The smoke run's steps, built from Wording so a renamed title or a rebound key needs no change here: open and cancel
-/// the Keys help, the new-session wizard (checking its Before branching choice shows whole) and the problem report on the sessions view, the repository roots dialog and its folder picker, the Open folder with dialog and its file picker (Custom chosen) the Before branching dialog and the Sessions refresh dialog on the Config tab, then on the worktrees view its help,
+/// the Keys help, the new-session wizard (checking its Before branching choice shows whole) and the problem report on the sessions view, the repository roots dialog and its folder picker, the Open folder with dialog and its file picker (Custom chosen) the Before branching dialog and the Sessions refresh dialog on the Config tab, then on the worktrees view its help, the tidy-up dialog,
 /// the force-remove confirmation, the fixed-folder wizard and the solution chooser for the named worktree, and quit. Dialogs are recognised by the tab title each one sets,
 /// views by a column only that view has; a key is looked up by its hint, and a lost hint fails with its name.
 /// </summary>
@@ -80,6 +80,9 @@ public static class SmokeScript
             // The WORKTREE cell reads "repository › slug", so the folder name itself is not on screen until the title or the filter shows it.
             new SmokeStep(new CaptureMarker.ScreenText(SelectionMarker(worktreeFolder)), KeyFor(worktrees, "Help"), Slow),
             new SmokeStep(Opened(DialogName.Keys), escape, Usual),
+            // CI seeds an empty leftover folder in the worktree root, so the tidy-up always has a line to show.
+            new SmokeStep(closed, KeyFor(worktrees, "Tidy up"), Usual),
+            new SmokeStep(Opened(DialogName.TidyUp), escape, Usual),
             new SmokeStep(closed, KeyFor(worktrees, "Filter") + worktreeFolder, Usual),
             new SmokeStep(CaptureMarker.Nothing, Sequence("enter"), Usual),
             new SmokeStep(CaptureMarker.Nothing, KeyFor(worktrees, "Force remove"), Usual),
