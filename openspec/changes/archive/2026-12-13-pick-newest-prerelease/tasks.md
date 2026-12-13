@@ -22,7 +22,7 @@
 
 - [x] 4.1 Raise `Version` in `src\Source191.Cader\Source191.Cader.csproj` to the next preview (`.github\scripts\Step-Version.ps1`; 0.27.0-preview.17 if #476 has taken .16) and add a Fixed line under Unreleased in `CHANGELOG.md`: the preview install and update take the newest preview, not the first GitHub lists, ending with the pull request number. Verify: `.github\scripts\Assert-ChangelogUpdated.ps1 -Base origin/main -Head HEAD` passes. Commit. (0.27.0-preview.18, as #484 took .17; the line ends with #486.)
 - [x] 4.2 `.claude\rules\updating.md` and `installing.md`: `releases?per_page=100` and the highest version wherever they name the preview list. Verify: `.github\scripts\Assert-ClaudeContextBudget.ps1 -Root .` passes. Commit. (only `updating.md` named the page; `installing.md` gains a Previews bullet and `docs\verified-facts\installing.md` the evidence; budget passes.)
-- [ ] 4.3 Run `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts` and `openspec validate pick-newest-prerelease --strict`. Verify: all pass.
+- [x] 4.3 Run `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts` and `openspec validate pick-newest-prerelease --strict`. Verify: all pass. (5437 passed, 10 skipped; 234 Pester; format, budget, changelog and validation clean.)
 - [ ] 4.4 Owner check: once the preview is released, run its `install.ps1` with `-Prerelease` (`releases/download/v<version>/install.ps1`, Cader closed). Verify: it installs that preview, not an older one; then `U` on a later preview installs the newest. (owed: listed in the pull request.)
 
 ## Workflow follow-up

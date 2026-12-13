@@ -6,7 +6,7 @@ Lets a person who installed Cader with winget learn that a newer release exists 
 ## Requirements
 
 ### Requirement: Cader checks for a newer release at most once a day
-By itself, at its start and while open, Cader SHALL ask for the newest release at most once in 24 hours, recording when and what it found: a winget install asks the winget community repository, any other install GitHub's releases, the newest including prereleases on the preview channel. For one newer than the running version it SHALL ask GitHub once for its changelog and record its notes. The check SHALL run in the background and SHALL NOT delay the first screen, a key or a refresh.
+By itself, at its start and while open, Cader SHALL ask for the newest release at most once in 24 hours, recording when and what it found: a winget install asks the winget community repository, any other install GitHub's releases, the highest version including prereleases on the preview channel. For one newer than the running version it SHALL ask GitHub once for its changelog and record its notes. The check SHALL run in the background and SHALL NOT delay the first screen, a key or a refresh.
 
 #### Scenario: First start of the day
 - **WHEN** Cader starts and its last recorded check is more than 24 hours old
@@ -19,6 +19,10 @@ By itself, at its start and while open, Cader SHALL ask for the newest release a
 #### Scenario: A script install on the preview channel
 - **WHEN** a preview-channel script install of Cader 0.22.0-preview.66 checks and GitHub's newest release is the prerelease v0.22.0-preview.67
 - **THEN** it records 0.22.0-preview.67 and offers it
+
+#### Scenario: GitHub lists an older preview first
+- **WHEN** a preview-channel script install of Cader 0.27.0-preview.9 checks and GitHub lists v0.27.0-preview.9 before v0.27.0-preview.15
+- **THEN** it records 0.27.0-preview.15 and offers it
 
 #### Scenario: Left open for a day
 - **WHEN** a console has been open for 25 hours since the last recorded check
