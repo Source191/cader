@@ -405,6 +405,52 @@ public sealed class JsonFileStoreShould : IDisposable
         (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReadAndWriteThePowerShellProfileByName(bool run)
+    {
+        UserConfig saved = new([@"C:\repos"], WorktreeBase.RemoteDefault, @"C:\worktrees", new EditorSetting("VsCode", Executable: null, Arguments: null), RunPowerShellProfile: run);
+
+        await Store.WriteConfigAsync(saved);
+
+        (await Store.ReadConfigAsync()).ShouldBe(saved);
+        (await File.ReadAllTextAsync(Path.Combine(folder, "config.json"), TestContext.Current.CancellationToken)).ShouldContain($"\"runPowerShellProfile\": {(run ? "true" : "false")}");
+    }
+
+    [Fact]
+    public async Task ReadAConfigHoldingTextForThePowerShellProfileAsMissing()
+    {
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "runPowerShellProfile": "yes" }""", TestContext.Current.CancellationToken);
+
+        (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+        (await Store.ConfigUnreadableAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task SayAMissingConfigIsNotUnreadable()
+    {
+        (await Store.ConfigUnreadableAsync()).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SayAGoodConfigIsNotUnreadable()
+    {
+        await Store.WriteConfigAsync(SavedConfig);
+
+        (await Store.ConfigUnreadableAsync()).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SayAConfigThatIsNotJsonIsUnreadable()
+    {
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), "{ not json", TestContext.Current.CancellationToken);
+
+        (await Store.ConfigUnreadableAsync()).ShouldBeTrue();
+    }
+
     [Fact]
     public async Task ReadAConfigHoldingTextForARefreshIntervalAsMissing()
     {

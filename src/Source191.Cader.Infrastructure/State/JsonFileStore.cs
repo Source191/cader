@@ -118,6 +118,8 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     public Task WriteConfigAsync(UserConfig config) => WriteJsonAsync(ConfigFile, config, ConfigOptions);
 
+    public Task<bool> ConfigUnreadableAsync() => Task.FromResult(false);
+
     public async Task<UpdateCheckRecord> ReadUpdateCheckAsync()
     {
         UpdateCheckFile? file = await ReadJsonAsync<UpdateCheckFile>(UpdateCheckPath);

@@ -6,4 +6,7 @@ public interface IUserConfig
     Task<UserConfig> ReadConfigAsync();
 
     Task WriteConfigAsync(UserConfig config);
+
+    /// <summary>Whether config.json is there but cannot be read, which <see cref="ReadConfigAsync"/> answers as missing too.</summary>
+    Task<bool> ConfigUnreadableAsync();
 }
