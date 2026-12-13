@@ -223,13 +223,27 @@ public sealed class OpenTabHandlerShould
     }
 
     [Fact]
-    public async Task LeaveThePendingRegistrationWhenTheTerminalRefusesTheTab()
+    public async Task OpenATabAgainAfterTheTerminalRefusedTheLastOne()
+    {
+        terminal.FailTheOpenWith = new TerminalException("Windows Terminal could not open the tab: 0x80070005");
+        terminal.FocusFinds = false;
+        await Should.ThrowAsync<TerminalException>(() => Handler.HandleAsync(new OpenTabForSession(Job(), new LiveTab.None()), CancellationToken.None));
+        terminal.FailTheOpenWith = null;
+
+        Outcome outcome = await Handler.HandleAsync(new OpenTabForSession(Job(), new LiveTab.None()), CancellationToken.None);
+
+        outcome.ShouldBe(new OpenTabOutcome.Opened(Listed.As("Refund retry policy"), "Red", ColourReused: false));
+        terminal.Opened.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task ForgetThePendingRegistrationWhenTheTerminalRefusesTheTab()
     {
         terminal.FailTheOpenWith = new TerminalException("wt refused");
 
         await Should.ThrowAsync<TerminalException>(() => Handler.OpenAsync(Job(), CancellationToken.None));
 
-        (await store.ReadTabsAsync()).Single().Claim.ShouldBe(new TabClaim.Pending());
+        (await store.ReadTabsAsync()).ShouldBeEmpty();
         terminal.Opened.ShouldBeEmpty();
     }
 }

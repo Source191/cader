@@ -204,6 +204,17 @@ public sealed class StartSessionHandlerShould
     }
 
     [Fact]
+    public async Task ReportTheStartedSessionWhenItsTabIsRefused()
+    {
+        terminal.FailTheOpenWith = new TerminalException("Windows Terminal could not open the tab: 0x80070005");
+
+        Outcome outcome = await Handler.HandleAsync(new StartSession(Plan), CancellationToken.None);
+
+        outcome.ShouldBe(new StartSessionOutcome.StartedWithoutATab("Fix flaky tests", JobId.From("81cdb0f9"), new BaseUpdate.Current()));
+        hold.IsHeld.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task ReleaseTheHoldWhenTheLaunchThrows()
     {
         processes.Throw(request => request.Arguments.Contains("--bg"), new InvalidOperationException("No process is associated with this object."));

@@ -1,6 +1,7 @@
 using Source191.Cader.Application.Effects;
 using Source191.Cader.Application.Launch;
 using Source191.Cader.Application.Views;
+using Source191.Cader.Ports;
 
 namespace Source191.Cader.Application.Actions;
 
@@ -21,17 +22,28 @@ public sealed class StartSessionHandler(LaunchService service, OpenTabHandler ta
 
         return outcome switch
         {
-            LaunchOutcome.Started started => new StartSessionOutcome.StartedAndOpened(effect.Plan.Name.Value, started.JobId, await OpenTabAsync(effect.Plan, started, cancellationToken), started.Update),
+            LaunchOutcome.Started started => await OpenTabAsync(effect.Plan, started, cancellationToken),
             LaunchOutcome.WorkspaceNotTrusted => new StartSessionOutcome.NotTrusted(effect.Plan.Name.Value, effect.Plan.Repository.Path),
             LaunchOutcome.Failed failed => new StartSessionOutcome.Failed(failed.Message),
         };
     }
 
-    /// <summary>From the plan and the job id alone, so the tab opens whether or not the supervisor lists the job yet.</summary>
-    private Task<OpenTabOutcome> OpenTabAsync(LaunchPlan plan, LaunchOutcome.Started started, CancellationToken cancellationToken)
+    /// <summary>
+    /// From the plan and the job id alone, so the tab opens whether or not the supervisor lists the job yet. A refused tab
+    /// leaves the session running, so the outcome says it started, and a retry opens its tab rather than a second session.
+    /// </summary>
+    private async Task<StartSessionOutcome> OpenTabAsync(LaunchPlan plan, LaunchOutcome.Started started, CancellationToken cancellationToken)
     {
         progress.Report(started.Steps.Step(LaunchStage.OpeningTab));
+        try
+        {
+            OpenTabOutcome tab = await tabs.OpenStartedAsync(started.JobId, plan.Name, plan.Directory, cancellationToken);
 
-        return tabs.OpenStartedAsync(started.JobId, plan.Name, plan.Directory, cancellationToken);
+            return new StartSessionOutcome.StartedAndOpened(plan.Name.Value, started.JobId, tab, started.Update);
+        }
+        catch (TerminalException)
+        {
+            return new StartSessionOutcome.StartedWithoutATab(plan.Name.Value, started.JobId, started.Update);
+        }
     }
 }

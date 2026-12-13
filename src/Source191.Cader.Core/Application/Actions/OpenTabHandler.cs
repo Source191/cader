@@ -55,8 +55,17 @@ public sealed class OpenTabHandler(ITabRegistry tabs, IProcessRegistry processes
         ColourChoice colour = choose(ColoursInUse([.. stored.Except(earlier)], now));
         TabRegistration pending = TabRegistration.Pending(target.Owner, colour.Colour, now);
         await tabs.WriteTabAsync(pending);
+        try
+        {
+            await terminal.OpenTabAsync(scripts.Attach(target.Job, target.Name, target.Directory, pending), cancellationToken);
+        }
+        catch (TerminalException)
+        {
+            // No tab will claim the registration, which would otherwise pass for a tab being opened for its whole grace.
+            await tabs.RemoveTabAsync(pending.Id);
 
-        await terminal.OpenTabAsync(scripts.Attach(target.Job, target.Name, target.Directory, pending), cancellationToken);
+            throw;
+        }
 
         return new OpenTabOutcome.Opened(target.Name, colour.Colour.Name, colour.Reused);
     }
