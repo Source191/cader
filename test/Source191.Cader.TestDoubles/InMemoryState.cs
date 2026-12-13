@@ -225,7 +225,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         }
     }
 
-    /// <summary>Makes config.json read as one that is there but cannot be read: missing, and unreadable.</summary>
+    /// <summary>Makes config.json read as one that is there but cannot be read: missing, unreadable, and refusing a save as the file store does.</summary>
     public bool ConfigUnreadable { get; set; }
 
     public Task<bool> ConfigUnreadableAsync()
