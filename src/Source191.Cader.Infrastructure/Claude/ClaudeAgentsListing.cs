@@ -14,7 +14,7 @@ public static class ClaudeAgentsListing
 
     public static SessionListing Parse(string json)
     {
-        IReadOnlyList<Row> rows = JsonSerializer.Deserialize<IReadOnlyList<Row>>(json, Options) ?? [];
+        IReadOnlyList<Row> rows = [.. (JsonSerializer.Deserialize<IReadOnlyList<JsonElement>>(json, Options) ?? []).Select(RowOf).OfType<Row>()];
 
         return new SessionListing(
             [.. rows.Where(row => !IsAutomated(row)).Select(ToSession).OfType<Session>()],
@@ -57,6 +57,19 @@ public static class ClaudeAgentsListing
         return JobId.TryParse(row.Id, out JobId? jobId) || JobId.TryParse(sessionId, out jobId)
             ? new Session.Background(sessionId, jobId, name, workingDirectory, startedAt, state, ProcessOf(row.Pid)) { WaitingFor = WaitingOf(row.WaitingFor) }
             : null;
+    }
+
+    /// <summary>One row read on its own: a <c>null</c> row, or one with a value of the wrong type, is skipped and the rest listed.</summary>
+    private static Row? RowOf(JsonElement element)
+    {
+        try
+        {
+            return element.Deserialize<Row>(Options);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static JobProcess ProcessOf(int? pid) => pid is int id ? new JobProcess.Running(id) : new JobProcess.None();

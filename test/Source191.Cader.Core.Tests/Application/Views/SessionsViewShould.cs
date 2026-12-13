@@ -33,6 +33,18 @@ public sealed class SessionsViewShould
         loaded.VisibleRows.ShouldBe([billing, waiting, newerWorking, olderWorking, idle, completed, failed, stopped]);
     }
 
+    /// <summary>A job adopted while its terminal session still runs is listed twice under one session id, a row each.</summary>
+    [Fact]
+    public void ListTwoRowsThatShareASessionId()
+    {
+        SessionRow job = Row(Job("adopted", DisplayState.Stopped, "Northwind.Orders", "aaaa0001"));
+        SessionRow terminal = Row(Terminal("adopted", DisplayState.NeedsInput, "Northwind.Orders") with { SessionId = job.Session.SessionId });
+
+        SessionsViewState loaded = Reduce(SessionsViewState.Empty, new RowsLoaded([job, terminal]));
+
+        loaded.VisibleRows.ShouldBe([terminal, job]);
+    }
+
     [Fact]
     public void KeepFolderGoneApartFromTheLiveFolder()
     {
