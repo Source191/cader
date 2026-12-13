@@ -30,7 +30,7 @@ public static partial class Wording
         return message switch
         {
             StatusMessage.Blank or StatusMessage.SetupAdvice or StatusMessage.NoLogToClear or StatusMessage.LogFilesNotRead or StatusMessage.ClearsOnlyTheLog or StatusMessage.ResetsOnlySettings or StatusMessage.AlreadyDefault => StatusTone.Hint,
-            StatusMessage.RenameCancelled or StatusMessage.ForceCancelled or StatusMessage.Kept or StatusMessage.NothingToResume or StatusMessage.NoSessionNeedsInput => StatusTone.Hint,
+            StatusMessage.RenameCancelled or StatusMessage.ForceCancelled or StatusMessage.Kept or StatusMessage.NothingToResume or StatusMessage.NoSessionNeedsInput or StatusMessage.NothingToTidy or StatusMessage.NothingTicked => StatusTone.Hint,
             StatusMessage.UpdatedTo => StatusTone.Hint,
             StatusMessage.UpToDate => StatusTone.Success,
             StatusMessage.ReleasesNotReached => StatusTone.Notice,
