@@ -270,7 +270,7 @@ The worktrees view SHALL be the Worktrees tab of the console, under the same set
 
 #### Scenario: The worktree bar
 - **WHEN** an ok worktree with a session inside it is selected
-- **THEN** the first bar row reads d Remove, D Force remove, P Prune, n New session, o Open shell and Enter Open session, and the second c Copy path, f Open folder, s Open solution, p Open PR, / Filter, ? Help, ! Report and q Quit
+- **THEN** the first bar row reads d Remove, D Force remove, P Prune, n New session, o Open shell, Enter Open session and T Tidy up, and the second c Copy path, f Open folder, s Open solution, p Open PR, / Filter, ? Help, ! Report and q Quit
 
 ### Requirement: Deleting a leftover folder never deletes a root
 When Cader deletes a leftover folder from disc, it SHALL refuse a path that is not fully qualified, or that is a drive root or a network share root, before changing anything. The status line SHALL report the refusal as a failure naming the path.
