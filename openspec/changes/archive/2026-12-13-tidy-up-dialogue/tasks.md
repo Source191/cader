@@ -34,7 +34,7 @@
 ## 6. Docs and release
 
 - [x] 6.1 User guide: a Tidying up section under Worktrees with the dialog, its ticks and T; `console-dialogs.md` gains a bullet for the tidy-up dialog; `removing-worktrees.md` a bullet on the tidy-up's doors; `Assert-ClaudeContextBudget.ps1` passes. Done; `Assert-ClaudeContextBudget.ps1` passes.
-- [x] 6.2 `Version` to the next free 0.27.0 preview and a `CHANGELOG.md` line ending with the pull request's number. Done: 0.27.0-preview.20, line ending (#492).
+- [x] 6.2 `Version` to the next free 0.27.0 preview and a `CHANGELOG.md` line ending with the pull request's number. Done: 0.27.0-preview.20, line ending (#493).
 - [x] 6.3 `dotnet build -c Debug`, the full test suite, `dotnet format --verify-no-changes` and `openspec validate tidy-up-dialogue` pass. Done: build, every test (5,589 with 10 skipped), Pester (244), format and strict validation pass; `TidyRules.FinishedFor` joins the times `KeepRefreshTimesTogether` allows.
 - [x] 6.4 Owner checks, in the pull request: T from both tabs on the owner's own backlog; the gone branches start ticked; a worktree with a stopped session deletes both; the dialog reads well at 120 x 36. In the pull request.
 
