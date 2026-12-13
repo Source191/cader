@@ -9,9 +9,9 @@ namespace Source191.Cader.Adapters.Packages;
 /// <summary>
 /// Cader's own GitHub releases, for a copy winget did not install, through GitHub's
 /// <see href="https://docs.github.com/rest/releases/releases">releases API</see>. On the stable channel it asks for the
-/// latest release, which GitHub answers with the newest stable one; on the preview channel for the newest thirty, previews
-/// included. A tag reaches a version only through <see cref="ReleaseVersion.TryParse"/>, its leading <c>v</c> dropped; a
-/// draft is never listed. Release notes come from <see cref="ReleaseChangelog"/>. The package id names winget's package and
+/// latest release, which GitHub answers with the newest stable one; on the preview channel for a hundred, GitHub's largest
+/// page, previews included, as GitHub's order is not version order. A tag reaches a version only through
+/// <see cref="ReleaseVersion.TryParse"/>, its leading <c>v</c> dropped; a draft is never listed. Release notes come from <see cref="ReleaseChangelog"/>. The package id names winget's package and
 /// is not needed here. Any failure, a rate limit or an unreadable reply answers nothing learned.
 /// </summary>
 public sealed class GitHubReleaseVersions(ToolVersion version, UpdateChannel channel, HttpMessageHandler handler) : IPackageVersions, IDisposable
@@ -26,7 +26,7 @@ public sealed class GitHubReleaseVersions(ToolVersion version, UpdateChannel cha
         bool previews = channel is UpdateChannel.Preview;
         try
         {
-            using HttpRequestMessage request = new(HttpMethod.Get, new Uri(Repository, previews ? "releases?per_page=30" : "releases/latest"));
+            using HttpRequestMessage request = new(HttpMethod.Get, new Uri(Repository, previews ? "releases?per_page=100" : "releases/latest"));
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
