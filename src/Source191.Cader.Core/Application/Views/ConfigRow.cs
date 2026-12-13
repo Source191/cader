@@ -25,6 +25,8 @@ public closed record ConfigRow(string Key)
 
     public sealed record DefaultPlace(LaunchMode Place) : ConfigRow("default-place");
 
+    public sealed record PowerShellProfile(bool On) : ConfigRow("powershell-profile");
+
     public sealed record SessionsRefresh(RefreshInterval Interval) : ConfigRow("sessions-refresh");
 
     public sealed record WorktreesRefresh(RefreshInterval Interval) : ConfigRow("worktrees-refresh");

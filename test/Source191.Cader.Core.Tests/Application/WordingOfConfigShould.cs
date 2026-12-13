@@ -30,6 +30,8 @@ public sealed class WordingOfConfigShould
         { new ConfigRow.BeforeBranching(BeforeBranching.None), "Before branching", "Nothing" },
         { new ConfigRow.DefaultPlace(LaunchMode.NewWorktree), "Default place", "New worktree" },
         { new ConfigRow.DefaultPlace(LaunchMode.CurrentBranch), "Default place", "Current branch" },
+        { new ConfigRow.PowerShellProfile(On: true), "PowerShell profile", "on" },
+        { new ConfigRow.PowerShellProfile(On: false), "PowerShell profile", "off" },
         { new ConfigRow.SessionsRefresh(RefreshInterval.From(5)), "Sessions refresh", "every 5 seconds" },
         { new ConfigRow.SessionsRefresh(RefreshInterval.From(1)), "Sessions refresh", "every second" },
         { new ConfigRow.SessionsRefresh(RefreshInterval.Off), "Sessions refresh", "off" },
@@ -84,6 +86,7 @@ public sealed class WordingOfConfigShould
             new ConfigRow.DefaultBase(WorktreeBase.RemoteDefault),
             new ConfigRow.BeforeBranching(BeforeBranching.Fetch),
             new ConfigRow.DefaultPlace(LaunchMode.NewWorktree),
+            new ConfigRow.PowerShellProfile(On: true),
             new ConfigRow.SessionsRefresh(RefreshInterval.From(5)),
             new ConfigRow.WorktreesRefresh(RefreshInterval.From(15)),
             new ConfigRow.CheckForUpdates(On: true),
@@ -109,6 +112,14 @@ public sealed class WordingOfConfigShould
     public void SayAnAccountsLabelIsRenamedWithEnter()
     {
         Wording.ConfigDescription(new ConfigRow.Account(new RowAccount.Known(Work, LoggedInNow: false))).ShouldBe("The label names this account in the Sessions tab's ACCOUNT column; Enter renames it.");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SayWhichTabsThePowerShellProfileRowSkipsTheProfileIn(bool on)
+    {
+        Wording.ConfigDescription(new ConfigRow.PowerShellProfile(on)).ShouldBe("Whether session tabs and the trust tab run your PowerShell profile before Claude Code.\nOff opens them sooner; Enter turns it on or off.");
     }
 
     [Fact]
