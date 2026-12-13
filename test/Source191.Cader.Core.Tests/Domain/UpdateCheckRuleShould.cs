@@ -94,6 +94,12 @@ public sealed class UpdateCheckRuleShould
     }
 
     [Fact]
+    public void ChooseTheHighestPreviewWhateverTheOrder()
+    {
+        UpdateCheckRule.Newest(["0.27.0-preview.9", "0.27.0-preview.3", "0.27.0-preview.15", "0.27.0-preview.10", "0.26.0"], UpdateChannel.Preview).ShouldBe(new NewestRelease.Found(ReleaseVersions.Version("0.27.0-preview.15")));
+    }
+
+    [Fact]
     public void FindNoNewestReleaseAmongPrereleasesAndNoise()
     {
         UpdateCheckRule.Newest(["0.11.0-rc.1", "rubbish"], UpdateChannel.Stable).ShouldBe(new NewestRelease.None());

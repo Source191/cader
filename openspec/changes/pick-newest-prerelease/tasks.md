@@ -4,7 +4,7 @@
 
 ## 1. The in-app rule
 
-- [ ] 1.1 Guard: `UpdateCheckRuleShould.ChooseTheHighestPreviewWhateverTheOrder`: `UpdateCheckRule.Newest(["0.27.0-preview.9", "0.27.0-preview.3", "0.27.0-preview.15", "0.27.0-preview.10", "0.26.0"], UpdateChannel.Preview)` is `0.27.0-preview.15`. Verify: it passes at once (the rule already uses `Max`); note that it guards rather than drives. Commit.
+- [x] 1.1 Guard: `UpdateCheckRuleShould.ChooseTheHighestPreviewWhateverTheOrder`: `UpdateCheckRule.Newest(["0.27.0-preview.9", "0.27.0-preview.3", "0.27.0-preview.15", "0.27.0-preview.10", "0.26.0"], UpdateChannel.Preview)` is `0.27.0-preview.15`. Verify: it passes at once (the rule already uses `Max`); note that it guards rather than drives. Commit. (passed at once: 25 passed; it guards.)
 
 ## 2. The adapter's page
 
