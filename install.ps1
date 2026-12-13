@@ -231,7 +231,9 @@ function Invoke-CaderGitHub {
     }
 }
 
-# The latest stable release, or with -Prerelease the newest release that is not a draft (GitHub lists the newest first).
+# The latest stable release, or with -Prerelease the highest version among releases that are not drafts. GitHub's list
+# is not in version order (on 13 December 2026 it put 0.27.0-preview.9 above .15), so each tag is compared, from
+# GitHub's largest page.
 function Get-CaderRelease {
     param([switch] $Prerelease)
     if (-not $Prerelease) {
@@ -239,8 +241,16 @@ function Get-CaderRelease {
     }
 
     # Windows PowerShell 5.1 writes a JSON array as one object; the pipeline unrolls it on both editions.
-    $releases = @(Invoke-CaderGitHub -Path 'releases?per_page=30' | ForEach-Object { $_ })
-    $newest = $releases | Where-Object { -not $_.draft } | Select-Object -First 1
+    $releases = @(Invoke-CaderGitHub -Path 'releases?per_page=100' | ForEach-Object { $_ })
+    $newest = $null
+    foreach ($release in $releases) {
+        if ($release.draft -or -not (ConvertTo-CaderReleaseVersion ([string]$release.tag_name))) {
+            continue
+        }
+        if (-not $newest -or (Compare-CaderReleaseVersion $release.tag_name $newest.tag_name) -gt 0) {
+            $newest = $release
+        }
+    }
     if (-not $newest) {
         throw "GitHub lists no release of Cader yet: see $(Get-CaderReleasePage)."
     }
