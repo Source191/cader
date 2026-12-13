@@ -135,7 +135,7 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         return directories.Contains(full) && !refused.Contains(full) && !Files(path).Any() && !Directories(path).Any();
     }
 
-    /// <summary>The file's lines split at each line feed; an empty file has none, as File.ReadLines reads it. A refused file throws, as one this user may not read does.</summary>
+    /// <summary>The file's lines as File.ReadLines reads them; an empty file has none. A refused file throws, as one this user may not read does.</summary>
     public IEnumerable<string> Lines(string file)
     {
         string full = Normalise(file);
@@ -149,7 +149,17 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
             throw new FileNotFoundException($"Could not find file '{full}'.", full);
         }
 
-        return contents.Length == 0 ? [] : contents.Split('\n');
+        return [.. LinesOf(contents)];
+    }
+
+    /// <summary>Each line without its line feed or carriage return, and no empty last line after a final break, as <see cref="File.ReadLines(string)"/> reads them.</summary>
+    private static IEnumerable<string> LinesOf(string contents)
+    {
+        using StringReader reader = new(contents);
+        while (reader.ReadLine() is string line)
+        {
+            yield return line;
+        }
     }
 
     /// <summary>How many times a tree's deletion has been tried, held folders included.</summary>

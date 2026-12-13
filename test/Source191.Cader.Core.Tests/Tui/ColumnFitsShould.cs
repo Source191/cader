@@ -27,16 +27,18 @@ public sealed class ColumnFitsShould
         style.Alignment.ShouldBe(Alignment.End);
     }
 
-    [Fact]
-    public void LeaveNaturalAndElasticUnstyled()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LeaveNaturalAndElasticUnstyled(bool natural)
     {
-        ColumnStyle natural = new();
-        ColumnStyle elastic = new();
+        ColumnStyle style = new();
+        ColumnStyle fresh = new();
 
-        ColumnFits.Apply(natural, new ColumnFit.Natural());
-        ColumnFits.Apply(elastic, new ColumnFit.Elastic());
+        ColumnFits.Apply(style, natural ? new ColumnFit.Natural() : new ColumnFit.Elastic());
 
-        natural.Alignment.ShouldBe(new ColumnStyle().Alignment);
-        elastic.MaxWidth.ShouldBe(new ColumnStyle().MaxWidth);
+        style.Alignment.ShouldBe(fresh.Alignment);
+        style.MaxWidth.ShouldBe(fresh.MaxWidth);
+        style.TruncationIndicator.ShouldBe(fresh.TruncationIndicator);
     }
 }

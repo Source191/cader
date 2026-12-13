@@ -45,6 +45,13 @@ public sealed class PortParametersShould
         StringParametersNamedForAValue(typeof(IProbe)).ShouldBe(["IProbe.Take(sessionId)"]);
     }
 
+    /// <summary>The rule above passes on an empty selection, so the selection must find the ports.</summary>
+    [Fact]
+    public void FindThePorts()
+    {
+        PortInterfaces().ShouldContain(typeof(IGit));
+        PortInterfaces().ShouldContain(typeof(IFolders));
+    }
     private static IEnumerable<Type> PortInterfaces()
     {
         return typeof(IGit).Assembly.GetTypes()
