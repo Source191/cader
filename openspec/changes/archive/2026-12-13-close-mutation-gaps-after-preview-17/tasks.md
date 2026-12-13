@@ -20,7 +20,7 @@ Each fact kills a mutant that is already in the code, so it passes at once; the 
 ## 4. Checks
 
 - [x] 4.1 Record the run, the seven mutants and what closed each in the ledger in `docs\verified-facts\mutation-testing.md`. Verify: `.github\scripts\Assert-ClaudeContextBudget.ps1 -Root .` passes. (a sub-bullet after #388's; budget passes.)
-- [ ] 4.2 Run `dotnet build -c Debug`, `dotnet test test\Source191.Cader.Core.Tests -c Debug --no-build`, `dotnet format --verify-no-changes` and `openspec validate close-mutation-gaps-after-preview-17 --strict`. Verify: all pass.
+- [x] 4.2 Run `dotnet build -c Debug`, `dotnet test test\Source191.Cader.Core.Tests -c Debug --no-build`, `dotnet format --verify-no-changes` and `openspec validate close-mutation-gaps-after-preview-17 --strict`. Verify: all pass. (4509 passed; format and validation clean.)
 
 ## Workflow follow-up
 
