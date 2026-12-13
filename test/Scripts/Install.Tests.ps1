@@ -264,6 +264,29 @@ Describe 'Install-Cader' {
     }
 }
 
+Describe 'ConvertTo-CaderReleaseVersion' {
+    It 'reads nothing from <Tag>, as ReleaseVersion refuses it' -TestCases @(
+        @{ Tag = 'v0.27.0-01' }
+        @{ Tag = 'v01.2.3' }
+        @{ Tag = 'nightly' }
+        @{ Tag = 'v1.2' }
+        @{ Tag = 'v1.2.3.4' }
+        @{ Tag = 'v1.2.3-' }
+        @{ Tag = 'v1.2.3-alpha..1' }
+        @{ Tag = 'v-1.2.3' }
+        @{ Tag = 'v1. 2.3' }
+    ) {
+        ConvertTo-CaderReleaseVersion $Tag | Should -BeNullOrEmpty
+    }
+
+    It 'reads a zero and a prerelease with a hyphen in it' {
+        $version = ConvertTo-CaderReleaseVersion 'v0.27.0-preview-x.0+build.7'
+
+        $version.Core | Should -Be ([version]'0.27.0')
+        $version.Prerelease | Should -Be @('preview-x', '0')
+    }
+}
+
 Describe 'Compare-CaderReleaseVersion' {
     It 'ranks <Left> above <Right>' -TestCases @(
         @{ Left = '0.27.0-preview.15'; Right = 'v0.27.0-preview.9' }
