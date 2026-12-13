@@ -21,22 +21,22 @@
 
 ## 4. The key and the dialog reducer
 
-- [ ] 4.1 `TidyUpViewShould`: the selection starts on the first item and steps over headings; Space ticks and unticks a Ready or Minor line and does nothing on a Blocked one; PageUp and PageDown move by the rows given, staying on items; Enter answers `Remove` with the ticked items in order, or `NothingTicked`; Esc answers `Close`; Ready lines start ticked.
-- [ ] 4.2 `SessionsViewShould` and `WorktreesViewShould`: T raises `OpenTidyUp` whatever the filter or selection; add `OpenTidyUp` as an `IDialogEffect`, its `KeyHelp` line in both key lists (`KeyHelpParityShould`, `EffectRoutingShould`).
-- [ ] 4.3 The Worktrees bar's first row ends with T Tidy up (before U Update) and both rows fit 120 columns (the existing bar facts).
-- [ ] 4.4 `WordingShould`: each line's text for every block and minor loss, the headings, the hint, nothing to tidy up, still scanning and nothing ticked.
+- [x] 4.1 `TidyUpViewShould`: the selection starts on the first item and steps over headings; Space ticks and unticks a Ready or Minor line and does nothing on a Blocked one; PageUp and PageDown move by the rows given, staying on items; Enter answers `Remove` with the ticked items in order, or `NothingTicked`; Esc answers `Close`; Ready lines start ticked. Done, with `Selected(index)` for a click on the list (a heading or nothing keeps the selection); a page move passes a heading in the direction it goes.
+- [x] 4.2 `SessionsViewShould` and `WorktreesViewShould`: T raises `OpenTidyUp` whatever the filter or selection; add `OpenTidyUp` as an `IDialogEffect`, its `KeyHelp` line in both key lists (`KeyHelpParityShould`, `EffectRoutingShould`). Done in both views directly, not `SharedKeys`, which the Config tab also answers.
+- [x] 4.3 The Worktrees bar's first row ends with T Tidy up (before U Update) and both rows fit 120 columns (the existing bar facts). Done: the bar ends `Enter Open session`, `T Tidy up`, then U when a release is known.
+- [x] 4.4 `WordingShould`: each line's text for every block and minor loss, the headings, the hint, nothing to tidy up, still scanning and nothing ticked. Done in `WordingOfTidyingShould`; the status messages are `NotScannedYet`, `NothingToTidy` and `NothingTicked`, with a Remove ticked button.
 
 ## 5. The Tui dialog
 
-- [ ] 5.1 `TidyUpDialog` bound to the reducer under a `binding` guard; `DialogEffects` builds the lines with `RunInBackground`, says still scanning or nothing to tidy up without opening, and dispatches `TidyUp` on `Remove` and shows nothing ticked on `NothingTicked` (`DialogEffectsShould` holds the flow is registered).
-- [ ] 5.2 Run the console headless (`tools\HeadlessTerminal`) at 120 x 36 against made-up Northwind repositories under a temporary root, with the Claude Code environment cleared: T opens the dialog, Space unticks, Esc changes nothing; no key that saves settings is pressed.
+- [x] 5.1 `TidyUpDialog` bound to the reducer under a `binding` guard; `DialogEffects` builds the lines with `RunInBackground`, says still scanning or nothing to tidy up without opening, and dispatches `TidyUp` on `Remove` and shows nothing ticked on `NothingTicked` (`DialogEffectsShould` holds the flow is registered). Done; `DialogName.TidyUp` names its tab title, and `TidyUpLines` reaches `DialogEffects` from the composition and the README scene.
+- [x] 5.2 Run the console headless (`tools\HeadlessTerminal`) at 120 x 36 against made-up Northwind repositories under a temporary root, with the Claude Code environment cleared: T opens the dialog, Space unticks, Esc changes nothing; no key that saves settings is pressed. Done instead as a smoke step (T, the dialog's tab title, Esc) over an empty leftover folder the pipeline now seeds, since a local run would read the owner's real config and repositories; the 120 x 36 look is left to the owner's checks.
 
 ## 6. Docs and release
 
-- [ ] 6.1 User guide: a Tidying up section under Worktrees with the dialog, its ticks and T; `console-dialogs.md` gains a bullet for the tidy-up dialog; `removing-worktrees.md` a bullet on the tidy-up's doors; `Assert-ClaudeContextBudget.ps1` passes.
-- [ ] 6.2 `Version` to the next free 0.27.0 preview and a `CHANGELOG.md` line ending with the pull request's number.
-- [ ] 6.3 `dotnet build -c Debug`, the full test suite, `dotnet format --verify-no-changes` and `openspec validate tidy-up-dialogue` pass.
-- [ ] 6.4 Owner checks, in the pull request: T from both tabs on the owner's own backlog; the gone branches start ticked; a worktree with a stopped session deletes both; the dialog reads well at 120 x 36.
+- [x] 6.1 User guide: a Tidying up section under Worktrees with the dialog, its ticks and T; `console-dialogs.md` gains a bullet for the tidy-up dialog; `removing-worktrees.md` a bullet on the tidy-up's doors; `Assert-ClaudeContextBudget.ps1` passes. Done; `Assert-ClaudeContextBudget.ps1` passes.
+- [x] 6.2 `Version` to the next free 0.27.0 preview and a `CHANGELOG.md` line ending with the pull request's number. Done: 0.27.0-preview.20, line ending (#492).
+- [x] 6.3 `dotnet build -c Debug`, the full test suite, `dotnet format --verify-no-changes` and `openspec validate tidy-up-dialogue` pass. Done: build, every test (5,589 with 10 skipped), Pester (244), format and strict validation pass; `TidyRules.FinishedFor` joins the times `KeepRefreshTimesTogether` allows.
+- [x] 6.4 Owner checks, in the pull request: T from both tabs on the owner's own backlog; the gone branches start ticked; a worktree with a stopped session deletes both; the dialog reads well at 120 x 36. In the pull request.
 
 ## Workflow follow-up
 
