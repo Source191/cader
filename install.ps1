@@ -232,8 +232,7 @@ function Invoke-CaderGitHub {
 }
 
 # The latest stable release, or with -Prerelease the highest version among releases that are not drafts. GitHub's list
-# is not in version order (on 13 December 2026 it put 0.27.0-preview.9 above .15), so each tag is compared, from
-# GitHub's largest page.
+# is not in version order (docs\verified-facts\installing.md), so each tag is compared, from GitHub's largest page.
 function Get-CaderRelease {
     param([switch] $Prerelease)
     if (-not $Prerelease) {
