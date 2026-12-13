@@ -17,19 +17,19 @@ public sealed record ListSelection<TRow>(
     bool FilterEditing,
     bool Loaded)
 {
-    public IReadOnlyList<TRow> Visible => [.. Policy.Order(Rows.Where(row => Filter.Matches(Policy.FilterFields(row))))];
+    public IReadOnlyList<TRow> Visible() => [.. Policy.Order(Rows.Where(row => Filter.Matches(Policy.FilterFields(row))))];
 
-    public TRow? Selected => Visible.FirstOrDefault(IsSelected);
+    public TRow? Selected => Visible().FirstOrDefault(IsSelected);
 
     /// <summary>The visible rows the selection may rest on, in table order.</summary>
-    private IReadOnlyList<TRow> Choosable => [.. Visible.Where(Policy.Selectable)];
+    private IReadOnlyList<TRow> Choosable() => [.. Visible().Where(Policy.Selectable)];
 
     /// <summary>What the table's title says: how many rows show of how many, the filter if one is set, and the selected row's label.</summary>
     public TableTitle Title(string noun, Func<TRow, string> labelOf)
     {
         TRow? current = Selected;
 
-        return new TableTitle(noun, Choosable.Count, Rows.Count(Policy.Selectable), Filter.Text, current is null ? null : labelOf(current));
+        return new TableTitle(noun, Choosable().Count, Rows.Count(Policy.Selectable), Filter.Text, current is null ? null : labelOf(current));
     }
 
     /// <summary>
@@ -50,7 +50,7 @@ public sealed record ListSelection<TRow>(
             return withRows;
         }
 
-        IReadOnlyList<TRow> visible = withRows.Visible;
+        IReadOnlyList<TRow> visible = withRows.Visible();
         List<int> choosable = [.. Enumerable.Range(0, visible.Count).Where(index => Policy.Selectable(visible[index]))];
         if (choosable.Count == 0)
         {
@@ -65,7 +65,7 @@ public sealed record ListSelection<TRow>(
     /// <summary>Moves the selection by this many selectable rows, stepping over the rest and staying put at either end.</summary>
     public ListSelection<TRow> Move(int delta)
     {
-        IReadOnlyList<TRow> choosable = Choosable;
+        IReadOnlyList<TRow> choosable = Choosable();
         if (choosable.Count == 0)
         {
             return this;
@@ -80,7 +80,7 @@ public sealed record ListSelection<TRow>(
     /// <summary>Moves the selection to the next selectable row after the selected one that is wanted, in table order and wrapping to the top; false when no row is.</summary>
     public bool TryMoveToNext(Func<TRow, bool> wanted, [MaybeNullWhen(false)] out ListSelection<TRow> moved)
     {
-        IReadOnlyList<TRow> choosable = Choosable;
+        IReadOnlyList<TRow> choosable = Choosable();
         int position = Math.Max(choosable.ToList().FindIndex(IsSelected), 0);
         TRow? next = choosable.Skip(position + 1).Concat(choosable.Take(position + 1)).FirstOrDefault(wanted);
         moved = next is null ? null : this with { SelectedKey = Policy.KeyOf(next) };
@@ -127,7 +127,7 @@ public sealed record ListSelection<TRow>(
     /// <summary>The same rows loaded again, keeping whether the first load has arrived: a visible selection stays, a hidden one moves to the nearest row.</summary>
     private ListSelection<TRow> Reselect() => Load(Rows) with { Loaded = Loaded };
 
-    private int IndexOfSelected() => Math.Max(Visible.ToList().FindIndex(IsSelected), 0);
+    private int IndexOfSelected() => Math.Max(Visible().ToList().FindIndex(IsSelected), 0);
 
     private bool IsSelected(TRow row) => SelectedKey is not null && string.Equals(Policy.KeyOf(row), SelectedKey, Policy.KeyComparison);
 }

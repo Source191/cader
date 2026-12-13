@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Time.Testing;
+﻿using Microsoft.Extensions.Time.Testing;
 using Source191.Cader.Adapters.Claude;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Application;
@@ -256,7 +256,7 @@ public sealed class DiagnosticsPrivacyShould : IDisposable
     private async Task RenameAnAccountAsync(ClaudeCli claude, GitCli git)
     {
         await accounts.RefreshStaleAsync(anyUnseen: false);
-        KnownAccount remembered = accounts.Accounts.Single().Account;
+        KnownAccount remembered = accounts.Accounts().Single().Account;
 
         Outcome outcome = await Dispatcher(claude, git).DispatchAsync(new RenameAccount(remembered, AccountLabel.From(Label)), CancellationToken.None);
 

@@ -49,11 +49,11 @@ public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enr
     /// <summary>The Config tab's rows with the setup read now, each repository root whose folder is not found marked so.</summary>
     public async Task<ViewInput> ReadConfigAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<ConfigRow> rows = ConfigRows.For(settings.Value, await setup.ReadAsync(cancellationToken), accounts.Accounts);
+        IReadOnlyList<ConfigRow> rows = ConfigRows.For(settings.Value, await setup.ReadAsync(cancellationToken), accounts.Accounts());
 
         return new ConfigRowsLoaded([.. rows.Select(row => row is ConfigRow.RepositoryRoot root ? root with { Found = folders.DirectoryExists(root.Path.Value) } : row)]);
     }
 
     /// <summary>The Config tab's rows before the setup has been read, with the settings as they are now.</summary>
-    public IReadOnlyList<ConfigRow> ConfigRowsWhileReading() => ConfigRows.For(settings.Value, SetupFacts.Reading, accounts.Accounts);
+    public IReadOnlyList<ConfigRow> ConfigRowsWhileReading() => ConfigRows.For(settings.Value, SetupFacts.Reading, accounts.Accounts());
 }

@@ -16,7 +16,7 @@ public sealed class ScreenReplay(int columns, int rows)
 
     public int Replayed { get; private set; }
 
-    public IReadOnlyList<string> Lines => [.. grid.Select(line => new string(line).TrimEnd()).Where(line => line.Trim().Length > 0)];
+    public IReadOnlyList<string> Lines() => [.. grid.Select(line => new string(line).TrimEnd()).Where(line => line.Trim().Length > 0)];
 
     public int FilledCells => grid.Sum(line => line.Count(cell => cell != ' '));
 
@@ -53,7 +53,7 @@ public sealed class ScreenReplay(int columns, int rows)
         int rows = size.Length > 1 ? int.Parse(size[1], CultureInfo.InvariantCulture) : 40;
         ScreenReplay replay = new ScreenReplay(columns, rows).Replay(capture, EndFor(capture, marker));
         Console.Error.WriteLine($"replayed to {replay.Replayed} of {capture.Length} filled cells {replay.FilledCells}");
-        foreach (string line in replay.Lines)
+        foreach (string line in replay.Lines())
         {
             Console.WriteLine(line);
         }

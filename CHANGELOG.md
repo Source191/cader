@@ -30,6 +30,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 - A full mutation run's gaps are closed: tests for what it showed untested, plainer code where no test could tell a change apart, and the hidden `claim-tab` command without the description nothing showed (#476)
 - Every multi-line text Cader shows is written as it reads, in one raw string literal normalised to line feeds, and two facts keep it so; no text changes (#447)
+- Bump Microsoft.Extensions.FileSystemGlobbing and 5 others (#484)
 
 ## 0.26.0 - 2026-12-04
 

@@ -21,13 +21,13 @@ public sealed record SessionsViewState(
     /// <summary>The automated runs the last listing held, for the counts; kept when a listing fails, as the rows are.</summary>
     public AutomatedRuns AutomatedRuns { get; init; } = AutomatedRuns.None;
 
-    public IReadOnlyList<SessionRow> VisibleRows => List.Visible;
+    public IReadOnlyList<SessionRow> VisibleRows => List.Visible();
 
     public SessionRow? Selected => List.Selected;
 
     public TableTitle Title => List.Title("session", row => Wording.Name(row.Session.Name));
 
-    public IReadOnlyList<TableLine<SessionRow>> Lines => TableLines.Grouped(List.Visible, row => GroupOf(row).Key);
+    public IReadOnlyList<TableLine<SessionRow>> Lines => TableLines.Grouped(List.Visible(), row => GroupOf(row).Key);
 
     /// <summary>Grouped by where the rows run, each group a run of rows in attention order: the sort is stable, so the group keys keep the attention order within a group.</summary>
     private static IEnumerable<SessionRow> ByGroupThenAttention(IEnumerable<SessionRow> rows)
