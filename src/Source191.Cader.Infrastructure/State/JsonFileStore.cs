@@ -116,7 +116,19 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     public async Task<UserConfig> ReadConfigAsync() => await ReadJsonAsync<UserConfig>(ConfigFile) ?? UserConfig.Missing;
 
-    public Task WriteConfigAsync(UserConfig config) => WriteJsonAsync(ConfigFile, config, ConfigOptions);
+    /// <summary>
+    /// Read again first: a file that exists but does not read gave every default, so writing would put those defaults
+    /// over settings the user still has there. The message is shown in the status line, so it is written for the user.
+    /// </summary>
+    public async Task WriteConfigAsync(UserConfig config)
+    {
+        if (File.Exists(ConfigFile) && await ReadJsonAsync<UserConfig>(ConfigFile) is null)
+        {
+            throw new IOException($"Cader will not save over {ConfigFile}: it could not be read. Fix or remove it, then save again.");
+        }
+
+        await WriteJsonAsync(ConfigFile, config, ConfigOptions);
+    }
 
     public async Task<UpdateCheckRecord> ReadUpdateCheckAsync()
     {
@@ -149,12 +161,27 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     public Task WriteClaudeVersionAsync(ClaudeVersionRecord.Remembered record) =>
         WriteJsonAsync(ClaudeVersionPath, new ClaudeVersionFile(record.Executable.Length, record.Executable.LastWrite, record.Version));
 
-    /// <summary>An entry whose id or label is not one is left out; the rest are kept, so one bad hand edit loses only itself.</summary>
+    /// <summary>
+    /// Each entry is read on its own: one that is not an account (null, a value of the wrong kind, a member missing or
+    /// null) or whose id or label is not one is left out; the rest are kept, so one bad hand edit loses only itself.
+    /// </summary>
     public async Task<IReadOnlyList<KnownAccount>> ReadAccountsAsync()
     {
-        AccountsFile? file = await ReadJsonAsync<AccountsFile>(AccountsPath);
+        AccountsListing? file = await ReadJsonAsync<AccountsListing>(AccountsPath);
 
-        return file is null ? [] : [.. file.Accounts.Select(entry => entry.ToAccount()).OfType<KnownAccount>()];
+        return file is null ? [] : [.. file.Accounts.Select(EntryOf).OfType<AccountEntry>().Select(entry => entry.ToAccount()).OfType<KnownAccount>()];
+    }
+
+    private static AccountEntry? EntryOf(JsonElement element)
+    {
+        try
+        {
+            return element.Deserialize<AccountEntry>(Options);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     public Task WriteAccountsAsync(IReadOnlyList<KnownAccount> accounts) => WriteJsonAsync(AccountsPath, new AccountsFile([.. accounts.Select(AccountEntry.From)]));
@@ -309,7 +336,10 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         }
     }
 
-    /// <summary>A file another process is reading or has already removed is not an error; it will be gone soon enough.</summary>
+    /// <summary>
+    /// A file another process is reading or has already removed is not an error; it will be gone soon enough. A record
+    /// made read-only is Cader's own, so the attribute is cleared and it is deleted; one that still cannot be is left.
+    /// </summary>
     private static void TryDelete(string file)
     {
         try
@@ -319,6 +349,23 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
         catch (IOException)
         {
             // Left for the next read or write to clear.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            DeleteReadOnly(file);
+        }
+    }
+
+    private static void DeleteReadOnly(string file)
+    {
+        try
+        {
+            File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+            File.Delete(file);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Denied to this user, not merely read-only: left as it is.
         }
     }
 
@@ -354,6 +401,9 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
 
     /// <summary>accounts.json, <c>{"accounts": [{"organisationId": ..., "email": ..., "organisationName": ..., "label": "work"}]}</c>: the Claude accounts Cader has seen logged in.</summary>
     private sealed record AccountsFile(IReadOnlyList<AccountEntry> Accounts);
+
+    /// <summary>accounts.json as read: the entries are kept raw, so <see cref="EntryOf"/> can read each on its own.</summary>
+    private sealed record AccountsListing(IReadOnlyList<JsonElement> Accounts);
 
     private sealed record AccountEntry(string OrganisationId, string Email, string OrganisationName, string Label)
     {

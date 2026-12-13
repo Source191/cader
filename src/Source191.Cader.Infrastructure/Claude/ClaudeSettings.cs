@@ -55,7 +55,17 @@ public sealed class ClaudeSettings(string claudeHome) : IClaudeSettings
         // Written beside the file and moved over it, so a crash or a full disk cannot leave settings.json truncated.
         string temporary = Location + ".cader-tmp";
         await File.WriteAllBytesAsync(temporary, Serialise(settings, text.EndsWith('\n')), cancellationToken);
-        File.Move(temporary, Location, overwrite: true);
+        try
+        {
+            File.Move(temporary, Location, overwrite: true);
+        }
+        catch
+        {
+            // A refused move (a read-only or held settings.json) leaves nothing of Cader's beside Claude Code's file.
+            File.Delete(temporary);
+
+            throw;
+        }
     }
 
     private static JsonObject Parse(string text)
