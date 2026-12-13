@@ -116,6 +116,10 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
     public IEnumerable<string> FilesIn(string path)
     {
         string parent = Normalise(path);
+        if (refused.Contains(parent))
+        {
+            throw new UnauthorizedAccessException($"Access to the path '{parent}' is denied.");
+        }
 
         return files.Keys.Where(file => string.Equals(Path.GetDirectoryName(file), parent, StringComparison.OrdinalIgnoreCase));
     }

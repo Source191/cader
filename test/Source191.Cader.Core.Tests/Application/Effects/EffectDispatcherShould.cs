@@ -74,7 +74,7 @@ public sealed class EffectDispatcherShould
     public void HaveAHandlerForEveryEffectTheReducersCanProduce()
     {
         InMemoryState store = new();
-        GitCli git = new(processes, "git", TimeProvider.System);
+        GitCli git = new(processes, "git", new FakeTimeProvider(Fixtures.Noon));
         ClaudeCli claude = new(processes, Claude);
         LaunchService launches = new(claude, git, new BaseUpdater(git, new BaseFetches(git, clock)), store, store, store, new WorktreeIncludeCopier(git), clock, new LaunchProgress(), new Source191.Cader.Application.Diagnostics.DiagnosticLog(clock, []));
         EffectPorts ports = new(claude, git, new FakeProcessRegistry(), new FakeTranscripts(), new FakeWindowsTerminal(), store, store, store, clock, new FakeClipboard(), new FakeDesktop(), new FakeEditorLocator(), new FakeFolders(), new FakeCrashFile(), new FakeDiagnosticLogFiles());

@@ -10,7 +10,7 @@ using System.Diagnostics;
 
 namespace Source191.Cader.Core.Tests.Application;
 
-public sealed class ScreenLoopShould : IDisposable
+public sealed class ScreenLoopShould
 {
     private static readonly ToolVersion Running = new("0.9.0");
     private const string Changelog = "## 0.9.0\n### Added\n- A key that opens the Northwind order (#171)\n";
@@ -18,11 +18,10 @@ public sealed class ScreenLoopShould : IDisposable
     private readonly FakeProcessRegistry registry = new FakeProcessRegistry().Running(100, Fixtures.Noon);
     private readonly FakeTerminalConsole console = new();
     private readonly DiagnosticLog log = new(new FakeTimeProvider(Fixtures.Noon), []);
-    private readonly StringWriter terminal = new();
     private readonly Announcements announcements = new();
 
     [Fact]
-    public async Task AnnounceAnUpdateMadeOutsideCaderWithoutHoldingTheScreen()
+    public async Task AnnounceAnUpdateMadeOutsideCader()
     {
         InMemoryState state = new();
         await state.WriteLastRunAsync(ReleaseVersions.Version("0.8.0"));
@@ -194,11 +193,6 @@ public sealed class ScreenLoopShould : IDisposable
     }
 
     private PackagedNotes Packaged(string changelog) => new(Running, new FakePackagedReleaseNotes(changelog), log);
-
-    public void Dispose()
-    {
-        terminal.Dispose();
-    }
 
     /// <summary>A last-run record whose read waits until the test releases it, to show the screen never waits for it.</summary>
     private sealed class BlockedLastRun : ILastRunVersion

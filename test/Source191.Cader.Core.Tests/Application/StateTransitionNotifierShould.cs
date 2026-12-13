@@ -29,6 +29,17 @@ public sealed class StateTransitionNotifierShould : IDisposable
     }
 
     [Fact]
+    public void RingOnceWhenTwoSessionsStartWaitingInOneRefresh()
+    {
+        SessionRow orders = Row("fix-orders", DisplayState.Working);
+        SessionRow billing = Row("fix-billing", DisplayState.Working);
+
+        Notifier.Observe([orders, billing], [orders with { Session = orders.Session with { State = DisplayState.NeedsInput } }, billing with { Session = billing.Session with { State = DisplayState.NeedsInput } }]);
+
+        terminal.ToString().ShouldBe("\a");
+    }
+
+    [Fact]
     public void TolerateTwoRowsWithOneSessionId()
     {
         SessionRow working = Row("remove-sonar", DisplayState.Working);

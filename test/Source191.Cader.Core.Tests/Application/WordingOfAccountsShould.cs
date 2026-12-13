@@ -53,4 +53,10 @@ public sealed class WordingOfAccountsShould
     {
         Wording.AccountLabelPrompt(Work).ShouldBe("A label of up to 8 characters for:\nwork · me@northwind.example · Northwind Traders");
     }
+
+    [Fact]
+    public void LeaveOutABlankOrganisationInTheLabelPrompt()
+    {
+        Wording.AccountLabelPrompt(Work with { OrganisationName = string.Empty }).ShouldBe("A label of up to 8 characters for:\nwork · me@northwind.example");
+    }
 }
