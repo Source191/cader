@@ -54,13 +54,10 @@ public static partial class Wording
             ConfigRow.Setup setup => ConfigSetting(setup.Item),
             ConfigRow.Heading { Section: ConfigSection.Setup } => "Setup",
             ConfigRow.Heading => "Accounts",
-            ConfigRow.Account account => AccountSetting(account.Known.Account),
+            ConfigRow.Account account => account.Known.Account.Label.Value,
             _ => row.ToString(),
         };
     }
-
-    /// <summary>A renamed account's label alone; one Cader numbered reads Account and its number, so a bare number still reads as an account.</summary>
-    private static string AccountSetting(KnownAccount account) => account.Renamed ? account.Label.Value : $"Account {account.Label.Value}";
 
     /// <summary>What a Config row's setting does, or what its setup is for: the row's hover tooltip only.</summary>
     public static string ConfigDescription(ConfigRow row) => row switch
