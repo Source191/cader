@@ -11,7 +11,8 @@ public sealed class WindowsTerminalArgumentsShould
         Title: "Refund retry policy",
         Colour: TabPalette.Default[1],
         StartingDirectory: FolderPath.From(@"C:\repos\Northwind.Orders"),
-        Script: "& 'C:\\Users\\me\\.local\\bin\\claude.exe' attach 81cdb0f9");
+        Script: "& 'C:\\Users\\me\\.local\\bin\\claude.exe' attach 81cdb0f9",
+        Profile: TabProfile.Run);
 
     private const string Pwsh = @"C:\Program Files\PowerShell\7\pwsh.exe";
 
@@ -38,9 +39,20 @@ public sealed class WindowsTerminalArgumentsShould
     {
         int pwsh = Arguments.IndexOf(Pwsh);
 
-        Arguments.Skip(pwsh).Take(3).ShouldBe([Pwsh, "-NoExit", "-EncodedCommand"], customMessage: "the profile must load so the shell behind the session is the normal one");
+        Arguments.Skip(pwsh).Take(3).ShouldBe([Pwsh, "-NoExit", "-EncodedCommand"], customMessage: "a tab that runs the profile names no profile switch");
         string decoded = Encoding.Unicode.GetString(Convert.FromBase64String(Arguments[pwsh + 3]));
         decoded.ShouldBe(Launch.Script);
+    }
+
+    [Fact]
+    public void SkipTheProfileBeforeTheScriptWhenTheTabSaysSo()
+    {
+        List<string> arguments = [.. WindowsTerminalArguments.ForTab(Launch with { Profile = TabProfile.Skip }, profile: [], Pwsh)];
+        int pwsh = arguments.IndexOf(Pwsh);
+
+        arguments.Skip(pwsh).Take(4).ShouldBe([Pwsh, "-NoProfile", "-NoExit", "-EncodedCommand"]);
+        Encoding.Unicode.GetString(Convert.FromBase64String(arguments[^1])).ShouldBe(Launch.Script);
+        Arguments.ShouldNotContain("-NoProfile");
     }
 
     [Fact]

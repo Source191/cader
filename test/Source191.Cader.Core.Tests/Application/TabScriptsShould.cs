@@ -45,7 +45,7 @@ public sealed class TabScriptsShould
 
         TabLaunch tab = TabScripts.Shell(worktree);
 
-        tab.ShouldBe(new TabLaunch("Northwind.Orders-fix-123", TabPalette.Last, worktree, "Clear-Host"));
+        tab.ShouldBe(new TabLaunch("Northwind.Orders-fix-123", TabPalette.Last, worktree, "Clear-Host", TabProfile.Run));
     }
 
     [Fact]
