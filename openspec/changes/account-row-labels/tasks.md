@@ -5,7 +5,7 @@
 ## 1. The row's name
 
 - [x] 1.1 Red: in `WordingOfConfigShould`, the account rows' theory expects `work` for the label `work`, and a new case expects `Account 1` for the label `1` and `1a` for `1a`. Verify: the `work` cases fail on `Account work`. Commit.
-- [ ] 1.2 Green: `Wording.ConfigSetting`'s account arm reads the label alone, or `Account` and the label when every character is an ASCII digit (`char.IsAsciiDigit`). Verify: `WordingOfConfigShould` passes. Commit.
+- [x] 1.2 Green: `Wording.ConfigSetting`'s account arm reads the label alone, or `Account` and the label when every character is an ASCII digit (`char.IsAsciiDigit`). Verify: `WordingOfConfigShould` passes. Commit.
 - [ ] 1.3 `ConfigViewShould.FindAnAccountByLabelEmailOrOrganisation` keeps `Account 1` for its numbered account and gains a case for a named one found by its label alone; check `ConfigViewShould` and the Tui tests for any other `Account <label>` they expect. Verify: `dotnet test test\Source191.Cader.Core.Tests -c Debug` passes. Commit.
 
 ## 2. Release and checks
