@@ -30,7 +30,7 @@ The full test quality review of 5 December 2026 (main at acef6c4b; report in `C:
 - [ ] **Checkpoint B:** the owner merges steps 4 to 7 and runs a day with the preview.
 - [x] **Step 8:** `right-pull-request-and-login-rows`. PR #461. Opus 5.5, medium. 0.27.0-preview.10. Four rows: a wrong pull request or login on a row.
 - [x] **Step 9:** `right-state-after-races-and-clocks`. PR #462. Opus 5.5, high. 0.27.0-preview.11. Five rows: lost announcements, double scans, clocks, rankings.
-- [ ] **Step 10:** `dialogs-show-the-whole-question`. Sonnet 5.5, medium. 0.27.0-preview.12. Six rows: cut text and the wrong default button.
+- [x] **Step 10:** `dialogs-show-the-whole-question`. PR #463. Sonnet 5.5, medium. 0.27.0-preview.12. Six rows: cut text and the wrong default button.
 - [ ] **Step 11:** `handle-peoples-text`. Sonnet 5.5, medium. 0.27.0-preview.13. Eight rows: emoji, long names, device names, a drive root.
 - [ ] **Step 12:** `diagnostics-name-and-fit`. Sonnet 5.5, high. 0.27.0-preview.14. Three rows: log names and problem reports.
 - [ ] **Checkpoint C:** the owner merges steps 8 to 12. Every possible bug is fixed, dropped or left for the owner to try.

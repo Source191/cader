@@ -36,26 +36,29 @@ internal static class TypedConfirmationDialog
     /// <summary>The dialog with its warning, the name, the box and the hint; a match or Cancel reports its answer, and F2 copies the name through <paramref name="copy"/>.</summary>
     internal static Dialog Compose(string title, string message, string hintText, string expected, Func<string, bool> copy, Action<Dialog, TypedAnswer> answered)
     {
-        // Six rows are chrome with buttons (terminal-gui-dialogs.md): 16 leaves the ten rows the hint ends on.
-        Dialog dialog = new() { Title = title, Width = 94, Height = 16 };
+        // The warning wraps to the text's width and takes at least three rows; six rows are chrome with buttons
+        // (terminal-gui-dialogs.md), so the dialog is thirteen rows taller than the warning.
+        IReadOnlyList<string> lines = HangingWrap.Lines(message.Split('\n'), 88);
+        int rows = Math.Max(lines.Count, 3);
+        Dialog dialog = new() { Title = title, Width = 94, Height = rows + 13 };
         dialog.SetScheme(Palette.Focusable(Palette.White));
 
-        Label text = new() { HotKeySpecifier = new Rune(0xFFFF), X = 1, Y = 1, Width = Dim.Fill(1), Height = 3, Text = message };
+        Label text = new() { HotKeySpecifier = new Rune(0xFFFF), X = 1, Y = 1, Width = Dim.Fill(1), Height = rows, Text = string.Join('\n', lines) };
         text.SetScheme(Palette.Plain(Palette.Amber));
         // The name sits in a read-only box, opened focused with the whole name selected, so Ctrl+C copies it
         // (or a mouse drag inside the box selects part of it); F2 copies it from anywhere in the dialog.
-        TextField target = new() { X = 1, Y = 4, Width = Dim.Fill(1), Text = expected, ReadOnly = true };
+        TextField target = new() { X = 1, Y = rows + 1, Width = Dim.Fill(1), Text = expected, ReadOnly = true };
         // A read-only field is drawn with the ReadOnly role once it loses focus, so every role gets the same colours.
         Attribute highlight = Palette.Highlight().Normal;
         target.SetScheme(new Scheme { Normal = highlight, Focus = highlight, HotNormal = highlight, HotFocus = highlight, Editable = highlight, ReadOnly = highlight, Disabled = highlight });
-        Label caption = new() { X = 1, Y = 5, Text = "Ctrl+C copies it (or F2). Below: paste or type it, then Enter:" };
-        TextField input = new() { X = 1, Y = 6, Width = Dim.Fill(1) };
+        Label caption = new() { X = 1, Y = rows + 2, Text = "Ctrl+C copies it (or F2). Below: paste or type it, then Enter:" };
+        TextField input = new() { X = 1, Y = rows + 3, Width = Dim.Fill(1) };
         // The box must be visible before anything is typed, so it gets its own grey background (cyan once focused).
         Attribute box = new(Palette.White, Palette.FieldBackground);
         input.SetScheme(new Scheme { Normal = box, Focus = Palette.Highlight().Normal, HotNormal = box, HotFocus = Palette.Highlight().Normal, Editable = box, Disabled = box });
-        Label problem = new() { X = 1, Y = 7, Width = Dim.Fill(1), Height = 1, Text = " " };
+        Label problem = new() { X = 1, Y = rows + 4, Width = Dim.Fill(1), Height = 1, Text = " " };
         problem.SetScheme(Palette.Plain(Palette.Red));
-        Label hint = new() { X = 1, Y = 8, Width = Dim.Fill(1), Height = 1, Text = hintText };
+        Label hint = new() { X = 1, Y = rows + 5, Width = Dim.Fill(1), Height = 1, Text = hintText };
         hint.SetScheme(Palette.Plain(Palette.Grey));
         dialog.Add(text, target, caption, input, problem, hint);
         target.Accepting += (_, accepting) =>
