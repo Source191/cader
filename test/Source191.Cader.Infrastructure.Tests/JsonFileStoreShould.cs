@@ -348,6 +348,7 @@ public sealed class JsonFileStoreShould : IDisposable
         try
         {
             (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+            (await Store.ConfigUnreadableAsync()).ShouldBeTrue();
         }
         finally
         {
