@@ -82,6 +82,27 @@ public sealed class EditorLocatorShould
         processes.CapturedRequests.Single().Arguments.ShouldBe(["-latest", "-property", "productPath"]);
     }
 
+    [Theory]
+    [MemberData(nameof(VswhereFailures))]
+    public async Task AnswerMissingWhenVswhereFailsOrCannotStart(Exception failure)
+    {
+        FakeFolders folders = new FakeFolders().WithFile(@"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe");
+        processes.Fail(failure);
+
+        (await Locate(folders, EditorPreset.VisualStudio)).ShouldBe(new ProgramLocation.Missing());
+    }
+
+    public static TheoryData<Exception> VswhereFailures => [new ProcessTimedOutException("vswhere.exe", TimeSpan.FromMinutes(1)), new System.ComponentModel.Win32Exception(193, "%1 is not a valid Win32 application")];
+
+    [Fact]
+    public async Task AnswerMissingWhenVswhereExitsWithAnError()
+    {
+        FakeFolders folders = new FakeFolders().WithFile(@"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe").WithFile(@"C:\Program Files\Microsoft Visual Studio\18\Professional\Common7\IDE\devenv.exe");
+        processes.AnswerAll(new ProcessResult(87, @"C:\Program Files\Microsoft Visual Studio\18\Professional\Common7\IDE\devenv.exe", "Error 0x57"));
+
+        (await Locate(folders, EditorPreset.VisualStudio)).ShouldBe(new ProgramLocation.Missing());
+    }
+
     [Fact]
     public async Task AnswerMissingWhenVswhereNamesNothingThatExists()
     {

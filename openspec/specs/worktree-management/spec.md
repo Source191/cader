@@ -952,3 +952,10 @@ Confirming the force-remove dialog SHALL judge the row as the latest scan shows 
 #### Scenario: A session starts while the dialog is open
 - **WHEN** the user presses force-remove on the worktree Northwind.Orders-fix-123, a scan then shows the session review-fix working in it, and the user types Northwind.Orders-fix-123 and confirms
 - **THEN** nothing is removed and the status line says session review-fix is using it, without suggesting force-remove
+
+### Requirement: A prune that runs out of time is recorded once
+A prune of origin's deleted branches whose git runs out of time or cannot start SHALL be recorded once per repository as a background failure, like a refusal, and SHALL never fault the scan.
+
+#### Scenario: Offline for an hour
+- **WHEN** every hourly prune of a repository's origin runs out of time
+- **THEN** the diagnostic log records one failure for the repository and the Worktrees tab keeps refreshing

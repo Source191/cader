@@ -73,6 +73,23 @@ public sealed class OriginPrunerShould
         log.Snapshot().Count.ShouldBe(1, "a repository that keeps failing is recorded once");
     }
 
+    [Theory]
+    [MemberData(nameof(StartAndTimeFailures))]
+    public async Task RecordATimedOutPruneOnceAsAFailure(Exception failure)
+    {
+        processes.Throw(request => request.Arguments.Contains("prune"), failure);
+
+        Task pruned = pruner.PruneDueAsync([Orders]);
+        await pruned.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        clock.Advance(RefreshTimes.OriginPrune);
+        await pruner.PruneDueAsync([Orders]).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+
+        pruned.IsCompletedSuccessfully.ShouldBeTrue();
+        log.Snapshot().ShouldHaveSingleItem().Event.ShouldBeOfType<Failed>().What.ShouldBe(CodeName.For(typeof(OriginPruner)));
+    }
+
+    public static TheoryData<Exception> StartAndTimeFailures => [new ProcessTimedOutException("git", TimeSpan.FromMinutes(1)), new System.ComponentModel.Win32Exception(2, "The system cannot find the file specified")];
+
     [Fact]
     public async Task ClaimARepositoryOnceWhenTwoCallsOverlap()
     {
