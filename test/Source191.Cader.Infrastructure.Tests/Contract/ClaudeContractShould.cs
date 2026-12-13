@@ -208,7 +208,7 @@ public sealed class ClaudeContractShould
         start.ArgumentList.Add("-p");
         start.ArgumentList.Add("--settings");
         start.ArgumentList.Add(HoldOpenSettings());
-        foreach (string name in start.Environment.Keys.Where(InheritedEnvironment.ShouldDrop).ToList())
+        foreach (string name in start.Environment.Where(variable => InheritedEnvironment.ShouldDrop(variable.Key, variable.Value ?? string.Empty, _ => string.Empty)).Select(variable => variable.Key).ToList())
         {
             start.Environment.Remove(name);
         }

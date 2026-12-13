@@ -59,3 +59,7 @@ The facts behind `ProcessRegistry`, `ProcessTree`, `ProcessRunner` and git's fet
 ## Git status and the index (checked 29 November 2026, git 2.56.1.windows.1)
 
 - **Optional locks:** with `GIT_OPTIONAL_LOCKS=0` a `git status --porcelain` in a worktree whose tracked file has a newer write time leaves `.git\index` unwritten (same write time and size), where without it the index is rewritten; the touched, unchanged file is still not counted. `GitCli` sets it on every run (`GitCliStatusShould.LeaveTheIndexUnwrittenByStatus`, `NotCountATouchedUnchangedFile`).
+
+## Batch files (checked 5 December 2026, Windows 11 26100)
+
+- **A trailing dot is no disguise:** `edit.cmd.` starts cmd.exe, which parses its arguments, so `EditorChoice` reads a batch file's extension with trailing dots and spaces dropped.

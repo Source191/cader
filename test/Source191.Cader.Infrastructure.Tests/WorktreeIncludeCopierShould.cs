@@ -13,6 +13,7 @@ namespace Source191.Cader.Infrastructure.Tests;
 public sealed class WorktreeIncludeCopierShould : IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), "test-include-" + Guid.NewGuid().ToString("N"));
+    private readonly List<string> junctions = [];
     private readonly GitCli git = new(new ProcessRunner(TimeSpan.FromMinutes(1)), "git", TimeProvider.System);
 
     private string Repository => Path.Combine(root, "Northwind.Orders");
@@ -100,6 +101,36 @@ public sealed class WorktreeIncludeCopierShould : IDisposable
         FilesOutsideTheWorktree().ShouldBe(outsideBefore);
     }
 
+    [Fact]
+    public async Task LeaveOutAFileANegatedPatternExcludes()
+    {
+        await CreateRepositoryAsync(
+            gitignore: "*.local.json\nsecrets/\n",
+            worktreeInclude: "*.local.json\nsecrets/\n!secret.local.json\n!secrets/production.txt\n",
+            files: ["app.local.json", "config/secret.local.json", "secrets/dev.txt", "secrets/production.txt"]);
+
+        IReadOnlyList<string> copied = await Copier.CopyAsync(FolderPath.From(Repository), FolderPath.From(Worktree), TestContext.Current.CancellationToken);
+
+        copied.Order(StringComparer.Ordinal).ShouldBe(["app.local.json", "secrets/dev.txt"]);
+        File.Exists(Path.Combine(Worktree, "config", "secret.local.json")).ShouldBeFalse();
+        File.Exists(Path.Combine(Worktree, "secrets", "production.txt")).ShouldBeFalse();
+    }
+
+    /// <summary>A folder of the new worktree that is a link (a junction here) leads out of it, so nothing is copied through one.</summary>
+    [Fact]
+    public async Task WriteNothingThroughALinkThatLeavesTheWorktree()
+    {
+        await CreateRepositoryAsync(gitignore: "*.local.json\n", worktreeInclude: "*.local.json\n", files: ["app.local.json", "config/app.local.json"]);
+        string elsewhere = Path.Combine(root, "elsewhere");
+        Directory.CreateDirectory(elsewhere);
+        await CreateJunctionAsync(Path.Combine(Worktree, "config"), elsewhere);
+
+        IReadOnlyList<string> copied = await Copier.CopyAsync(FolderPath.From(Repository), FolderPath.From(Worktree), TestContext.Current.CancellationToken);
+
+        copied.ShouldBe(["app.local.json"]);
+        Directory.GetFiles(elsewhere).ShouldBeEmpty();
+    }
+
     public void Dispose()
     {
         if (!Directory.Exists(root))
@@ -107,6 +138,10 @@ public sealed class WorktreeIncludeCopierShould : IDisposable
             return;
         }
 
+        foreach (string junction in junctions.Where(Directory.Exists))
+        {
+            Directory.Delete(junction);
+        }
         foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
         {
             File.SetAttributes(file, FileAttributes.Normal);
@@ -148,6 +183,15 @@ public sealed class WorktreeIncludeCopierShould : IDisposable
         return [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Where(file => !file.StartsWith(Worktree + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             .Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>Junctions need neither elevation nor Developer Mode, unlike symbolic links, and .NET cannot make one.</summary>
+    private async Task CreateJunctionAsync(string link, string target)
+    {
+        ProcessRequest request = new("cmd.exe", ["/c", "mklink", "/J", link, target], WorkingFolder.Inherit);
+        ProcessResult result = await new ProcessRunner(TimeSpan.FromMinutes(1)).RunAsync(request, TestContext.Current.CancellationToken);
+        result.ExitCode.ShouldBe(0, result.StandardError);
+        junctions.Add(link);
     }
 
     private async Task RunGitAsync(params string[] arguments)
