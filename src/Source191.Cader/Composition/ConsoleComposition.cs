@@ -41,6 +41,8 @@ internal static class ConsoleComposition
         ClaudeVersionWatch claudeVersion = await new ClaudeVersionMemory(parts.Store, folders, launch.Claude, launch.Programs.Claude).RecallAsync(cancellationToken);
         LatestSessions latestSessions = new(launch.Claude);
         latestSessions.StartFirst(cancellationToken);
+        // The latest scan's rows, published by every scan, for the tidy-up dialog either tab opens.
+        LatestWorktrees latestWorktrees = new();
         // Descriptions of sessions long gone, forgotten after the first listing; never awaited, and a failure is only logged.
         _ = new SessionDescriptionPruning(parts.Store, TimeProvider.System, parts.Log).AfterTheFirstListingAsync(latestSessions, cancellationToken);
         StartFacts start = parts.StartFacts();
@@ -86,7 +88,7 @@ internal static class ConsoleComposition
 
         // Disposed as this returns, after the console has closed; changes reach the schedules on pool threads until then.
         using ChangeWatches watches = new(new FolderChanges(), sessionsRefresh, worktreesRefresh, stale, parts.Log);
-        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, copies, tools);
+        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, latestWorktrees, copies, tools);
         loads.FollowChanges();
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
@@ -162,6 +164,7 @@ internal static class ConsoleComposition
         StaleRepositories stale,
         ChangeWatches watches,
         LatestSessions latestSessions,
+        LatestWorktrees latestWorktrees,
         InstalledCopies copies,
         PullRequestTools tools)
     {
@@ -170,7 +173,7 @@ internal static class ConsoleComposition
         SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, copies, tools, parts.Store.ConfigFile, parts.Log);
 
         // The Sessions tab's listing is held for the worktrees scan, which waits for the first and runs none of its own.
-        return new ConsoleLoads(latestSessions, enricher, inventory, setup, settings, folders, accounts, parts.Counts.Refreshes, watches, parts.ClaudeFolder);
+        return new ConsoleLoads(latestSessions, enricher, inventory, setup, settings, folders, accounts, parts.Counts.Refreshes, watches, parts.ClaudeFolder, latestWorktrees);
     }
 
     private static ConsoleScreen Screen(

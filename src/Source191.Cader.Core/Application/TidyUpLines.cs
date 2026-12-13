@@ -10,14 +10,27 @@ namespace Source191.Cader.Application;
 /// judged by <see cref="TidyVerdicts"/>, grouped under headings and A to Z within each. A worktree's ignored files are
 /// listed only when nothing else blocks it, since the listing walks the folder.
 /// </summary>
-public sealed class TidyUpLines(IGit git, IFolders folders, TimeProvider clock)
+public sealed class TidyUpLines(IGit git, IFolders folders, TimeProvider clock, LatestWorktrees worktrees, LatestSessions sessions)
 {
-    public async Task<IReadOnlyList<TidyLine>> LinesAsync(IReadOnlyList<WorktreeRow> rows, IReadOnlyList<Session> sessions, CancellationToken cancellationToken)
+    /// <summary>The lines from the latest scan and the latest session listing, once the first listing has returned.</summary>
+    public async Task<TidyUpBuild> BuildAsync(CancellationToken cancellationToken)
+    {
+        if (worktrees.Value is not WorktreeScan.Scanned scanned)
+        {
+            return new TidyUpBuild.NotScannedYet();
+        }
+
+        IReadOnlyList<TidyLine> lines = await LinesAsync(scanned.Rows, await sessions.SessionsAsync(cancellationToken), cancellationToken);
+
+        return lines.Count > 0 ? new TidyUpBuild.Lines(lines) : new TidyUpBuild.NothingToTidy();
+    }
+
+    public async Task<IReadOnlyList<TidyLine>> LinesAsync(IReadOnlyList<WorktreeRow> rows, IReadOnlyList<Session> listed, CancellationToken cancellationToken)
     {
         DateTimeOffset now = clock.GetUtcNow();
-        TidyLine.Item[] items = await Task.WhenAll(rows.SelectMany(row => GroupOf(row) is TidyGroup group ? [ItemAsync(row, group, sessions, now, cancellationToken)] : Array.Empty<Task<TidyLine.Item>>()));
+        TidyLine.Item[] items = await Task.WhenAll(rows.SelectMany(row => GroupOf(row) is TidyGroup group ? [ItemAsync(row, group, listed, now, cancellationToken)] : Array.Empty<Task<TidyLine.Item>>()));
 
-        return Grouped([.. items, .. StaleSessions(sessions)]);
+        return Grouped([.. items, .. StaleSessions(listed)]);
     }
 
     private IEnumerable<TidyLine.Item> StaleSessions(IReadOnlyList<Session> sessions) =>

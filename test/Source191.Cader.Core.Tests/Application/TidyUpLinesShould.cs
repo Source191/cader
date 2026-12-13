@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using Source191.Cader.Adapters.Claude;
 using Source191.Cader.Adapters.Git;
 using Source191.Cader.Application;
 using Source191.Cader.Application.Views;
@@ -19,7 +20,40 @@ public sealed class TidyUpLinesShould
     private readonly FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
     private readonly FakeFolders folders = new FakeFolders().WithDirectory(Repository).WithDirectory(Worktree);
 
-    private TidyUpLines Lines => new(new GitCli(processes, "git", new FakeTimeProvider(Now)), folders, new FakeTimeProvider(Now));
+    private readonly LatestWorktrees latest = new();
+    private readonly LatestSessions sessions = new(new ClaudeCli(new FakeProcessRunner().Answer(request => request.Arguments.Contains("agents"), new ProcessResult(0, "[]", string.Empty)), @"C:\Users\me\.local\bin\claude.exe"));
+
+    private TidyUpLines Lines => new(new GitCli(processes, "git", new FakeTimeProvider(Now)), folders, new FakeTimeProvider(Now), latest, sessions);
+
+    [Fact]
+    public async Task SayNothingIsScannedBeforeTheFirstScan()
+    {
+        TidyUpBuild build = await Lines.BuildAsync(CancellationToken.None);
+
+        build.ShouldBe(new TidyUpBuild.NotScannedYet());
+    }
+
+    [Fact]
+    public async Task SayThereIsNothingToTidyWhenNothingLooksFinished()
+    {
+        latest.Publish([Row(WorktreeHealthKind.Ok) with { Flag = BranchFlagKind.NoPullRequest }]);
+        await sessions.ListAsync(CancellationToken.None);
+
+        TidyUpBuild build = await Lines.BuildAsync(CancellationToken.None);
+
+        build.ShouldBe(new TidyUpBuild.NothingToTidy());
+    }
+
+    [Fact]
+    public async Task BuildTheLinesFromTheLatestScan()
+    {
+        latest.Publish([Row(WorktreeHealthKind.Branch, Repository) with { Flag = BranchFlagKind.Gone }]);
+        await sessions.ListAsync(CancellationToken.None);
+
+        TidyUpBuild build = await Lines.BuildAsync(CancellationToken.None);
+
+        build.ShouldBeOfType<TidyUpBuild.Lines>().All.Select(line => line is TidyLine.Item item ? item.Name : "heading").ShouldBe(["heading", "fix-123"]);
+    }
 
     public static TheoryData<WorktreeHealthKind, BranchFlagKind, PullRequestState?, TidyGroup?> Listings => new()
     {

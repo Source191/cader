@@ -47,6 +47,7 @@ public sealed class ConsoleLoadsShould : IDisposable
     private readonly StaleRepositories stale = new();
     private readonly ChangeWatches watches;
     private readonly RecordedProgress<ViewInput> inputs = new();
+    private readonly LatestWorktrees latestWorktrees = new();
 
     public ConsoleLoadsShould()
     {
@@ -287,6 +288,19 @@ public sealed class ConsoleLoadsShould : IDisposable
     }
 
     [Fact]
+    public async Task PublishTheScannedRowsForTheTidyUp()
+    {
+        ConsoleLoads loads = Loads();
+        WorktreeScan before = latestWorktrees.Value;
+        await loads.LoadSessionsAsync(TestContext.Current.CancellationToken);
+
+        ViewInput scanned = await loads.ScanWorktreesAsync(LoadScope.WhatChanged, inputs, TestContext.Current.CancellationToken);
+
+        before.ShouldBe(new WorktreeScan.NotScannedYet());
+        latestWorktrees.Value.ShouldBeOfType<WorktreeScan.Scanned>().Rows.ShouldBe(scanned.ShouldBeOfType<WorktreeRowsLoaded>().Rows);
+    }
+
+    [Fact]
     public async Task MarkEveryRepositoryForF5AndAnActionsReload()
     {
         ConsoleLoads loads = Loads();
@@ -316,7 +330,7 @@ public sealed class ConsoleLoadsShould : IDisposable
         WorktreeInventory inventory = new(git, folders, settings, catalogue, new OriginPruner(git, clock, log), stale, clock, log);
         SetupFactsReader setup = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), store, logFiles, TestSettings.DefaultClaudeFolder, TestSettings.Copies, TestSettings.Tools, SettingsFile, log);
 
-        return new ConsoleLoads(new LatestSessions(new ClaudeCli(claudeRuns, Claude)), enricher, inventory, setup, settings, folders, accounts, refreshes, watches, TestSettings.DefaultClaudeFolder);
+        return new ConsoleLoads(new LatestSessions(new ClaudeCli(claudeRuns, Claude)), enricher, inventory, setup, settings, folders, accounts, refreshes, watches, TestSettings.DefaultClaudeFolder, latestWorktrees);
     }
 
     public void Dispose()

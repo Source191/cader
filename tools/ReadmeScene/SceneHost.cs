@@ -122,7 +122,7 @@ internal sealed class SceneHost(SceneFolders folders, Scene scene, ToolVersion v
         using ChangeWatches watches = new(new QuietFolders(), sessionsRefresh, worktreesRefresh, stale, log);
         LatestSessions latestSessions = new(claude);
         latestSessions.StartFirst(cancellationToken);
-        ConsoleLoads loads = new(latestSessions, enricher, inventory, setup, settings, fileFolders, accounts, counts.Refreshes, watches, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)));
+        ConsoleLoads loads = new(latestSessions, enricher, inventory, setup, settings, fileFolders, accounts, counts.Refreshes, watches, new ClaudeFolder.Unset(FolderPath.From(folders.ClaudeHome)), new LatestWorktrees());
         loads.FollowChanges();
 
         SessionActivity activity = new(clock);
