@@ -19,7 +19,7 @@ The owner asked for the prefix to follow whether the label was renamed, not what
 
 ## 3. Release and checks
 
-- [ ] 3.1 Raise `Version` to the next preview (`.github\scripts\Step-Version.ps1`) and add a Changed line under Unreleased in `CHANGELOG.md`: the Config tab shows a renamed account by its label alone, ending with the pull request number. Verify: `.github\scripts\Assert-ChangelogUpdated.ps1 -Base origin/main -Head HEAD` passes. Commit.
+- [x] 3.1 Raise `Version` to the next preview (`.github\scripts\Step-Version.ps1`) and add a Changed line under Unreleased in `CHANGELOG.md`: the Config tab shows a renamed account by its label alone, ending with the pull request number. Verify: `.github\scripts\Assert-ChangelogUpdated.ps1 -Base origin/main -Head HEAD` passes. Commit.
 - [ ] 3.2 Run `dotnet build -c Debug`, `dotnet test -c Debug --no-build`, `dotnet format --verify-no-changes`, `Invoke-Pester test\Scripts` and `openspec validate account-row-labels --strict`. Verify: all pass.
 
 ## Workflow follow-up

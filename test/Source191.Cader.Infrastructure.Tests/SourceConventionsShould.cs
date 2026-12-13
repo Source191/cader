@@ -25,7 +25,7 @@ public sealed class SourceConventionsShould
         "Outcome", "DiagnosticEvent", "ViewEffect", "ViewInput", "StatusMessage", "LaunchProblem", "WizardProblem", "WizardInput",
     ];
 
-    private static readonly string[] StateFileRecords = ["UserConfig", "EditorSetting", "TabFile", "UpdateCheckFile", "LastRunFile"];
+    private static readonly string[] StateFileRecords = ["UserConfig", "EditorSetting", "TabFile", "UpdateCheckFile", "LastRunFile", "AccountEntry"];
 
     private static readonly string[] AmericanWords =
     [
