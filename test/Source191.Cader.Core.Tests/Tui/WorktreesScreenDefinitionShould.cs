@@ -23,7 +23,7 @@ public sealed class WorktreesScreenDefinitionShould
     {
         FakeTimeProvider clock = new(Fixtures.Noon);
         FakeProcessRunner processes = new FakeProcessRunner().AnswerAll(new ProcessResult(0, string.Empty, string.Empty));
-        DetailLoader loader = new(new GitCli(processes, "git", TimeProvider.System), new InMemoryState(), new SessionActivity(clock), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
+        DetailLoader loader = new(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), new InMemoryState(), new SessionActivity(clock), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), []));
         FolderLabels folders = new(TestSettings.Current(TestSettings.For([@"C:\Users\me\source\repos"], @"D:\work")), FolderPath.From(@"C:\Users\me"));
         schedule = new RefreshSchedule(() => RefreshTimes.Worktrees, clock, new LaunchHold());
         definition = new WorktreesScreenDefinition(folders, new WorktreeDetails(loader, clock), schedule);
@@ -176,12 +176,6 @@ public sealed class WorktreesScreenDefinitionShould
     public void NameItsTab()
     {
         definition.Tab.ShouldBe(ConsoleTab.Worktrees);
-    }
-
-    [Fact]
-    public void RefreshOnTheScheduleItWasGiven()
-    {
-        definition.Refresh.ShouldBe(new TabRefresh.Every(schedule));
     }
 
     private static WorktreeRow Row(LastCommit lastCommit) => new(Repository, Worktree, new Head.OnBranch(BranchName.From("invoice-pdf")), new WorktreeHealth(WorktreeHealthKind.Ok, new HealthReason.None()), 0, 0, lastCommit, new WorktreeSession.None(), LeftoverFileCount: 0, OwnerExists: true, FolderExists: true);

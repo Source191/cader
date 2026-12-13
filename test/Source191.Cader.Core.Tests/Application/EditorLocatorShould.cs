@@ -51,14 +51,14 @@ public sealed class EditorLocatorShould
         (await Locate(folders, EditorPreset.VsCode)).ShouldBe(new ProgramLocation.Found(@"C:\Program Files\Microsoft VS Code\Code.exe"));
     }
 
-    [Fact]
-    public async Task AnswerMissingWhenNotInstalled()
+    [Theory]
+    [InlineData(EditorPreset.VsCode)]
+    [InlineData(EditorPreset.VisualStudio)]
+    [InlineData(EditorPreset.Rider)]
+    [InlineData(EditorPreset.Custom)]
+    public async Task AnswerMissingWhenNotInstalled(EditorPreset preset)
     {
-        EditorPreset[] presets = [EditorPreset.VsCode, EditorPreset.VisualStudio, EditorPreset.Rider, EditorPreset.Custom];
-        foreach (EditorPreset preset in presets)
-        {
-            (await Locate(new FakeFolders(), preset)).ShouldBe(new ProgramLocation.Missing(), preset.ToString());
-        }
+        (await Locate(new FakeFolders(), preset)).ShouldBe(new ProgramLocation.Missing());
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class EditorLocatorShould
     }
 
     [Fact]
-    public async Task FindTheNewestRiderFromEitherInstallPlace()
+    public async Task RankRidersWhoseBuildsCannotBeReadByTheirPaths()
     {
         FakeFolders folders = new FakeFolders()
             .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2024.3\bin\rider64.exe")
@@ -123,6 +123,33 @@ public sealed class EditorLocatorShould
         (await Locate(folders, EditorPreset.Rider)).ShouldBe(new ProgramLocation.Found(@"C:\Users\me\AppData\Local\JetBrains\Toolbox\apps\Rider\ch-0\251.1\bin\rider64.exe"));
         (await Locate(new FakeFolders().WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2025.2\bin\rider64.exe").WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2024.3\bin\rider64.exe"), EditorPreset.Rider))
             .ShouldBe(new ProgramLocation.Found(@"C:\Program Files\JetBrains\JetBrains Rider 2025.2\bin\rider64.exe"));
+    }
+
+    [Fact]
+    public async Task ChooseTheNewestRiderByVersionWhateverItsInstallPlace()
+    {
+        FakeFolders folders = new FakeFolders()
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe")
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\build.txt", "RD-261.22158.277")
+            .WithFile(@"C:\Users\me\AppData\Local\JetBrains\Toolbox\apps\Rider\ch-0\252.23892.524\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\JetBrains\Toolbox\apps\Rider\ch-0\252.23892.524\build.txt", "RD-252.23892.524")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt", "RD-253.29346.144");
+
+        (await Locate(folders, EditorPreset.Rider)).ShouldBe(new ProgramLocation.Found(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe"));
+    }
+
+    [Fact]
+    public async Task RankARiderWhoseBuildCannotBeReadBelowOneWhoseBuildCan()
+    {
+        FakeFolders folders = new FakeFolders()
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe")
+            .WithFile(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\build.txt", "RD-261.22158.277")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\bin\rider64.exe")
+            .WithFile(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt", "RD-262.1.1")
+            .Refusing(@"C:\Users\me\AppData\Local\Programs\Rider\build.txt");
+
+        (await Locate(folders, EditorPreset.Rider)).ShouldBe(new ProgramLocation.Found(@"C:\Program Files\JetBrains\JetBrains Rider 2026.1\bin\rider64.exe"));
     }
 
     [Fact]

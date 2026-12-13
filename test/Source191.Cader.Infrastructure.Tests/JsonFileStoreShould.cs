@@ -388,6 +388,7 @@ public sealed class JsonFileStoreShould : IDisposable
         try
         {
             (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+            (await Store.ConfigUnreadableAsync()).ShouldBeTrue();
         }
         finally
         {
@@ -396,31 +397,17 @@ public sealed class JsonFileStoreShould : IDisposable
         }
     }
 
-    [Fact]
-    public async Task ReadAConfigHoldingANumberForTheBaseAsMissing()
-    {
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "defaultBase": 7 }""", TestContext.Current.CancellationToken);
-
-        (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
-    }
-
-    [Fact]
-    public async Task ReadAConfigHoldingANumberForThePlaceAsMissing()
-    {
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "defaultPlace": 7 }""", TestContext.Current.CancellationToken);
-
-        (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
-    }
-
     [Theory]
-    [InlineData("\"Rebase\"")]
-    [InlineData("7")]
-    public async Task ReadAConfigHoldingAnUnknownBeforeBranchingAsMissing(string value)
+    [InlineData("defaultBase", "7")]
+    [InlineData("defaultPlace", "7")]
+    [InlineData("beforeBranching", "\"Rebase\"")]
+    [InlineData("beforeBranching", "7")]
+    [InlineData("diagnosticLog", "\"yes\"")]
+    [InlineData("sessionsRefreshSeconds", "\"fast\"")]
+    public async Task ReadAConfigHoldingAMemberOfTheWrongTypeAsMissing(string member, string value)
     {
         Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), $$"""{ "repositoryRoots": ["D:\\work"], "beforeBranching": {{value}} }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), $$"""{ "repositoryRoots": ["D:\\work"], "{{member}}": {{value}} }""", TestContext.Current.CancellationToken);
 
         (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
     }
@@ -436,22 +423,50 @@ public sealed class JsonFileStoreShould : IDisposable
         (await File.ReadAllTextAsync(Path.Combine(folder, "config.json"), TestContext.Current.CancellationToken)).ShouldContain("\"beforeBranching\": \"Pull\"");
     }
 
-    [Fact]
-    public async Task ReadAConfigHoldingTextForTheDiagnosticLogAsMissing()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReadAndWriteThePowerShellProfileByName(bool run)
     {
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "diagnosticLog": "yes" }""", TestContext.Current.CancellationToken);
+        UserConfig saved = new([@"C:\repos"], WorktreeBase.RemoteDefault, @"C:\worktrees", new EditorSetting("VsCode", Executable: null, Arguments: null), RunPowerShellProfile: run);
 
-        (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+        await Store.WriteConfigAsync(saved);
+
+        (await Store.ReadConfigAsync()).ShouldBe(saved);
+        (await File.ReadAllTextAsync(Path.Combine(folder, "config.json"), TestContext.Current.CancellationToken)).ShouldContain($"\"runPowerShellProfile\": {(run ? "true" : "false")}");
     }
 
     [Fact]
-    public async Task ReadAConfigHoldingTextForARefreshIntervalAsMissing()
+    public async Task ReadAConfigHoldingTextForThePowerShellProfileAsMissing()
     {
         Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "sessionsRefreshSeconds": "fast" }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), """{ "repositoryRoots": ["D:\\work"], "runPowerShellProfile": "yes" }""", TestContext.Current.CancellationToken);
 
         (await Store.ReadConfigAsync()).ShouldBe(UserConfig.Missing);
+        (await Store.ConfigUnreadableAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task SayAMissingConfigIsNotUnreadable()
+    {
+        (await Store.ConfigUnreadableAsync()).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SayAGoodConfigIsNotUnreadable()
+    {
+        await Store.WriteConfigAsync(SavedConfig);
+
+        (await Store.ConfigUnreadableAsync()).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SayAConfigThatIsNotJsonIsUnreadable()
+    {
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "config.json"), "{ not json", TestContext.Current.CancellationToken);
+
+        (await Store.ConfigUnreadableAsync()).ShouldBeTrue();
     }
 
     [Fact]
@@ -998,20 +1013,14 @@ public sealed class JsonFileStoreShould : IDisposable
         read.ShouldBe(new UserConfig(RepositoryRoots: null, DefaultBase: null, WorktreeRoot: null, new EditorSetting("Rider", Executable: null, Arguments: null)));
     }
 
-    [Fact]
-    public async Task SkipACreatedWorktreeWithoutABranch()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("null")]
+    [InlineData("42")]
+    public async Task SkipACreatedWorktreeWithoutABranch(string? branch)
     {
         await WriteRawAsync(@"created\full.json", CreatedRecordJson);
-        await WriteRawAsync(@"created\no-branch.json", CreatedRecordWith(branch: null));
-
-        (await Store.ReadCreatedWorktreesAsync()).Select(worktree => worktree.Path.Value).ShouldBe([@"C:\Users\me\source\repos\Northwind.Orders-fix-123"]);
-    }
-
-    [Fact]
-    public async Task SkipACreatedWorktreeWhoseBranchIsNull()
-    {
-        await WriteRawAsync(@"created\full.json", CreatedRecordJson);
-        await WriteRawAsync(@"created\null-branch.json", CreatedRecordWith(branch: "null"));
+        await WriteRawAsync(@"created\no-branch.json", CreatedRecordWith(branch));
 
         (await Store.ReadCreatedWorktreesAsync()).Select(worktree => worktree.Path.Value).ShouldBe([@"C:\Users\me\source\repos\Northwind.Orders-fix-123"]);
     }

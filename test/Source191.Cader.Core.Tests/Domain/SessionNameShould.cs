@@ -15,6 +15,7 @@ public sealed class SessionNameShould
     [Theory]
     [InlineData("fix; rm -rf")]
     [InlineData("say \"hello\"")]
+    [InlineData("Fix #123: flaky tests!")]
     public void AcceptASemicolonOrDoubleQuote(string text)
     {
         SessionName.Validate(text).ShouldBeOfType<SessionNameValidation.Valid>().Name.Value.ShouldBe(text);
@@ -37,12 +38,6 @@ public sealed class SessionNameShould
         listed.ShouldNotBeNull().Value.ShouldBe(" listed ");
     }
 
-    [Fact]
-    public void AcceptAnyOtherName()
-    {
-        SessionName.Validate("Fix #123: flaky tests!").ShouldBeOfType<SessionNameValidation.Valid>().Name.Value.ShouldBe("Fix #123: flaky tests!");
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]
@@ -61,7 +56,7 @@ public sealed class SessionNameShould
     }
 
     [Fact]
-    public void KeepTheTextExactlyAsTyped()
+    public void ParseTheValueFromGives()
     {
         SessionName name = SessionName.From("Refund retry policy");
 

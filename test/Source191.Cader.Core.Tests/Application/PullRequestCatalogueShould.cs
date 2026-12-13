@@ -35,7 +35,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
     {
         log = new DiagnosticLog(clock, []);
         refreshes = new RefreshCounts(clock, log);
-        catalogue = new PullRequestCatalogue(new GitCli(processes, "git", TimeProvider.System), hosts, clock, refreshes);
+        catalogue = new PullRequestCatalogue(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), hosts, clock, refreshes);
     }
 
     [Fact]
@@ -127,6 +127,19 @@ public sealed class PullRequestCatalogueShould : IDisposable
     }
 
     [Fact]
+    public async Task AnswerNoPullRequestForAnUnsafeAzureBranchMissingFromAShortListing()
+    {
+        RemoteRepository.AzureDevOps trading = new("northwind", "Trading", "Northwind.Orders");
+        processes.Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "https://dev.azure.com/northwind/Trading/_git/Northwind.Orders\n", string.Empty));
+        hosts.Answer(trading, Others(12));
+
+        await catalogue.RefreshStaleAsync([(Checkout, BranchName.From("fix/50%-off"))]);
+
+        catalogue.Find(Checkout, new Head.OnBranch(BranchName.From("fix/50%-off"))).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
+        hosts.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task LookUpARepositoryOnceForSeveralBranches()
     {
         await catalogue.RefreshStaleAsync([(Checkout, Fix), (FolderPath.From(@"c:\users\me\source\repos\Northwind.Orders\"), Spike), (Checkout, BranchName.From("refund-retry"))]);
@@ -213,9 +226,6 @@ public sealed class PullRequestCatalogueShould : IDisposable
 
         Task refresh = catalogue.RefreshStaleAsync(twelve);
         await hosts.WhenCalledAsync(4).WaitAsync(Deadline, TestContext.Current.CancellationToken);
-        Task fifth = hosts.WhenCalledAsync(5);
-        (await Task.WhenAny(fifth, Task.Delay(TimeSpan.FromMilliseconds(250), TestContext.Current.CancellationToken))).ShouldNotBeSameAs(fifth, "the rest wait for a free slot");
-        hosts.Calls.Count.ShouldBe(4);
         hosts.ReleaseOne();
         await hosts.WhenCalledAsync(5).WaitAsync(Deadline, TestContext.Current.CancellationToken);
         hosts.Calls.Count.ShouldBe(5, "a released slot lets the fifth start");
@@ -223,6 +233,7 @@ public sealed class PullRequestCatalogueShould : IDisposable
         await refresh;
 
         hosts.Calls.Count.ShouldBe(12);
+        hosts.MostAtOnce.ShouldBe(4, "the rest wait for a free slot while every call is held");
     }
 
     [Fact]
@@ -448,6 +459,27 @@ public sealed class PullRequestCatalogueShould : IDisposable
         await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
 
         hosts.Requests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task LookUpAFailedBranchAgainAfterThreeMinutes()
+    {
+        hosts.Answer(Orders, Others(100));
+        int reflogs = 0;
+        processes.OnRun = request =>
+        {
+            if (IsReflog(request) && ++reflogs == 2)
+            {
+                throw new System.ComponentModel.Win32Exception(2, "The system cannot find the file specified.");
+            }
+        };
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        clock.Advance(TimeSpan.FromMinutes(3));
+        await catalogue.RefreshStaleAsync([(Checkout, Spike)]);
+
+        hosts.Requests.ShouldBe([(Orders, Spike)]);
+        catalogue.Find(Checkout, new Head.OnBranch(Spike)).ShouldBe(new PullRequestLookup.Missing(PullRequestGap.NoPullRequest));
     }
 
     [Fact]

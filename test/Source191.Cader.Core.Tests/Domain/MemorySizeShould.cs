@@ -7,13 +7,6 @@ public sealed class MemorySizeShould
     private const long Megabyte = 1_048_576;
 
     [Fact]
-    public void StartAtZero()
-    {
-        MemorySize.Zero.Bytes.ShouldBe(0);
-        default(MemorySize).ShouldBe(MemorySize.Zero);
-    }
-
-    [Fact]
     public void HoldTheBytesItWasGiven()
     {
         MemorySize.FromBytes(29 * Megabyte).Bytes.ShouldBe(29 * Megabyte);

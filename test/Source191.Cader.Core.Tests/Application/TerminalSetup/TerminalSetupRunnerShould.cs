@@ -111,6 +111,18 @@ public sealed class TerminalSetupRunnerShould : IDisposable
     }
 
     [Fact]
+    public async Task ReturnOneWhenAccessToTheFragmentIsDenied()
+    {
+        fragment.Installed();
+        fragment.FailTheRemovalWith = new UnauthorizedAccessException("Access to the path is denied.");
+
+        int exitCode = await RunAsync(string.Empty, Defaults with { Remove = true });
+
+        exitCode.ShouldBe(1);
+        error.ToString().ShouldContain(Wording.TerminalSetupFailed(fragment.Location, "Access to the path is denied."));
+    }
+
+    [Fact]
     public async Task LeaveOutAMissingDefaultAndSaySo()
     {
         FakeFolders withoutDefault = new FakeFolders().WithFile(ProximityNotification);
@@ -167,6 +179,7 @@ public sealed class TerminalSetupRunnerShould : IDisposable
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
+    [InlineData(true, true)]
     public async Task RefuseRemoveWithEitherSoundWithExitTwo(bool sound, bool sessionSound)
     {
         SoundArgument chimes = new SoundArgument.Given(Chimes);
@@ -176,25 +189,21 @@ public sealed class TerminalSetupRunnerShould : IDisposable
         exitCode.ShouldBe(2);
         error.ToString().ShouldBe(Wording.DescribeSetupProblem(new TerminalSetupProblem.RemoveWithSound()) + Environment.NewLine);
         fragment.Removals.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task RefuseRemoveWithASoundWithExitTwo()
-    {
-        int exitCode = await RunAsync(string.Empty, Defaults with { Remove = true, Sound = new SoundArgument.Given(Chimes) });
-
-        exitCode.ShouldBe(2);
-        error.ToString().ShouldBe(Wording.DescribeSetupProblem(new TerminalSetupProblem.RemoveWithSound()) + Environment.NewLine);
-        fragment.Removals.ShouldBe(0);
         fragment.Written.ShouldBeEmpty();
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("claude_default")]
-    public async Task OfferTheTerminalBellWhenItIsNotAlreadySet(string? current)
+    public static TheoryData<NotificationChannelState, string?> ChannelsNotTheBell => new()
     {
-        FakeClaudeSettings other = new(current is null ? new NotificationChannelState.Unset() : new NotificationChannelState.Configured(current));
+        { new NotificationChannelState.Missing(), null },
+        { new NotificationChannelState.Unset(), null },
+        { new NotificationChannelState.Configured("claude_default"), "claude_default" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ChannelsNotTheBell))]
+    public async Task OfferTheTerminalBellWhenItIsNotAlreadySet(NotificationChannelState state, string? current)
+    {
+        FakeClaudeSettings other = new(state);
         TerminalSetupRunner runner = new(folders, fragment, terminal, other, OwnExecutable, Media, new StringReader("n\nn\n"), output, error);
 
         await runner.RunAsync(Defaults, CancellationToken.None);
@@ -213,14 +222,6 @@ public sealed class TerminalSetupRunnerShould : IDisposable
 
         output.ToString().ShouldContain(@"C:\Users\me\.claude-personal\settings.json");
         output.ToString().ShouldNotContain(@"C:\Users\me\.claude\settings.json");
-    }
-
-    [Fact]
-    public async Task OfferTheTerminalBellWhenThereIsNoSettingsFile()
-    {
-        await RunAsync("n\nn\n");
-
-        output.ToString().ShouldContain(Wording.TurnOnClaudeBellQuestion);
     }
 
     [Fact]

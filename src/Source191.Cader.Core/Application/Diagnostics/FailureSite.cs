@@ -13,4 +13,5 @@ public enum FailureSite
     BackgroundTask,
     Crash,
     TrustRecords,
+    TabProfileDecision,
 }

@@ -108,6 +108,21 @@ public sealed class AzureDevOpsPullRequestsShould
         listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Single().Branch.ShouldBe(republisher);
     }
 
+    [Theory]
+    [InlineData("refs/heads/fix-123", "notSet")]
+    [InlineData("refs/tags/v1.0", "active")]
+    public async Task SkipARowWithAnUnknownStatusOrANonBranchSource(string source, string status)
+    {
+        processes.AnswerAll(new ProcessResult(0, $$"""
+            [{"creationDate":"2026-10-21T10:00:00+00:00","isDraft":false,"pullRequestId":4530,"repository":{"name":"Northwind.Orders"},"sourceRefName":"{{source}}","status":"{{status}}"},
+             {"creationDate":"2026-10-20T09:12:00+00:00","isDraft":false,"pullRequestId":4521,"repository":{"name":"Northwind.Orders"},"sourceRefName":"refs/heads/fix-123","status":"active"}]
+            """, string.Empty));
+
+        PullRequestListing listing = await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None);
+
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldHaveSingleItem().PullRequest.Number.ShouldBe(4521);
+    }
+
     [Fact]
     public async Task BuildTheLinkFromTheRemote()
     {
@@ -174,19 +189,16 @@ public sealed class AzureDevOpsPullRequestsShould
         listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.Single().PullRequest.Head.ShouldBe(new HeadCommit.NotRecorded());
     }
 
-    [Fact]
-    public async Task ReadWhenACompletedPullRequestClosed()
+    [Theory]
+    [InlineData("completed", "2026-11-20T10:05:00Z", "2026-11-20T10:05:00.0000000+00:00")]
+    [InlineData("abandoned", "2026-11-19T16:45:12.3456789+00:00", "2026-11-19T16:45:12.3456789+00:00")]
+    [InlineData("completed", "2026-11-20T13:05:00+03:00", "2026-11-20T10:05:00.0000000+00:00")]
+    public async Task ReadWhenAFinishedPullRequestClosedInUtc(string status, string closedDate, string expected)
     {
-        RecordedTime.At finished = (await FinishedOf("completed", ",\"closedDate\":\"2026-11-20T10:05:00Z\"")).ShouldBeOfType<RecordedTime.At>();
+        RecordedTime.At finished = (await FinishedOf(status, $",\"closedDate\":\"{closedDate}\"")).ShouldBeOfType<RecordedTime.At>();
 
-        finished.When.ShouldBe(new DateTimeOffset(2026, 11, 20, 10, 5, 0, TimeSpan.Zero));
+        finished.When.ShouldBe(DateTimeOffset.Parse(expected, CultureInfo.InvariantCulture));
         finished.When.Offset.ShouldBe(TimeSpan.Zero);
-    }
-
-    [Fact]
-    public async Task ReadWhenAnAbandonedPullRequestClosed()
-    {
-        (await FinishedOf("abandoned", ",\"closedDate\":\"2026-11-19T16:45:12.3456789+00:00\"")).ShouldBe(new RecordedTime.At(new DateTimeOffset(2026, 11, 19, 16, 45, 12, TimeSpan.Zero).AddTicks(3456789)));
     }
 
     [Theory]

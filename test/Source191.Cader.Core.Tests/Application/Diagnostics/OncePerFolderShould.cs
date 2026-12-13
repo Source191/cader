@@ -49,5 +49,15 @@ public sealed class OncePerFolderShould
         log.Snapshot().ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task LetARefusedFailureThroughWithoutMarkingTheFolder()
+    {
+        OncePerFolder gate = new(log, FailureSite.Load, CodeName.For(typeof(OncePerFolderShould)));
+
+        await Should.ThrowAsync<OperationCanceledException>(() => gate.RunAsync<string>(Orders, () => throw new OperationCanceledException(), exception => exception is GitException, _ => "blank"));
+        await Fail(gate, Orders);
+
+        log.Snapshot().ShouldHaveSingleItem().Event.ShouldBeOfType<Failed>().Site.ShouldBe(FailureSite.Load);
+    }
     private static Task<string> Fail(OncePerFolder gate, FolderPath folder) => gate.RunAsync<string>(folder, () => throw new GitException("x", inUse: false), exception => exception is GitException, _ => "blank");
 }

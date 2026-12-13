@@ -88,6 +88,12 @@ public sealed class ConfigViewShould
     }
 
     [Fact]
+    public void ToggleThePowerShellProfileOnEnter()
+    {
+        ConfigView.Reduce(At("powershell-profile"), new KeyPressed(Key.Enter)).Effects.ShouldBe([new ToggleTabProfile()]);
+    }
+
+    [Fact]
     public void ToggleTheDiagnosticLogOnEnter()
     {
         ConfigView.Reduce(At("diagnostic-log"), new KeyPressed(Key.Enter)).Effects.ShouldBe([new ToggleDiagnosticLog()]);
@@ -141,6 +147,7 @@ public sealed class ConfigViewShould
     [InlineData("default-base", ResetTarget.DefaultBase)]
     [InlineData("before-branching", ResetTarget.BeforeBranching)]
     [InlineData("default-place", ResetTarget.DefaultPlace)]
+    [InlineData("powershell-profile", ResetTarget.PowerShellProfile)]
     [InlineData("sessions-refresh", ResetTarget.SessionsRefresh)]
     [InlineData("worktrees-refresh", ResetTarget.WorktreesRefresh)]
     [InlineData("check-for-updates", ResetTarget.CheckForUpdates)]
@@ -347,6 +354,35 @@ public sealed class ConfigViewShould
         update.State.Message.ShouldBe(new StatusMessage.NoPathHere());
     }
 
+    [Theory]
+    [InlineData('c')]
+    [InlineData('f')]
+    public void SayThereIsNoPathOnASetupRowNotYetRead(char key)
+    {
+        ConfigViewState loaded = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos, Work), SetupFacts.Reading, []))).State;
+
+        ViewUpdate<ConfigViewState> update = ConfigView.Reduce(loaded with { List = loaded.List.Select("setup:TerminalProfiles") }, new KeyPressed(Key.Of(key)));
+
+        update.Effects.ShouldBeEmpty();
+        update.State.Message.ShouldBe(new StatusMessage.NoPathHere());
+    }
+
+    [Theory]
+    [InlineData('c')]
+    [InlineData('f')]
+    [InlineData('d')]
+    [InlineData('r')]
+    public void SayNoSettingIsSelectedWhenTheFilterHidesEveryRow(char key)
+    {
+        ConfigViewState filtered = Press(Loaded, Key.Slash, Key.Of('z'), Key.Of('z'), Key.Of('z'), Key.Enter);
+
+        ViewUpdate<ConfigViewState> update = ConfigView.Reduce(filtered, new KeyPressed(Key.Of(key)));
+
+        filtered.List.Visible.ShouldBeEmpty();
+        update.Effects.ShouldBeEmpty();
+        update.State.Message.ShouldBe(new StatusMessage.NoSettingSelected());
+    }
+
     [Fact]
     public void ChooseATabWithTheTabKeys()
     {
@@ -468,8 +504,8 @@ public sealed class ConfigViewShould
     {
         ConfigViewState oneRoot = ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(ConfigRows.For(TestSettings.For(Repos), Facts, []))).State;
 
-        oneRoot.Title.Shown.ShouldBe(19);
-        oneRoot.Title.Total.ShouldBe(19);
+        oneRoot.Title.Shown.ShouldBe(20);
+        oneRoot.Title.Total.ShouldBe(20);
     }
 
     [Fact]

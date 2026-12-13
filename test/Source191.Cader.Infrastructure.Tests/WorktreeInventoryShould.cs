@@ -352,6 +352,7 @@ public sealed class WorktreeInventoryShould : IDisposable
     {
         string repository = await root.CreateRepositoryAsync("Northwind.Orders");
         string worktree = await root.AddSiblingWorktreeAsync(repository, "fix-1");
+        DateTimeOffset beforeCommit = DateTimeOffset.UtcNow.AddSeconds(-1);
         await root.CommitAFileAsync(worktree, "second.txt");
         foreach (int number in Enumerable.Range(1, 5))
         {
@@ -362,7 +363,7 @@ public sealed class WorktreeInventoryShould : IDisposable
 
         row.DirtyFiles.ShouldBe(5);
         row.UnpushedCommits.ShouldBe(2);
-        row.LastCommitAt.ShouldBeOfType<LastCommit.Made>();
+        row.LastCommitAt.ShouldBeOfType<LastCommit.Made>().At.ShouldBeInRange(beforeCommit, beforeCommit.AddMinutes(1));
     }
 
     [Fact]

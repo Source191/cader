@@ -32,7 +32,7 @@ public sealed class ChangeWatchesShould : IDisposable
     }
 
     [Fact]
-    public void ReportTheRepositoryOfAGitFolderChange()
+    public void MarkOnlyTheChangedRepositoryStaleForAReferenceChange()
     {
         watches.Follow(Plan(Orders, Billing));
         long before = stale.Stamp();
@@ -66,9 +66,21 @@ public sealed class ChangeWatchesShould : IDisposable
         long before = stale.Stamp();
 
         changes.Raise(Orders.Combine(".git"), new FolderChange("index", FolderChangeKind.Changed));
-        changes.Raise(FolderPath.From(Repos), new FolderChange("Northwind.Orders-fix-123", FolderChangeKind.Created));
 
-        stale.MarkedSince(Orders, before).ShouldBeFalse("neither the index nor a root's folder says which repository's layout changed");
+        stale.MarkedSince(Orders, before).ShouldBeFalse("the index does not say the repository's layout changed");
+    }
+
+    [Fact]
+    public void RescanButMarkNoRepositoryForARootsNewFolder()
+    {
+        watches.Follow(Plan(Orders));
+        long before = stale.Stamp();
+
+        changes.Raise(FolderPath.From(Repos), new FolderChange("Northwind.Orders-fix-123", FolderChangeKind.Created));
+        clock.Advance(TimeSpan.FromSeconds(2));
+
+        worktrees.IsDueForChange().ShouldBeTrue();
+        stale.MarkedSince(Orders, before).ShouldBeFalse("a root's new folder does not say which repository's layout changed");
     }
 
     [Fact]

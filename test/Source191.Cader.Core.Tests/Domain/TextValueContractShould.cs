@@ -11,7 +11,10 @@ public sealed class TextValueContractShould
         ContractCase.For<JobId>("0f3a9c1e-1111", "0f3a9c1e"),
         ContractCase.For<BranchName>("not a branch", "feature/northwind-orders"),
         ContractCase.For<SessionName>("   ", "northwind orders"),
-        ContractCase.For<WorktreeSlug>("---", "northwind"));
+        ContractCase.For<WorktreeSlug>("---", "northwind"),
+        ContractCase.For<AccountLabel>("   ", "work"),
+        ContractCase.For<CommitId>("not a commit", "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"),
+        ContractCase.For<RemoteBranch>("main", "origin/main"));
 
     [Theory]
     [MemberData(nameof(Cases))]

@@ -122,13 +122,15 @@ public sealed class JsonFileStore(string folder, TimeProvider clock) : ITabRegis
     /// </summary>
     public async Task WriteConfigAsync(UserConfig config)
     {
-        if (File.Exists(ConfigFile) && await ReadJsonAsync<UserConfig>(ConfigFile) is null)
+        if (await ConfigUnreadableAsync())
         {
             throw new IOException($"Cader will not save over {ConfigFile}: it could not be read. Fix or remove it, then save again.");
         }
 
         await WriteJsonAsync(ConfigFile, config, ConfigOptions);
     }
+
+    public async Task<bool> ConfigUnreadableAsync() => File.Exists(ConfigFile) && await ReadJsonAsync<UserConfig>(ConfigFile) is null;
 
     public async Task<UpdateCheckRecord> ReadUpdateCheckAsync()
     {

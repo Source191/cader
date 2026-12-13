@@ -22,7 +22,7 @@ public sealed class OriginPrunerShould
     public OriginPrunerShould()
     {
         log = new DiagnosticLog(clock, []);
-        pruner = new OriginPruner(new GitCli(processes, "git", TimeProvider.System), clock, log);
+        pruner = new OriginPruner(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), clock, log);
     }
 
     [Fact]

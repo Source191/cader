@@ -30,4 +30,16 @@ public sealed class PartialWorktreeRowsShould
 
         tab.Reports.ShouldBeEmpty("there are no held rows to show");
     }
+
+    [Fact]
+    public void MarkRowsReportedAfterTheListingWithItsSessions()
+    {
+        SessionId id = SessionId.From("81cdb0f9-0000-4000-8000-000000000001");
+        Session session = new Session.Interactive(id, Listed.As("fix-123"), FolderPath.From(Worktree), Fixtures.Noon, DisplayState.Working, ProcessId: 4242);
+        PartialWorktreeRows partial = new(Task.FromResult<IReadOnlyList<Session>>([session]), tab);
+
+        partial.Report(new ScanProgress([Row(WorktreeHealthKind.Ok)], 1, 2));
+
+        tab.Reports.Cast<WorktreeRowsPartial>().Single().Rows.Single().Session.ShouldBe(new WorktreeSession.Running(id, Listed.As("fix-123")));
+    }
 }

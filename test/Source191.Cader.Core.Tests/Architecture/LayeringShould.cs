@@ -13,6 +13,18 @@ public sealed class LayeringShould
 
     private static Types Solution => Types.InAssemblies([typeof(Session).Assembly, typeof(Source191.Cader.Adapters.Files.Folders).Assembly, typeof(Source191.Cader.Tui.ConsoleScreen).Assembly]);
 
+    /// <summary>Each rule below selects a layer by its namespace and passes on an empty selection, so each layer must be found.</summary>
+    [Theory]
+    [InlineData("Domain")]
+    [InlineData("Ports")]
+    [InlineData("Application")]
+    [InlineData("Adapters")]
+    [InlineData("Tui")]
+    public void FindEachLayer(string layer)
+    {
+        Solution.That().ResideInNamespaceStartingWith($"{Root}.{layer}").GetTypes().ShouldNotBeEmpty();
+    }
+
     [Fact]
     public void KeepDomainFreeOfEverythingElse()
     {

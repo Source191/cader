@@ -160,7 +160,7 @@ public sealed class StartUpdateHandlerShould
 
     private static StartUpdate Update(string newest) => new(Current, ReleaseVersions.Version(newest));
 
-    private static TabScripts Scripts() => new(@"C:\Users\me\.local\bin\claude.exe", OwnExecutable);
+    private static TabScripts Scripts() => new(@"C:\Users\me\.local\bin\claude.exe", OwnExecutable, TestSettings.Current());
 
     private static OwnProcess Own(InstallKind kind, UpdateChannel channel = UpdateChannel.Stable, ProgramLocation? winget = null, ProgramLocation? powerShell = null)
     {
@@ -170,5 +170,16 @@ public sealed class StartUpdateHandlerShould
     private StartUpdateHandler Handler(OwnProcess own)
     {
         return new StartUpdateHandler(terminal, desktop, folders, state, Scripts(), own);
+    }
+
+    [Fact]
+    public async Task RecordNoLastRunWhenTheUpdateTabIsRefused()
+    {
+        terminal.FailTheOpenWith = new TerminalException("Windows Terminal could not open the tab: 0x80070005");
+        StartUpdateHandler handler = Handler(Own(InstallKind.Winget, winget: new ProgramLocation.Found(Winget), powerShell: new ProgramLocation.Found(PowerShell)));
+
+        await Should.ThrowAsync<TerminalException>(() => handler.HandleAsync(Update("0.10.0"), CancellationToken.None));
+
+        (await state.ReadLastRunAsync()).ShouldBe(new LastRun.Never());
     }
 }

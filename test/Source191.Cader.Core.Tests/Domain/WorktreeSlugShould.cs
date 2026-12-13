@@ -16,6 +16,28 @@ public sealed class WorktreeSlugShould
     }
 
     [Theory]
+    [InlineData("Refund retry policy for partially shipped orders in the Northwind inventory", "refund-retry-policy-for-partially")]
+    [InlineData("Supercalifragilisticexpialidociousnorthwindinventoryrefunds", "supercalifragilisticexpialidociousnorthw")]
+    public void LimitTheSlugsLength(string text, string expected)
+    {
+        WorktreeSlug.From(text).Value.ShouldBe(expected);
+    }
+
+    /// <summary>Every serial and parallel port Windows keeps, in either case.</summary>
+    public static TheoryData<string> NumberedPorts => [.. Enumerable.Range(1, 9).SelectMany(number => new[] { $"com{number}", $"LPT{number}" })];
+
+    [Theory]
+    [InlineData("con")]
+    [InlineData("AUX")]
+    [InlineData("Nul")]
+    [InlineData("prn")]
+    [MemberData(nameof(NumberedPorts))]
+    public void NeverGiveAWindowsDeviceNameAsTheBranch(string text)
+    {
+        WorktreeSlug.From(text).Value.ShouldBe($"{text.ToLowerInvariant()}-session");
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("!!!")]

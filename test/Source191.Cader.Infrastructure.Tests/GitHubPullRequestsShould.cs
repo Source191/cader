@@ -44,7 +44,7 @@ public sealed class GitHubPullRequestsShould
         processes.CapturedRequests.Single().ShouldSatisfyAllConditions(
             request => request.FileName.ShouldBe(Gh),
             request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Checkout.Value)),
-            request => request.Arguments.ShouldBe(["pr", "list", "--repo", "northwind/Northwind.Orders", "--head", "fix-123", "--state", "all", "--limit", "20", "--json", "number,url,state,isDraft,headRefName,headRefOid,createdAt,closedAt"]));
+            request => request.Arguments.ShouldBe(["pr", "list", "--repo", "northwind/Northwind.Orders", "--head", "fix-123", "--state", "all", "--limit", "20", "--json", "number,url,state,isDraft,isCrossRepository,headRefName,headRefOid,createdAt,closedAt"]));
         listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldBe(
         [
             Row("fix-123", 123, PullRequestState.Open, "2026-10-20T09:12:00Z", Head("afdacd8b1c2e3f4a5b6c7d8e9f0a1b2c3d4e5f60")),
@@ -55,6 +55,21 @@ public sealed class GitHubPullRequestsShould
     }
 
     [Fact]
+    public async Task LeaveOutAPullRequestFromAFork()
+    {
+        processes.AnswerAll(new ProcessResult(0, """
+            [
+              {"createdAt":"2026-10-20T09:12:00Z","headRefName":"fix-123","isCrossRepository":true,"isDraft":false,"number":130,"state":"OPEN","url":"https://github.com/northwind/Northwind.Orders/pull/130"},
+              {"createdAt":"2026-10-12T08:01:44Z","headRefName":"fix-123","isCrossRepository":false,"isDraft":false,"number":123,"state":"OPEN","url":"https://github.com/northwind/Northwind.Orders/pull/123"}
+            ]
+            """, string.Empty));
+
+        PullRequestListing listing = await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None);
+
+        listing.ShouldBeOfType<PullRequestListing.Listed>().PullRequests.ShouldBe([Row("fix-123", 123, PullRequestState.Open, "2026-10-12T08:01:44Z")]);
+    }
+
+    [Fact]
     public async Task ListARepositorysLatestHundred()
     {
         await Hosts.ListRepositoryAsync(Orders, Checkout, CancellationToken.None);
@@ -62,7 +77,7 @@ public sealed class GitHubPullRequestsShould
         processes.CapturedRequests.Single().ShouldSatisfyAllConditions(
             request => request.FileName.ShouldBe(Gh),
             request => request.WorkingDirectory.ShouldBe(new WorkingFolder.At(Checkout.Value)),
-            request => request.Arguments.ShouldBe(["pr", "list", "--repo", "northwind/Northwind.Orders", "--state", "all", "--limit", "100", "--json", "number,url,state,isDraft,headRefName,headRefOid,createdAt,closedAt"]),
+            request => request.Arguments.ShouldBe(["pr", "list", "--repo", "northwind/Northwind.Orders", "--state", "all", "--limit", "100", "--json", "number,url,state,isDraft,isCrossRepository,headRefName,headRefOid,createdAt,closedAt"]),
             request => request.Arguments.ShouldNotContain("--head"));
     }
 
@@ -158,7 +173,7 @@ public sealed class GitHubPullRequestsShould
     [Theory]
     [InlineData("MERGED")]
     [InlineData("CLOSED")]
-    public async Task ReadWhenAMergedPullRequestClosed(string state)
+    public async Task ReadWhenAFinishedPullRequestClosed(string state)
     {
         processes.AnswerAll(new ProcessResult(0, $$"""
             [{"closedAt":"2026-11-21T14:28:23Z","createdAt":"2026-11-20T10:00:00Z","headRefName":"c-status","isDraft":false,"number":371,"state":"{{state}}","url":"https://github.com/northwind/Northwind.Orders/pull/371"}]
@@ -211,10 +226,12 @@ public sealed class GitHubPullRequestsShould
         (await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None)).ShouldBe(new PullRequestListing.Unavailable(PullRequestGap.CliMissing));
     }
 
-    [Fact]
-    public async Task ReportNotSignedInOnExitCodeFour()
+    [Theory]
+    [InlineData(4)]
+    [InlineData(1)]
+    public async Task ReportNotSignedInOnTheLoginHintWhateverTheExitCode(int exitCode)
     {
-        processes.AnswerAll(new ProcessResult(4, string.Empty, "To get started with GitHub CLI, please run:  gh auth login"));
+        processes.AnswerAll(new ProcessResult(exitCode, string.Empty, "To get started with GitHub CLI, please run:  gh auth login"));
 
         (await Hosts.ListAsync(Orders, Checkout, BranchName.From("fix-123"), CancellationToken.None)).ShouldBe(new PullRequestListing.Unavailable(PullRequestGap.NotSignedIn));
     }

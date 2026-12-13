@@ -1,6 +1,7 @@
 using Source191.Cader.Application.Views;
 using Source191.Cader.Domain;
 using Source191.Cader.Ports;
+using System.Diagnostics;
 
 namespace Source191.Cader.Application;
 
@@ -26,6 +27,7 @@ public sealed class SettingsReset(FolderPath home)
         return changed.Length == 0 ? new ResetDecision.AlreadyDefault(target) : new ResetDecision.Ask(target, changed, settings, after);
     }
 
+    /// <summary>Asked only for the settings one by one (<see cref="Each"/>), never for everything at once.</summary>
     private static bool Differs(ResetTarget target, Settings one, Settings other) => target switch
     {
         ResetTarget.RepositoryRoots => !one.RepositoryRoots.SequenceEqual(other.RepositoryRoots),
@@ -34,11 +36,12 @@ public sealed class SettingsReset(FolderPath home)
         ResetTarget.DefaultBase => one.DefaultBase != other.DefaultBase,
         ResetTarget.BeforeBranching => one.BeforeBranching != other.BeforeBranching,
         ResetTarget.DefaultPlace => one.DefaultPlace != other.DefaultPlace,
+        ResetTarget.PowerShellProfile => one.RunPowerShellProfile != other.RunPowerShellProfile,
         ResetTarget.SessionsRefresh => one.SessionsRefresh != other.SessionsRefresh,
         ResetTarget.WorktreesRefresh => one.WorktreesRefresh != other.WorktreesRefresh,
         ResetTarget.CheckForUpdates => one.CheckForUpdates != other.CheckForUpdates,
         ResetTarget.DiagnosticLog => one.DiagnosticLog != other.DiagnosticLog,
-        ResetTarget.Everything => !one.Equals(other),
+        ResetTarget.Everything => throw new UnreachableException(),
     };
 
     private static UserConfig Without(UserConfig config, ResetTarget target) => target switch
@@ -49,6 +52,7 @@ public sealed class SettingsReset(FolderPath home)
         ResetTarget.DefaultBase => config with { DefaultBase = null },
         ResetTarget.BeforeBranching => config with { BeforeBranching = null },
         ResetTarget.DefaultPlace => config with { DefaultPlace = null },
+        ResetTarget.PowerShellProfile => config with { RunPowerShellProfile = null },
         ResetTarget.SessionsRefresh => config with { SessionsRefreshSeconds = null },
         ResetTarget.WorktreesRefresh => config with { WorktreesRefreshSeconds = null },
         ResetTarget.CheckForUpdates => config with { CheckForUpdates = null },

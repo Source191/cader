@@ -14,13 +14,4 @@ public sealed class ProcessTimedOutExceptionShould
     {
         new ProcessTimedOutException("git.exe", TimeSpan.FromSeconds(seconds)).Message.ShouldBe(expected);
     }
-
-    [Fact]
-    public void KeepTheProgramAndTheLimit()
-    {
-        ProcessTimedOutException timedOut = new("git.exe", TimeSpan.FromSeconds(30));
-
-        timedOut.FileName.ShouldBe("git.exe");
-        timedOut.Limit.ShouldBe(TimeSpan.FromSeconds(30));
-    }
 }

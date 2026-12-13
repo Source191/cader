@@ -31,6 +31,8 @@ internal static class ConsoleComposition
         FolderPath home = FolderPath.From(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         CurrentSettings settings = await CurrentSettings.LoadAsync(parts.Store, home);
         parts.LogSwitch.PointAt(() => settings.Value.DiagnosticLog);
+        // Before the screen loop records this run, so a file without the setting is decided by whether Cader ran before.
+        await new TabProfileDecision(parts.Store, parts.Store, settings, parts.Log).DecideAsync();
         ClaudeTranscripts transcripts = new(parts.ClaudeFolder.Folder.Value);
         Folders folders = new();
 
@@ -119,7 +121,7 @@ internal static class ConsoleComposition
         EffectPorts ports = new(
             launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store, parts.Store, parts.Store,
             TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
-        TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable);
+        TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable, settings);
 
         return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
     }

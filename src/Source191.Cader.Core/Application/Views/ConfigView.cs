@@ -106,6 +106,7 @@ public static class ConfigView
         {
             ConfigRow.CheckForUpdates => new RowDecision.Act(new ToggleUpdateCheck()),
             ConfigRow.DiagnosticLog => new RowDecision.Act(new ToggleDiagnosticLog()),
+            ConfigRow.PowerShellProfile => new RowDecision.Act(new ToggleTabProfile()),
             ConfigRow.Setup setup => new RowDecision.Explain(new StatusMessage.SetupAdvice(setup.Item)),
             ConfigRow.Account account => new RowDecision.Act(new AskForAccountLabel(account.Known.Account)),
             _ => new RowDecision.Act(new EditSetting(SettingsScope.For(row))),
@@ -121,6 +122,7 @@ public static class ConfigView
         ConfigRow.DefaultBase => Reset(ResetTarget.DefaultBase),
         ConfigRow.BeforeBranching => Reset(ResetTarget.BeforeBranching),
         ConfigRow.DefaultPlace => Reset(ResetTarget.DefaultPlace),
+        ConfigRow.PowerShellProfile => Reset(ResetTarget.PowerShellProfile),
         ConfigRow.SessionsRefresh => Reset(ResetTarget.SessionsRefresh),
         ConfigRow.WorktreesRefresh => Reset(ResetTarget.WorktreesRefresh),
         ConfigRow.CheckForUpdates => Reset(ResetTarget.CheckForUpdates),

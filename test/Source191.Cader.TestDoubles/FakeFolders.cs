@@ -12,6 +12,8 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
     private readonly HashSet<string> heldOpen = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, int> heldOpenForAttempts = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, FileStamp> stamps = [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Lock attemptGate = new();
+    private int deleteAttempts;
 
     /// <summary>Declares a file (and its folders) with the length and last write time <c>TryStampOf</c> answers for it.</summary>
     public FakeFolders WithStamp(string path, FileStamp stamp)
@@ -116,6 +118,10 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
     public IEnumerable<string> FilesIn(string path)
     {
         string parent = Normalise(path);
+        if (refused.Contains(parent))
+        {
+            throw new UnauthorizedAccessException($"Access to the path '{parent}' is denied.");
+        }
 
         return files.Keys.Where(file => string.Equals(Path.GetDirectoryName(file), parent, StringComparison.OrdinalIgnoreCase));
     }
@@ -128,21 +134,48 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         return directories.Contains(full) && !refused.Contains(full) && !Files(path).Any() && !Directories(path).Any();
     }
 
-    /// <summary>The file's lines split at each line feed; an empty file has none, as File.ReadLines reads it.</summary>
+    /// <summary>The file's lines as File.ReadLines reads them; an empty file has none. A refused file throws, as one this user may not read does.</summary>
     public IEnumerable<string> Lines(string file)
     {
         string full = Normalise(file);
+        if (refused.Contains(full))
+        {
+            throw new UnauthorizedAccessException($"Access to the path '{full}' is denied.");
+        }
 
         if (!files.TryGetValue(full, out string? contents))
         {
             throw new FileNotFoundException($"Could not find file '{full}'.", full);
         }
 
-        return contents.Length == 0 ? [] : contents.Split('\n');
+        return [.. LinesOf(contents)];
+    }
+
+    /// <summary>Each line without its line feed or carriage return, and no empty last line after a final break, as <see cref="File.ReadLines(string)"/> reads them.</summary>
+    private static IEnumerable<string> LinesOf(string contents)
+    {
+        using StringReader reader = new(contents);
+        while (reader.ReadLine() is string line)
+        {
+            yield return line;
+        }
+    }
+
+    /// <summary>How many times a tree's deletion has been tried, held folders included.</summary>
+    public int DeleteAttempts
+    {
+        get
+        {
+            lock (attemptGate)
+            {
+                return deleteAttempts;
+            }
+        }
     }
 
     public void DeleteTree(string path)
     {
+        CountADeleteAttempt();
         RefuseRootsAndRelativePaths(path);
         string full = Normalise(path);
         if (heldOpen.Contains(full) || TakeAHeldAttempt(full))
@@ -155,6 +188,15 @@ public sealed class FakeFolders : IFolders, IFolderDeleter
         foreach (string file in files.Keys.Where(file => file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList())
         {
             files.Remove(file);
+        }
+    }
+
+    private void CountADeleteAttempt()
+    {
+        lock (attemptGate)
+        {
+            deleteAttempts++;
+
         }
     }
 

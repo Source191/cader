@@ -6,7 +6,8 @@ namespace Source191.Cader.Application;
 /// <summary>
 /// Between config.json's record and <see cref="Settings"/>: whatever the file leaves out, or holds in a form the console
 /// cannot use, reads as its default. A saved file leaves out each setting with a constant default while it has it, so a later
-/// version's default reaches everyone who never chose another; the roots, the worktree root and the editor are always named.
+/// version's default reaches everyone who never chose another; the roots, the worktree root, the editor and the PowerShell profile
+/// are always named, the last because its absence means only that no version with it has decided it yet.
 /// </summary>
 public static class SettingsFile
 {
@@ -26,7 +27,8 @@ public static class SettingsFile
             config.DiagnosticLog ?? Settings.DiagnosticLogWhenUnset,
             DefinedOr(config.BeforeBranching, Settings.BeforeBranchingWhenUnset),
             IntervalOr(config.SessionsRefreshSeconds, RefreshTimes.Sessions),
-            IntervalOr(config.WorktreesRefreshSeconds, RefreshTimes.Worktrees));
+            IntervalOr(config.WorktreesRefreshSeconds, RefreshTimes.Worktrees))
+            .WithPowerShellProfile(config.RunPowerShellProfile ?? Settings.RunsPowerShellProfileWhenUnset);
     }
 
     public static UserConfig ToConfig(Settings settings)
@@ -46,7 +48,8 @@ public static class SettingsFile
             Chosen(settings.DiagnosticLog, Settings.DiagnosticLogWhenUnset),
             Chosen(settings.BeforeBranching, Settings.BeforeBranchingWhenUnset),
             Chosen(settings.SessionsRefresh.Seconds, RefreshTimes.Sessions.Seconds),
-            Chosen(settings.WorktreesRefresh.Seconds, RefreshTimes.Worktrees.Seconds));
+            Chosen(settings.WorktreesRefresh.Seconds, RefreshTimes.Worktrees.Seconds),
+            settings.RunPowerShellProfile);
     }
 
     /// <summary>The value to write: none while it is the default.</summary>

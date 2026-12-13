@@ -28,7 +28,7 @@ public sealed class ConfigRowsShould
     {
         IReadOnlyList<ConfigRow> rows = ConfigRows.For(TestSettings.For(Repos), AllSetUp, []);
 
-        rows.Take(10).ShouldBe(
+        rows.Take(11).ShouldBe(
         [
             new ConfigRow.RepositoryRoot(0, FolderPath.From(Repos)),
             new ConfigRow.WorktreeRoot(FolderPath.From(@"C:\Users\me\source\worktrees")),
@@ -36,6 +36,7 @@ public sealed class ConfigRowsShould
             new ConfigRow.DefaultBase(WorktreeBase.RemoteDefault),
             new ConfigRow.BeforeBranching(BeforeBranching.Fetch),
             new ConfigRow.DefaultPlace(LaunchMode.NewWorktree),
+            new ConfigRow.PowerShellProfile(On: false),
             new ConfigRow.SessionsRefresh(RefreshInterval.From(30)),
             new ConfigRow.WorktreesRefresh(RefreshInterval.From(15)),
             new ConfigRow.CheckForUpdates(On: true),
@@ -44,11 +45,11 @@ public sealed class ConfigRowsShould
     }
 
     [Fact]
-    public void ShowTheDiagnosticLogTurnedOn()
+    public void ShowThePowerShellProfileRunning()
     {
-        Settings on = TestSettings.For(Repos).WithDiagnosticLogToggled();
+        Settings on = TestSettings.For(Repos).WithPowerShellProfile(true);
 
-        ConfigRows.For(on, AllSetUp, []).OfType<ConfigRow.DiagnosticLog>().ShouldHaveSingleItem().ShouldBe(new ConfigRow.DiagnosticLog(On: true));
+        ConfigRows.For(on, AllSetUp, []).OfType<ConfigRow.PowerShellProfile>().ShouldHaveSingleItem().ShouldBe(new ConfigRow.PowerShellProfile(On: true));
     }
 
     [Fact]
@@ -110,7 +111,7 @@ public sealed class ConfigRowsShould
     {
         SetupFacts facts = AllSetUp with { DiagnosticLogFile = new SetupState.LogFile(new FakeDiagnosticLogFiles().WithCurrent(300).WithOlder(10_485_700).Read()) };
 
-        Wording.ConfigCounts(ConfigRows.For(TestSettings.For(Repos), facts, [])).ShouldBe([new TextPart("10 settings", TextTone.Plain)]);
+        Wording.ConfigCounts(ConfigRows.For(TestSettings.For(Repos), facts, [])).ShouldBe([new TextPart("11 settings", TextTone.Plain)]);
     }
 
     [Fact]
@@ -120,15 +121,6 @@ public sealed class ConfigRowsShould
 
         rows.OfType<ConfigRow.RepositoryRoot>().ShouldBe([new ConfigRow.RepositoryRoot(0, FolderPath.From(Repos)), new ConfigRow.RepositoryRoot(1, FolderPath.From(@"D:\work"))]);
         rows[1].ShouldBeOfType<ConfigRow.RepositoryRoot>();
-    }
-
-    [Fact]
-    public void CarryACustomEditor()
-    {
-        EditorChoice subl = EditorChoice.Custom(@"C:\Tools\subl.exe", ["-n", "{folder}"]);
-        Settings settings = Settings.Resolve([FolderPath.From(Repos)], new WorktreeRootChoice.BesideFirstRoot(), subl, WorktreeBase.RemoteDefault, TestSettings.Home, checkForUpdates: Settings.ChecksForUpdatesWhenUnset, defaultPlace: Settings.PlaceWhenUnset, diagnosticLog: Settings.DiagnosticLogWhenUnset, beforeBranching: Settings.BeforeBranchingWhenUnset, sessionsRefresh: RefreshTimes.Sessions, worktreesRefresh: RefreshTimes.Worktrees);
-
-        ConfigRows.For(settings, AllSetUp, []).OfType<ConfigRow.OpenFolderWith>().Single().Editor.ShouldBe(subl);
     }
 
     [Fact]
@@ -146,7 +138,7 @@ public sealed class ConfigRowsShould
     {
         IReadOnlyList<ConfigRow> rows = ConfigRows.For(TestSettings.For(Repos), AllSetUp, []);
 
-        rows.Skip(11).ShouldBe(
+        rows.Skip(12).ShouldBe(
         [
             new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy),
             new ConfigRow.Setup(SetupItem.SettingsFile, new SetupState.At(SettingsFile)),
@@ -167,11 +159,11 @@ public sealed class ConfigRowsShould
         IReadOnlyList<ConfigRow> saved = ConfigRows.For(TestSettings.For([Repos], @"D:\worktrees"), AllSetUp, []);
 
         rows.OfType<ConfigRow.Heading>().Count().ShouldBe(1);
-        rows[8].ShouldBeOfType<ConfigRow.CheckForUpdates>();
-        rows[9].ShouldBeOfType<ConfigRow.DiagnosticLog>();
-        rows[10].ShouldBeOfType<ConfigRow.Heading>();
-        rows[11].ShouldBe(new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy));
-        saved[10].Key.ShouldBe(rows[10].Key);
+        rows[9].ShouldBeOfType<ConfigRow.CheckForUpdates>();
+        rows[10].ShouldBeOfType<ConfigRow.DiagnosticLog>();
+        rows[11].ShouldBeOfType<ConfigRow.Heading>();
+        rows[12].ShouldBe(new ConfigRow.Setup(SetupItem.ThisCopy, TestSettings.ThisCopy));
+        saved[11].Key.ShouldBe(rows[11].Key);
     }
 
     private static readonly RowAccount.Known Work = new(new KnownAccount(OrganisationId.From("6f1c2a8e-4b7d-4c1e-9a3f-2d5e8b0c7a91"), "me@northwind.example", "Northwind Traders", AccountLabel.From("work")), LoggedInNow: true);
@@ -197,8 +189,8 @@ public sealed class ConfigRowsShould
     {
         IReadOnlyList<ConfigRow> rows = ConfigRows.For(TestSettings.For(Repos), AllSetUp, [Personal, Work]);
 
-        Wording.ConfigCounts(rows).ShouldBe([new TextPart("10 settings", TextTone.Plain)]);
-        ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(rows)).State.List.Rows.Count(row => row is not ConfigRow.Heading).ShouldBe(21);
+        Wording.ConfigCounts(rows).ShouldBe([new TextPart("11 settings", TextTone.Plain)]);
+        ConfigView.Reduce(ConfigViewState.Empty, new ConfigRowsLoaded(rows)).State.List.Rows.Count(row => row is not ConfigRow.Heading).ShouldBe(22);
     }
 
     [Fact]

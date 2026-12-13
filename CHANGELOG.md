@@ -6,11 +6,17 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Added
 
+- A PowerShell profile setting on the Config tab: turn it off and a session's tab, and the trust tab, open without running your PowerShell profile first, so they open sooner; a session loses nothing, as Claude Code gives it its environment. It is off for a new install and stays on for a Cader that ran before until you turn it off; shell and update tabs always run the profile (#482)
 - The new-session wizard marks a repository or folder Claude Code does not trust yet with (not trusted yet), and with it selected the hint line says how to trust it, so you know before typing a name. Cader only reads Claude Code's own trust records and never changes them; F5 still tries, as Claude Code has the last word (#441)
 - F7 (Trust in Claude Code) in the new-session wizard opens a Claude Code tab in a marked repository for its trust prompt, while the wizard stays open with what you typed; once the prompt is accepted the mark goes within a few seconds (#442)
 
 ### Fixed
 
+- The diagnostic log names a failure from an async lambda without a stray `<`, a problem report's count lines keep their own order of leaving out while runs are counted, and a report whose crash line alone is too long is cut to fit the page address rather than failing to open (#465)
+- An emoji is no longer cut in half where a name or commit is shortened, a new worktree's folder and branch take at most 40 characters of the session's name and never a Windows device name such as `con`, `cader here` at a drive root names the session for the drive, the detail pane labels its more line when no commit is listed, and a prerelease Claude Code version is recorded in the diagnostic log (#464)
+- Questions, the rename prompt and the force warning now wrap a long branch, repository or session name instead of cutting it, Enter in a question presses its first button as intended, a line break in a status message starts a new row, and the selected row stays on screen when rows arrive above it (#463)
+- A newer release found while the screen redraws is no longer lost, the daily update check runs again after the clock is moved back, f picks the newest Rider by its build wherever it is installed, and a session in a git submodule is placed in the submodule rather than its superproject's `.git` folder (#462)
+- A logged-out Claude Code now reads as logged out rather than unknown, a fork's pull request no longer shows on a branch of the same name, an Azure DevOps branch with an unusual name and no pull request says so, and a branch whose own pull request lookup failed is tried again after three minutes rather than fifteen (#461)
 - A session whose tab Windows Terminal refuses is now reported as started or renamed, so a retry no longer starts a second session; Enter opens its tab at once instead of saying it cannot be found for a minute, a release found is offered when its record cannot be written, and a resume that fails silently names claude's exit code (#460)
 - A git or claude that runs out of time or will not start now fails a launch with its reason instead of a crash in `cader here` or a generic failure in the wizard; the early fetch, the hourly prune of origin's branches and finding Visual Studio no longer let a time-out or a start failure escape (#459)
 - Untidy data no longer crashes Cader or empties a listing: two sessions under one session id, a loop of parent process ids, a `null` or wrongly typed row from `claude agents`, a wrongly typed pull request row, a projects folder Windows will not list and a repository root that cannot be read (#458)
@@ -22,6 +28,7 @@ What changes in each release of Cader, written for the people who use it. The fo
 
 ### Internal
 
+- A full mutation run's gaps are closed: tests for what it showed untested, plainer code where no test could tell a change apart, and the hidden `claim-tab` command without the description nothing showed (#476)
 - Every multi-line text Cader shows is written as it reads, in one raw string literal normalised to line feeds, and two facts keep it so; no text changes (#447)
 
 ## 0.26.0 - 2026-12-04

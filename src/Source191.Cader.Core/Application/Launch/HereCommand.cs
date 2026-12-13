@@ -16,7 +16,7 @@ public static class HereCommand
         // No worktree is made from a folder on its current branch, so it is never offered as a repository to make one from.
         RepositoryChoice repository = new(path.Name, path, IsRepository: false);
         // On the current branch nothing is fetched or pulled, so the plan says None whatever the settings say.
-        LaunchRequest request = new(repository, NameText(name, path), LaunchMode.CurrentBranch, WorktreeBase.RemoteDefault, BeforeBranching.None) { DescriptionText = description };
+        LaunchRequest request = new(repository, NameText(name, path), LaunchMode.CurrentBranch, WorktreeBase.RemoteDefault, BeforeBranching.None, description);
 
         // On the current branch no worktree is placed, so the folder itself stands in for the worktree root, and whether a worktree folder exists is never asked.
         return LaunchPlanBuilder.Build(request, worktreeRoot: path, folderExists: _ => throw new UnreachableException());
@@ -24,7 +24,10 @@ public static class HereCommand
 
     private static string NameText(HereName name, FolderPath folder) => name switch
     {
-        HereName.FolderName => folder.Name,
+        HereName.FolderName => folder.Name.Length > 0 ? folder.Name : RootName(folder),
         HereName.Typed typed => typed.Text,
     };
+
+    /// <summary>A drive root has no folder name, so it is named for its drive (<c>D drive</c>); another root, for its last part.</summary>
+    private static string RootName(FolderPath root) => root.Value is [char drive, ':', ..] ? $"{char.ToUpperInvariant(drive)} drive" : root.Value.Split('\\', StringSplitOptions.RemoveEmptyEntries)[^1];
 }

@@ -167,4 +167,16 @@ public sealed class SetupFactsReaderShould
         failed.Site.ShouldBe(FailureSite.Load);
         failed.What.ShouldBe(CodeName.For(typeof(SetupFactsReader)));
     }
+
+    [Fact]
+    public async Task ReadTheLastCheckAsUnreadableOnItsOwn()
+    {
+        InMemoryState refused = new();
+        refused.FailUpdateCheckReads(new IOException("the record is held"));
+        SetupFactsReader reader = new(new FakeTerminalFragment(), new FakeTerminalSettings(), new FakeClaudeSettings(new NotificationChannelState.Unset()), refused, new FakeDiagnosticLogFiles(), Folder, TestSettings.Copies, TestSettings.Tools, SettingsFile, log);
+
+        SetupFacts facts = await reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        facts.ShouldBe(new SetupFacts(TestSettings.ThisCopy, new SetupState.At(SettingsFile), new SetupState.Folder(Folder), new SetupState.LogFile(NoLogFiles), new SetupState.NotSetUp(), new SetupState.NotSetUp(), TestSettings.GitHubCli, TestSettings.AzureCli, new SetupState.Unreadable()));
+    }
 }

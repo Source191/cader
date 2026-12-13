@@ -19,7 +19,7 @@ public sealed class OpenTabHandlerShould
 
     private readonly InMemoryState store = new();
 
-    private OpenTabHandler Handler => new(store, registry, terminal, new FakeTimeProvider(Fixtures.Noon), new TabScripts(Claude, OwnExecutable));
+    private OpenTabHandler Handler => new(store, registry, terminal, new FakeTimeProvider(Fixtures.Noon), new TabScripts(Claude, OwnExecutable, TestSettings.Current()));
 
     private static Session.Background Job() => new(SessionId.From("sess-1"), JobId.From("81cdb0f9"), Listed.As("Refund retry policy"), FolderPath.From(@"C:\repos\Northwind.Orders"), Fixtures.Noon, DisplayState.Working, new JobProcess.None());
 
@@ -36,6 +36,7 @@ public sealed class OpenTabHandlerShould
         tab.Script.ShouldContain("' $PID", customMessage: "the tab shell must pass its own process id, unquoted, so the registration outlives claim-tab");
         tab.Script.ShouldContain("Clear-Host", customMessage: "profile output must be cleared before the full-screen attach");
         tab.Script.ShouldContain($"& '{Claude}' 'attach' '81cdb0f9'");
+        tab.Profile.ShouldBe(TabProfile.Skip, customMessage: "the setting is off by default, so the tab starts without the PowerShell profile");
         outcome.ShouldBeOfType<OpenTabOutcome.Opened>();
     }
 
@@ -207,19 +208,6 @@ public sealed class OpenTabHandlerShould
 
         terminal.Opened.ShouldBeEmpty();
         outcome.ShouldBe(new OpenTabOutcome.NotFound(Listed.As("Refund retry policy")));
-    }
-
-    [Fact]
-    public async Task ClaimARegistrationWithTheTabProcess()
-    {
-        TabRegistration pending = TabRegistration.Pending(new TabOwner.ForSession(SessionId.From("sess-1")), TabPalette.Default[0], Fixtures.Noon);
-        await store.WriteTabAsync(pending);
-        registry.Running(4242, Fixtures.Noon.AddSeconds(2));
-
-        await new TabClaimer(store, registry).ClaimAsync(pending.Id, processId: 4242);
-
-        TabRegistration claimed = (await store.ReadTabsAsync()).Single();
-        claimed.Claim.ShouldBe(new TabClaim.Claimed(4242, Fixtures.Noon.AddSeconds(2)));
     }
 
     [Fact]

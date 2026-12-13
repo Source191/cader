@@ -30,6 +30,16 @@ public sealed class ClosedHierarchiesShould
         OpenHierarchiesIn(probes, _ => true).ShouldBe([typeof(ProbeOpen).FullName]);
     }
 
+    /// <summary>The two rules below pass on an empty scan, so the scan must find the hierarchies everyone knows.</summary>
+    [Fact]
+    public void FindTheKnownHierarchies()
+    {
+        Type[] closed = [.. Written(typeof(Session).Assembly.GetTypes()).Where(type => IsClosed(type) && Namespaces.Contains(type.Namespace))];
+
+        closed.ShouldContain(typeof(Head));
+        closed.ShouldContain(typeof(Session));
+    }
+
     [Fact]
     public void MarkEveryHierarchyClosed()
     {

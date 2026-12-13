@@ -30,3 +30,13 @@ A file `t.cmd` holding `@echo ran-batch %1`, started with `Process.Start` (`UseS
 - **`t.CMD::$DATA`** was refused as not a valid application.
 
 So `EditorChoice` drops trailing dots and spaces before it reads the extension.
+
+## Windows device names as git branches (checked 5 December 2026, git 2.56.1.windows.2, Windows 11 26100)
+
+In a fresh repository with one commit, `git branch con`, `git branch aux.txt`, `git branch com1` and `git worktree add <folder> -b nul` each failed:
+
+```
+fatal: cannot lock ref 'refs/heads/con': Unable to create '.../.git/refs/heads/con.lock': Invalid argument
+```
+
+`git branch --list` then showed only `main`. So a worktree slug must never be a device name (`WorktreeSlug`).

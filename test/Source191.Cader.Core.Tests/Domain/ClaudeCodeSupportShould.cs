@@ -10,10 +10,13 @@ public sealed class ClaudeCodeSupportShould
         ClaudeCodeSupport.Check(new ClaudeVersionReport.NotRead()).ShouldBe(new ClaudeCodeVersion.Unknown());
     }
 
-    [Fact]
-    public void AnswerBelowMinimumForAnOlderVersion()
+    [Theory]
+    [InlineData("2.1.302")]
+    [InlineData("2.1.308")]
+    [InlineData("2.1.309-beta.1")]
+    public void AnswerBelowMinimumForAnOlderVersion(string version)
     {
-        ClaudeCodeSupport.Check(new ClaudeVersionReport.Printed("2.1.302")).ShouldBe(new ClaudeCodeVersion.BelowMinimum(ReleaseVersions.Version("2.1.302"), ReleaseVersions.Version("2.1.309")));
+        ClaudeCodeSupport.Check(new ClaudeVersionReport.Printed(version)).ShouldBe(new ClaudeCodeVersion.BelowMinimum(ReleaseVersions.Version(version), ReleaseVersions.Version("2.1.309")));
     }
 
     [Theory]

@@ -15,7 +15,7 @@ namespace Source191.Cader.Adapters.PullRequests;
 public sealed class GitHubPullRequests(IProcessRunner processes, ProgramLocation gh)
 {
     private const int NotSignedInExitCode = 4;
-    private const string Fields = "number,url,state,isDraft,headRefName,headRefOid,createdAt,closedAt";
+    private const string Fields = "number,url,state,isDraft,isCrossRepository,headRefName,headRefOid,createdAt,closedAt";
 
     public Task<PullRequestListing> ListAsync(RemoteRepository.GitHub repository, FolderPath checkout, BranchName branch, CancellationToken cancellationToken) => gh switch
     {
@@ -44,11 +44,15 @@ public sealed class GitHubPullRequests(IProcessRunner processes, ProgramLocation
         _ => new PullRequestListing.Unavailable(PullRequestGap.Failed),
     };
 
-    /// <summary>A row whose link is not https is left out: the link is handed to the shell to open, so only a web page is accepted.</summary>
+    /// <summary>
+    /// A row whose link is not https is left out: the link is handed to the shell to open, so only a web page is accepted.
+    /// So is a fork's: <c>--head</c> matches the branch name alone, and a fork's branch is not this repository's.
+    /// </summary>
     private static BranchPullRequest? Row(JsonElement item)
     {
         PullRequestState? state = State(item.GetProperty("state").GetString(), item.GetProperty("isDraft").GetBoolean());
         if (state is null
+            || (item.TryGetProperty("isCrossRepository", out JsonElement fork) && fork.ValueKind is JsonValueKind.True)
             || !BranchName.TryParse(item.GetProperty("headRefName").GetString(), out BranchName? branch)
             || !Uri.TryCreate(item.GetProperty("url").GetString(), UriKind.Absolute, out Uri? url)
             || url.Scheme != Uri.UriSchemeHttps)

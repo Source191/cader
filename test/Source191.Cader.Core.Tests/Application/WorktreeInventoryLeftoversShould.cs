@@ -25,7 +25,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         .AnswerAll(new ProcessResult(0, string.Empty, string.Empty))
         .Answer(request => request.Arguments.Contains("--porcelain"), new ProcessResult(0, "worktree C:/Users/me/source/repos/Northwind.Orders\nHEAD a\nbranch refs/heads/main\n", string.Empty));
 
-    private readonly PullRequestCatalogue catalogue = new(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git", TimeProvider.System), new FakePullRequests(), new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
+    private readonly PullRequestCatalogue catalogue = new(new GitCli(new FakeProcessRunner().AnswerAll(new ProcessResult(2, string.Empty, string.Empty)), "git", new FakeTimeProvider(Fixtures.Noon)), new FakePullRequests(), new FakeTimeProvider(Fixtures.Noon), new RefreshCounts(new FakeTimeProvider(Fixtures.Noon), new DiagnosticLog(new FakeTimeProvider(Fixtures.Noon), [])));
 
     private readonly DiagnosticLog log = new(new FakeTimeProvider(Fixtures.Noon), []);
     private readonly RecordedProgress<ScanProgress> reports = new();
@@ -34,7 +34,7 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
 
     private WorktreeInventory InventoryOver(CurrentSettings settings)
     {
-        return new WorktreeInventory(new GitCli(processes, "git", TimeProvider.System), folders, settings, catalogue, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), new FakeTimeProvider(Fixtures.Noon), log), new StaleRepositories(), new FakeTimeProvider(Fixtures.Noon), log);
+        return new WorktreeInventory(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), folders, settings, catalogue, new OriginPruner(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), new FakeTimeProvider(Fixtures.Noon), log), new StaleRepositories(), new FakeTimeProvider(Fixtures.Noon), log);
     }
 
     [Fact]
@@ -107,6 +107,25 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single();
 
         row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Orphan, new HealthReason.UnderClaudeWorktrees()), "an orphan never names an owner, so it is never elsewhere");
+        row.Repository.Value.ShouldBe(Repository);
+        row.OwnerExists.ShouldBeTrue();
+    }
+
+    /// <summary>A live checkout of a repository outside the roots, under this one's folder: elsewhere, so never deleted as a leftover.</summary>
+    [Fact]
+    public async Task ReportAFolderPointingAtARepositoryOutsideTheRootsAsElsewhere()
+    {
+        string folder = Path.Combine(Repository, ".claude", "worktrees", "fix-ledger");
+        string ledger = @"D:\other\Northwind.Ledger";
+        folders.WithFile(Path.Combine(folder, ".git"), "gitdir: D:/other/Northwind.Ledger/.git/worktrees/fix-ledger\n")
+            .WithDirectory(Path.Combine(ledger, ".git", "worktrees", "fix-ledger"));
+
+        WorktreeRow row = (await Inventory.ScanAsync(reports, CancellationToken.None)).Single();
+
+        row.Path.Value.ShouldBe(folder);
+        row.Repository.Value.ShouldBe(ledger);
+        row.Health.ShouldBe(new WorktreeHealth(WorktreeHealthKind.Elsewhere, new HealthReason.RepositoryOutsideRoots(FolderPath.From(ledger))));
+        row.OwnerExists.ShouldBeTrue();
     }
 
     [Fact]
@@ -287,8 +306,8 @@ public sealed class WorktreeInventoryLeftoversShould : IDisposable
         FakePullRequests hosts = new();
         FakeProcessRunner origin = new FakeProcessRunner().AnswerAll(new ProcessResult(128, string.Empty, string.Empty)).Answer(request => request.Arguments.SequenceEqual(["remote", "get-url", "origin"]), new ProcessResult(0, "git@github.com:northwind/Northwind.Orders.git\n", string.Empty));
         FakeTimeProvider clock = new(Fixtures.Noon);
-        using PullRequestCatalogue lookups = new(new GitCli(origin, "git", TimeProvider.System), hosts, clock, new RefreshCounts(clock, log));
-        WorktreeInventory inventory = new(new GitCli(processes, "git", TimeProvider.System), folders, TestSettings.Current(Root), lookups, new OriginPruner(new GitCli(processes, "git", TimeProvider.System), clock, log), new StaleRepositories(), clock, log);
+        using PullRequestCatalogue lookups = new(new GitCli(origin, "git", new FakeTimeProvider(Fixtures.Noon)), hosts, clock, new RefreshCounts(clock, log));
+        WorktreeInventory inventory = new(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), folders, TestSettings.Current(Root), lookups, new OriginPruner(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), clock, log), new StaleRepositories(), clock, log);
 
         await inventory.ScanAsync(reports, CancellationToken.None);
         await hosts.WhenCalledAsync(1).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);

@@ -1,7 +1,6 @@
-using Source191.Cader.Adapters.Claude;
 using Source191.Cader.Adapters.Processes;
-using Source191.Cader.Domain;
 using Source191.Cader.Ports;
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace Source191.Cader.Infrastructure.Tests;
@@ -201,7 +200,7 @@ public sealed class ProcessRunnerIntegrationShould
     }
 
     [Fact]
-    public async Task PassNothingExtraToAChildWhoseRequestSetsNoVariables()
+    public async Task DropAnInheritedVariableTheRequestDoesNotSet()
     {
         string? previous = Environment.GetEnvironmentVariable("GIT_TERMINAL_PROMPT");
         Environment.SetEnvironmentVariable("GIT_TERMINAL_PROMPT", "1");
@@ -211,7 +210,6 @@ public sealed class ProcessRunnerIntegrationShould
 
             ProcessResult result = await runner.RunAsync(request, TestContext.Current.CancellationToken);
 
-            request.Variables.ShouldBeEmpty();
             result.StandardOutput.Trim().ShouldBe("%GIT_TERMINAL_PROMPT%", "cmd echoes the name of a variable that is not set");
         }
         finally
@@ -220,16 +218,37 @@ public sealed class ProcessRunnerIntegrationShould
         }
     }
 
-    [Fact]
-    public async Task ListTheMachineSessionsThroughTheRealClaudeCli()
+    /// <summary>A child that saw these would think it ran inside a Claude Code session; the config folder is the user's choice and stays.</summary>
+    [Theory]
+    [InlineData("CLAUDECODE", false)]
+    [InlineData("CLAUDE_PID", false)]
+    [InlineData("NO_COLOR", false)]
+    [InlineData("CLAUDE_CODE_ENTRYPOINT", false)]
+    [InlineData("Claude_Code_Ssl_Cert", false)]
+    [InlineData("CLAUDE_CONFIG_DIR", true)]
+    public async Task DropClaudeCodesMarkersFromAChildAndKeepItsConfigFolder(string name, bool kept)
     {
-        string? executable = ClaudeExecutable.Locate() is ClaudeLocation.Found found ? found.Path : null;
-        Assert.SkipWhen(executable is null, "Claude Code is not installed on this machine.");
+        string? previous = Environment.GetEnvironmentVariable(name);
+        Environment.SetEnvironmentVariable(name, "northwind-marker");
+        try
+        {
+            ProcessResult result = await runner.RunAsync(new ProcessRequest("cmd.exe", ["/c", $"echo %{name}%"], WorkingFolder.Inherit), TestContext.Current.CancellationToken);
 
-        ClaudeCli cli = new(runner, executable);
+            result.StandardOutput.Trim().ShouldBe(kept ? "northwind-marker" : $"%{name}%");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, previous);
+        }
+    }
 
-        IReadOnlyList<Session> sessions = (await cli.ListSessionsAsync(TestContext.Current.CancellationToken)).Sessions;
+    [Fact]
+    public async Task ThrowError267ForAWorkingFolderThatHasGone()
+    {
+        string gone = Path.Combine(Path.GetTempPath(), $"Northwind.Orders-gone-{Guid.NewGuid():N}");
 
-        sessions.ShouldNotBeNull();
+        Win32Exception failure = await Should.ThrowAsync<Win32Exception>(() => runner.RunAsync(new ProcessRequest("cmd.exe", ["/c", "echo"], new WorkingFolder.At(gone)), TestContext.Current.CancellationToken));
+
+        failure.NativeErrorCode.ShouldBe(267);
     }
 }

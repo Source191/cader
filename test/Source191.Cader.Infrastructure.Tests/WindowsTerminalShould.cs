@@ -12,7 +12,7 @@ public sealed class WindowsTerminalShould
     private const string ConsoleExecutable = @"C:\Users\me\AppData\Local\Programs\Cader\cader.exe";
     private static readonly FolderPath Home = FolderPath.From(@"C:\Users\me");
 
-    private static readonly TabLaunch Launch = new("Title", TabPalette.Default[0], FolderPath.From(@"C:\repos\Northwind.Orders"), "Write-Host hi");
+    private static readonly TabLaunch Launch = new("Title", TabPalette.Default[0], FolderPath.From(@"C:\repos\Northwind.Orders"), "Write-Host hi", TabProfile.Run);
 
     [Fact]
     public async Task OpenATabByRunningWtWithTheBuiltArguments()

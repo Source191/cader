@@ -76,4 +76,25 @@ public sealed class CurrentSettingsShould
         answered.ShouldBe(Saved);
         current.Value.ShouldBe(Saved);
     }
+
+    [Fact]
+    public async Task KeepTheSettingsAndApplyTheNextChangeAfterAFailedWrite()
+    {
+        InMemoryState state = new();
+        CurrentSettings current = await CurrentSettings.LoadAsync(state, Home);
+        Settings before = current.Value;
+        state.HoldNextConfigWrite(Task.FromException(new IOException("the disk is full")));
+
+        await Should.ThrowAsync<IOException>(() => current.UpdateAsync(_ => Saved));
+
+        current.Value.ShouldBe(before);
+        Settings? given = null;
+        await current.UpdateAsync(settings =>
+        {
+            given = settings;
+            return Saved;
+        });
+        given.ShouldBe(before);
+        current.Value.ShouldBe(Saved);
+    }
 }

@@ -24,7 +24,7 @@ public sealed class BaseFetchesShould
 
     public BaseFetchesShould()
     {
-        fetches = new BaseFetches(new GitCli(processes, "git", TimeProvider.System), clock);
+        fetches = new BaseFetches(new GitCli(processes, "git", new FakeTimeProvider(Fixtures.Noon)), clock);
         processes.OnRun = request => Interlocked.Add(ref fetchesStarted, IsFetch(request) ? 1 : 0);
     }
 
@@ -69,11 +69,28 @@ public sealed class BaseFetchesShould
         Task early = fetches.Begin(Orders);
 
         Task joined = fetches.FetchAsync(Orders, OriginMain, CancellationToken.None);
-        await Task.Delay(50, TestContext.Current.CancellationToken);
+
         joined.IsCompleted.ShouldBeFalse("the launch waits for the early fetch to end");
         release.SetResult();
         await Task.WhenAll(early, joined);
 
+        processes.CapturedRequests.Count(IsFetch).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task StopWaitingOnCancelAndLeaveTheRunningFetchGoing()
+    {
+        TaskCompletionSource release = HoldTheFetchOpen();
+        Task early = fetches.Begin(Orders);
+        using CancellationTokenSource cancel = new();
+
+        Task joined = fetches.FetchAsync(Orders, OriginMain, cancel.Token);
+        await cancel.CancelAsync();
+
+        await Should.ThrowAsync<OperationCanceledException>(() => joined);
+        early.IsCompleted.ShouldBeFalse("the shared fetch runs on");
+        release.SetResult();
+        await early;
         processes.CapturedRequests.Count(IsFetch).ShouldBe(1);
     }
 

@@ -70,6 +70,16 @@ public sealed class TableScrollShould : IDisposable
     }
 
     [Fact]
+    public void KeepTheSelectedRowOnScreenWhenRowsArriveAboveIt()
+    {
+        StepDownTo(30);
+
+        scroll.Show(Rows(105), 35, Key(30), RowFilter.None);
+
+        table.RowOffset.ShouldBe(24);
+    }
+
+    [Fact]
     public void FollowTheSelectionWhenTheFilterChanges()
     {
         StepDownTo(30);

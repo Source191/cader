@@ -328,4 +328,17 @@ public sealed class AccountCatalogueShould : IDisposable
     {
         processes.AnswerAll(new ProcessResult(0, $$"""{"loggedIn":true,"email":"{{email}}","orgId":"{{organisation.Value}}","orgName":"{{name}}"}""", string.Empty));
     }
+
+    [Fact]
+    public async Task KeepARenameInMemoryAndPassOnTheFailureWhenItsWriteFails()
+    {
+        await state.WriteAccountsAsync([Home]);
+        await catalogue.LoadAsync();
+        state.HoldNextAccountWrite(Task.FromException(new IOException("the disk is full")));
+
+        await Should.ThrowAsync<IOException>(() => catalogue.RenameAsync(Contoso, AccountLabel.From("personal")));
+
+        (await state.ReadAccountsAsync()).ShouldBe([Home]);
+        catalogue.Find(new SessionOwner.Recorded(Contoso)).ShouldBe(new RowAccount.Known(Home with { Label = AccountLabel.From("personal") }, LoggedInNow: false));
+    }
 }

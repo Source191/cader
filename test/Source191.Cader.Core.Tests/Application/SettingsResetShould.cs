@@ -8,7 +8,7 @@ namespace Source191.Cader.Core.Tests.Application;
 
 public sealed class SettingsResetShould
 {
-    private static readonly UserConfig Chosen = new([@"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Rider", Executable: null, Arguments: null), CheckForUpdates: false, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: true, BeforeBranching: BeforeBranching.Pull, SessionsRefreshSeconds: 5, WorktreesRefreshSeconds: 0);
+    private static readonly UserConfig Chosen = new([@"D:\work"], WorktreeBase.Head, @"E:\trees", new EditorSetting("Rider", Executable: null, Arguments: null), CheckForUpdates: false, DefaultPlace: LaunchMode.CurrentBranch, DiagnosticLog: true, BeforeBranching: BeforeBranching.Pull, SessionsRefreshSeconds: 5, WorktreesRefreshSeconds: 0, RunPowerShellProfile: true);
 
     private static readonly Settings Settings = SettingsFile.From(Chosen, TestSettings.Home);
 
@@ -55,14 +55,31 @@ public sealed class SettingsResetShould
     }
 
     [Theory]
-    [InlineData(ResetTarget.SessionsRefresh)]
     [InlineData(ResetTarget.RepositoryRoots)]
+    [InlineData(ResetTarget.WorktreeRoot)]
+    [InlineData(ResetTarget.OpenFolderWith)]
+    [InlineData(ResetTarget.DefaultBase)]
+    [InlineData(ResetTarget.BeforeBranching)]
+    [InlineData(ResetTarget.DefaultPlace)]
+    [InlineData(ResetTarget.SessionsRefresh)]
+    [InlineData(ResetTarget.WorktreesRefresh)]
+    [InlineData(ResetTarget.CheckForUpdates)]
+    [InlineData(ResetTarget.DiagnosticLog)]
     [InlineData(ResetTarget.Everything)]
     public void FindNothingToResetInTheDefaults(ResetTarget target)
     {
         Settings defaults = SettingsFile.From(UserConfig.Missing, TestSettings.Home);
 
         reset.Decide(defaults, target).ShouldBe(new ResetDecision.AlreadyDefault(target));
+    }
+
+    [Fact]
+    public void LeaveThePowerShellProfileOffAndWrittenAfterAReset()
+    {
+        Settings after = reset.Apply(Settings, ResetTarget.PowerShellProfile);
+
+        after.RunPowerShellProfile.ShouldBeFalse();
+        SettingsFile.ToConfig(after).RunPowerShellProfile.ShouldBe(false);
     }
 
     private static UserConfig Without(ResetTarget target) => target switch
@@ -73,6 +90,7 @@ public sealed class SettingsResetShould
         ResetTarget.DefaultBase => Chosen with { DefaultBase = null },
         ResetTarget.BeforeBranching => Chosen with { BeforeBranching = null },
         ResetTarget.DefaultPlace => Chosen with { DefaultPlace = null },
+        ResetTarget.PowerShellProfile => Chosen with { RunPowerShellProfile = null },
         ResetTarget.SessionsRefresh => Chosen with { SessionsRefreshSeconds = null },
         ResetTarget.WorktreesRefresh => Chosen with { WorktreesRefreshSeconds = null },
         ResetTarget.CheckForUpdates => Chosen with { CheckForUpdates = null },

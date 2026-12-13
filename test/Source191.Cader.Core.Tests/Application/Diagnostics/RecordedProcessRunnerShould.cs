@@ -73,6 +73,19 @@ public sealed class RecordedProcessRunnerShould
     }
 
     [Fact]
+    public async Task RecordAnInteractiveRunThatCannotStartAndRethrow()
+    {
+        Win32Exception missing = new(2, @"An error occurred trying to start process 'C:\Users\me\.local\bin\claude.exe'");
+        processes.OnInteractive = _ => throw missing;
+        RecordedProcessRunner runner = Runner(TimeSpan.Zero);
+
+        Win32Exception thrown = await Should.ThrowAsync<Win32Exception>(() => runner.RunInteractiveAsync(Agents, CancellationToken.None));
+
+        thrown.ShouldBeSameAs(missing);
+        log.Snapshot().Single().Event.ShouldBeOfType<ProcessFailedToStart>().Command.ShouldBe(ChildCommand.For(Agents));
+    }
+
+    [Fact]
     public async Task RecordARunThatCannotStartAndRethrow()
     {
         Win32Exception missing = new(2, @"An error occurred trying to start process 'C:\Users\me\tools\git.exe'");

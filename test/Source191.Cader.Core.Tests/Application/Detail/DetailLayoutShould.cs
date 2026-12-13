@@ -114,6 +114,14 @@ public sealed class DetailLayoutShould
     }
 
     [Fact]
+    public void CutATextWithoutSplittingASurrogatePair()
+    {
+        DetailContent content = new("fix-123", [[Fact("A", 3), Fact("B", 12), Fact("C", 3)], [new("W", new string('x', 24) + "\U0001F600yz", TextTone.Plain, Span: 3)]], Below: []);
+
+        Text(DetailLayout.Rows(content, width: 28, height: 5))[1].ShouldBe($"W {new string('x', 24)}… ");
+    }
+
+    [Fact]
     public void CountTheGapsInsideASpanOfThreeColumnsWhenNarrowingThePane()
     {
         DetailContent content = new("fix-123", [[Fact("A", 3), Fact("B", 12), Fact("C", 3)], [Fact("W", 30, span: 3)]], Below: []);

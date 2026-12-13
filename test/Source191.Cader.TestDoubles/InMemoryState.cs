@@ -26,6 +26,8 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     private Exception? nextDescriptionFailure;
     private Exception? nextDescriptionReadFailure;
     private Exception? nextClaudeVersionFailure;
+    private Exception? updateCheckReadFailure;
+    private Exception? nextLastRunFailure;
     private Exception? nextUpdateCheckFailure;
     private Task nextAccountWrite = Task.CompletedTask;
     private Task nextConfigWrite = Task.CompletedTask;
@@ -213,7 +215,7 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
     {
         lock (gate)
         {
-            return Task.FromResult(config);
+            return Task.FromResult(ConfigUnreadable ? UserConfig.Missing : config);
         }
     }
 
@@ -226,6 +228,14 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         }
     }
 
+    /// <summary>Makes config.json read as one that is there but cannot be read: missing, unreadable, and refusing a save as the file store does.</summary>
+    public bool ConfigUnreadable { get; set; }
+
+    public Task<bool> ConfigUnreadableAsync()
+    {
+        return Task.FromResult(ConfigUnreadable);
+    }
+
     public async Task WriteConfigAsync(UserConfig config)
     {
         Task held;
@@ -236,6 +246,11 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
         }
 
         await held;
+        if (ConfigUnreadable)
+        {
+            throw new IOException("Cader will not save over config.json: it could not be read. Fix or remove it, then save again.");
+        }
+
         lock (gate)
         {
             this.config = config;
@@ -244,7 +259,28 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
 
     public Task<UpdateCheckRecord> ReadUpdateCheckAsync()
     {
-        return Task.FromResult(updateCheck);
+        lock (gate)
+        {
+            return updateCheckReadFailure is null ? Task.FromResult(updateCheck) : Task.FromException<UpdateCheckRecord>(updateCheckReadFailure);
+        }
+    }
+
+    /// <summary>Every update check record read throws this, as a malformed or refused file does.</summary>
+    public void FailUpdateCheckReads(Exception exception)
+    {
+        lock (gate)
+        {
+            updateCheckReadFailure = exception;
+        }
+    }
+
+    /// <summary>The next last-run write throws this, as a refused or held file does; nothing is recorded.</summary>
+    public void FailNextLastRunWrite(Exception exception)
+    {
+        lock (gate)
+        {
+            nextLastRunFailure = exception;
+        }
     }
 
     /// <summary>The next update check record write throws this, as a refused or held file does; nothing is recorded.</summary>
@@ -281,6 +317,12 @@ public sealed class InMemoryState : ITabRegistry, IRecentRepositories, ICreatedW
 
     public Task WriteLastRunAsync(ReleaseVersion version)
     {
+        if (nextLastRunFailure is Exception failure)
+        {
+            nextLastRunFailure = null;
+            return Task.FromException(failure);
+        }
+
         lastRun = new LastRun.Ran(version);
         LastRunWrites++;
         return Task.CompletedTask;

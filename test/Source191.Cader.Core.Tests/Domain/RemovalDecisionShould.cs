@@ -77,16 +77,13 @@ public sealed class RemovalDecisionShould
         RemovalDecision.BranchActionFor(createdHere: true, merged: true).ShouldBe(BranchAction.Delete);
     }
 
-    [Fact]
-    public void AskAboutTheBranchWhenItWasNotCreatedHere()
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void AskAboutTheBranchUnlessCreatedHereAndMerged(bool createdHere, bool merged)
     {
-        RemovalDecision.BranchActionFor(createdHere: false, merged: true).ShouldBe(BranchAction.Ask);
-    }
-
-    [Fact]
-    public void AskAboutTheBranchWhenItIsNotMerged()
-    {
-        RemovalDecision.BranchActionFor(createdHere: true, merged: false).ShouldBe(BranchAction.Ask);
+        RemovalDecision.BranchActionFor(createdHere, merged).ShouldBe(BranchAction.Ask);
     }
 
     [Theory]
@@ -165,4 +162,30 @@ public sealed class RemovalDecisionShould
     }
 
     private static bool CanBeForced(WorktreeRemovalFacts facts) => RemovalDecision.For(facts, forced: false) is RemovalDecision.Refused { CanBeForced: true };
+
+    [Theory]
+    [InlineData(WorktreeRemovalFacts.LeftoverFileLimit - 1, false)]
+    [InlineData(WorktreeRemovalFacts.LeftoverFileLimit + 1, true)]
+    public void SayAtLeastOnlyFromTheLimit(int count, bool atLeast)
+    {
+        RemovalDecision decision = RemovalDecision.For(Clean with { Health = WorktreeHealthKind.Orphan, LeftoverFileCount = count }, forced: false);
+
+        decision.ShouldBe(new RemovalDecision.Refused(new RemovalReason.LeftoverFilesWouldBeLost(count, atLeast), CanBeForced: true));
+    }
+
+    [Fact]
+    public void NameTheLiveSessionBeforeTheLock()
+    {
+        RemovalDecision decision = RemovalDecision.For(Clean with { Health = WorktreeHealthKind.Locked, Session = new WorktreeSession.Running(SessionId.From("sess-3"), Listed.As("fix-123")) }, forced: false);
+
+        decision.ShouldBe(new RemovalDecision.Refused(new RemovalReason.LiveSession(Listed.As("fix-123")), CanBeForced: false));
+    }
+
+    [Fact]
+    public void NameTheChangesBeforeTheUnpushedCommits()
+    {
+        RemovalDecision decision = RemovalDecision.For(Clean with { DirtyFileCount = 2, UnpushedCommitCount = 3 }, forced: false);
+
+        decision.ShouldBe(new RemovalDecision.Refused(new RemovalReason.ChangesWouldBeLost(2), CanBeForced: true));
+    }
 }

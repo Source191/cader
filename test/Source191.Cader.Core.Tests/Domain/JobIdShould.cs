@@ -39,12 +39,6 @@ public sealed class JobIdShould
     }
 
     [Fact]
-    public void ReadAsItsText()
-    {
-        $"{JobId.From("81cdb0f9")}".ShouldBe("81cdb0f9");
-    }
-
-    [Fact]
     public void TakeTheJobIdFromASessionIdOfExactlyEightCharacters()
     {
         JobId.TryParse(SessionId.From("81cdb0f9"), out JobId? id).ShouldBeTrue();

@@ -20,6 +20,12 @@ public sealed class StatusLayoutShould
     }
 
     [Fact]
+    public void BreakAtALineBreakInTheWords()
+    {
+        StatusLayout.Lines("Could not start:\nfatal: not a git repository", 40).ShouldBe(["Could not start:", "fatal: not a git repository"]);
+    }
+
+    [Fact]
     public void BreakLongerWordsAtSpaces()
     {
         StatusLayout.Lines("one two three four", 9).ShouldBe(["one two", "three", "four"]);
