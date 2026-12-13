@@ -283,17 +283,42 @@ Describe 'Compare-CaderReleaseVersion' {
 }
 
 Describe 'Get-CaderRelease' {
-    It 'takes the first release that is not a draft with -Prerelease' {
+    It 'takes the highest version that is not a draft with -Prerelease, whatever order GitHub lists them in' {
         Mock Invoke-CaderGitHub {
             , @(
-                [pscustomobject]@{ tag_name = 'v0.23.0-preview.3'; draft = $true; prerelease = $true; assets = @() }
-                [pscustomobject]@{ tag_name = 'v0.23.0-preview.2'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.9'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.3'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.16'; draft = $true; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.15'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.27.0-preview.10'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.26.0'; draft = $false; prerelease = $false; assets = @() }
+            )
+        }
+
+        (Get-CaderRelease -Prerelease).tag_name | Should -Be 'v0.27.0-preview.15'
+        Should -Invoke Invoke-CaderGitHub -ParameterFilter { $Path -eq 'releases?per_page=100' }
+    }
+
+    It 'skips a tag that is not a version' {
+        Mock Invoke-CaderGitHub {
+            , @(
+                [pscustomobject]@{ tag_name = 'nightly'; draft = $false; prerelease = $true; assets = @() }
                 [pscustomobject]@{ tag_name = 'v0.22.0'; draft = $false; prerelease = $false; assets = @() }
             )
         }
 
-        (Get-CaderRelease -Prerelease).tag_name | Should -Be 'v0.23.0-preview.2'
-        Should -Invoke Invoke-CaderGitHub -ParameterFilter { $Path -eq 'releases?per_page=30' }
+        (Get-CaderRelease -Prerelease).tag_name | Should -Be 'v0.22.0'
+    }
+
+    It 'says GitHub lists no release when none is readable' {
+        Mock Invoke-CaderGitHub {
+            , @(
+                [pscustomobject]@{ tag_name = 'nightly'; draft = $false; prerelease = $true; assets = @() }
+                [pscustomobject]@{ tag_name = 'v0.23.0'; draft = $true; prerelease = $false; assets = @() }
+            )
+        }
+
+        { Get-CaderRelease -Prerelease } | Should -Throw 'GitHub lists no release of Cader yet*'
     }
 
     It 'asks for the latest stable release otherwise' {
