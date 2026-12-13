@@ -10,6 +10,10 @@ What changes in each release of Cader, written for the people who use it. The fo
 - The new-session wizard marks a repository or folder Claude Code does not trust yet with (not trusted yet), and with it selected the hint line says how to trust it, so you know before typing a name. Cader only reads Claude Code's own trust records and never changes them; F5 still tries, as Claude Code has the last word (#441)
 - F7 (Trust in Claude Code) in the new-session wizard opens a Claude Code tab in a marked repository for its trust prompt, while the wizard stays open with what you typed; once the prompt is accepted the mark goes within a few seconds (#442)
 
+### Changed
+
+- The Config tab shows an account you have renamed by its label alone, such as Home, rather than Account Home; an account Cader numbered still reads Account 1 until you rename it (#489)
+
 ### Fixed
 
 - Installing or updating to a preview now takes the newest preview, not whichever one GitHub happens to list first, so a preview install no longer lands on an older preview (#486)
