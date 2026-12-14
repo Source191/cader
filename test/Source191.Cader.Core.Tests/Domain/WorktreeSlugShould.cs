@@ -18,6 +18,7 @@ public sealed class WorktreeSlugShould
     [Theory]
     [InlineData("Refund retry policy for partially shipped orders in the Northwind inventory", "refund-retry-policy-for-partially")]
     [InlineData("Supercalifragilisticexpialidociousnorthwindinventoryrefunds", "supercalifragilisticexpialidociousnorthw")]
+    [InlineData("Refund retry policy for northwind orders", "refund-retry-policy-for-northwind-orders")]
     public void LimitTheSlugsLength(string text, string expected)
     {
         WorktreeSlug.From(text).Value.ShouldBe(expected);
