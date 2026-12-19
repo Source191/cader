@@ -41,6 +41,8 @@ internal static class ConsoleComposition
         ClaudeVersionWatch claudeVersion = await new ClaudeVersionMemory(parts.Store, folders, launch.Claude, launch.Programs.Claude).RecallAsync(cancellationToken);
         LatestSessions latestSessions = new(launch.Claude);
         latestSessions.StartFirst(cancellationToken);
+        // The latest scan's rows, published by every scan, for the tidy-up dialog either tab opens.
+        LatestWorktrees latestWorktrees = new();
         // Descriptions of sessions long gone, forgotten after the first listing; never awaited, and a failure is only logged.
         _ = new SessionDescriptionPruning(parts.Store, TimeProvider.System, parts.Log).AfterTheFirstListingAsync(latestSessions, cancellationToken);
         StartFacts start = parts.StartFacts();
@@ -75,7 +77,7 @@ internal static class ConsoleComposition
         OwnProcess own = new(Environment.ProcessId, home, installed, channel, program, parts.Programs.Locate("winget"), parts.Programs.Locate("pwsh"));
         EffectDispatcher dispatcher = Dispatcher(parts, launch, settings, accounts, own, transcripts, folders, clipboard);
 
-        DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, packagedNotes, own, start, home);
+        DialogEffects dialogs = Dialogs(parts, launch, settings, folders, updates, packagedNotes, own, start, home, new TidyUpLines(launch.Git, folders, TimeProvider.System, latestWorktrees, latestSessions));
         ScreenContext context = Context(parts, claudeVersion, updates, announcements, clipboard);
         FolderLabels folderLabels = new(settings, home);
         RefreshSchedule sessionsRefresh = new(() => settings.Value.SessionsRefresh, TimeProvider.System, launch.Hold);
@@ -86,7 +88,7 @@ internal static class ConsoleComposition
 
         // Disposed as this returns, after the console has closed; changes reach the schedules on pool threads until then.
         using ChangeWatches watches = new(new FolderChanges(), sessionsRefresh, worktreesRefresh, stale, parts.Log);
-        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, copies, tools);
+        ConsoleLoads loads = Loads(parts, launch, settings, folders, transcripts, pullRequests, accounts, stale, watches, latestSessions, latestWorktrees, copies, tools);
         loads.FollowChanges();
         ConsoleScreen consoleScreen = Screen(parts, launch, loads, context, dialogs, dispatcher, folderLabels, sessionsRefresh, worktreesRefresh);
         OwnTab ownTab = new(parts.Store, parts.ProcessRegistry, TimeProvider.System);
@@ -120,14 +122,14 @@ internal static class ConsoleComposition
         EditorLocator editors = new(folders, parts.Processes, EditorFolders.ForCurrentUser());
         EffectPorts ports = new(
             launch.Claude, launch.Git, parts.ProcessRegistry, transcripts, terminal, parts.Store, parts.Store, parts.Store,
-            TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles);
+            TimeProvider.System, clipboard, desktop, editors, folders, parts.CrashFile, parts.LogFiles, parts.Store);
         TabScripts tabScripts = new(launch.Programs.Claude, parts.ConsoleExecutable, settings);
 
-        return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile);
+        return HandlerComposition.Handlers(ports, launch.Launches, launch.Progress, launch.Hold, tabScripts, settings, accounts, own, parts.Log, parts.LogFile, new WorktreeRemover(launch.Git, parts.Store, folders, settings, TimeProvider.System));
     }
 
     private static DialogEffects Dialogs(
-        SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, PackagedNotes packagedNotes, OwnProcess own, StartFacts start, FolderPath home)
+        SharedParts parts, LaunchParts launch, CurrentSettings settings, Folders folders, UpdateCheck updates, PackagedNotes packagedNotes, OwnProcess own, StartFacts start, FolderPath home, TidyUpLines tidyUpLines)
     {
         ProblemReports reports = new(parts.Log, parts.Counts.Processes, parts.CrashFile, () => start.Current, settings, TimeProvider.System);
         SessionTabs sessionTabs = new(parts.Store, parts.ProcessRegistry);
@@ -139,7 +141,7 @@ internal static class ConsoleComposition
         EditorPresets presets = new(new EditorLocator(folders, parts.Processes, EditorFolders.ForCurrentUser()));
 
         return new DialogEffects(
-            repositories, parts.Store, new TrustRecords(new ClaudeTrustRecords(parts.ClaudeFolder.SettingsFile(home)), parts.Log), folders, settings, solutions, updates, own.Kind, packagedNotes, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home));
+            repositories, parts.Store, new TrustRecords(new ClaudeTrustRecords(parts.ClaudeFolder.SettingsFile(home)), parts.Log), folders, settings, solutions, updates, own.Kind, packagedNotes, deleteSession, removeWorktree, reports, parts.ProcessRegistry, presets, TimeProvider.System, launch.Fetches, new SettingsReset(home), tidyUpLines);
     }
 
     private static ScreenContext Context(SharedParts parts, ClaudeVersionWatch claudeVersion, UpdateCheck updates, Announcements announcements, ScreenClipboard clipboard)
@@ -162,6 +164,7 @@ internal static class ConsoleComposition
         StaleRepositories stale,
         ChangeWatches watches,
         LatestSessions latestSessions,
+        LatestWorktrees latestWorktrees,
         InstalledCopies copies,
         PullRequestTools tools)
     {
@@ -170,7 +173,7 @@ internal static class ConsoleComposition
         SetupFactsReader setup = new(parts.TerminalFragment, parts.TerminalSettings, new ClaudeSettings(parts.ClaudeFolder.Folder.Value), parts.Store, parts.LogFiles, parts.ClaudeFolder, copies, tools, parts.Store.ConfigFile, parts.Log);
 
         // The Sessions tab's listing is held for the worktrees scan, which waits for the first and runs none of its own.
-        return new ConsoleLoads(latestSessions, enricher, inventory, setup, settings, folders, accounts, parts.Counts.Refreshes, watches, parts.ClaudeFolder);
+        return new ConsoleLoads(latestSessions, enricher, inventory, setup, settings, folders, accounts, parts.Counts.Refreshes, watches, parts.ClaudeFolder, latestWorktrees);
     }
 
     private static ConsoleScreen Screen(

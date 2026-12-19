@@ -42,6 +42,7 @@ public static class WorktreesView
             { Name: KeyName.Character, Character: 'd' } => RowAction(state, row => Remove(row, forced: false)),
             { Name: KeyName.Character, Character: 'D' } => RowAction(state, row => Remove(row, forced: true)),
             { Name: KeyName.Character, Character: 'P' } => RowAction(state, Prune),
+            { Name: KeyName.Character, Character: 'T' } => Effect(state, new OpenTidyUp()),
             { Name: KeyName.Character, Character: 'p' } => RowAction(state, PullRequestOf),
             { Name: KeyName.Character, Character: 'n' } => RowAction(state, row => InWorktree(row, _ => InRealWorktree(row, new StartSessionIn(row)))),
             { Name: KeyName.Character, Character: 'o' } => RowAction(state, row => InWorktree(row, _ => InRealWorktree(row, new OpenShellTab(row)))),

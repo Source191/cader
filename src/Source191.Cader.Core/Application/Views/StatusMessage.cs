@@ -94,6 +94,15 @@ public abstract record StatusMessage
     /// <summary>R found no stopped or failed session among the shown rows.</summary>
     public sealed record NothingToResume : StatusMessage;
 
+    /// <summary>T before the first worktrees scan has finished: the tidy-up has nothing to build from yet.</summary>
+    public sealed record NotScannedYet : StatusMessage;
+
+    /// <summary>T found nothing that looks finished.</summary>
+    public sealed record NothingToTidy : StatusMessage;
+
+    /// <summary>The tidy-up dialog was confirmed with every tick taken off.</summary>
+    public sealed record NothingTicked : StatusMessage;
+
     /// <summary>w found no shown session that needs input.</summary>
     public sealed record NoSessionNeedsInput : StatusMessage;
 

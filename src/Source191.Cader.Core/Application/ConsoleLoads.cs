@@ -11,7 +11,7 @@ namespace Source191.Cader.Application;
 /// runs none of its own. The listing, the enrichment and the scan are each timed as a refresh part; the scan's wait for the
 /// first listing comes after its git reads and is not part of its time.
 /// </summary>
-public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enricher, WorktreeInventory inventory, SetupFactsReader setup, CurrentSettings settings, IFolders folders, AccountCatalogue accounts, RefreshCounts refreshes, ChangeWatches watches, ClaudeFolder claudeFolder)
+public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enricher, WorktreeInventory inventory, SetupFactsReader setup, CurrentSettings settings, IFolders folders, AccountCatalogue accounts, RefreshCounts refreshes, ChangeWatches watches, ClaudeFolder claudeFolder, LatestWorktrees latestWorktrees)
 {
     /// <summary>The Sessions tab's rows and the automated runs of the same listing.</summary>
     public async Task<ViewInput> LoadSessionsAsync(CancellationToken cancellationToken)
@@ -25,7 +25,7 @@ public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enr
     /// <summary>
     /// The Worktrees tab's rows: git is read at once (every repository again for <see cref="LoadScope.Everything"/>, else
     /// only those that changed), then the rows take the sessions of the Sessions tab's latest listing, waiting for the
-    /// first; then the watches follow the repositories it found. Meanwhile the scan's progress reaches the tab as
+    /// first, and are published for the tidy-up dialog; then the watches follow the repositories it found. Meanwhile the scan's progress reaches the tab as
     /// <see cref="WorktreeRowsPartial"/> inputs, its rows held for the first listing (<see cref="PartialWorktreeRows"/>).
     /// Only the git reads are timed.
     /// </summary>
@@ -38,6 +38,7 @@ public sealed class ConsoleLoads(LatestSessions sessions, SessionRowEnricher enr
             LoadScope.Everything => inventory.ScanEveryRepositoryAsync(partial, cancellationToken),
         });
         WorktreeRowsLoaded loaded = new(WorktreeInventory.WithSessions(scanned, await sessions.SessionsAsync(cancellationToken)));
+        latestWorktrees.Publish(loaded.Rows);
         FollowChanges();
 
         return loaded;

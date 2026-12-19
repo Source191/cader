@@ -47,6 +47,7 @@ public static class SessionsView
             { Name: KeyName.Character, Character: 'p' } => RowAction(state, PullRequestOf),
             { Name: KeyName.Character, Character: 'm' } => RowAction(state, Memory), { Name: KeyName.Character, Character: 'n' } => Effect(state, new OpenLaunchWizard()),
             { Name: KeyName.Character, Character: 'R' } => ResumeAll(state),
+            { Name: KeyName.Character, Character: 'T' } => Effect(state, new OpenTidyUp()),
             { Name: KeyName.Character, Character: 'w' } => SelectNextWaiting(state),
             _ when SharedKeys.TryFor(key, out ViewEffect? shared) => Effect(state, shared),
             _ when TabKeys.TryFor(key, out ViewEffect? tab) => Effect(state, tab),

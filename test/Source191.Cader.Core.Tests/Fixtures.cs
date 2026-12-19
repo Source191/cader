@@ -45,6 +45,8 @@ internal static class Fixtures
             _ when type == typeof(IReadOnlyList<ListedName>) => new List<ListedName> { Listed.As("fix-123") },
             _ when type == typeof(IReadOnlyList<SkippedSession>) => new List<SkippedSession>(),
             _ when type == typeof(IReadOnlyList<ResumeNote>) => new List<ResumeNote>(),
+            _ when type == typeof(TidyCounts) => new TidyCounts(Worktrees: 2, Branches: 2, Folders: 2, Sessions: 2),
+            _ when type == typeof(IReadOnlyList<KeptLine>) => new List<KeptLine>(),
             _ when type == typeof(PullRequestHost) => PullRequestHost.AzureDevOps,
             _ when type == typeof(LookupHost) => new LookupHost.Known(PullRequestHost.GitHub),
             _ when type == typeof(PullRequestGap) => PullRequestGap.NotSignedIn,

@@ -96,6 +96,7 @@ public sealed class SourceConventionsShould
         "StartFacts.StartUpTime",
         "StatusLayout.SuccessShownFor",
         "TabRegistration.PendingGracePeriod",
+        "TidyRules.FinishedFor",
         "WorktreeRemover.BetweenAttempts",
     ];
 

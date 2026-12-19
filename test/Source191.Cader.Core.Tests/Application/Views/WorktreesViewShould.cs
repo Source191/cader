@@ -377,6 +377,13 @@ public sealed class WorktreesViewShould
     }
 
     [Fact]
+    public void OpenTheTidyUpWhateverIsSelectedOrShown()
+    {
+        WorktreesView.Reduce(Loaded, new KeyPressed(Key.Of('T'))).Effects.ShouldBe([new OpenTidyUp()]);
+        WorktreesView.Reduce(WorktreesViewState.Empty, new KeyPressed(Key.Of('T'))).Effects.ShouldBe([new OpenTidyUp()]);
+    }
+
+    [Fact]
     public void GoBackToTheSessionsViewOnEscapeAndQuitHelpAsUsual()
     {
         WorktreesView.Reduce(Loaded, new KeyPressed(Key.Escape)).Effects.ShouldBe([new SelectTab(ConsoleTab.Sessions)]);

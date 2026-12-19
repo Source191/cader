@@ -10,7 +10,7 @@ namespace Source191.Cader.Application.Effects;
 /// </summary>
 public static class Composition
 {
-    public static EffectDispatcher Handlers(EffectPorts ports, LaunchService launches, LaunchProgress progress, LaunchHold hold, TabScripts scripts, CurrentSettings settings, AccountCatalogue accounts, OwnProcess own, DiagnosticLog log, string diagnosticLogFile)
+    public static EffectDispatcher Handlers(EffectPorts ports, LaunchService launches, LaunchProgress progress, LaunchHold hold, TabScripts scripts, CurrentSettings settings, AccountCatalogue accounts, OwnProcess own, DiagnosticLog log, string diagnosticLogFile, WorktreeRemover remover)
     {
         OpenTabHandler tabs = new(ports.Tabs, ports.Processes, ports.Terminal, ports.Clock, scripts);
         SessionTabs sessionTabs = new(ports.Tabs, ports.Processes);
@@ -25,6 +25,7 @@ public static class Composition
             .Register(new CloseEmptyTerminalsHandler(ports.Processes, ports.Transcripts))
             .Register(new ResumeSessionsHandler(ports.Claude, ports.Transcripts, tabs))
             .Register(new DeleteBranchHandler(ports.Git))
+            .Register(new TidyUpHandler(ports.Claude, ports.Git, ports.CreatedWorktrees, ports.Descriptions, sessionTabs, new RemoveWorktreeHandler(ports.CreatedWorktrees, ports.Folders, remover), remover, log))
             .Register(new PruneRepositoryHandler(ports.Git))
             .Register(new OpenShellHandler(ports.Terminal))
             .Register(new OpenTrustTabHandler(ports.Terminal, scripts))

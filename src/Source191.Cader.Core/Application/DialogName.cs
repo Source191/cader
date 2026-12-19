@@ -25,4 +25,5 @@ public enum DialogName
     ResetSettings,
     Quit,
     UntrustedStart,
+    TidyUp,
 }

@@ -1,9 +1,3 @@
-# Spec Delta
-
-## Purpose
-
-Lets Cader remove, on its own and only when the user has turned it on, the worktrees, branches and leftover folders that hold nothing that could be lost and have been finished with for a while.
-
 ## ADDED Requirements
 
 ### Requirement: Tidying up is off until the user turns it on

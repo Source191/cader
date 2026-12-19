@@ -16,15 +16,17 @@ There is also a gap behind the pile: when Cader removes a worktree it created an
   - a branch or worktree only once 24 hours have passed since the later of its pull request's merge and its last commit.
 - **Never:** a branch or worktree Cader did not create, anything on origin, anything outside the roots, a leftover folder holding a file, a locked worktree, or one with a session. Anything that does not qualify stays for the user, as now.
 - **Reported:** the status line says what was tidied up (for example "Tidied up 2 worktrees and 4 branches"); a removal that fails is left for the next scan and recorded in the diagnostic log, never shown as an error.
-- **Cader remembers a branch it created after removing its worktree,** while the branch exists, so the branch row that a kept branch leaves is still Cader's own to tidy up. Branches whose record was forgotten before this change are not remembered; the user clears those once by hand or with the tidy-up dialog (`tidy-up-dialogue`, the next change).
+- **Cader remembers a branch it created after removing its worktree,** while the branch exists, so the branch row that a kept branch leaves is still Cader's own to tidy up. Branches whose record was forgotten before this change are not remembered; the tidy-up dialog (`tidy-up-dialogue`, already shipped) clears those.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `worktree-tidying`: what counts as finished with nothing to lose, when Cader removes it on its own, and how it reports doing so.
+None.
 
 ### Modified Capabilities
+
+- `worktree-tidying`: Cader also tidies up on its own, reusing the dialog's judgement of what can be lost. This change is stacked on `tidy-up-dialogue`, which creates the capability; archive that one first.
 
 - `settings`: the Tidy up automatically setting kept in `config.json`, off by default.
 - `config-tab`: the Tidy up automatically row, toggled by Enter, with its tooltip.
@@ -33,6 +35,6 @@ There is also a gap behind the pile: when Cader removes a worktree it created an
 ## Impact
 
 - **Implement with:** Opus at high effort; it is the first action Cader takes on the user's work without asking, so every rule needs a test that it refuses, and the judgement is re-read from git and the disc as it acts.
-- **Code:** `Domain` (the tidy-up judgement and its reasons), `Domain\Settings`, `Ports\UserConfig`, `ICreatedWorktrees` and `Infrastructure\State\JsonFileStore` (remembering created branches), `WorktreeRemover` (keeps the record when the branch stays), `ConsoleLoads` (gathers candidates after a scan), `WorktreesView` (raises the effect), a `TidyUpHandler` and outcome, the Config rows, view, wording and toggle handler, `DiagnosticEvent` counts.
+- **Code:** `Domain` (merge evidence and the automatic rule on top of `TidyVerdicts`), `Domain\Settings`, `Ports\UserConfig`, `ICreatedWorktrees` and `Infrastructure\State\JsonFileStore` (remembering created branches), `WorktreeRemover` (keeps the record when the branch stays), `ConsoleLoads` (gathers candidates after a scan), `WorktreesView` (raises the effect), `TidyUpHandler`'s automatic mode, the Config rows, view, wording and toggle handler, `DiagnosticEvent` counts.
 - **Release:** `Version` to the next preview of 0.27.0 and a `CHANGELOG.md` line; the user guide's Worktrees and Config sections.
-- **Out of scope:** the tidy-up dialog and stopped sessions (the next change, `tidy-up-dialogue`); recovering branch records forgotten before this change; deleting a squash-merged branch without asking on `d` (manual removal keeps today's question); anything on origin; multiple Claude accounts.
+- **Out of scope:** stopped sessions, which only the dialog removes; recovering branch records forgotten before this change; deleting a squash-merged branch without asking on `d` (manual removal keeps today's question); anything on origin; multiple Claude accounts.

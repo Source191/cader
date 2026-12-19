@@ -16,6 +16,7 @@ paths:
   - "**/SettingsBrowse*.cs"
   - "**/RepositoryPick*.cs"
   - "**/EditorPresets*.cs"
+  - "**/TidyUp*.cs"
   - "**/PresetSearch*.cs"
   - "tools/HeadlessTerminal/*Smoke*.cs"
 ---
@@ -37,4 +38,5 @@ How the dialogs with rules are built. The Terminal.Gui facts under them are in `
 - **Roots:** every repository root row opens `SettingsScope.Roots`, all the roots one per line, where Browse (F3) runs Terminal.Gui's folder picker and `SettingsInput.FoldersChosen` adds each as a line for F5 to check; the worktree root's Browse replaces the field. `SettingsState.Browses` says which dialogs have it; `SettingsDialog` shows the button only while it is not `No`.
 - **Open folder with** browses (F3, `SettingsBrowse.OneFile`) only while Custom is chosen, with `OpenDialog` in file mode showing folders and `.exe` files (`SettingsInput.FileChosen`).
 - **Missing editors:** as it opens it asks `Application\EditorPresets` off the UI thread which of VS Code, Visual Studio and Rider cannot be found, applies the answer as `SettingsInput.PresetsLocated` through `app.Invoke` only while open, and retitles the choices from `Wording.Describe(EditorPreset, PresetSearch)` (`Rider (not found)`).
+- **The tidy-up** (`T` on Sessions and Worktrees) is `TidyUpView.Reduce` over `TidyUpState`, bound by `TidyUpDialog`, a `ListView` of `Wording.TidyUpLineText` whose `KeyDown` turns the arrows, page keys, Space, Enter and Esc into `TidyUpInput`s; `DialogEffects` builds the lines off the UI thread (`TidyUpLines.BuildAsync`, from `LatestWorktrees` and `LatestSessions`) and dispatches `TidyUp` to its handler.
 - **Untrusted start:** `DialogEffects.StartSession` dispatches `StartSession` with a continuation; a `StartSessionOutcome.NotTrusted` asks through `Confirm.Ask` (`DialogName.UntrustedStart`) only while `context.InFront`, naming the repository (`LaunchPlan.Repository`, whose trust a new worktree inherits), and its first button dispatches `OpenTrustTab` with `TrustReturn.NewSession` (`TabScripts.Trust`), so the tab says to press n; otherwise the red line alone, as `AskAboutBranch` falls back.
